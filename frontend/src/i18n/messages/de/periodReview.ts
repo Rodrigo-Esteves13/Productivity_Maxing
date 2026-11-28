@@ -1,7 +1,6 @@
 export const periodReview: Record<string, string> = {
   'periodReview.title': "Zeitraum im Rückblick",
   'periodReview.description': "Dein Semester in ein paar großen Zahlen, aus deinen Aufgaben, Lernsitzungen und Noten.",
-  'periodReview.period': "Zeitraum",
   'periodReview.noPeriod': "Lege einen akademischen Zeitraum an, um den Rückblick zu sehen.",
   'periodReview.loadError': "Der Rückblick konnte nicht geladen werden.",
   'periodReview.empty': "Noch nichts zurückzublicken. Schließe Aufgaben ab und erfasse Lernsitzungen, um das zu füllen.",

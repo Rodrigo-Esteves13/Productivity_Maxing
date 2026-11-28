@@ -16,7 +16,7 @@ export const MAIN_NAV: NavItem[] = [
   { to: '/focus', labelKey: 'nav.focus' },
   { to: '/schedule', labelKey: 'nav.schedule' },
   { to: '/notebook', labelKey: 'nav.notebook' },
-  { to: '/classes', labelKey: 'nav.turmas' },
+  { to: '/classes', labelKey: 'nav.classGroups' },
   { to: '/areas', labelKey: 'nav.areas' },
 ];
 

@@ -37,7 +37,7 @@ export default function DailyLimitControl({ value, onCommit }: DailyLimitControl
         onChange={(e) => setDraft(Number(e.target.value))}
         onPointerUp={() => draft !== value && onCommit(draft)}
         onKeyUp={() => draft !== value && onCommit(draft)}
-        className="w-full accent-violet-500"
+        className="w-full accent-violet-500 pointer-coarse:min-h-11"
       />
     </div>
   );

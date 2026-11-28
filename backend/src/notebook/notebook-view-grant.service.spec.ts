@@ -160,3 +160,79 @@ describe('NotebookViewGrantService', () => {
     });
   });
 });
+
+describe('NotebookViewGrantService.listFor pagination', () => {
+  const row = (id: string) => ({
+    id,
+    title: id,
+    entryType: 'CLASS',
+    classNumber: 1,
+    date: new Date('2026-03-01T00:00:00Z'),
+    areaId: 'a1',
+    area: { name: 'Redes', colorHex: null },
+  });
+  const scope = {
+    userId: 'o',
+    areaId: { in: ['a1'] },
+    privateFromFriends: false,
+  };
+  const findArgs = (prisma: { notebookEntry: { findMany: Mock } }) =>
+    (
+      prisma.notebookEntry.findMany.mock.calls as [
+        { take: number; skip?: number; cursor?: unknown; where: unknown },
+      ][]
+    )[0][0];
+
+  it('without paging params keeps the old response shape', async () => {
+    const { service, prisma } = setup({ grant: approved });
+    const result = await service.listFor('v', 'o');
+    expect(Object.keys(result).sort()).toEqual(['entries', 'ownerName']);
+    expect(findArgs(prisma).take).toBe(300);
+    expect(prisma.notebookEntry.groupBy).not.toHaveBeenCalled();
+  });
+
+  it('returns a page with cursor, total and every readable subject', async () => {
+    const { service, prisma } = setup({ grant: approved });
+    prisma.notebookEntry.findMany.mockResolvedValue([row('e1'), row('e2')]);
+    const result = await service.listFor('v', 'o', {
+      paginated: true,
+      limit: 1,
+    });
+    expect(result.entries.map((e) => e.id)).toEqual(['e1']);
+    expect(result.nextCursor).toBe('e1');
+    expect(result.total).toBe(2);
+    expect(result.areas).toEqual([{ areaId: 'a1', areaName: 'Redes' }]);
+    expect(findArgs(prisma)).toMatchObject({ take: 2, where: scope });
+    expect(prisma.notebookEntry.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ where: scope }),
+    );
+  });
+
+  it('checks the cursor inside the granted scope before using it', async () => {
+    const { service, prisma } = setup({ grant: approved });
+    prisma.notebookEntry.findFirst.mockResolvedValue({ id: 'e1' });
+    await service.listFor('v', 'o', { cursor: 'e1' });
+    expect(prisma.notebookEntry.findFirst).toHaveBeenCalledWith({
+      where: { ...scope, id: 'e1' },
+      select: { id: true },
+    });
+    expect(findArgs(prisma)).toMatchObject({ skip: 1, cursor: { id: 'e1' } });
+  });
+
+  it('rejects a cursor outside the granted scope', async () => {
+    const { service, prisma } = setup({ grant: approved });
+    await expect(
+      service.listFor('v', 'o', { cursor: 'foreign' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.notebookEntry.findMany).not.toHaveBeenCalled();
+  });
+
+  it('a later page without the grant is a 404', async () => {
+    const { service, prisma } = setup({ grant: approved, friends: false });
+    await expect(
+      service.listFor('v', 'o', { cursor: 'e1' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.notebookEntry.findFirst).not.toHaveBeenCalled();
+    expect(prisma.notebookEntry.findMany).not.toHaveBeenCalled();
+  });
+});

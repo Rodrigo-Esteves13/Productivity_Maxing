@@ -1,5 +1,5 @@
 import type { NotebookEntryType } from '../../../types/models';
-import { CheckIcon, DownloadIcon, EyeOffIcon, PencilIcon, RedoIcon, TrashIcon, UndoIcon } from '../../UI/Icons';
+import { ArrowRightIcon, CheckIcon, DownloadIcon, EyeOffIcon, PencilIcon, RedoIcon, TrashIcon, UndoIcon } from '../../UI/Icons';
 import Button from '../../UI/Button';
 import IconButton from '../../UI/IconButton';
 import ToggleChip from '../../UI/ToggleChip';
@@ -35,6 +35,7 @@ interface EntryToolbarProps {
   onRetry: () => void;
   onRequestDelete: () => void;
   onExport?: () => void;
+  onRequestMove: () => void;
 }
 
 function AutosaveIndicator({
@@ -105,6 +106,7 @@ export default function EntryToolbar({
   onRetry,
   onRequestDelete,
   onExport,
+  onRequestMove,
 }: EntryToolbarProps) {
   const { t, lang } = useI18n();
   const typeOptions = useEntryTypeOptions();
@@ -116,6 +118,23 @@ export default function EntryToolbar({
     month: 'short',
     year: 'numeric',
   });
+
+  // Exportar, mover e apagar existem nos dois modos.
+  const sharedActions = (
+    <>
+      {onExport && (
+        <IconButton label={t('notebook.export.entry')} className="hover:bg-neutral-800" onClick={onExport}>
+          <DownloadIcon className="h-4 w-4" />
+        </IconButton>
+      )}
+      <IconButton label={t('f7Study.notebook.move')} className="hover:bg-neutral-800" onClick={onRequestMove}>
+        <ArrowRightIcon className="h-4 w-4" />
+      </IconButton>
+      <IconButton label={t('notebook.delete')} tone="danger" className="hover:bg-neutral-800" onClick={onRequestDelete}>
+        <TrashIcon className="h-4 w-4" />
+      </IconButton>
+    </>
+  );
 
   return (
     <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-t-xl border-b border-neutral-800 bg-neutral-900/95 px-4 py-2.5 backdrop-blur sm:px-6">
@@ -186,9 +205,7 @@ export default function EntryToolbar({
             <IconButton label={t('notebook.redo')} className="hover:bg-neutral-800" onClick={onRedo} disabled={!canRedo}>
               <RedoIcon className="h-4 w-4" />
             </IconButton>
-            <IconButton label={t('notebook.delete')} tone="danger" className="hover:bg-neutral-800" onClick={onRequestDelete}>
-              <TrashIcon className="h-4 w-4" />
-            </IconButton>
+            {sharedActions}
             <Button
               type="button"
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium disabled:opacity-50"
@@ -202,11 +219,7 @@ export default function EntryToolbar({
           </>
         ) : (
           <>
-            {onExport && (
-              <IconButton label={t('notebook.export.entry')} className="hover:bg-neutral-800" onClick={onExport}>
-                <DownloadIcon className="h-4 w-4" />
-              </IconButton>
-            )}
+            {sharedActions}
             <Button
               type="button"
               variant="secondary"

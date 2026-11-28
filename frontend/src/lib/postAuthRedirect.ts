@@ -5,7 +5,7 @@ import { isSafeRedirectPath } from './safeRedirect';
 // sempre para /auth/callback, por isso guardamos o destino antes de sair.
 // localStorage e nao sessionStorage: no iOS o login com Google pode
 // acabar noutro separador e perdia-se o destino (ex: link de convite
-// para uma turma). Expira depressa para um fluxo abandonado nao desviar
+// para uma classGroup). Expira depressa para um fluxo abandonado nao desviar
 // um login de outro dia.
 const KEY = 'post-auth-redirect';
 const MAX_AGE_MS = 15 * 60 * 1000;

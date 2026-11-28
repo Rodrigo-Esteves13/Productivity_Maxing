@@ -1,10 +1,10 @@
-import { notebookEntryPath, turmaNotePath } from './appLinks';
+import { notebookEntryPath, classGroupNotePath } from './appLinks';
 
-export type RecentKind = 'nav' | 'task' | 'notebook' | 'turmaNote';
+export type RecentKind = 'nav' | 'task' | 'notebook' | 'classGroupNote';
 
 // So guarda o que identifica o item: o caminho reconstroi-se de kind + id (o
-// que ficou guardado numa versao antiga nao e usado). parentId = id da turma
-// nas notas de turma.
+// que ficou guardado numa versao antiga nao e usado). parentId = id da classGroup
+// nas notas de classGroup.
 export interface RecentEntry {
   kind: RecentKind;
   id: string;
@@ -17,7 +17,16 @@ export const LEGACY_RECENTS_STORAGE_KEY = 'palette-recents';
 export const RECENTS_STORAGE_KEY_PREFIX = 'palette-recents:';
 export const MAX_RECENTS = 5;
 
-const KINDS: RecentKind[] = ['nav', 'task', 'notebook', 'turmaNote'];
+const KINDS: RecentKind[] = ['nav', 'task', 'notebook', 'classGroupNote'];
+
+// Kinds written by older versions, still present in localStorage.
+const LEGACY_KINDS: Record<string, RecentKind> = { turmaNote: 'classGroupNote' };
+
+function upgradeKind(value: unknown): unknown {
+  const kind = (value as { kind?: unknown } | null)?.kind;
+  if (typeof kind !== 'string' || !Object.hasOwn(LEGACY_KINDS, kind)) return value;
+  return { ...(value as object), kind: LEGACY_KINDS[kind] };
+}
 
 // Os recentes sao de uma conta: sem userId nao se le nem se escreve nada.
 export const recentsStorageKey = (userId: string): string => `${RECENTS_STORAGE_KEY_PREFIX}${userId}`;
@@ -47,11 +56,11 @@ export function removeRecentFrom(list: RecentEntry[], kind: RecentKind, id: stri
 
 // Caminho do item, sempre reconstruido (nunca vem do armazenamento). null =
 // nao se consegue reconstruir (nav: resolve-se pela lista de comandos; nota de
-// turma sem turma).
+// classGroup sem classGroup).
 export function recentPath(entry: RecentEntry): string | null {
   if (entry.kind === 'task') return `/tasks?open=${encodeURIComponent(entry.id)}`;
   if (entry.kind === 'notebook') return notebookEntryPath(entry.id);
-  if (entry.kind === 'turmaNote') return entry.parentId ? turmaNotePath(entry.parentId, entry.id) : null;
+  if (entry.kind === 'classGroupNote') return entry.parentId ? classGroupNotePath(entry.parentId, entry.id) : null;
   return null;
 }
 
@@ -62,7 +71,7 @@ export function parseRecents(raw: string | null, max: number = MAX_RECENTS): Rec
     if (!Array.isArray(data)) return [];
     const seen = new Set<string>();
     const out: RecentEntry[] = [];
-    for (const item of data) {
+    for (const item of data.map(upgradeKind)) {
       if (!isRecentEntry(item)) continue;
       const key = `${item.kind}-${item.id}`;
       if (seen.has(key)) continue;

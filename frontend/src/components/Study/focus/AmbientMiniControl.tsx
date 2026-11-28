@@ -35,7 +35,7 @@ export default function AmbientMiniControl() {
         aria-label={`${t('focus.ambient.title')}: ${label}`}
         aria-pressed={isPlaying}
         title={`${t('focus.ambient.title')}: ${label}`}
-        className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 ${
+        className={`flex h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 ${
           isPlaying ? 'bg-violet-600 text-white hover:bg-violet-500' : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'
         }`}
       >

@@ -22,6 +22,7 @@ import { Type } from 'class-transformer';
 import { NotebookEntryType } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsStringMatrix } from './is-string-matrix.validator';
+import { NOTEBOOK_CLASS_NUMBER_MAX } from '../notebook.constants';
 
 // Um ponto de um traço. `pressure` é opcional (nem todo o rato/touchpad
 // reporta pressão - só canetas/ecrãs sensíveis a isso) e nunca é usado
@@ -286,6 +287,7 @@ export class CreateNotebookEntryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(NOTEBOOK_CLASS_NUMBER_MAX)
   classNumber?: number;
 
   @ApiPropertyOptional({ example: 'Hoje vimos normalização até 3FN...' })
@@ -366,10 +368,9 @@ export class CreateNotebookEntryDto {
   date: string;
 }
 
-// Igual ao create, mas tudo opcional (PATCH parcial) e sem areaId - mover
-// uma entrada de cadeira depois de criada não é um caso de uso real
-// (seria "esta aula afinal era de outra cadeira", melhor apagar e criar
-// de novo do que arrastar fotos/traços entre Areas diferentes).
+// Igual ao create, mas tudo opcional (PATCH parcial) e sem areaId: mudar de
+// cadeira tem rota propria (PATCH entries/:id/area, MoveNotebookEntryDto), para
+// o auto save nunca poder mover uma entrada.
 export class UpdateNotebookEntryDto {
   @ApiPropertyOptional({ example: 'Aula 12 de quinta, 18/09' })
   @IsOptional()
@@ -387,6 +388,7 @@ export class UpdateNotebookEntryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(NOTEBOOK_CLASS_NUMBER_MAX)
   classNumber?: number;
 
   @ApiPropertyOptional({ example: 'Hoje vimos normalização até 3FN...' })

@@ -3,7 +3,7 @@
 export type AttachmentPreviewKind = 'pdf' | 'text';
 
 // O que o preview precisa de um ficheiro: anexos do Notebook e ficheiros da
-// Turma tem ambos esta forma.
+// ClassGroup tem ambos esta forma.
 export interface PreviewableFile {
   id: string;
   originalFileName: string;

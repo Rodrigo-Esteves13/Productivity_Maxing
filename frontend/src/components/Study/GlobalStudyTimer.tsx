@@ -56,7 +56,7 @@ export default function GlobalStudyTimer() {
           <ClockIcon className="h-4 w-4 shrink-0 text-violet-400" />
           <div className="flex flex-col leading-tight">
             <SessionClock className="font-mono text-sm font-semibold text-violet-400 tabular-nums" />
-            <span className="max-w-[10rem] truncate text-xs text-neutral-400">
+            <span className="max-w-[10rem] truncate text-xs text-neutral-400" title={timerPlan === null ? label : t('ui.labelLeft', { label })}>
               {timerPlan === null ? label : t('ui.labelLeft', { label })}
             </span>
           </div>
@@ -67,7 +67,7 @@ export default function GlobalStudyTimer() {
             disabled={isSubmitting || isStopping}
             aria-label={t('ui.stopFocusSession')}
             title={t('ui.stopFocusSession')}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-neutral-300 transition-colors hover:bg-red-600 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-full bg-neutral-800 text-neutral-300 transition-colors hover:bg-red-600 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <XIcon className="h-4 w-4" />
           </button>

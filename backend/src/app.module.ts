@@ -43,7 +43,7 @@ import { WellbeingModule } from './wellbeing/wellbeing.module';
 import { PersonalNotesModule } from './personal-notes/personal-notes.module';
 import { FinanceModule } from './finance/finance.module';
 import { PadsModule } from './pads/pads.module';
-import { TurmasModule } from './turmas/turmas.module';
+import { ClassGroupsModule } from './class-groups/class-groups.module';
 import { BannedIpGuard } from './common/guards/banned-ip.guard';
 import { CsrfGuard } from './auth/guards/csrf.guard';
 import { LoggingThrottlerGuard } from './common/guards/logging-throttler.guard';
@@ -57,6 +57,10 @@ import { RequestUserLoggerInterceptor } from './common/interceptors/request-user
 @Module({
   imports: [
     // 100 pedidos por minuto
+    // Pressuposto de instância única (S-34): o throttler guarda os contadores
+    // em memória, por processo. Com várias instâncias o limite efetivo passa
+    // a ser N vezes maior. Se escalar: usar storage em Redis no throttler
+    // (ThrottlerStorageRedisService) para os contadores serem partilhados.
     ThrottlerModule.forRoot([
       {
         ttl: THROTTLE_WINDOW_MS,
@@ -101,7 +105,7 @@ import { RequestUserLoggerInterceptor } from './common/interceptors/request-user
     AppealsModule,
     WellbeingModule,
     PadsModule,
-    TurmasModule,
+    ClassGroupsModule,
     PersonalNotesModule,
     FinanceModule,
   ],

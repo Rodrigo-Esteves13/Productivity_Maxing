@@ -3,7 +3,7 @@ import { socialTabPath } from './appLinks';
 // Mapa da app num so sitio: a que secao pertence cada pagina, de que pagina
 // e "filha" (para o trilho) e com que outras paginas trabalha. O PageLayout
 // desenha o trilho e os "Works with" a partir daqui, e o Breadcrumbs das
-// sub-paginas (turma, perfil de amigo...) poe a secao a frente. Pagina nova
+// sub-paginas (classGroup, perfil de amigo...) poe a secao a frente. Pagina nova
 // = uma linha aqui.
 
 export type SiteSection = 'study' | 'together' | 'life' | 'account' | 'help' | 'legal' | 'admin';
@@ -178,16 +178,16 @@ export const SITE_PAGES: SitePage[] = [
     ],
   },
 
-  // Com os outros: turma, amigos, partilhas.
+  // Com os outros: classGroup, amigos, partilhas.
   {
     path: '/classes',
-    labelKey: 'nav.turmas',
+    labelKey: 'nav.classGroups',
     section: 'together',
     related: [
-      { to: '/schedule', labelKey: 'related.turmas.schedule' },
-      { to: '/notebook', labelKey: 'related.turmas.notebook' },
-      { to: socialTabPath('friends'), labelKey: 'related.turmas.social' },
-      { to: '/report-card', labelKey: 'related.turmas.reportCard' },
+      { to: '/schedule', labelKey: 'related.classGroups.schedule' },
+      { to: '/notebook', labelKey: 'related.classGroups.notebook' },
+      { to: socialTabPath('friends'), labelKey: 'related.classGroups.social' },
+      { to: '/report-card', labelKey: 'related.classGroups.reportCard' },
     ],
   },
   {

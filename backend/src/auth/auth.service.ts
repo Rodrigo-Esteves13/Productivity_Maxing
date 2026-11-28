@@ -20,13 +20,16 @@ import {
   type RegisterOutcome,
 } from './services/password-auth.service';
 import { EmailVerificationService } from './services/email-verification.service';
-import { TwoFactorService } from './services/two-factor.service';
+import {
+  TwoFactorService,
+  type TwoFactorClientInfo,
+} from './services/two-factor.service';
 import {
   SessionTokenService,
   type AccessSessionStatus,
 } from './services/session-token.service';
 import { SupabaseClientsService } from './services/supabase-clients.service';
-import { releaseTurmasOfDeletedUser } from '../turmas/turma-account-cleanup.util';
+import { releaseClassGroupsOfDeletedUser } from '../class-groups/class-group-account-cleanup.util';
 import { removeTaskAttachmentFiles } from '../tasks/task-attachments.service';
 import { removeNotebookFilesOfDeletedUser } from '../notebook/notebook-account-cleanup.util';
 
@@ -148,7 +151,7 @@ export class AuthService {
     });
 
     // Antes de tudo o resto: se falhar (storage), nada irreversivel aconteceu.
-    await releaseTurmasOfDeletedUser(this.prisma, this.clients.admin, userId);
+    await releaseClassGroupsOfDeletedUser(this.prisma, this.clients.admin, userId);
     await removeTaskAttachmentFiles(this.prisma, this.clients.admin, userId);
     await removeNotebookFilesOfDeletedUser(
       this.prisma,
@@ -237,8 +240,12 @@ export class AuthService {
     return this.twoFactor.createChallengeToken(user);
   }
 
-  completeTwoFactorLogin(token: string, code: string): Promise<User> {
-    return this.twoFactor.completeLogin(token, code);
+  completeTwoFactorLogin(
+    token: string,
+    code: string,
+    client?: TwoFactorClientInfo,
+  ): Promise<User> {
+    return this.twoFactor.completeLogin(token, code, client);
   }
 
   twoFactorStatus(userId: string) {
@@ -372,6 +379,14 @@ export class AuthService {
     incomingToken: string,
   ): Promise<{ user: User; scope: ApiKeyScope } | null> {
     return this.apiKeys.validateApiKey(incomingToken);
+  }
+
+  renameApiKey(
+    userId: string,
+    keyId: string,
+    name: string,
+  ): ReturnType<ApiKeyService['renameApiKey']> {
+    return this.apiKeys.renameApiKey(userId, keyId, name);
   }
 
   revokeApiKey(

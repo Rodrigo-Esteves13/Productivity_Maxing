@@ -1,0 +1,16 @@
+export const phase7c: Record<string, string> = {
+  'widget.failingRisk': "挂科风险",
+  'widget.ectsWorkload': "ECTS 学习时长",
+  'taskTemplates.label': "模板",
+  'taskTemplates.none': "不使用模板",
+  'taskTemplates.saveCurrent': "保存为模板",
+  'taskTemplates.delete': "删除模板",
+  'taskTemplates.nameLabel': "模板名称",
+  'taskTemplates.saved': "模板“{name}”已保存。",
+  'taskTemplates.full': "最多可保存 {max} 个模板，请先删除一个。",
+  'taskTemplates.deleted': "模板“{name}”已删除。",
+  'taskTemplates.help': "模板保存领域、类型、权重、清单和重复设置，不保存日期。只保存在此设备上。",
+  'taskTemplates.paletteLabel': "从模板新建任务",
+  'prefs.celebrate': "庆祝完成的任务",
+  'prefs.celebrateHelp': "完成任务时会短暂振动（手机）并显示小动画。开启减少动效时不显示动画。",
+};

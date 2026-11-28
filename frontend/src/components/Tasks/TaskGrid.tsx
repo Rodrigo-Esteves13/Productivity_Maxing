@@ -1,9 +1,14 @@
 import { useState, type DragEvent } from 'react';
 import TaskCard from './TaskCard';
+import ShowMoreTasksButton from '../UI/ShowMoreTasksButton';
+import { useRevealedTasks } from '../../hooks/useRevealedTasks';
+import { useI18n } from '../../i18n/useI18n';
 import type { Task, Area } from '../../types/models';
 
 interface TaskGridProps {
   tasks: Task[];
+  // Muda com periodo, filtros e ordem: volta aos primeiros cartoes.
+  resetKey?: string;
   onSelect: (task: Task) => void;
   onReschedule?: (e: React.MouseEvent | null, task: Task) => void;
   onComplete?: (task: Task) => void;
@@ -22,10 +27,16 @@ interface TaskGridProps {
   // para um pequeno ícone de "arrastar" dentro do TaskCard em vez do
   // wrapper inteiro.
   onReorder?: (orderedIds: string[]) => void;
+  // Selecao multipla (as tres juntas). "Selecionar tudo" so apanha os
+  // cartoes desenhados, nunca os que estao atras do "mostrar mais".
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
+  onToggleSelectMany?: (ids: string[]) => void;
 }
 
 export default function TaskGrid({
   tasks,
+  resetKey,
   onSelect,
   onReschedule,
   onComplete,
@@ -34,9 +45,14 @@ export default function TaskGrid({
   onMoveArea,
   onTogglePin,
   onReorder,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectMany,
 }: TaskGridProps) {
+  const { t } = useI18n();
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const { visible, remaining, showMore } = useRevealedTasks(tasks, resetKey);
 
   // Mesmo algoritmo (remover + inserir antes do alvo) do reorderColumns
   // em useTasksTableColumnOrder.ts, só que aqui a lista reordenada é
@@ -68,9 +84,23 @@ export default function TaskGrid({
     if (id !== dragOverId) setDragOverId(id);
   };
 
+  const allShownSelected = visible.length > 0 && visible.every((task) => selectedIds?.has(task.id));
+
   return (
+    <>
+    {onToggleSelectMany && (
+      <label className="print-hide mb-3 inline-flex cursor-pointer select-none items-center gap-2 text-sm text-neutral-400 pointer-coarse:min-h-11">
+        <input
+          type="checkbox"
+          checked={allShownSelected}
+          onChange={() => onToggleSelectMany(visible.map((task) => task.id))}
+          className="h-4 w-4 cursor-pointer accent-violet-500"
+        />
+        {t('f7Tasks.selectShown', { count: visible.length })}
+      </label>
+    )}
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      {tasks.map((task) => (
+      {visible.map((task) => (
         <div
           key={task.id}
           draggable={!!onReorder}
@@ -96,9 +126,13 @@ export default function TaskGrid({
             areas={areas}
             onMoveArea={onMoveArea}
             onTogglePin={onTogglePin}
+            isSelected={selectedIds?.has(task.id)}
+            onToggleSelect={onToggleSelect}
           />
         </div>
       ))}
     </div>
+    <ShowMoreTasksButton remaining={remaining} onClick={showMore} />
+    </>
   );
 }

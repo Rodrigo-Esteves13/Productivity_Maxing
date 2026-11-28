@@ -15,7 +15,7 @@ const toList = (value: string): string[] =>
     .slice(0, 30);
 
 const inputCls =
-  'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white disabled:opacity-50';
+  'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white disabled:opacity-50 pointer-coarse:min-h-11';
 
 // Ajustes para qualquer instituição: onde está o nome da disciplina, que
 // palavras indicam o docente, e filtros por palavra-chave. Ficam guardados
@@ -29,7 +29,7 @@ export default function ImportOptionsPanel({ options, onChange, disabled }: Impo
 
   return (
     <details className="rounded-lg border border-neutral-800 p-3">
-      <summary className="cursor-pointer text-sm text-neutral-300">{t('ui.importOptionsOtherSchoolsFormats')}</summary>
+      <summary className="cursor-pointer text-sm text-neutral-300 pointer-coarse:py-3">{t('ui.importOptionsOtherSchoolsFormats')}</summary>
       <div className="mt-3 space-y-3">
         <label className="block text-xs text-neutral-400">
           {t('ui.subjectNameComesFrom')}
@@ -103,7 +103,7 @@ export default function ImportOptionsPanel({ options, onChange, disabled }: Impo
           type="button"
           disabled={disabled}
           onClick={() => onChange(DEFAULT_ICS_IMPORT_OPTIONS)}
-          className="text-xs text-neutral-500 hover:text-neutral-300"
+          className="text-xs text-neutral-500 hover:text-neutral-300 pointer-coarse:min-h-11"
         >
           {t('ui.resetToDefaults')}
         </button>

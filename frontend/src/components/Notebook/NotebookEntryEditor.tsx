@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeProposalFields, NotebookEntry } from '../../types/models';
+import type { Area, ChangeProposalFields, NotebookEntry } from '../../types/models';
 import { useDrawingCanvas } from '../../hooks/useDrawingCanvas';
 import { useCanvasShapes } from '../../hooks/useCanvasShapes';
 import { useCanvasLinks } from '../../hooks/useCanvasLinks';
@@ -13,6 +13,7 @@ import { useConfirmDelete } from '../../hooks/useConfirmDelete';
 import { useEntryShare } from '../../hooks/useEntryShare';
 import type { UseEntryShareResult } from '../../hooks/useEntryShare';
 import DeleteEntryModal from './DeleteEntryModal';
+import MoveEntryModal from './MoveEntryModal';
 import NotebookEntryShare from './NotebookEntryShare';
 import EntrySheet from './entry/EntrySheet';
 import EntryToolbar from './entry/EntryToolbar';
@@ -45,8 +46,11 @@ interface NotebookEntryEditorProps {
   onDeletePhoto: (photoId: string) => Promise<void>;
   onUploadAttachment: (file: File) => Promise<void>;
   onDeleteAttachment: (attachmentId: string) => Promise<void>;
-  // Descarrega a entrada (como esta gravada) em Markdown. So em leitura.
+  // Descarrega a entrada (como esta gravada) em Markdown.
   onExport?: () => void;
+  // Cadeiras para onde a entrada pode ir, e a mudanca em si.
+  moveTargets: Area[];
+  onMove: (areaId: string) => Promise<void>;
   // Passa a usar esta versao do servidor como base (conflito resolvido).
   onAdoptServerVersion: (entry: NotebookEntry) => void;
   // Remonta o editor com a entrada atual (versao dos outros, copia reposta).
@@ -114,6 +118,8 @@ function NotebookEntryEditorForm({
   onUploadAttachment,
   onDeleteAttachment,
   onExport,
+  moveTargets,
+  onMove,
   onAdoptServerVersion,
   onReopen,
 }: NotebookEntryEditorFormProps) {
@@ -258,6 +264,13 @@ function NotebookEntryEditorForm({
     if (ok) onFinishEdit();
   };
 
+  const [isMoveOpen, setIsMoveOpen] = useState(false);
+  // Em edicao, grava o que falta antes de mudar a entrada de sitio.
+  const moveEntry = async (areaId: string) => {
+    if (isEditing && !(await autosave.flush())) throw new Error('unsaved');
+    await onMove(areaId);
+  };
+
   // Ctrl/Cmd+S grava já (sem esperar pelo auto save). A ref evita
   // re-registar o listener a cada render.
   const flushRef = useRef(autosave.flush);
@@ -344,6 +357,7 @@ function NotebookEntryEditorForm({
             onRetry={() => void autosave.flush()}
             onRequestDelete={deletion.request}
             onExport={onExport}
+            onRequestMove={() => setIsMoveOpen(true)}
           />
         }
       >
@@ -384,6 +398,8 @@ function NotebookEntryEditorForm({
 
         <PhotosSection isEditing={isEditing} photos={entry.photos} onUpload={onUploadPhoto} onDelete={onDeletePhoto} />
       </EntrySheet>
+
+      {isMoveOpen && <MoveEntryModal targets={moveTargets} onClose={() => setIsMoveOpen(false)} onMove={moveEntry} />}
 
       {deletion.isConfirming && (
         <DeleteEntryModal

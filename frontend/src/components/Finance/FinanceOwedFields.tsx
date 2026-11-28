@@ -56,7 +56,7 @@ export default function FinanceOwedFields({ value, onChange }: FinanceOwedFields
               step={5}
               value={value.riskPct}
               onChange={(e) => onChange({ riskPct: Number(e.target.value) })}
-              className="w-full accent-violet-500"
+              className="w-full accent-violet-500 pointer-coarse:min-h-11"
             />
             <p className="text-xs text-neutral-500">{t('finance.owed.riskHelp')}</p>
           </div>

@@ -117,9 +117,9 @@ export const previewFriendLink = async (params: FriendLinkParams): Promise<Frien
 export const acceptFriendLink = async (params: FriendLinkParams): Promise<SendRequestResult> =>
   (await api.post<SendRequestResult>('/social/friend-link/accept', params)).data;
 
-/** Pedido sem codigo a alguem da mesma turma. */
-export const sendClassmateFriendRequest = async (turmaId: string, userId: string): Promise<SendRequestResult> =>
-  (await api.post<SendRequestResult>('/social/requests/classmate', { turmaId, userId })).data;
+/** Pedido sem codigo a alguem da mesma classGroup. */
+export const sendClassmateFriendRequest = async (classGroupId: string, userId: string): Promise<SendRequestResult> =>
+  (await api.post<SendRequestResult>('/social/requests/classmate', { classGroupId, userId })).data;
 
 export const acceptFriendRequest = async (friendshipId: string): Promise<void> => {
   await api.post(`/social/requests/${friendshipId}/accept`);

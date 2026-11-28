@@ -1,7 +1,6 @@
 export const periodReview: Record<string, string> = {
   'periodReview.title': "Période en revue",
   'periodReview.description': "Votre semestre en quelques grands chiffres, à partir de vos tâches, séances d'étude et notes.",
-  'periodReview.period': "Période",
   'periodReview.noPeriod': "Créez une période académique pour voir son bilan.",
   'periodReview.loadError': "Impossible de charger le bilan de la période.",
   'periodReview.empty': "Rien à revoir pour l'instant. Terminez des tâches et enregistrez des séances d'étude pour remplir cette page.",

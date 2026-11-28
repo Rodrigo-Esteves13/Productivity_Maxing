@@ -17,9 +17,17 @@ import { QUIZ_TITLE_MAX, type Quiz } from './quiz-format';
 import { ImportQuizDto, SubmitAttemptDto, UpdateQuizDto } from './dto/quiz.dto';
 import {
   MAX_QUIZZES_PER_USER,
+  QUIZ_ATTEMPT_LOG_KEY,
   QUIZ_ATTEMPTS_KEPT,
   QUIZ_QUESTION_ID,
 } from './quizzes.constants';
+import {
+  NO_TIME,
+  appendAttempt,
+  readAttemptLog,
+  subtractAttempt,
+  type LoggedAttempt,
+} from './quiz-attempt-log';
 
 export interface QuestionStat {
   seen: number;
@@ -143,6 +151,17 @@ function readStats(raw: Prisma.JsonValue): QuizStats {
   return out;
 }
 
+// O Json a gravar: estatisticas por pergunta e, se houver, o registo.
+function statsJson(
+  stats: QuizStats,
+  log: LoggedAttempt[],
+): Prisma.InputJsonValue {
+  return {
+    ...stats,
+    ...(log.length > 0 ? { [QUIZ_ATTEMPT_LOG_KEY]: log } : {}),
+  } as unknown as Prisma.InputJsonValue;
+}
+
 function questionIds(raw: Prisma.JsonValue): Set<string> {
   if (!Array.isArray(raw)) return new Set();
   return new Set(
@@ -183,9 +202,21 @@ export class QuizzesService {
       where: { userId },
       orderBy: { createdAt: 'desc' },
       take: MAX_QUIZZES_PER_USER,
-      select: { ...SUMMARY, ...SHARE_INFO },
+      select: {
+        ...SUMMARY,
+        ...SHARE_INFO,
+        // Ultimo uso: a tentativa mais recente.
+        attempts: {
+          orderBy: { finishedAt: 'desc' },
+          take: 1,
+          select: { finishedAt: true },
+        },
+      },
     });
-    return rows.map(withShareInfo);
+    return rows.map(({ attempts, ...row }) => ({
+      ...withShareInfo(row),
+      lastUsedAt: attempts[0]?.finishedAt ?? null,
+    }));
   }
 
   async get(userId: string, id: string) {
@@ -408,12 +439,22 @@ export class QuizzesService {
         },
         select: ATTEMPT,
       });
+      const log = appendAttempt(
+        readAttemptLog(quiz.stats),
+        {
+          id: attempt.id,
+          at: now,
+          a: results.map(({ questionId, correct, timeMs }) => [
+            questionId,
+            correct ? 1 : 0,
+            timeMs ?? NO_TIME,
+          ]),
+        },
+        old.map((a) => a.id),
+      );
       await tx.quiz.update({
         where: { id },
-        data: {
-          stats: { ...stats } as unknown as Prisma.InputJsonValue,
-          lastScorePct,
-        },
+        data: { stats: statsJson(stats, log), lastScorePct },
       });
       await tx.quizAttempt.deleteMany({
         where: { id: { in: old.map((a) => a.id) }, userId },
@@ -451,25 +492,72 @@ export class QuizzesService {
     tx: Prisma.TransactionClient,
     id: string,
     stats: QuizStats,
+    log: LoggedAttempt[],
   ) {
     await tx.quiz.update({
       where: { id },
-      data: { stats: { ...stats } as unknown as Prisma.InputJsonValue },
+      data: { stats: statsJson(stats, log) },
     });
   }
 
   /** Apaga o historico de tentativas do quiz e a ultima nota. */
   clearAttempts(userId: string, id: string) {
-    return this.lockedWrite(userId, id, async (tx) => {
+    return this.lockedWrite(userId, id, async (tx, quiz) => {
       await tx.quizAttempt.deleteMany({ where: { quizId: id, userId } });
-      await tx.quiz.update({ where: { id }, data: { lastScorePct: null } });
+      // As estatisticas ficam; o registo por tentativa deixa de servir.
+      const hasLog = readAttemptLog(quiz.stats).length > 0;
+      await tx.quiz.update({
+        where: { id },
+        data: {
+          lastScorePct: null,
+          ...(hasLog ? { stats: statsJson(readStats(quiz.stats), []) } : {}),
+        },
+      });
+    });
+  }
+
+  /**
+   * Apaga uma tentativa; a ultima nota passa a ser a da mais recente que
+   * sobra. Se as respostas da tentativa estiverem no registo, sao descontadas
+   * das estatisticas por pergunta; tentativas antigas deixam-nas como estao.
+   */
+  removeAttempt(userId: string, id: string, attemptId: string) {
+    return this.lockedWrite(userId, id, async (tx, quiz) => {
+      const { count } = await tx.quizAttempt.deleteMany({
+        where: { id: attemptId, quizId: id, userId },
+      });
+      if (count === 0) throw new NotFoundException('Attempt not found.');
+      const latest = await tx.quizAttempt.findFirst({
+        where: { quizId: id, userId },
+        orderBy: { finishedAt: 'desc' },
+        select: { total: true, correct: true },
+      });
+      const lastScorePct = latest?.total
+        ? Math.round((latest.correct / latest.total) * PERCENT)
+        : null;
+      const log = readAttemptLog(quiz.stats);
+      const removed = log.find((e) => e.id === attemptId);
+      let recomputed: Prisma.InputJsonValue | undefined;
+      if (removed) {
+        const remaining = log.filter((e) => e !== removed);
+        const stats = readStats(quiz.stats);
+        subtractAttempt(stats, removed, remaining);
+        recomputed = statsJson(stats, remaining);
+      }
+      await tx.quiz.update({
+        where: { id },
+        data: {
+          lastScorePct,
+          ...(recomputed ? { stats: recomputed } : {}),
+        },
+      });
     });
   }
 
   /** Poe as estatisticas por pergunta a zero. */
   clearStats(userId: string, id: string) {
     return this.lockedWrite(userId, id, async (tx) => {
-      await this.saveStats(tx, id, Object.create(null) as QuizStats);
+      await this.saveStats(tx, id, Object.create(null) as QuizStats, []);
     });
   }
 
@@ -480,7 +568,7 @@ export class QuizzesService {
       Object.values(stats).forEach((s) => {
         if (!s.last) s.dismissed = true;
       });
-      await this.saveStats(tx, id, stats);
+      await this.saveStats(tx, id, stats, readAttemptLog(quiz.stats));
     });
   }
 
@@ -495,7 +583,7 @@ export class QuizzesService {
         throw new NotFoundException('Question not found.');
       }
       stats[questionId].dismissed = true;
-      await this.saveStats(tx, id, stats);
+      await this.saveStats(tx, id, stats, readAttemptLog(quiz.stats));
     });
   }
 }

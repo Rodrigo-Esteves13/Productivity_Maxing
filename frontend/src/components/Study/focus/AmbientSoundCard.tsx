@@ -31,7 +31,7 @@ export default function AmbientSoundCard() {
           step={0.05}
           value={volume}
           onChange={(e) => setVolume(Number(e.target.value))}
-          className="w-full accent-violet-500"
+          className="w-full accent-violet-500 pointer-coarse:min-h-11"
         />
       </label>
       <Button size="sm" variant={isPlaying ? 'secondary' : 'primary'} onClick={toggle} className="mt-4">

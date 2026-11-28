@@ -279,8 +279,6 @@ export const auto: Record<string, string> = {
   "ui.last7Days": "최근 7일",
   "ui.clearFilters": "필터 지우기",
   "ui.housekeepingPermanentlyDeleteStoredLogs": "정리: 저장된 로그를 영구 삭제해요.",
-  "ui.clearLogsOlderThan30": "30일보다 오래된 로그 삭제",
-  "ui.clearAllLogs": "모든 로그 삭제",
   "ui.noBlockedRequestsFoundFor": "이 필터에 해당하는 차단된 요청이 없어요.",
   "ui.when": "시각",
   "ui.method": "메서드",

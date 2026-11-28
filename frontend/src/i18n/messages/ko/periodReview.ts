@@ -1,7 +1,6 @@
 export const periodReview: Record<string, string> = {
   'periodReview.title': "기간 돌아보기",
   'periodReview.description': "과제, 학습 세션, 성적을 바탕으로 이번 학기를 큰 숫자로 돌아봅니다.",
-  'periodReview.period': "기간",
   'periodReview.noPeriod': "학업 기간을 만들면 돌아보기가 표시됩니다.",
   'periodReview.loadError': "기간 돌아보기를 불러오지 못했습니다.",
   'periodReview.empty': "아직 돌아볼 내용이 없습니다. 과제를 완료하고 학습 세션을 기록하면 채워집니다.",

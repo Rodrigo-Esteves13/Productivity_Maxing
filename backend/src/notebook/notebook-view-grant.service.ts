@@ -9,6 +9,8 @@ import { PushService } from '../push/push.service';
 import { SocialService } from '../social/social.service';
 import { NotebookService, type SharedEntryResult } from './notebook.service';
 import { SOCIAL_REQUESTS_PATH } from '../common/app-links.util';
+import type { CursorPaginationDto } from '../common/dto/cursor-pagination.dto';
+import { paginate } from '../common/pagination.util';
 
 export interface OwnerAreaOption {
   areaId: string;
@@ -53,9 +55,20 @@ export interface FriendNoteListItem {
   areaColor: string | null;
 }
 
+export interface FriendNoteArea {
+  areaId: string;
+  areaName: string;
+}
+
 export interface FriendNotesList {
   ownerName: string | null;
   entries: FriendNoteListItem[];
+  /** So no modo paginado: cursor da pagina seguinte (null na ultima). */
+  nextCursor?: string | null;
+  /** So no modo paginado: total de notas legiveis, em todas as paginas. */
+  total?: number;
+  /** So no modo paginado: cadeiras com notas legiveis, em todas as paginas. */
+  areas?: FriendNoteArea[];
 }
 
 const MAX_LIST = 300;
@@ -269,21 +282,33 @@ export class NotebookViewGrantService {
     return grant.areaIds;
   }
 
-  async listFor(viewerId: string, ownerId: string): Promise<FriendNotesList> {
+  /**
+   * Sem cursor nem paginated=true devolve a resposta de sempre (as MAX_LIST
+   * mais recentes, ou `limit`). Paginado junta nextCursor, total e cadeiras.
+   * A concessao e verificada em todas as paginas, e o cursor so vale dentro
+   * do mesmo where (so posiciona, nunca alarga o acesso).
+   */
+  async listFor(
+    viewerId: string,
+    ownerId: string,
+    query: CursorPaginationDto = {},
+  ): Promise<FriendNotesList> {
     const areaIds = await this.allowedAreas(viewerId, ownerId);
-    const [owner, entries] = await Promise.all([
-      this.prisma.user.findUnique({
-        where: { id: ownerId },
-        select: { name: true },
-      }),
+    const where = {
+      userId: ownerId,
+      areaId: { in: areaIds },
+      privateFromFriends: false,
+    };
+    const find = (args: {
+      take: number;
+      skip?: number;
+      cursor?: { id: string };
+    }) =>
       this.prisma.notebookEntry.findMany({
-        where: {
-          userId: ownerId,
-          areaId: { in: areaIds },
-          privateFromFriends: false,
-        },
-        orderBy: { date: 'desc' },
-        take: MAX_LIST,
+        where,
+        // id no fim: desempate estavel exigido pelo cursor.
+        orderBy: [{ date: 'desc' }, { id: 'asc' }],
+        ...args,
         select: {
           id: true,
           title: true,
@@ -293,20 +318,56 @@ export class NotebookViewGrantService {
           areaId: true,
           area: { select: { name: true, colorHex: true } },
         },
-      }),
-    ]);
+      });
+    const owner = await this.prisma.user.findUnique({
+      where: { id: ownerId },
+      select: { name: true },
+    });
+    const toItem = (
+      e: Awaited<ReturnType<typeof find>>[number],
+    ): FriendNoteListItem => ({
+      id: e.id,
+      title: e.title,
+      entryType: e.entryType,
+      classNumber: e.classNumber,
+      date: e.date.toISOString(),
+      areaId: e.areaId,
+      areaName: e.area.name,
+      areaColor: e.area.colorHex,
+    });
+    const ownerName = owner?.name ?? null;
+
+    if (!query.cursor && !query.paginated) {
+      const rows = await find({ take: query.limit ?? MAX_LIST });
+      return { ownerName, entries: rows.map(toItem) };
+    }
+
+    const page = await paginate(
+      find,
+      query,
+      async (id) =>
+        (await this.prisma.notebookEntry.findFirst({
+          where: { ...where, id },
+          select: { id: true },
+        })) !== null,
+    );
+    const groups = await this.prisma.notebookEntry.groupBy({
+      by: ['areaId'],
+      where,
+      _count: { _all: true },
+    });
+    const areas = await this.prisma.area.findMany({
+      where: { id: { in: groups.map((g) => g.areaId) } },
+      select: { id: true, name: true },
+    });
     return {
-      ownerName: owner?.name ?? null,
-      entries: entries.map((e) => ({
-        id: e.id,
-        title: e.title,
-        entryType: e.entryType,
-        classNumber: e.classNumber,
-        date: e.date.toISOString(),
-        areaId: e.areaId,
-        areaName: e.area.name,
-        areaColor: e.area.colorHex,
-      })),
+      ownerName,
+      entries: page.items.map(toItem),
+      nextCursor: page.nextCursor,
+      total: groups.reduce((sum, g) => sum + g._count._all, 0),
+      areas: areas
+        .map((a) => ({ areaId: a.id, areaName: a.name }))
+        .sort((a, b) => a.areaName.localeCompare(b.areaName)),
     };
   }
 

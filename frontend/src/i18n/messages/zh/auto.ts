@@ -279,8 +279,6 @@ export const auto: Record<string, string> = {
   "ui.last7Days": "最近 7 天",
   "ui.clearFilters": "清除筛选",
   "ui.housekeepingPermanentlyDeleteStoredLogs": "维护：永久删除已存储的日志。",
-  "ui.clearLogsOlderThan30": "清除 30 天前的日志",
-  "ui.clearAllLogs": "清除所有日志",
   "ui.noBlockedRequestsFoundFor": "此筛选下没有被拦截的请求。",
   "ui.when": "时间",
   "ui.method": "方法",

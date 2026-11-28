@@ -20,7 +20,7 @@ export default function SelectionToolbar({
 }: SelectionToolbarProps) {
   const { t } = useI18n();
   const buttonClass =
-    'text-xs font-medium text-violet-400 hover:text-violet-300 disabled:text-neutral-600 disabled:cursor-not-allowed';
+    'text-xs font-medium text-violet-400 hover:text-violet-300 pointer-coarse:min-h-11 pointer-coarse:min-w-11 disabled:text-neutral-600 disabled:cursor-not-allowed';
   return (
     <div className={`flex items-center gap-3 ${className}`}>
       <button type="button" className={buttonClass} disabled={selectedCount >= selectableCount} onClick={onSelectAll}>

@@ -17,7 +17,7 @@ const SCHEDULE_TIMEZONE = 'Europe/Lisbon';
 export interface IcsImportOptions {
   // Como tirar o nome da disciplina do SUMMARY:
   // 'auto' = separa por `subjectSeparator`; com 3+ partes usa a 3ª (formato
-  //          "curso | ano | disciplina | turma"), senão o título inteiro;
+  //          "curso | ano | disciplina | classGroup"), senão o título inteiro;
   // 'whole' = título inteiro; número (1-based) = essa parte.
   subjectSegment: 'auto' | 'whole' | number;
   subjectSeparator: string;
@@ -217,7 +217,7 @@ function passesKeywordFilters(summary: string, opts: IcsImportOptions): boolean 
   return true;
 }
 
-// "1-INF | 3º Ano | Computação Móvel | Turma A" -> "Computação Móvel" (auto).
+// "1-INF | 3º Ano | Computação Móvel | ClassGroup A" -> "Computação Móvel" (auto).
 // Se o formato for outro, escolhe-se a parte (ou o título inteiro) nas
 // opções do import; nunca rebenta - cai sempre para o SUMMARY inteiro.
 function extractSubject(summary: string, opts: IcsImportOptions): string {

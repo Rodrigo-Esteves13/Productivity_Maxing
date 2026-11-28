@@ -1,7 +1,6 @@
 export const periodReview: Record<string, string> = {
   'periodReview.title': "Period in review",
   'periodReview.description': "Your semester in a few big numbers, from your tasks, study sessions and grades.",
-  'periodReview.period': "Period",
   'periodReview.noPeriod': "Create an academic period to see its review.",
   'periodReview.loadError': "Could not load the period review.",
   'periodReview.empty': "Nothing to review yet. Complete tasks and log study sessions to fill this in.",

@@ -279,8 +279,6 @@ export const auto: Record<string, string> = {
   "ui.last7Days": "過去 7 日間",
   "ui.clearFilters": "フィルターを解除",
   "ui.housekeepingPermanentlyDeleteStoredLogs": "メンテナンス：保存されたログを完全に削除します。",
-  "ui.clearLogsOlderThan30": "30 日より古いログを削除",
-  "ui.clearAllLogs": "すべてのログを削除",
   "ui.noBlockedRequestsFoundFor": "このフィルターに該当するブロック済みリクエストはありません。",
   "ui.when": "日時",
   "ui.method": "メソッド",

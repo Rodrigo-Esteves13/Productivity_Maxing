@@ -4,6 +4,7 @@ import { PinIcon, ChevronDownIcon } from '../UI/Icons';
 import type { AcademicPeriod } from '../../types/models';
 import { useI18n } from '../../i18n/useI18n';
 import { MODAL_EXIT_MS, usePresence } from '../../hooks/usePresence';
+import { periodOptionLabel, sortPeriodsForSelect } from '../../lib/periodOptions';
 
 // Lives next to ProgramSelector, always in this order (Program -> Period).
 //
@@ -41,9 +42,7 @@ export default function PeriodSelector() {
   if (isLoading || isViewingAllPrograms) return null;
 
   const hasArchived = periods.some((p) => p.isArchived);
-  const visiblePeriods = [...periods]
-    .filter((p) => showArchivedPeriods || !p.isArchived)
-    .sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());
+  const visiblePeriods = sortPeriodsForSelect(periods.filter((p) => showArchivedPeriods || !p.isArchived));
 
   // Nothing worth picking yet (a program just created with no periods, or
   // a single non-archived period with nothing to compare against) - not
@@ -54,7 +53,9 @@ export default function PeriodSelector() {
 
   const currentLabel = isViewingAllPeriods
     ? t('period.viewAll')
-    : (activePeriod?.name ?? t('period.select'));
+    : activePeriod
+      ? periodOptionLabel(activePeriod, t('period.archivedTag'))
+      : t('period.select');
 
   const handleSelect = (id: string) => {
     switchPeriod(id);
@@ -76,7 +77,7 @@ export default function PeriodSelector() {
             {!isViewingAllPeriods && activePeriod?.isPinned && (
               <PinIcon className="text-violet-400 shrink-0" />
             )}
-            <span className="truncate">{currentLabel}</span>
+            <span className="truncate" title={currentLabel}>{currentLabel}</span>
             <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400" />
           </button>
 
@@ -98,9 +99,8 @@ export default function PeriodSelector() {
                   }`}
                 >
                   {period.isPinned && <PinIcon className="text-violet-400 shrink-0" />}
-                  <span className="truncate">
-                    {period.name}
-                    {period.isArchived ? ` ${t('period.archivedTag')}` : ''}
+                  <span className="truncate" title={period.name}>
+                    {periodOptionLabel(period, t('period.archivedTag'))}
                   </span>
                 </button>
               ))}

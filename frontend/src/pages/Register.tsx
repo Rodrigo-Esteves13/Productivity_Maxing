@@ -2,7 +2,7 @@ import { useState, type SyntheticEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isSafeRedirectPath } from '../lib/safeRedirect';
 import { useAuth } from '../context/useAuth';
-import { registerRequest, resendVerificationRequest } from '../api/userService';
+import { registerRequest, resendVerificationRequest } from '../api/authService';
 import { useI18n } from '../i18n/useI18n';
 import PageLayout from '../components/Layout/PageLayout';
 import Button from '../components/UI/Button';
@@ -34,7 +34,7 @@ export default function Register() {
   const navigate = useNavigate();
   const { login } = useAuth();
   // Vem do Login quando havia ?redirect= (ex: link de convite para uma
-  // turma): o registo tambem tem de levar a pessoa de volta para la.
+  // classGroup): o registo tambem tem de levar a pessoa de volta para la.
   const [searchParams] = useSearchParams();
   const redirectParam = searchParams.get('redirect');
   const safeRedirect = redirectParam && isSafeRedirectPath(redirectParam) ? redirectParam : null;

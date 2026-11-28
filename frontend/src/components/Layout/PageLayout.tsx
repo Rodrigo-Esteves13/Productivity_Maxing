@@ -10,15 +10,23 @@ import ScrollProgressBar from '../UI/ScrollProgressBar';
 import BackToTopButton from '../UI/BackToTopButton';
 import PageTrail from './PageTrail';
 
-// Only Dashboard, Tasks and Notebook actually change with the active
-// program/period - everywhere else (Focus, Profile, Developer, Agent,
+// Only the routes listed below change with the active program/period
+// - everywhere else (Focus, Profile, Developer, Agent,
 // Areas, admin pages, ...) the Program/Period pickers up top would just
 // sit there doing nothing, or worse, look like they filter content that
 // isn't actually scoped by them.
 // Lazy: so carrega quando ha uma task em atraso para confirmar.
 const OverdueCheckinModal = lazy(() => import('../Tasks/OverdueCheckinModal'));
 
-const ROUTES_WITH_ACADEMIC_SELECTORS = ['/dashboard', '/tasks', '/notebook', '/ratings', '/risk'];
+const ROUTES_WITH_ACADEMIC_SELECTORS = [
+  '/dashboard',
+  '/tasks',
+  '/notebook',
+  '/ratings',
+  '/risk',
+  '/report-card',
+  '/period-review',
+];
 
 interface PageLayoutProps {
   children: ReactNode;

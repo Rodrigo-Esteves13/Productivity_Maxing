@@ -1,0 +1,16 @@
+export const phase7c: Record<string, string> = {
+  'widget.failingRisk': "Riesgo de suspender",
+  'widget.ectsWorkload': "Carga de trabajo ECTS",
+  'taskTemplates.label': "Plantilla",
+  'taskTemplates.none': "Sin plantilla",
+  'taskTemplates.saveCurrent': "Guardar como plantilla",
+  'taskTemplates.delete': "Eliminar plantilla",
+  'taskTemplates.nameLabel': "Nombre de la plantilla",
+  'taskTemplates.saved': "Plantilla \"{name}\" guardada.",
+  'taskTemplates.full': "Puedes tener como máximo {max} plantillas. Elimina una primero.",
+  'taskTemplates.deleted': "Plantilla \"{name}\" eliminada.",
+  'taskTemplates.help': "Las plantillas guardan el área, tipo, peso, checklist y repetición, nunca la fecha. Se guardan solo en este dispositivo.",
+  'taskTemplates.paletteLabel': "Nueva tarea desde una plantilla",
+  'prefs.celebrate': "Celebrar tareas completadas",
+  'prefs.celebrateHelp': "Una vibración corta (en el móvil) y una pequeña animación al terminar una tarea. Con menos movimiento la animación no aparece.",
+};

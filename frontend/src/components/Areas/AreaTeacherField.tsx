@@ -10,7 +10,7 @@ interface AreaTeacherFieldProps {
   area: Area;
 }
 
-// Docente da cadeira. Nota PRIVADA do aluno (nunca vai para turmas/partilhas).
+// Docente da cadeira. Nota PRIVADA do aluno (nunca vai para classGroups/partilhas).
 export default function AreaTeacherField({ area }: AreaTeacherFieldProps) {
   const { t } = useI18n();
   const { teacherName, autoFromSchedule, isLoading, isSaving, error, save } = useAreaTeacher(area.id);

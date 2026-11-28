@@ -19,6 +19,8 @@ export interface QuizSummary {
   questionCount: number;
   lastScorePct: number | null;
   createdAt: string;
+  // Data da tentativa mais recente (so a lista a traz); null = nunca feito.
+  lastUsedAt?: string | null;
   // Copia de um quiz partilhado: quem o fez (so o autor volta a partilhar).
   sharedBy?: { name: string } | null;
   // O autor tem um link de partilha ativo.
@@ -91,6 +93,11 @@ export const submitQuizAttempt = async (
 // Apaga o historico de tentativas deste quiz.
 export const clearQuizAttempts = async (id: string): Promise<void> => {
   await api.delete(`${url(id)}/attempts`);
+};
+
+// Apaga uma so tentativa do historico.
+export const deleteQuizAttempt = async (id: string, attemptId: string): Promise<void> => {
+  await api.delete(`${url(id)}/attempts/${encodeURIComponent(attemptId)}`);
 };
 
 // Repoe o dominio (estatisticas por pergunta) a zero.

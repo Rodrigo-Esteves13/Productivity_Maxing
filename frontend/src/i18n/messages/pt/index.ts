@@ -17,8 +17,8 @@ import { share } from './share';
 import { tasks } from './tasks';
 import { auto } from './auto';
 import { extra } from './extra';
-import { fase7 } from './fase7';
-import { fase7b } from './fase7b';
+import { phase7 } from './phase7';
+import { phase7b } from './phase7b';
 import { fileIndicator } from './fileIndicator';
 import { procrastination } from './procrastination';
 import { taskTags } from './taskTags';
@@ -26,7 +26,7 @@ import { flashcards } from './flashcards';
 import { streakFreeze } from './streakFreeze';
 import { dailyDigest } from './dailyDigest';
 import { paletteActions } from './paletteActions';
-import { fase7c } from './fase7c';
+import { phase7c } from './phase7c';
 import { meds } from './meds';
 import { readiness } from './readiness';
 import { finance } from './finance';
@@ -45,8 +45,10 @@ import { moneySnapshot } from './moneySnapshot';
 import { ambientGlobal } from './ambientGlobal';
 import { financeFixes } from './financeFixes';
 import { focusHours } from './focusHours';
+import { auditL10n } from './auditL10n';
 import { financeImport } from './financeImport';
 import { wakeLock } from './wakeLock';
+import { confirmGuards } from './confirmGuards';
 import { startFive } from './startFive';
 import { energyMatch } from './energyMatch';
 import { flashcardTest } from './flashcardTest';
@@ -84,6 +86,28 @@ import { greeting } from './greeting';
 import { weightVsGrade } from './weightVsGrade';
 import { quizzes } from './quizzes';
 import { quizGenerators } from './quizGenerators';
+import { quickWins } from './quickWins';
+import { undoDelete } from './undoDelete';
+import { uxSearch } from './uxSearch';
+import { ux4Tasks } from './ux4Tasks';
+import { ux4Packs } from './ux4Packs';
+import { ux4Areas } from './ux4Areas';
+import { ux4Notes } from './ux4Notes';
+import { ux4Study } from './ux4Study';
+import { ux4Finance } from './ux4Finance';
+import { ux4Wellbeing } from './ux4Wellbeing';
+import { ux4Schedule } from './ux4Schedule';
+import { ux4Admin } from './ux4Admin';
+import { ux4Admin2 } from './ux4Admin2';
+import { phase5Users } from './phase5Users';
+import { ux4Social } from './ux4Social';
+import { ux4Global } from './ux4Global';
+import { phase5Notebook } from './phase5Notebook';
+import { f7Admin } from './f7Admin';
+import { f7Tasks } from './f7Tasks';
+import { f7Money } from './f7Money';
+import { f7Study } from './f7Study';
+import { f7Social } from './f7Social';
 
 export const pt: Record<string, string> = {
   ...packs,
@@ -105,8 +129,8 @@ export const pt: Record<string, string> = {
   ...tasks,
   ...auto,
   ...extra,
-  ...fase7,
-  ...fase7b,
+  ...phase7,
+  ...phase7b,
   ...fileIndicator,
   ...procrastination,
   ...taskTags,
@@ -114,7 +138,7 @@ export const pt: Record<string, string> = {
   ...streakFreeze,
   ...dailyDigest,
   ...paletteActions,
-  ...fase7c,
+  ...phase7c,
   ...meds,
   ...readiness,
   ...finance,
@@ -133,8 +157,10 @@ export const pt: Record<string, string> = {
   ...ambientGlobal,
   ...financeFixes,
   ...focusHours,
+  ...auditL10n,
   ...financeImport,
   ...wakeLock,
+  ...confirmGuards,
   ...startFive,
   ...energyMatch,
   ...flashcardTest,
@@ -172,4 +198,26 @@ export const pt: Record<string, string> = {
   ...weightVsGrade,
   ...quizzes,
   ...quizGenerators,
+  ...quickWins,
+  ...undoDelete,
+  ...uxSearch,
+  ...ux4Tasks,
+  ...ux4Packs,
+  ...ux4Areas,
+  ...ux4Notes,
+  ...ux4Study,
+  ...ux4Finance,
+  ...ux4Wellbeing,
+  ...ux4Schedule,
+  ...ux4Admin,
+  ...ux4Admin2,
+  ...phase5Users,
+  ...ux4Social,
+  ...ux4Global,
+  ...phase5Notebook,
+  ...f7Social,
+  ...f7Study,
+  ...f7Money,
+  ...f7Tasks,
+  ...f7Admin,
 };
