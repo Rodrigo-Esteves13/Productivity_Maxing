@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isSortableColumn, sortTasks } from './taskSorting';
 import type { Task } from '../types/models';
 
-// So os campos que a ordenacao le; o resto do Task nao interessa aqui.
+// Only the fields the sorting reads; the rest of Task does not matter here.
 function makeTask(overrides: Partial<Task> & { id: string }): Task {
   return {
     title: overrides.id,
@@ -20,7 +20,7 @@ function makeTask(overrides: Partial<Task> & { id: string }): Task {
 const ids = (tasks: Task[]) => tasks.map((t) => t.id);
 
 describe('sortTasks', () => {
-  it('ordena por data crescente e decrescente', () => {
+  it('sorts by date ascending and descending', () => {
     const tasks = [
       makeTask({ id: 'b', date: '2026-10-12T00:00:00.000Z' }),
       makeTask({ id: 'a', date: '2026-10-10T00:00:00.000Z' }),
@@ -30,7 +30,7 @@ describe('sortTasks', () => {
     expect(ids(sortTasks(tasks, 'date', 'desc'))).toEqual(['b', 'c', 'a']);
   });
 
-  it('Date TBD e Surprise ficam no fim nas duas direcoes', () => {
+  it('Date TBD and Surprise go last in both directions', () => {
     const tasks = [
       makeTask({ id: 'tbd', date: '2026-10-11T00:00:00.000Z', dateCertainty: 'UNKNOWN' }),
       makeTask({ id: 'late', date: '2026-10-20T00:00:00.000Z' }),
@@ -41,7 +41,7 @@ describe('sortTasks', () => {
     expect(ids(sortTasks(tasks, 'date', 'desc'))).toEqual(['late', 'early', 'tbd', 'surprise']);
   });
 
-  it('prioridade: menor priorityOrder primeiro em asc', () => {
+  it('priority: lowest priorityOrder first in asc', () => {
     const tasks = [
       makeTask({ id: 'low', priorityOrder: 3 }),
       makeTask({ id: 'high', priorityOrder: 1 }),
@@ -51,7 +51,7 @@ describe('sortTasks', () => {
     expect(ids(sortTasks(tasks, 'priority', 'desc'))).toEqual(['low', 'mid', 'high']);
   });
 
-  it('tasks sem prioridade ficam sempre no fim, em qualquer direcao', () => {
+  it('tasks without priority always go last, in any direction', () => {
     const tasks = [
       makeTask({ id: 'none', priorityOrder: null }),
       makeTask({ id: 'high', priorityOrder: 1 }),
@@ -61,7 +61,7 @@ describe('sortTasks', () => {
     expect(ids(sortTasks(tasks, 'priority', 'desc')).at(-1)).toBe('none');
   });
 
-  it('dificuldade usa a ordem natural, nao a alfabetica', () => {
+  it('difficulty uses the natural order, not alphabetical', () => {
     const tasks = [
       makeTask({ id: 'vh', difficulty: 'VERY_HARD' }),
       makeTask({ id: 've', difficulty: 'VERY_EASY' }),
@@ -70,7 +70,7 @@ describe('sortTasks', () => {
     expect(ids(sortTasks(tasks, 'difficulty', 'asc'))).toEqual(['ve', 'm', 'vh']);
   });
 
-  it('titulo ignora maiusculas e ordena numeros de forma natural', () => {
+  it('title ignores case and sorts numbers naturally', () => {
     const tasks = [
       makeTask({ id: '1', title: 'Frequência 10' }),
       makeTask({ id: '2', title: 'frequência 2' }),
@@ -79,7 +79,7 @@ describe('sortTasks', () => {
     expect(ids(sortTasks(tasks, 'title', 'asc'))).toEqual(['3', '2', '1']);
   });
 
-  it('nota real: sem nota fica no fim', () => {
+  it('actual grade: without a grade goes last', () => {
     const tasks = [
       makeTask({ id: 'n', realGrade: null }),
       makeTask({ id: '14', realGrade: 14 }),
@@ -88,7 +88,7 @@ describe('sortTasks', () => {
     expect(ids(sortTasks(tasks, 'grade', 'desc'))).toEqual(['18', '14', 'n']);
   });
 
-  it('e estavel nos empates e nao altera o array original', () => {
+  it('is stable on ties and does not change the original array', () => {
     const tasks = [
       makeTask({ id: 'x', priorityOrder: 1 }),
       makeTask({ id: 'y', priorityOrder: 1 }),
@@ -101,7 +101,7 @@ describe('sortTasks', () => {
 });
 
 describe('isSortableColumn', () => {
-  it('a coluna do calendario nao e ordenavel', () => {
+  it('the calendar column is not sortable', () => {
     expect(isSortableColumn('calendar')).toBe(false);
     expect(isSortableColumn('date')).toBe(true);
     expect(isSortableColumn('priority')).toBe(true);

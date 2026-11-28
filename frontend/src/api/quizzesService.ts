@@ -19,11 +19,11 @@ export interface QuizSummary {
   questionCount: number;
   lastScorePct: number | null;
   createdAt: string;
-  // Data da tentativa mais recente (so a lista a traz); null = nunca feito.
+  // Date of the most recent attempt (only the list carries it); null = never taken.
   lastUsedAt?: string | null;
-  // Copia de um quiz partilhado: quem o fez (so o autor volta a partilhar).
+  // Copy of a shared quiz: who made it (only the author can share again).
   sharedBy?: { name: string } | null;
-  // O autor tem um link de partilha ativo.
+  // The author has an active share link.
   isShared?: boolean;
 }
 
@@ -33,7 +33,7 @@ export interface QuizAttemptRecord {
   total: number;
   correct: number;
   durationMs: number;
-  // Perguntas planeadas; 0 em tentativas antigas. Maior que total = parcial.
+  // Planned questions; 0 in old attempts. Greater than total = partial.
   planned?: number;
   finishedAt: string;
 }
@@ -45,9 +45,9 @@ export interface QuizDetail extends QuizSummary {
   figures: Record<string, QuizDiagram>;
   stats: QuizStats;
   attempts: QuizAttemptRecord[];
-  // Geradores de calculo ligados neste quiz (lib/quizGenerators); antigos nao trazem.
+  // Calculation generators enabled in this quiz (lib/quizGenerators); old ones do not have it.
   generators?: string[];
-  // Cadeira e task para que se estuda com este quiz (sessao de foco).
+  // Course and task being studied with this quiz (focus session).
   areaId?: string | null;
   taskId?: string | null;
   area?: { id: string; name: string } | null;
@@ -67,9 +67,9 @@ export const listQuizzes = async (): Promise<QuizSummary[]> => (await api.get<Qu
 
 export const getQuiz = async (id: string): Promise<QuizDetail> => (await api.get<QuizDetail>(url(id))).data;
 
-// Envia o texto canonico do quiz de checkQuizText, feito pela mesma funcao que
-// o servidor usa (canonicalQuizText, copia em backend/src/quizzes/quiz-check.ts):
-// o servidor volta a verificar tudo e recusa qualquer byte diferente.
+// Sends the canonical quiz text from checkQuizText, produced by the same function
+// the server uses (canonicalQuizText, copy in backend/src/quizzes/quiz-check.ts):
+// the server verifies everything again and rejects any differing byte.
 export const importQuiz = async (quiz: Quiz): Promise<QuizSummary & { skipped: number }> =>
   (await api.post<QuizSummary & { skipped: number }>('/quizzes/import', { quizJson: canonicalQuizText(quiz) })).data;
 
@@ -90,38 +90,38 @@ export const submitQuizAttempt = async (
 ): Promise<{ attempt: QuizAttemptRecord; stats: QuizStats; lastScorePct: number }> =>
   (await api.post(`${url(id)}/attempts`, { mode: MODE_TO_API[mode], durationMs, results, planned })).data;
 
-// Apaga o historico de tentativas deste quiz.
+// Deletes the attempt history of this quiz.
 export const clearQuizAttempts = async (id: string): Promise<void> => {
   await api.delete(`${url(id)}/attempts`);
 };
 
-// Apaga uma so tentativa do historico.
+// Deletes a single attempt from the history.
 export const deleteQuizAttempt = async (id: string, attemptId: string): Promise<void> => {
   await api.delete(`${url(id)}/attempts/${encodeURIComponent(attemptId)}`);
 };
 
-// Repoe o dominio (estatisticas por pergunta) a zero.
+// Resets mastery (per-question statistics) to zero.
 export const resetQuizStats = async (id: string): Promise<void> => {
   await api.delete(`${url(id)}/stats`);
 };
 
-// Tira perguntas da area de erradas (todas, ou so uma).
+// Removes questions from the wrong answers area (all, or just one).
 export const dismissQuizWrong = async (id: string, questionId?: string): Promise<void> => {
   await api.delete(questionId ? `${url(id)}/wrong/${encodeURIComponent(questionId)}` : `${url(id)}/wrong`);
 };
 
-// Liga ou desliga os geradores de calculo deste quiz.
+// Enables or disables the calculation generators of this quiz.
 export const updateQuizGenerators = async (id: string, generators: string[]): Promise<void> => {
   await api.patch(url(id), { generators });
 };
 
-// Liga o quiz a uma cadeira e (opcional) a uma task; null desliga.
+// Links the quiz to a course and (optionally) a task; null unlinks.
 export const updateQuizLinks = async (id: string, links: { areaId: string | null; taskId: string | null }): Promise<void> => {
   await api.patch(url(id), links);
 };
 
-// Partilha so dentro da app: quem recebe entra e fica com uma copia na conta.
-// Nao ha exportacao de perguntas em lado nenhum.
+// Sharing only inside the app: the recipient joins and gets a copy on their account.
+// There is no export of questions anywhere.
 export interface QuizShareRecipient {
   id: string;
   userId: string;

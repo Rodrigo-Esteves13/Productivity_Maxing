@@ -7,17 +7,17 @@ const HARD_SIDE: Difficulty[] = ['HARD', 'VERY_HARD'];
 export interface DifficultyGradeBucket {
   difficulty: Difficulty;
   count: number;
-  // Media das notas reais; null sem nenhuma avaliada neste nivel.
+  // Average of the actual grades; null with none graded at this level.
   averageGrade: number | null;
-  // Media de (nota real - meta), so nas que tem meta; null sem nenhuma.
+  // Average of (actual grade - target), only for those with a target; null with none.
   averageVsTarget: number | null;
 }
 
 export interface DifficultyVsGrade {
   buckets: DifficultyGradeBucket[];
   gradedCount: number;
-  // Media das dificeis menos media das faceis (negativo = notas piores nas
-  // que marcaste como dificeis). null sem os dois lados.
+  // Average of the hard ones minus average of the easy ones (negative = worse grades on those
+  // you marked as hard). null without both sides.
   hardMinusEasy: number | null;
 }
 
@@ -26,7 +26,7 @@ const avg = (values: number[]) =>
   values.length > 0 ? values.reduce((s, v) => s + v, 0) / values.length : null;
 const hasValue = (v: number | null | undefined): v is number => v !== null && v !== undefined;
 
-// Dificuldade marcada ao criar a task vs a nota que saiu.
+// Difficulty marked when creating the task vs the grade that came out.
 export function computeDifficultyVsGrade(tasks: Task[]): DifficultyVsGrade {
   const graded = tasks.filter((t) => hasValue(t.realGrade));
   const buckets = DIFFICULTY_ORDER.map((difficulty): DifficultyGradeBucket => {

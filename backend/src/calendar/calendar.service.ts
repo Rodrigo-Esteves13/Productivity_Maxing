@@ -22,10 +22,10 @@ import { HTTP_GONE, HTTP_NOT_FOUND } from './http-codes';
 import { googleFetch } from './google-fetch.util';
 
 const CALENDAR_SCOPE = GOOGLE_CALENDAR_APP_SCOPE;
-// Fallback quando a Task não tem calendarDurationMinutes definido (tasks
-// criadas antes deste campo existir, ou que nunca passaram pelo form com o
-// seletor de duração). O form só recolhe uma hora de início, nunca uma de
-// fim - ver OptionalInfoFields.tsx.
+// Fallback when the Task has no calendarDurationMinutes set (tasks
+// created before this field existed, or that never went through the form with
+// the duration picker). The form only collects a start time, never an end
+// time. See OptionalInfoFields.tsx.
 const DEFAULT_TIMED_EVENT_DURATION_MINUTES = 60;
 
 interface TaskForSync {
@@ -48,9 +48,9 @@ interface TaskForSync {
   academicType: { label: string } | null;
 }
 
-// "ON_TRACK" -> "On Track". Mesma ideia do formatEnumLabel.ts do frontend,
-// só para os enums (Difficulty, ProgressStatus) que entram na descrição do
-// evento do Google Calendar.
+// "ON_TRACK" -> "On Track". Same idea as formatEnumLabel.ts in the frontend,
+// only for the enums (Difficulty, ProgressStatus) that go into the Google
+// Calendar event description.
 function formatEnumLabel(value: string): string {
   return value
     .toLowerCase()
@@ -63,9 +63,9 @@ function formatEnumLabel(value: string): string {
 export class CalendarService {
   private readonly logger = new Logger(CalendarService.name);
 
-  // Criacao do calendario em curso, por utilizador: o sync corre pedidos em
-  // paralelo e, sem isto, dois pedidos a falhar ao mesmo tempo criariam dois
-  // calendarios.
+  // Calendar creation in progress, per user: the sync runs requests in
+  // parallel and, without this, two requests failing at the same time would
+  // create two calendars.
   private readonly calendarCreations = new Map<string, Promise<string>>();
 
   constructor(
@@ -73,15 +73,15 @@ export class CalendarService {
     private authService: AuthService,
   ) {}
 
-  /** URL da coleção de eventos do calendário da app. */
+  /** URL of the events collection of the app calendar. */
   eventsUrl(calendarId: string): string {
     return `${GOOGLE_CALENDAR_API_URL}/calendars/${encodeURIComponent(calendarId)}/events`;
   }
 
   /**
-   * Devolve o id do calendário secundário da app para este utilizador,
-   * criando-o (POST /calendars) na primeira utilização. O id fica guardado
-   * na Identity Google. Nunca lista nem lê calendários existentes.
+   * Returns the id of the app secondary calendar for this user, creating it
+   * (POST /calendars) on first use. The id is stored on the Google Identity.
+   * Never lists or reads existing calendars.
    */
   async getCalendarId(userId: string, accessToken: string): Promise<string> {
     const identity = await this.prisma.identity.findFirst({
@@ -93,9 +93,9 @@ export class CalendarService {
   }
 
   /**
-   * Chamado quando a Google responde 404 a uma criação de evento: o
-   * calendário foi apagado pela pessoa. Se outro pedido paralelo já o
-   * substituiu (id guardado diferente do que falhou), reaproveita-o.
+   * Called when Google answers 404 to an event creation: the person deleted
+   * the calendar. If another parallel request already replaced it (stored id
+   * differs from the one that failed), reuses it.
    */
   async replaceCalendar(
     userId: string,
@@ -160,11 +160,11 @@ export class CalendarService {
   }
 
   /**
-   * Issue #34: usado pelo frontend para decidir se mostra o botão de sync
-   * (Dashboard) ou o CTA "Connect" (Profile). "Connected" exige as duas
-   * condições: existe um refreshToken guardado E o consent incluiu mesmo o
-   * scope do Calendar - uma Identity Google só com email/profile (ex: SSO
-   * feito antes da Fase 4) não chega.
+   * Issue #34: used by the frontend to decide whether to show the sync button
+   * (Dashboard) or the "Connect" CTA (Profile). "Connected" requires both
+   * conditions: there is a stored refreshToken AND the consent really included
+   * the Calendar scope. A Google Identity with only email/profile (e.g. SSO
+   * done before Phase 4) is not enough.
    */
   async getStatus(userId: string): Promise<{ connected: boolean }> {
     const identity = await this.prisma.identity.findFirst({
@@ -179,9 +179,9 @@ export class CalendarService {
   }
 
   /**
-   * Troca o refresh_token guardado (cifrado na BD) por um access_token
-   * válido, direto no endpoint OAuth2 do Google - sem SDK, como o resto do
-   * projeto já faz para os outros providers.
+   * Exchanges the stored refresh_token (encrypted in the DB) for a valid
+   * access_token, directly at the Google OAuth2 endpoint, without an SDK, as
+   * the rest of the project already does for the other providers.
    */
   private async getValidAccessToken(userId: string): Promise<string> {
     const tokens = await this.authService.getDecryptedProviderTokens(
@@ -211,7 +211,7 @@ export class CalendarService {
 
     if (!res.ok) {
       const body = await res.text();
-      this.logger.error(`Refresh do token Google falhou: ${body}`);
+      this.logger.error(`Google token refresh failed: ${body}`);
       throw new BadRequestException(
         'Could not refresh Google Calendar access. Try reconnecting your account.',
       );
@@ -221,17 +221,17 @@ export class CalendarService {
     return data.access_token;
   }
 
-  /** Access token válido para outros serviços do módulo (ex: sync do
-   * horário). Mantém getValidAccessToken privado, com um único ponto de
-   * entrada para o refresh. */
+  /** Valid access token for other services of the module (e.g. schedule
+   * sync). Keeps getValidAccessToken private, with a single entry point for
+   * the refresh. */
   getAccessToken(userId: string): Promise<string> {
     return this.getValidAccessToken(userId);
   }
 
-  // Junta toda a informação que também aparece no ecrã "Task Details" do
-  // frontend (TaskDetailView.tsx), para o evento no Google Calendar não
-  // ficar mais pobre do que a própria app - cada linha só entra se o campo
-  // tiver mesmo valor, tal como lá.
+  // Gathers all the information that also appears on the frontend "Task Details"
+  // screen (TaskDetailView.tsx), so that the Google Calendar event is not
+  // poorer than the app itself. Each line is only included if the field
+  // really has a value, as there.
   private buildDescription(task: TaskForSync): string | undefined {
     const lines: string[] = [];
 
@@ -240,7 +240,7 @@ export class CalendarService {
     if (task.academicType?.label) {
       lines.push(`Academic Type: ${task.academicType.label}`);
     }
-    // Duas fases: o evento e a apresentacao, a entrega vai aqui.
+    // Two phases: the event is the presentation, the submission goes here.
     if (task.submissionDate && hasFirmDate(task.dateCertainty)) {
       lines.push(`Hand in: ${this.toDateOnlyString(task.submissionDate)}`);
     }
@@ -259,15 +259,15 @@ export class CalendarService {
   }
 
   private toGoogleEvent(task: TaskForSync) {
-    // O form só recolhe uma hora opcionalmente (ver TitleDateAreaFields.tsx
-    // + campo "time" junto da checkbox do Calendar em OptionalInfoFields).
-    // Quando não é dada hora, o frontend guarda a Task à meia-noite UTC
-    // exata - por isso é esse o sinal que usamos aqui para decidir entre
-    // um evento "dia inteiro" (sem hora - ex: entrega/prazo genérico) e um
-    // evento com horário real (ex: aula de natação às 18h todas as
-    // semanas). Uma Task genuinamente marcada para as 00:00 fica também
-    // como dia inteiro - caso extremo aceite, ninguém agenda nada para
-    // meia-noite em ponto de propósito.
+    // The form only collects a time optionally (see TitleDateAreaFields.tsx
+    // + "time" field next to the Calendar checkbox in OptionalInfoFields).
+    // When no time is given, the frontend stores the Task at exactly
+    // midnight UTC, so that is the signal we use here to decide between
+    // an "all-day" event (no time, e.g. a generic submission/deadline) and an
+    // event with a real time (e.g. a swimming class at 18h every
+    // week). A Task genuinely scheduled for 00:00 also ends up
+    // all-day: accepted edge case, nobody schedules anything for
+    // midnight sharp on purpose.
     const date = new Date(task.date);
     const hasTime =
       date.getUTCHours() !== 0 ||
@@ -287,9 +287,9 @@ export class CalendarService {
       };
     }
 
-    // Formato "all-day" do Google Calendar: start/end usam `date` (não
-    // `dateTime`) em YYYY-MM-DD, e o `end.date` é EXCLUSIVO - por isso é
-    // sempre start + 1 dia, mesmo para um evento de um dia só.
+    // Google Calendar "all-day" format: start/end use `date` (not
+    // `dateTime`) in YYYY-MM-DD, and `end.date` is EXCLUSIVE, so it is
+    // always start + 1 day, even for a single day event.
     const startDate = this.toDateOnlyString(date);
     const endDate = this.toDateOnlyString(
       new Date(date.getTime() + MS_PER_DAY),
@@ -303,15 +303,15 @@ export class CalendarService {
     };
   }
 
-  /** Formata uma Date como YYYY-MM-DD, usando os componentes UTC - a Task
-   * é guardada como meia-noite UTC do dia escolhido, por isso ler em UTC
-   * (em vez do timezone local do processo) é o que devolve o dia correto
-   * independentemente de onde o backend está a correr. */
+  /** Formats a Date as YYYY-MM-DD, using the UTC components. The Task is
+   * stored as midnight UTC of the chosen day, so reading in UTC (instead of
+   * the process local timezone) is what returns the correct day regardless
+   * of where the backend is running. */
   private toDateOnlyString(date: Date): string {
     return date.toISOString().split('T')[0];
   }
 
-  /** Sincroniza a task do user com o Google Calendar e grava o eventId. */
+  /** Syncs the user task with Google Calendar and stores the eventId. */
   async syncTask(
     userId: string,
     taskId: string,
@@ -327,7 +327,7 @@ export class CalendarService {
     return { googleCalendarEventId };
   }
 
-  /** Apaga o evento da task no Google Calendar e limpa o eventId. */
+  /** Deletes the task event in Google Calendar and clears the eventId. */
   async unsyncTask(
     userId: string,
     taskId: string,
@@ -346,20 +346,20 @@ export class CalendarService {
   }
 
   /**
-   * Issues #35/#36/#37: cria (POST) ou atualiza (PATCH) o evento no Google
-   * Calendar consoante a Task já tenha ou não um googleCalendarEventId.
-   * Devolve o eventId - quem chama (CalendarController) é responsável por
-   * gravá-lo na Task.
+   * Issues #35/#36/#37: creates (POST) or updates (PATCH) the event in Google
+   * Calendar depending on whether the Task already has a googleCalendarEventId.
+   * Returns the eventId. The caller (CalendarController) is responsible for
+   * saving it on the Task.
    */
   async upsertEventForTask(userId: string, task: TaskForSync): Promise<string> {
     const accessToken = await this.getValidAccessToken(userId);
     const payload = this.toGoogleEvent(task);
     let calendarId = await this.getCalendarId(userId, accessToken);
 
-    // Atualização: PATCH ao evento existente. 404/410 = o evento (ou o
-    // calendário inteiro) já não existe, ou é um evento antigo criado no
-    // calendário primário com o scope anterior, que já não conseguimos
-    // tocar. Em qualquer destes casos, segue-se para criar um novo.
+    // Update: PATCH the existing event. 404/410 = the event (or the whole
+    // calendar) no longer exists, or it is an old event created in the
+    // primary calendar with the previous scope, which we can no longer
+    // touch. In any of these cases, carry on to create a new one.
     if (task.googleCalendarEventId) {
       const res = await this.sendEvent(
         'PATCH',
@@ -380,7 +380,7 @@ export class CalendarService {
       payload,
     );
 
-    // 404 na criação = a pessoa apagou o calendário "Productivity Maxing".
+    // 404 on creation = the person deleted the "Productivity Maxing" calendar.
     if (res.status === HTTP_NOT_FOUND) {
       calendarId = await this.replaceCalendar(userId, accessToken, calendarId);
       res = await this.sendEvent(
@@ -419,7 +419,7 @@ export class CalendarService {
     throw new BadRequestException('Failed to sync task with Google Calendar.');
   }
 
-  /** Remove o evento do Google Calendar (botão de "unsync" no Dashboard). */
+  /** Removes the event from Google Calendar ("unsync" button on Dashboard). */
   async deleteEventForTask(
     userId: string,
     googleCalendarEventId: string,
@@ -435,9 +435,9 @@ export class CalendarService {
       },
     );
 
-    // 404/410 = o evento já não existe do lado da Google (ex: apagado à
-    // mão pela pessoa, ou criado no calendário primário com o scope
-    // anterior) - não é um erro, só confirma o que já queríamos.
+    // 404/410 = the event no longer exists on the Google side (e.g. deleted by
+    // hand by the person, or created in the primary calendar with the previous
+    // scope). It is not an error, it only confirms what we already wanted.
     if (!res.ok && res.status !== HTTP_NOT_FOUND && res.status !== HTTP_GONE) {
       const body = await res.text();
       this.logger.error(`Google Calendar API (DELETE) falhou: ${body}`);

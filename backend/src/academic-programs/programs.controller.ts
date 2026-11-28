@@ -20,8 +20,8 @@ import { JwtOrApiKeyAuthGuard } from '../auth/guards/jwt-or-api-key-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 
-// Programas são dados do PRÓPRIO user, mesmo perfil de risco que Tasks/
-// Periods - ver a nota equivalente em periods.controller.ts.
+// Programs are the user's OWN data, same risk profile as Tasks/
+// Periods, see the equivalent note in periods.controller.ts.
 @ApiTags('AcademicProgram')
 @ApiBearerAuth()
 @UseGuards(JwtOrApiKeyAuthGuard)

@@ -46,13 +46,13 @@ function renderTab(tab: ClassGroupTab, classGroup: ClassGroupDetail, reload: () 
     case 'subjects':
       return <ClassGroupSubjectsTab classGroupId={classGroup.id} isRepresentative={isRepresentative} />;
     case 'members':
-      // Sem pedidos proprios; a key volta a preencher o formulario das definicoes.
+      // No requests of its own; the key fills the settings form again.
       return <ClassGroupMembersTab key={classGroup.name} classGroup={classGroup} onChanged={reload} />;
   }
 }
 
-// Uma classGroup: avisos, notas, ficheiros, cadeiras partilhadas e membros.
-// O separador vive no URL (?tab=) para os links e o botao Voltar.
+// A class group: announcements, notes, files, shared courses and members.
+// The tab lives in the URL (?tab=) for links and the Back button.
 export default function ClassGroupPage() {
   const { t } = useI18n();
   const { classGroupId = '' } = useParams<{ classGroupId: string }>();
@@ -91,8 +91,8 @@ export default function ClassGroupPage() {
             label={t('classGroup.tabsLabel')}
             className="mb-4"
           />
-          {/* Separadores ja abertos ficam montados (F-15): voltar a um nao
-              mostra o esqueleto outra vez. */}
+          {/* Tabs already opened stay mounted (F-15): going back to one does not
+              show the skeleton again. */}
           <KeepAlivePanels key={classGroup.id} active={tab} render={(value) => renderTab(value, classGroup, reload)} />
         </>
       )}

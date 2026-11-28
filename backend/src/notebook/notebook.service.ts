@@ -38,29 +38,31 @@ import {
   getNotebookAttachmentsBucket,
   getNotebookBucket,
 } from '../config/app.config';
+import { NOT_DELETED } from '../prisma/soft-delete';
+import { restoreCutoff } from '../soft-delete/soft-delete.constants';
 
-// Bucket dedicado, separado do de avatars, e NUNCA público - são
-// apontamentos e fotos pessoais de aulas, não fotos de perfil. Tem de
-// existir no projeto Supabase com "Public bucket" DESLIGADO; o acesso é
-// sempre via signed URL de curta duração (ver attachSignedUrls).
+// Dedicated bucket, separate from the avatars one, and NEVER public: these are
+// personal class notes and photos, not profile photos. It must
+// exist in the Supabase project with "Public bucket" OFF; access is
+// always via short lived signed URL (see attachSignedUrls).
 const NOTEBOOK_BUCKET = getNotebookBucket();
 
-// Tempo de vida do signed URL devolvido ao frontend - só precisa de
-// sobreviver ao carregamento da página de uma entrada, nunca fica
-// guardado em lado nenhum (nem na BD, nem no frontend entre navegações).
+// Lifetime of the signed URL returned to the frontend: it only needs to
+// survive the page load of an entry, it is never
+// stored anywhere (neither in the DB nor in the frontend across navigations).
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
-// Caracteres de textContent no resumo da lista (ver listSummariesForArea).
-// O frontend tira o markdown e mostra no maximo ~220, por isso sobra margem.
+// textContent characters in the list summary (see listSummariesForArea).
+// The frontend strips the markdown and shows at most ~220, so there is margin left.
 const SUMMARY_PREVIEW_CHARS = 400;
 
-// Codigo estavel do 409 de gravar sobre uma versao antiga (update e
-// editShared). O frontend usa-o para mostrar o aviso de conflito.
+// Stable code of the 409 for saving over an old version (update and
+// editShared). The frontend uses it to show the conflict warning.
 export const NOTEBOOK_ENTRY_CONFLICT_CODE = 'NOTEBOOK_ENTRY_CONFLICT';
 
-// Maximo de resultados da pesquisa (paleta de comandos).
+// Maximum search results (command palette).
 export const NOTEBOOK_SEARCH_MAX_RESULTS = 50;
-// Pesquisa que so pode ser uma data parcial (ex: 03/2026).
+// Query that can only be a partial date (e.g. 03/2026).
 const DATE_QUERY_PATTERN = /^[0-9/]+$/;
 const formatEntryDate = (date: Date) => date.toLocaleDateString('pt-PT');
 
@@ -80,7 +82,7 @@ export type NotebookSearchResultView = NotebookEntrySummary & {
   area: { id: string; name: string; colorHex: string };
 };
 
-// Linha crua do select de listSummariesForArea (antes de virar resumo).
+// Raw row from the listSummariesForArea select (before becoming a summary).
 type SummaryRow = Omit<
   NotebookEntrySummary,
   'preview' | 'photoCount' | 'attachmentCount'
@@ -89,8 +91,8 @@ type SummaryRow = Omit<
   _count: { photos: number; attachments: number };
 };
 
-// Caminhos por pedido de createSignedUrls (ver signPaths). Um caderno normal
-// cabe todo num so pedido; o limite so evita um corpo gigante.
+// Paths per createSignedUrls request (see signPaths). A normal notebook
+// fits entirely in a single request; the limit only avoids a huge body.
 const SIGN_BATCH_SIZE = 500;
 
 export interface SignableEntry {
@@ -102,8 +104,8 @@ export interface SignableEntry {
   }[];
 }
 
-// Omit: com `T & {...}` o tipo de `photos` ficava a interseção de dois
-// arrays e `.map` via o elemento sem `url`.
+// Omit: with `T & {...}` the type of `photos` became the intersection of two
+// arrays and `.map` saw the element without `url`.
 type WithSignedUrls<T extends SignableEntry> = Omit<
   T,
   'photos' | 'attachments'
@@ -119,22 +121,22 @@ const ALLOWED_MIME_TO_EXT: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-// Bucket à parte do das fotos - ficheiros gerais (documentos, código),
-// não imagens para mostrar inline. Também nunca público; o acesso é
-// sempre via signed URL, e sempre com download forçado (ver
-// addAttachment/attachSignedUrls) para nunca ser aberto inline no
+// Bucket separate from the photos one: general files (documents, code),
+// not images to show inline. Also never public; access is
+// always via signed URL, and always with forced download (see
+// addAttachment/attachSignedUrls) so it is never opened inline in the
 // browser.
 const ATTACHMENT_BUCKET = getNotebookAttachmentsBucket();
 
 const ATTACHMENT_MAX_PER_ENTRY = 10;
 
-// Margem à volta do início/fim da aula em que ainda consideramos "aula
-// agora" para efeitos de sugestão automática - chegar 10 min atrasado ou
-// ainda estar a arrumar 10 min depois de acabar não deve fazer a
-// sugestão desaparecer.
+// Margin around the start/end of the class in which we still consider it "class
+// now" for automatic suggestion purposes: arriving 10 min late or
+// still packing up 10 min after it ends should not make the
+// suggestion disappear.
 const CLASS_MATCH_MARGIN_MINUTES = 15;
 
-// Normaliza para comparar nomes: sem acentos, minusculas, sem pontuacao.
+// Normalizes for name comparison: no accents, lowercase, no punctuation.
 function normalizeName(value: string): string {
   return value
     .normalize('NFD')
@@ -144,7 +146,7 @@ function normalizeName(value: string): string {
     .trim();
 }
 
-/** "Comunicacao de Dados e Redes III" casa com "Comunicação de Dados e Redes III - TP". */
+/** "Comunicacao de Dados e Redes III" matches "Comunicação de Dados e Redes III - TP". */
 function matchesAreaName(subject: string, areaName: string): boolean {
   const a = normalizeName(subject);
   const b = normalizeName(areaName);
@@ -152,18 +154,18 @@ function matchesAreaName(subject: string, areaName: string): boolean {
   return a === b || a.includes(b) || b.includes(a);
 }
 
-// Uma pessoa a abrir /shared/:token pode estar em 5 estados diferentes -
-// ver NotebookService.getSharedEntry. O controller devolve isto tal e
-// qual (200 OK sempre que o token existe); só um token inexistente ou
-// removido continua a dar 404 (ver NotebookShareController), porque
-// isso é um erro genuíno de "este link não existe", não um dos estados
-// normais de uma partilha AUTHORIZED.
+// A person opening /shared/:token can be in 5 different states,
+// see NotebookService.getSharedEntry. The controller returns this as
+// is (200 OK whenever the token exists); only a nonexistent or
+// removed token still gives 404 (see NotebookShareController), because
+// that is a genuine "this link does not exist" error, not one of the normal
+// states of an AUTHORIZED share.
 export type SharedEntryResult =
   | {
       status: 'ok';
       entry: Record<string, unknown>;
-      // Papel de quem abre: so o OWNER/CO_OWNER edita direto, o EDITOR
-      // propoe alteracoes (ver NotebookCollabService).
+      // Role of whoever opens: only OWNER/CO_OWNER edit directly, EDITOR
+      // proposes changes (see NotebookCollabService).
       role: 'OWNER' | 'CO_OWNER' | 'EDITOR' | 'VIEWER';
       hasPendingProposal: boolean;
       context: SharedEntryContext;
@@ -175,9 +177,9 @@ export type SharedEntryResult =
   | { status: 'denied' };
 
 /**
- * Para navegar a partir de uma nota partilhada: o dono ve o id da nota (para
- * "Abrir no caderno"); um AMIGO do dono ve quem partilhou (para ir a pagina
- * desse amigo). Quem nao e amigo nao fica a saber quem e o dono por aqui.
+ * To navigate from a shared note: the owner sees the note id (for
+ * "Open in notebook"); a FRIEND of the owner sees who shared (to go to the page
+ * of that friend). A non-friend does not find out who the owner is through here.
  */
 export interface SharedEntryContext {
   ownEntryId: string | null;
@@ -203,7 +205,7 @@ export class NotebookService {
     );
   }
 
-  // Area oficial OU privada deste user (ver areas/area-access.ts).
+  // Official area OR private area of this user (see areas/area-access.ts).
   private assertAreaExists(userId: string, areaId: string): Promise<void> {
     return assertAreaAccessible(this.prisma, userId, areaId);
   }
@@ -223,10 +225,10 @@ export class NotebookService {
     return entry;
   }
 
-  // Assina varios ficheiros de um bucket com createSignedUrls: um pedido ao
-  // Storage por lote, nunca um por ficheiro. Antes, abrir um caderno com 40
-  // entradas e 3 fotos cada eram 120 pedidos HTTP ao Supabase. Devolve
-  // storagePath -> URL (sem entrada no mapa = o Storage nao assinou).
+  // Signs several files of a bucket with createSignedUrls: one request to
+  // Storage per batch, never one per file. Before, opening a notebook with 40
+  // entries and 3 photos each meant 120 HTTP requests to Supabase. Returns
+  // storagePath -> URL (no entry in the map = Storage did not sign it).
   private async signPaths(
     bucket: string,
     paths: string[],
@@ -257,11 +259,11 @@ export class NotebookService {
     return urls;
   }
 
-  // Troca cada storagePath por um signed URL fresco - nunca persistimos o
-  // URL em si (expira), só o caminho no bucket. Anexos (ao contrário de
-  // fotos) pedem sempre `download` no signed URL - força
-  // Content-Disposition: attachment, nunca abre inline no browser.
-  // Recebe varias entradas de uma vez: no maximo um pedido por bucket.
+  // Swaps each storagePath for a fresh signed URL: we never persist the
+  // URL itself (it expires), only the path in the bucket. Attachments (unlike
+  // photos) always request `download` in the signed URL, which forces
+  // Content-Disposition: attachment, never opens inline in the browser.
+  // Receives several entries at once: at most one request per bucket.
   private async attachSignedUrlsMany<T extends SignableEntry>(
     entries: T[],
   ): Promise<WithSignedUrls<T>[]> {
@@ -358,14 +360,14 @@ export class NotebookService {
   }
 
   /**
-   * A lista da cadeira no Notebook: so o que a lista e o resumo mostram.
-   * findAllForArea mandava o conteudo inteiro de todas as entradas
-   * (desenhos, tabelas e canvas em JSON, ~80 KB numa aula desenhada) e
-   * assinava todas as fotos, para o ecra so usar titulo, data, o inicio do
-   * texto e quantas fotos/ficheiros ha. A entrada completa vem a pedido de
-   * GET /notebook/entries/:id quando e aberta. findAllForArea fica igual
-   * para um separador aberto com o frontend antigo continuar a gravar com
-   * o conteudo completo.
+   * The course list in the Notebook: only what the list and the summary show.
+   * findAllForArea sent the full content of all entries
+   * (drawings, tables and canvas in JSON, ~80 KB in a drawn class) and
+   * signed all photos, for the screen to only use title, date, the start of the
+   * text and how many photos/files there are. The full entry comes on demand from
+   * GET /notebook/entries/:id when it is opened. findAllForArea stays the same
+   * so that a tab open with the old frontend keeps saving with
+   * the full content.
    */
   async listSummariesForArea(
     userId: string,
@@ -418,7 +420,7 @@ export class NotebookService {
     };
   }
 
-  /** Ids das fotos e anexos (por ordem), so do dono. */
+  /** Ids of photos and attachments (in order), owner only. */
   async mediaIds(userId: string, id: string) {
     const entry = await this.prisma.notebookEntry.findFirst({
       where: { id, userId },
@@ -446,9 +448,9 @@ export class NotebookService {
     await this.assertAreaExists(userId, dto.areaId);
 
     if (dto.classOccurrenceId) {
-      // Mesma lógica de posse do periodId em tasks.service.ts: nunca
-      // aceitar um ID só porque o formato é válido, confirmar sempre que
-      // pertence a este user antes de ligar a FK.
+      // Same ownership logic as periodId in tasks.service.ts: never
+      // accept an ID just because the format is valid, always confirm it
+      // belongs to this user before linking the FK.
       const occurrence = await this.prisma.classOccurrence.findFirst({
         where: { id: dto.classOccurrenceId, userId },
       });
@@ -459,7 +461,7 @@ export class NotebookService {
       }
     }
 
-    // Privacidade inicial para amigos segue a preferencia do utilizador.
+    // Initial privacy for friends follows the user preference.
     const owner = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { notesPrivateByDefault: true },
@@ -487,8 +489,8 @@ export class NotebookService {
       include: { photos: true, attachments: true },
     });
     if (dto.classOccurrenceId) {
-      // Apontamento escrito nessa aula = estive lá. Só preenche presenças
-      // ainda por marcar: uma falta marcada à mão nunca é sobreposta.
+      // Note written in that class = I was there. Only fills attendance
+      // not yet marked: a manually marked absence is never overwritten.
       await this.prisma.classOccurrence.updateMany({
         where: { id: dto.classOccurrenceId, userId, attended: null },
         data: { attended: true },
@@ -516,11 +518,11 @@ export class NotebookService {
       date: dto.date ? new Date(dto.date) : undefined,
     };
 
-    // Concorrencia otimista (como nos pads): o editor manda o updatedAt da
-    // versao que tem aberta. Se um co-owner (ou outro separador) gravou
-    // entretanto, nada e escrito e o 409 leva a versao atual para o
-    // utilizador escolher, em vez de a substituir sem aviso. Sem
-    // baseUpdatedAt (cliente antigo) grava como antes.
+    // Optimistic concurrency (as in pads): the editor sends the updatedAt of the
+    // version it has open. If a co-owner (or another tab) saved
+    // meanwhile, nothing is written and the 409 carries the current version for the
+    // user to choose, instead of replacing it without warning. Without
+    // baseUpdatedAt (old client) it saves as before.
     if (dto.baseUpdatedAt) {
       const { count } = await this.prisma.notebookEntry.updateMany({
         where: { id, userId, updatedAt: new Date(dto.baseUpdatedAt) },
@@ -548,10 +550,10 @@ export class NotebookService {
   }
 
   /**
-   * Muda a entrada para outra cadeira (oficial ou propria). Fotos, anexos e
-   * partilhas pertencem a entrada e vao com ela. A aula do horario ligada era
-   * da cadeira antiga, por isso sai. Quem ve as notas da cadeira de destino
-   * (NotebookViewGrant) passa a ver esta, salvo se for privada.
+   * Moves the entry to another course (official or own). Photos, attachments and
+   * shares belong to the entry and go with it. The linked timetable class belonged
+   * to the old course, so it is removed. Whoever sees the notes of the target course
+   * (NotebookViewGrant) now sees this one, unless it is private.
    */
   async move(userId: string, id: string, areaId: string) {
     const entry = await this.findOwnedEntryOrThrow(userId, id);
@@ -568,9 +570,9 @@ export class NotebookService {
     return this.attachSignedUrls(moved);
   }
 
-  // supabase-js storage nao rejeita quando o Storage falha: resolve
-  // { data: null, error }. Por isso o erro tem de ser lido do resultado,
-  // senao a falha nunca chega ao log e os ficheiros ficam orfaos sem rasto.
+  // supabase-js storage does not reject when Storage fails: it resolves
+  // { data: null, error }. So the error has to be read from the result,
+  // otherwise the failure never reaches the log and the files are orphaned without a trace.
   private removeFromStorageBestEffort(
     bucket: string,
     paths: string[],
@@ -593,35 +595,44 @@ export class NotebookService {
       );
   }
 
+  /**
+   * Soft delete: photos, attachments, share and proposals stay for "Undo"
+   * (SoftDeletePurgeService removes rows and files later). Reads, including
+   * share links, ignore the entry meanwhile.
+   */
   async remove(userId: string, id: string) {
-    const entry = await this.findOwnedEntryOrThrow(userId, id);
-
-    // Best-effort: limpar os ficheiros no bucket antes de apagar a linha.
-    // Se o Storage falhar, não bloqueia o apagar da entrada (mesmo
-    // raciocínio do deleteAvatarFileIfOwned em auth.service.ts) - preferimos
-    // um ficheiro órfão no bucket a uma entrada que o user não consegue apagar.
-    if (entry.photos.length > 0) {
-      const paths = entry.photos.map((p) => p.storagePath);
-      this.removeFromStorageBestEffort(NOTEBOOK_BUCKET, paths, 'photos');
+    const { count } = await this.prisma.notebookEntry.updateMany({
+      where: { id, userId },
+      data: { deletedAt: new Date() },
+    });
+    if (count === 0) {
+      throw new NotFoundException(
+        `Notebook entry not found or you don't have access.`,
+      );
     }
-
-    if (entry.attachments.length > 0) {
-      const paths = entry.attachments.map((a) => a.storagePath);
-      this.removeFromStorageBestEffort(ATTACHMENT_BUCKET, paths, 'attachments');
-    }
-
-    await this.prisma.notebookEntry.delete({ where: { id, userId } });
     return { deleted: true };
   }
 
-  // --- Partilha (link para amigos, sem precisarem de conta - ou, em modo
-  // AUTHORIZED, com conta E aprovação do dono) ----------------------------
-  // Uma linha por entrada (@unique em notebookEntryId no schema) - "criar
-  // partilha" é upsert (idempotente: se já existe, devolve a existente em
-  // vez de gerar um segundo token e invalidar o anterior sem avisar quem
-  // já tem o link antigo). "Parar de partilhar" apaga a linha - sem soft
-  // revoke, o token deixa de ser válido de imediato, e cascade apaga
-  // também qualquer NotebookShareAccessRequest pendente.
+  /** "Undo" of remove. */
+  async restore(userId: string, id: string) {
+    const { count } = await this.prisma.notebookEntry.updateMany({
+      where: { id, userId, deletedAt: { gte: restoreCutoff() } },
+      data: { deletedAt: null },
+    });
+    if (count === 0) {
+      throw new NotFoundException('This note can no longer be restored.');
+    }
+    return this.findOne(userId, id);
+  }
+
+  // - Sharing (link for friends, without needing an account, or, in
+  // AUTHORIZED mode, with an account AND owner approval) ------------------
+  // One row per entry (@unique on notebookEntryId in the schema). "Create
+  // share" is an upsert (idempotent: if it already exists, returns the existing one
+  // instead of generating a second token and invalidating the previous one without telling
+  // whoever already has the old link). "Stop sharing" deletes the row, no soft
+  // revoke, the token stops being valid immediately, and cascade also deletes
+  // any pending NotebookShareAccessRequest.
 
   async getShareStatus(userId: string, entryId: string) {
     await this.findOwnedEntryOrThrow(userId, entryId);
@@ -647,23 +658,23 @@ export class NotebookService {
 
   async revokeShare(userId: string, entryId: string) {
     await this.findOwnedEntryOrThrow(userId, entryId);
-    // deleteMany (não delete) porque não há garantia de que exista uma
-    // partilha ativa - "parar de partilhar" quando já não há nada para
-    // parar não deve dar 404, é um estado final igualmente válido.
+    // deleteMany (not delete) because there is no guarantee that an active share
+    // exists: "stop sharing" when there is nothing left to
+    // stop should not give 404, it is an equally valid final state.
     await this.prisma.notebookShare.deleteMany({
       where: { notebookEntryId: entryId },
     });
     return { shared: false, token: null, visibility: 'PUBLIC' as const };
   }
 
-  // Troca PUBLIC <-> AUTHORIZED sem tocar no token - quem já tinha o link
-  // guardado continua a usar o mesmo, só passa a precisar de sessão +
-  // aprovação a partir de agora (ou deixa de precisar, se voltar a
-  // PUBLIC). À parte de createShare de propósito: criar a partilha e
-  // mudar o seu modo são ações distintas, e não faz sentido
-  // "createShare({visibility: AUTHORIZED})" reaproveitar o upsert de
-  // create acima e arriscar sobrescrever silenciosamente uma partilha já
-  // existente que o dono só queria voltar a ler o token de.
+  // Switches PUBLIC <-> AUTHORIZED without touching the token: whoever had the link
+  // saved keeps using the same one, they just need a session +
+  // approval from now on (or stop needing it, if it goes back to
+  // PUBLIC). Separate from createShare on purpose: creating the share and
+  // changing its mode are distinct actions, and it makes no sense for
+  // "createShare({visibility: AUTHORIZED})" to reuse the create upsert
+  // above and risk silently overwriting an existing share whose token
+  // the owner only wanted to read again.
   async updateShareVisibility(
     userId: string,
     entryId: string,
@@ -689,17 +700,17 @@ export class NotebookService {
     };
   }
 
-  // Chamado pela pessoa DE FORA a pedir acesso a uma partilha AUTHORIZED -
-  // precisa de sessão (ver NotebookShareController), mas nunca precisa de
-  // ser dona da entry (isso é bloqueado abaixo: o dono já vê tudo, pedir
-  // acesso à própria partilha não faz sentido). Upsert em vez de create
-  // simples: pedir de novo depois de um DENIED volta a PENDING (dá à
-  // pessoa uma segunda oportunidade sem o dono ter de apagar nada à mão);
-  // pedir de novo estando já PENDING ou APPROVED é idempotente, devolve o
-  // estado atual sem o alterar.
+  // Called by the OUTSIDE person requesting access to an AUTHORIZED share.
+  // It needs a session (see NotebookShareController), but never needs to
+  // be the owner of the entry (that is blocked below: the owner already sees everything,
+  // requesting access to your own share makes no sense). Upsert instead of a plain
+  // create: requesting again after a DENIED goes back to PENDING (gives the
+  // person a second chance without the owner having to delete anything by hand);
+  // requesting again when already PENDING or APPROVED is idempotent, returns the
+  // current state without changing it.
   async requestAccess(requestingUserId: string, token: string) {
     const share = await this.prisma.notebookShare.findUnique({
-      where: { token },
+      where: { token, notebookEntry: NOT_DELETED },
     });
     if (!share) {
       throw new NotFoundException('This share link is invalid or was removed.');
@@ -740,8 +751,8 @@ export class NotebookService {
       update: { status: 'PENDING', decidedAt: null },
     });
 
-    // Avisa o dono (push) de que há um pedido novo - só aqui, não nos
-    // pedidos repetidos já PENDING (devolvem acima, sem spam).
+    // Notifies the owner (push) that there is a new request. Only here, not on
+    // repeated requests already PENDING (they return above, no spam).
     const [requester, entry] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: requestingUserId },
@@ -752,7 +763,7 @@ export class NotebookService {
         select: { title: true },
       }),
     ]);
-    // No maximo um aviso por pedinte e por dia (recusado e refeito, etc.).
+    // At most one notification per requester per day (declined and redone, etc.).
     void this.push.notifyUserOnce(
       share.createdByUserId,
       'shareAccessRequested',
@@ -766,11 +777,11 @@ export class NotebookService {
     return { status: request.status };
   }
 
-  // Lado do dono: a lista de quem pediu acesso a esta entry, para o
-  // painel de aprovação em NotebookEntryShare.tsx. findOwnedEntryOrThrow
-  // é a verificação de posse - sem partilha nenhuma ainda, devolve uma
-  // lista vazia em vez de 404 (pedir a lista antes de a entry alguma vez
-  // ter sido partilhada não é um erro, é só "nada para mostrar ainda").
+  // Owner side: the list of who requested access to this entry, for the
+  // approval panel in NotebookEntryShare.tsx. findOwnedEntryOrThrow
+  // is the ownership check. With no share yet, returns an
+  // empty list instead of 404 (requesting the list before the entry has ever
+  // been shared is not an error, it is just "nothing to show yet").
   async listAccessRequests(userId: string, entryId: string) {
     await this.findOwnedEntryOrThrow(userId, entryId);
     const share = await this.prisma.notebookShare.findUnique({
@@ -793,7 +804,7 @@ export class NotebookService {
         },
       },
     });
-    // Amigos convidados: so o nome (o email de amigos nunca sai da pessoa).
+    // Invited friends: only the name (the email of friends never leaves the person).
     return rows.map((row) =>
       row.invitedByOwner
         ? { ...row, requestingUser: { ...row.requestingUser, email: '' } }
@@ -801,12 +812,12 @@ export class NotebookService {
     );
   }
 
-  // Lado do dono: aprova ou nega um pedido específico. requestId E entryId
-  // são ambos verificados juntos (o where abaixo cruza
-  // notebookShare.notebookEntryId com o entryId já confirmado como do
-  // dono) - defesa contra IDOR: um requestId de OUTRA entry (de outro
-  // dono qualquer) nunca é encontrado através deste caminho, mesmo que
-  // alguém adivinhe o UUID.
+  // Owner side: approves or denies a specific request. requestId AND entryId
+  // are both checked together (the where below crosses
+  // notebookShare.notebookEntryId with the entryId already confirmed as the
+  // owner's), a defense against IDOR: a requestId from ANOTHER entry (of any
+  // other owner) is never found through this path, even if
+  // someone guesses the UUID.
   async decideAccessRequest(
     userId: string,
     entryId: string,
@@ -821,15 +832,15 @@ export class NotebookService {
     if (!request) {
       throw new NotFoundException('Access request not found.');
     }
-    // Um convite pendente so quem foi convidado o aceita; o dono pode
-    // cancelar (DELETE .../access/:requestId), nunca aceitar por ele.
+    // A pending invite can only be accepted by the invitee; the owner can
+    // cancel it (DELETE .../access/:requestId), never accept it for them.
     if (request.invitedByOwner && request.status === 'PENDING') {
       throw new ConflictException(
         'This is an invitation waiting for the invited person to accept.',
       );
     }
 
-    // Push so quando o estado muda (alternar APPROVED/DENIED nao reenvia).
+    // Push only when the state changes (toggling APPROVED/DENIED does not resend).
     const statusChanged = request.status !== decision;
 
     const updated = await this.prisma.notebookShareAccessRequest.update({
@@ -837,13 +848,13 @@ export class NotebookService {
       data: {
         status: decision,
         decidedAt: new Date(),
-        // Sem `role` mantem o papel atual (por omissao VIEWER); negar nunca
-        // muda o papel.
+        // Without `role` keeps the current role (default VIEWER); denying never
+        // changes the role.
         ...(decision === 'APPROVED' && role ? { accessRole: role } : {}),
       },
     });
 
-    // Avisa quem pediu (push) da resposta, com link direto para a lição.
+    // Notifies the requester (push) of the answer, with a direct link to the lesson.
     const shareInfo = statusChanged
       ? await this.prisma.notebookShare.findUnique({
           where: { id: request.notebookShareId },
@@ -867,11 +878,11 @@ export class NotebookService {
     };
   }
 
-  // --- Telemetria de visitas ao link ---------------------------------------
-  // Uma linha por visitante. Conta uma "visita" nova só se a última foi há
-  // mais de 30 min (recarregar a página não infla o número). As visitas do
-  // próprio dono não contam. Visitantes sem conta: HMAC do IP+user-agent com
-  // um segredo do servidor - nunca se guarda o IP.
+  // - Link visit telemetry ------------------------------------------------
+  // One row per visitor. Counts a new "visit" only if the last one was more
+  // than 30 min ago (reloading the page does not inflate the number). Visits by
+  // the owner do not count. Visitors without account: HMAC of IP+user-agent with
+  // a server secret, the IP is never stored.
   private static readonly VISIT_WINDOW_MS = 30 * 60 * 1000;
 
   private visitorKey(
@@ -881,8 +892,8 @@ export class NotebookService {
     if (userId) return `u:${userId}`;
     const base = process.env.JWT_SECRET;
     if (!base || !meta?.ip) return null;
-    // Chave DERIVADA (rotulo fixo), nunca o JWT_SECRET em bruto: o mesmo
-    // segredo nao serve dois fins (assinar sessoes e anonimizar visitas).
+    // DERIVED key (fixed label), never the raw JWT_SECRET: the same
+    // secret does not serve two purposes (signing sessions and anonymizing visits).
     const secret = createHmac('sha256', base).update('share-visit-v1').digest();
     const hash = createHmac('sha256', secret)
       .update(`${meta.ip}|${meta.userAgent ?? ''}`)
@@ -925,17 +936,17 @@ export class NotebookService {
         data: {
           lastVisitAt: now,
           ...(isNewVisit ? { count: { increment: 1 } } : {}),
-          // Quem abriu sem sessão e depois fez login passa a ter nome.
+          // Whoever opened without a session and later logged in gets a name.
           ...(userId && !existing.viewerUserId ? { viewerUserId: userId } : {}),
         },
       });
     } catch (error) {
-      // Telemetria nunca pode partir a abertura da lição.
-      this.logger.warn(`recordVisit falhou: ${(error as Error).message}`);
+      // Telemetry can never break opening the lesson.
+      this.logger.warn(`recordVisit failed: ${(error as Error).message}`);
     }
   }
 
-  /** Lado do dono: quem abriu o link e quantas vezes. */
+  /** Owner side: who opened the link and how many times. */
   async getShareVisits(userId: string, entryId: string) {
     await this.findOwnedEntryOrThrow(userId, entryId);
     const share = await this.prisma.notebookShare.findUnique({
@@ -959,7 +970,7 @@ export class NotebookService {
       totalVisits: rows.reduce((sum, r) => sum + r.count, 0),
       uniqueVisitors: rows.length,
       viewers: rows.map((r) => ({
-        // null = visitante sem conta (anónimo).
+        // null = visitor without account (anonymous).
         name: r.viewerUser?.name ?? null,
         avatarUrl: r.viewerUser?.avatarUrl ?? null,
         isAnonymous: !r.viewerUser,
@@ -970,20 +981,20 @@ export class NotebookService {
     };
   }
 
-  // Público - SEM JwtAuthGuard de classe (ver NotebookShareController),
-  // mas com OptionalJwtAuthGuard nesta rota específica: `requestingUserId`
-  // vem preenchido quando quem pede já tem sessão, e fica null quando não
-  // tem - os dois casos são válidos, a diferença é só o que este método
-  // decide devolver. O token UUID continua a ser a única credencial que
-  // PROVA que se conhece o link; não confirma nem infirma se `token`
-  // "quase corresponde" a nada (findUnique simples, 404 genérico).
+  // Public, WITHOUT a class level JwtAuthGuard (see NotebookShareController),
+  // but with OptionalJwtAuthGuard on this specific route: `requestingUserId`
+  // is filled when the requester already has a session, and is null when they do
+  // not. Both cases are valid, the difference is only what this method
+  // decides to return. The UUID token remains the only credential that
+  // PROVES knowledge of the link; it neither confirms nor denies whether `token`
+  // "almost matches" anything (simple findUnique, generic 404).
   async getSharedEntry(
     token: string,
     requestingUserId: string | null,
     visitor: { ip?: string; userAgent?: string } | null = null,
   ): Promise<SharedEntryResult> {
     const share = await this.prisma.notebookShare.findUnique({
-      where: { token },
+      where: { token, notebookEntry: NOT_DELETED },
       include: {
         notebookEntry: {
           include: {
@@ -1062,8 +1073,8 @@ export class NotebookService {
   }
 
   /**
-   * Campos de uma entrada que quem a le por partilha pode ver (nunca ids
-   * internos nem o dono). Usado pelos links e pelo acesso entre amigos.
+   * Fields of an entry that whoever reads it through a share can see (never internal
+   * ids nor the owner). Used by links and by access between friends.
    */
   async buildSharedEntryView(entry: {
     title: string;
@@ -1078,7 +1089,7 @@ export class NotebookService {
     canvasHeight: number | null;
     usefulLinks: unknown;
     date: Date;
-    // Versao lida: o formulario de co-owner devolve-a ao gravar (409 se mudou).
+    // Version read: the co-owner form sends it back on save (409 if it changed).
     updatedAt?: Date;
     area: { name: string; colorHex: string | null };
     photos: { id: string; storagePath: string }[];
@@ -1112,8 +1123,8 @@ export class NotebookService {
   async addPhoto(userId: string, entryId: string, file: Express.Multer.File) {
     const entry = await this.findOwnedEntryOrThrow(userId, entryId);
 
-    // Nunca confiar no mimetype declarado pelo cliente - deteta o tipo
-    // real pelos magic bytes, mesmo padrão do uploadAvatar em
+    // Never trust the mimetype declared by the client: detects the real
+    // type by magic bytes, same pattern as uploadAvatar in
     // auth.service.ts.
     const detected = await fileTypeFromBuffer(file.buffer);
     const ext = detected ? ALLOWED_MIME_TO_EXT[detected.mime] : undefined;
@@ -1282,11 +1293,11 @@ export class NotebookService {
     const link = await this.prisma.areaScheduleLink.findFirst({
       where: { userId, areaId },
     });
-    // NUNCA devolver um `null` nu daqui - um controller a devolver null
-    // deixa a serialização da resposta dependente de como o
-    // Nest/Express trata esse caso específico (viu-se isto a sair sem
-    // Content-Type certo nalguns clientes). Um objeto, mesmo vazio por
-    // dentro, serializa sempre da mesma forma.
+    // NEVER return a bare `null` from here: a controller returning null
+    // leaves response serialization dependent on how
+    // Nest/Express handles that specific case (this was seen going out without
+    // the right Content-Type on some clients). An object, even empty
+    // inside, always serializes the same way.
     return { scheduleSubject: link?.scheduleSubject ?? null };
   }
 
@@ -1338,33 +1349,33 @@ export class NotebookService {
     return { deleted: true };
   }
 
-  // --- Deteção de aula ---------------------------------------------------
+  // - Class detection ---------------------------------------------------
 
   /**
-   * Devolve a ClassOccurrence de hoje desta Area (via AreaScheduleLink)
-   * cuja janela [startMinutes, endMinutes] cobre a hora atual (com
-   * margem). O número da aula (classNumber) NÃO é sugerido aqui - o
-   * frontend calcula-o a partir das entradas já carregadas dessa Area
-   * (maior classNumber existente + 1), porque só ele sabe quais já
-   * existem sem outra ida à BD, e porque o número tem de poder ser
-   * repetido de propósito quando uma aula física deu para duas cadeiras
-   * diferentes (ver pedido original do utilizador).
+   * Returns the ClassOccurrence of today for this Area (via AreaScheduleLink)
+   * whose window [startMinutes, endMinutes] covers the current time (with
+   * margin). The class number (classNumber) is NOT suggested here: the
+   * frontend computes it from the already loaded entries of that Area
+   * (largest existing classNumber + 1), because only it knows which ones already
+   * exist without another trip to the DB, and because the number must be
+   * repeatable on purpose when one physical class served two different
+   * courses (see the original user request).
    */
   async detectClassNow(userId: string, areaId: string) {
     const { scheduleSubject } = await this.findScheduleLink(userId, areaId);
 
-    // Hora de Lisboa (o processo corre em UTC): as aulas guardam o dia como
-    // meia-noite UTC do dia de calendario de Lisboa.
+    // Lisbon time (the process runs in UTC): classes store the day as
+    // UTC midnight of the Lisbon calendar day.
     const { today, nowMinutes } = getLisbonNow();
 
     const todaysOccurrences = await this.prisma.classOccurrence.findMany({
       where: {
         userId,
-        // Sem ligacao ainda: olha para todas as aulas de hoje e tenta
-        // casar pelo nome da cadeira (ver matchesAreaName).
+        // No link yet: looks at all of the classes today and tries to
+        // match by course name (see matchesAreaName).
         ...(scheduleSubject ? { subject: scheduleSubject } : {}),
         date: today,
-        // Aula desmarcada nao sugere entrada no caderno.
+        // A cancelled class does not suggest a notebook entry.
         cancelled: false,
       },
     });
@@ -1388,24 +1399,24 @@ export class NotebookService {
       : undefined;
     if (!match) return { occurrence: null };
 
-    // Aula encontrada pelo nome. NAO se grava a ligacao aqui: isto corre num
-    // GET (sem CSRF, e o cookie SameSite=Lax segue navegacoes de topo), por
-    // isso um GET nunca muda estado. `matchedByName` diz ao frontend para
-    // pedir a ligacao por POST (upsertScheduleLink).
+    // Class found by name. The link is NOT saved here: this runs in a
+    // GET (no CSRF, and the SameSite=Lax cookie follows top level navigations), so
+    // a GET never changes state. `matchedByName` tells the frontend to
+    // request the link by POST (upsertScheduleLink).
     return { occurrence: match, matchedByName: true };
   }
 
   // --- Pesquisa -----------------------------------------------------
 
   /**
-   * Pesquisa em texto livre por título, conteúdo, nome da cadeira e data
-   * (dd/mm/aaaa). Filtra em SQL (contains insensitive, no maximo
-   * NOTEBOOK_SEARCH_MAX_RESULTS) e devolve so um resumo (sem desenhos,
-   * fotos nem URLs assinados): a entrada completa vem de
-   * GET /notebook/entries/:id quando e aberta (B-24/S-08).
+   * Free text search by title, content, course name and date
+   * (dd/mm/yyyy). Filters in SQL (insensitive contains, at most
+   * NOTEBOOK_SEARCH_MAX_RESULTS) and returns only a summary (no drawings,
+   * photos or signed URLs): the full entry comes from
+   * GET /notebook/entries/:id when it is opened (B-24/S-08).
    *
-   * A data formatada nao se exprime em SQL, por isso uma pesquisa so com
-   * digitos e barras le so (id, data) e filtra em JS.
+   * The formatted date cannot be expressed in SQL, so a query with only
+   * digits and slashes reads only (id, date) and filters in JS.
    */
   async search(
     userId: string,

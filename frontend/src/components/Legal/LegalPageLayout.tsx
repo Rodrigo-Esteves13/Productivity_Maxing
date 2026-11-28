@@ -15,9 +15,9 @@ interface LegalSectionProps {
   title: string;
 }
 
-// O indice sai das proprias secoes (LegalSection), por isso nao ha uma
-// segunda lista para manter. No ecra largo fica fixo ao lado, com a secao
-// atual marcada; no telemovel e uma lista que se abre no topo.
+// The index comes from the sections themselves (LegalSection), so there is no
+// second list to maintain. On wide screens it stays fixed at the side, with the
+// current section marked; on phones it is a list that opens at the top.
 export default function LegalPageLayout({ title, lastUpdated, children }: LegalPageLayoutProps) {
   const { t } = useI18n();
   const sections = Children.toArray(children)

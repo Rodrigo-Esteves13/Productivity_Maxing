@@ -1,4 +1,4 @@
-// Pagina Devices (sessoes por dispositivo).
+// Devices page (sessions per device).
 export const devices: Record<string, string> = {
   "devices.title": "기기",
   "devices.description": "내 계정에 로그인된 브라우저와 휴대폰입니다.",

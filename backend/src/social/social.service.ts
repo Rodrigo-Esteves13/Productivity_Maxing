@@ -11,7 +11,7 @@ import { areFriends as areFriendsQuery } from './friendship.util';
 import { MAX_FRIENDS, MAX_PENDING_OUTGOING } from './social.constants';
 import { SOCIAL_REQUESTS_PATH } from '../common/app-links.util';
 
-/** Unico dado de outra pessoa que sai daqui: nunca email, nunca ids internos alem do userId. */
+/** Only data about another person that leaves here: never email, never internal ids besides userId. */
 export interface PublicPerson {
   userId: string;
   name: string | null;
@@ -35,7 +35,7 @@ export interface SocialOverview {
   incoming: RequestEntry[];
   outgoing: RequestEntry[];
   blocked: PublicPerson[];
-  /** Ultimo pedido de troca de codigo (null se nunca pediu). */
+  /** Last code change request (null if never requested). */
   codeChangeRequest: CodeChangeRequestView | null;
 }
 
@@ -47,7 +47,7 @@ export interface CodeChangeRequestView {
 
 export type SendRequestResult = { status: 'PENDING' | 'ACCEPTED' };
 
-/** O que espera por uma resposta tua no Social (contador da navbar). */
+/** What is waiting for your reply in Social (navbar counter). */
 export interface SocialPendingCounts {
   friendRequests: number;
   noteInvitations: number;
@@ -66,7 +66,7 @@ const person = (u: {
   avatarUrl: u.avatarUrl,
 });
 
-// Codigo de amigo: 60 bits aleatorios, nao derivado de email/id.
+// Friend code: 60 random bits, not derived from email/id.
 const newFriendCode = () => randomBytes(8).toString('base64url');
 
 @Injectable()
@@ -76,7 +76,7 @@ export class SocialService {
     private readonly push: PushService,
   ) {}
 
-  /** Cria o codigo na primeira vez que e preciso (colisao: tenta de novo). */
+  /** Creates the code the first time it is needed (collision: tries again). */
   async ensureFriendCode(userId: string): Promise<string> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -93,15 +93,15 @@ export class SocialService {
         });
         if (updated.friendCode) return updated.friendCode;
       } catch {
-        // violacao de unicidade: gera outro
+        // uniqueness violation: generate another
       }
     }
     throw new BadRequestException('Could not create friend code.');
   }
 
   /**
-   * Gera um codigo novo: o antigo deixa de funcionar. Nao ha rota para o
-   * utilizador chamar isto: so a aprovacao de um pedido por um admin.
+   * Generates a new code: the old one stops working. There is no route for the
+   * user to call this: only the approval of a request by an admin.
    */
   async rotateFriendCode(userId: string): Promise<string> {
     await this.prisma.user.update({
@@ -178,10 +178,10 @@ export class SocialService {
   }
 
   /**
-   * So contagens (nada de nomes): pedidos de amizade recebidos, convites de
-   * amigos para notas e pedidos para ler as tuas notas, todos pendentes.
-   * Corre a cada poucos segundos na navbar, por isso sao tres counts com
-   * indice e nada mais.
+   * Counts only (no names): received friend requests, friend invites
+   * to notes and requests to read your notes, all pending.
+   * Runs every few seconds in the navbar, so it is three indexed counts
+   * and nothing else.
    */
   async pendingCounts(userId: string): Promise<SocialPendingCounts> {
     const [friendRequests, noteInvitations, notesRequests] = await Promise.all([
@@ -215,16 +215,16 @@ export class SocialService {
       where: { friendCode },
       select: { id: true, status: true },
     });
-    // Codigo inexistente, conta bloqueada, ou alguem que nos bloqueou: a mesma
-    // resposta, para nao revelar nada.
+    // Nonexistent code, blocked account, or someone who blocked us: the same
+    // response, so as to reveal nothing.
     if (!target || target.status === 'BANNED')
       throw new NotFoundException('Friend code not found.');
     return this.requestTo(userId, target.id);
   }
 
   /**
-   * Pedido sem codigo a um colega de classGroup: so se os dois estiverem na
-   * mesma classGroup (ja se veem os nomes um ao outro la dentro).
+   * Request without a code to a class group colleague: only if both are in the
+   * same class group (they already see each other's names there).
    */
   async sendRequestToClassmate(
     userId: string,
@@ -248,15 +248,15 @@ export class SocialService {
     return this.requestTo(userId, targetId);
   }
 
-  /** Pedido direto a uma conta ja encontrada (ex: pelo email). */
+  /** Direct request to an account already found (e.g. by email). */
   requestToUser(userId: string, targetId: string): Promise<SendRequestResult> {
     return this.requestTo(userId, targetId);
   }
 
   /**
-   * Limites do proprio (pedidos pendentes, amigos). Publico para o pedido por
-   * email os verificar antes de procurar a conta: se so falhasse quando o
-   * email existe, o 400 revelava quem esta registado.
+   * The user's own limits (pending requests, friends). Public so the request by
+   * email checks them before looking up the account: if it only failed when the
+   * email exists, the 400 would reveal who is registered.
    */
   async assertCanSendRequests(userId: string): Promise<void> {
     const [pending, friendCount] = await Promise.all([
@@ -307,7 +307,7 @@ export class SocialService {
     if (existing) {
       if (existing.status === 'ACCEPTED') return { status: 'ACCEPTED' };
       if (existing.requesterId === userId) return { status: 'PENDING' }; // idempotente
-      // A outra pessoa ja tinha pedido: pedir de volta = aceitar.
+      // The other person had already requested: requesting back = accepting.
       await this.accept(userId, existing.id);
       return { status: 'ACCEPTED' };
     }
@@ -328,7 +328,7 @@ export class SocialService {
     return { status: 'PENDING' };
   }
 
-  /** So o destinatario aceita. Qualquer outro caso: 404 (nao revela pedidos alheios). */
+  /** Only the recipient accepts. Any other case: 404 (does not reveal others' requests). */
   async accept(userId: string, friendshipId: string): Promise<void> {
     const res = await this.prisma.friendship.updateMany({
       where: { id: friendshipId, addresseeId: userId, status: 'PENDING' },
@@ -337,7 +337,7 @@ export class SocialService {
     if (res.count === 0) throw new NotFoundException();
   }
 
-  /** Recusar (destinatario), cancelar (autor) ou remover amigo (qualquer um dos dois). */
+  /** Reject (recipient), cancel (author) or remove friend (either of the two). */
   async remove(userId: string, friendshipId: string): Promise<void> {
     const res = await this.prisma.friendship.deleteMany({
       where: {
@@ -380,7 +380,7 @@ export class SocialService {
     });
   }
 
-  /** Para outros modulos (futuros pedidos de acesso): sao amigos aceites? */
+  /** For other modules (future access requests): are they accepted friends? */
   areFriends(a: string, b: string): Promise<boolean> {
     return areFriendsQuery(this.prisma, a, b);
   }

@@ -1,8 +1,7 @@
-// Leitura simples do User-Agent para descrever um dispositivo ("Chrome on
-// Windows") no alerta de novo dispositivo. Espelha o parser do frontend
-// (lib/userAgent.ts). Nao precisa de ser perfeita: o que nao reconhece fica
-// 'Unknown', e dois UAs da mesma familia (so muda a versao) contam como o
-// mesmo dispositivo.
+// Simple User-Agent reading to describe a device ("Chrome on Windows") in the new
+// device alert. Mirrors the frontend parser (lib/userAgent.ts). It does not need
+// to be perfect: what it does not recognize stays 'Unknown', and two UAs of the
+// same family (only the version changes) count as the same device.
 
 export const UNKNOWN_CLIENT_LABEL = 'Unknown';
 
@@ -11,7 +10,7 @@ export interface ClientDescription {
   os: string;
 }
 
-// Ordem importa: Edge e Opera tambem dizem "Chrome", e o Chrome diz "Safari".
+// Order matters: Edge and Opera also say "Chrome", and Chrome says "Safari".
 const BROWSERS: { name: string; pattern: RegExp }[] = [
   { name: 'Edge', pattern: /Edg(e|A|iOS)?\// },
   { name: 'Opera', pattern: /(OPR|Opera)\// },

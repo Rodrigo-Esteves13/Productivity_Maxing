@@ -3,38 +3,38 @@ import { effectiveDeadlineMs, wasCompletedOnTime } from '../utils/deadlineCompli
 import { hasFirmDate } from './taskReadiness';
 import * as bus from './bus';
 
-// "Acabaste a tempo?" ao concluir uma task depois do prazo: quem apresenta
-// no dia e so marca como feito mais tarde nao deve ficar como atrasado.
-// Num trabalho em duas fases pergunta-se pela entrega e pela apresentacao.
+// "Did you finish on time?" when completing a task after the deadline: whoever
+// presents on the day and only marks it done later should not show as late.
+// In a two phase work it asks about the submission and the presentation.
 
 export type OnTimePhase = 'submission' | 'main';
 
-/** As fases cujo prazo ja passou neste momento (as unicas com duvida). */
+/** The phases whose deadline has already passed at this moment (the only doubtful ones). */
 export function onTimeQuestions(
   task: Pick<Task, 'date' | 'dateCertainty' | 'submissionDate' | 'academicTypeIsEvent'>,
   now: Date = new Date(),
 ): OnTimePhase[] {
-  // Data por marcar ou surpresa: nao ha prazo para falhar.
+  // Unscheduled or surprise date: there is no deadline to miss.
   if (!hasFirmDate(task)) return [];
   const phases: OnTimePhase[] = [];
   if (task.submissionDate && now.getTime() > effectiveDeadlineMs({ date: task.submissionDate })) {
     phases.push('submission');
   }
-  // Testes e exames (eventos) nunca se "entregam" tarde.
+  // Tests and exams (events) are never "submitted" late.
   if (!task.academicTypeIsEvent && now.getTime() > effectiveDeadlineMs(task)) phases.push('main');
   return phases;
 }
 
-/** Chamado depois de concluir tasks: abre a pergunta para as que precisam. */
+/** Called after completing tasks: opens the question for those that need it. */
 export function askIfFinishedOnTime(tasks: Task[]): void {
   const pending = tasks.filter((task) => onTimeQuestions(task).length > 0);
   if (pending.length > 0) bus.emit('tasks:askOnTime', pending);
 }
 
 /**
- * Uma task ja concluida em que a resposta muda alguma coisa: ficou atrasada
- * pelo calculo, ou ja tem resposta (para a poder trocar). As concluidas a
- * tempo e sem resposta nao precisam de pergunta.
+ * An already completed task where the answer changes something: it was late
+ * by the calculation, or already has an answer (so it can be changed). Those
+ * completed on time and without an answer need no question.
  */
 export function canReviewOnTime(task: Task, now: Date = new Date()): boolean {
   if (task.progressStatus !== 'COMPLETED' || onTimeQuestions(task, now).length === 0) return false;

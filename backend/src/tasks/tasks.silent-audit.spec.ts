@@ -94,7 +94,7 @@ function setup(existing: ReturnType<typeof taskRow>) {
       findUnique: jest.fn().mockResolvedValue({ spacedReviewsEnabled: false }),
     },
     $executeRaw: jest.fn().mockResolvedValue(1),
-    // Array (lote) ou callback (transacao interativa com o lock do user).
+    // Array (batch) or callback (interactive transaction with the user lock).
     $transaction: jest.fn((arg: unknown): Promise<unknown> => {
       if (typeof arg === 'function') {
         return (arg as (tx: unknown) => Promise<unknown>)(prisma);

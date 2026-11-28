@@ -6,12 +6,12 @@ import { UsersModule } from '../users/users.module';
 import { AccountStatusModule } from '../account-status/account-status.module';
 
 @Module({
-  // UsersModule só para reaproveitar UsersService.reactivateUser() no
-  // approve (ver AppealsService.resolve) - precisa de exportar
-  // UsersService (ver users.module.ts). AccountStatusModule para a
-  // regra dos 3 appeals/cooldown (getAppealAvailability), partilhada com
-  // AccountStatusController - ver o comentário lá. Sem ciclo: nem
-  // UsersModule nem AccountStatusModule importam AppealsModule.
+  // UsersModule only to reuse UsersService.reactivateUser() on
+  // approve (see AppealsService.resolve), it needs to export
+  // UsersService (see users.module.ts). AccountStatusModule for the
+  // 3 appeals/cooldown rule (getAppealAvailability), shared with
+  // AccountStatusController, see the comment there. No cycle: neither
+  // UsersModule nor AccountStatusModule imports AppealsModule.
   imports: [PrismaModule, UsersModule, AccountStatusModule],
   controllers: [AppealsController],
   providers: [AppealsService],

@@ -14,10 +14,10 @@ import { useI18n } from '../../i18n/useI18n';
 import type { ClassOccurrence } from '../../types/models';
 
 interface ClassFormModalProps {
-  // null = aula nova; senao edita esta aula.
+  // null = new class; otherwise edits this class.
   occurrence: ClassOccurrence | null;
   onClose: () => void;
-  // Depois de criar, editar ou apagar: a grelha e o plano refazem o fetch.
+  // After creating, editing or deleting: the grid and the plan refetch.
   onChanged: () => void;
 }
 
@@ -27,8 +27,8 @@ const MAX_SUBJECT = 200;
 const MAX_LOCATION = 100;
 const MAX_PROFESSOR = 150;
 
-// Criar ou corrigir uma aula sem passar por um .ics. Apagar mostra um toast
-// com Anular, que recria a aula com os mesmos dados.
+// Create or fix a class without going through an .ics. Deleting shows a toast
+// with Undo, which recreates the class with the same data.
 export default function ClassFormModal({ occurrence, onClose, onChanged }: ClassFormModalProps) {
   const { t } = useI18n();
   const { notify } = useFeedback();

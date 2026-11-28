@@ -17,11 +17,11 @@ interface SecurityLogsFiltersProps {
   onRefresh: () => void;
   onExport: () => void;
   isExporting: boolean;
-  // Resultados com os filtros atuais (sem nenhum nao ha o que exportar).
+  // Results with the current filters (with none there is nothing to export).
   total: number;
 }
 
-// Idades (em dias) que o admin pode purgar; ALL apaga tudo.
+// Ages (in days) the admin can purge; ALL deletes everything.
 const PURGE_DAY_OPTIONS = [7, 30, 90, 180, 365];
 const DEFAULT_PURGE_DAYS = '30';
 const PURGE_ALL = 'all';

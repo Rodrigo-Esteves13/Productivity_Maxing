@@ -1,22 +1,21 @@
 import { Transform } from 'class-transformer';
 
-// O Supabase Auth trata o email sem distinguir maiusculas, mas User.email e
-// um String @unique normal (case-sensitive no Postgres). Normalizar sempre
-// para minusculas (e sem espacos) evita uma segunda conta para
-// "Rodrigo@x.pt" vs "rodrigo@x.pt". As linhas antigas com maiusculas nao sao
-// reescritas: as procuras usam `mode: 'insensitive'`.
+// Supabase Auth treats email case-insensitively, but User.email is a normal String
+// @unique (case-sensitive in Postgres). Always normalizing to lowercase (and
+// trimmed) avoids a second account for "Rodrigo@x.pt" vs "rodrigo@x.pt". Old rows
+// with uppercase are not rewritten: lookups use `mode: 'insensitive'`.
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-// Decorator para DTOs (o ValidationPipe global corre com transform: true).
+// Decorator for DTOs (the global ValidationPipe runs with transform: true).
 export function NormalizeEmail(): PropertyDecorator {
   return Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? normalizeEmail(value) : value,
   );
 }
 
-// Filtro Prisma para procurar um User por email sem distinguir maiusculas.
+// Prisma filter to look up a User by email case-insensitively.
 export function emailEquals(email: string) {
   return { equals: normalizeEmail(email), mode: 'insensitive' as const };
 }

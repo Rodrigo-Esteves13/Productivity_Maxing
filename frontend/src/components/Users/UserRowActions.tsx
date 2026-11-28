@@ -22,8 +22,8 @@ interface UserRowActionsProps extends UserRowHandlers {
 
 const DISABLED_CLASS = 'disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-neutral-400';
 
-// Botoes de acao de um utilizador: usados na linha da tabela (desktop) e no
-// cartao (mobile), para as duas vistas terem sempre as mesmas acoes.
+// Action buttons of a user: used in the table row (desktop) and in the
+// card (mobile), so that both views always have the same actions.
 export default function UserRowActions({
   user,
   isSelf,

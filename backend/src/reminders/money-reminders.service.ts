@@ -11,20 +11,20 @@ import { SENT_NOTIFICATION_KIND } from './sent-notification.constants';
 
 const KIND = SENT_NOTIFICATION_KIND.MONEY_REMINDER;
 
-// Janela de envio (hora de Lisboa): horas de dia, nunca de madrugada. O cron
-// externo corre de 15 em 15 min (docs/adr/0006-external-cron-for-reminders.md),
-// por isso ha varias execucoes dentro da janela e um envio falhado volta a
-// tentar.
+// Send window (Lisbon time): daytime hours, never in the small hours. The external
+// cron runs every 15 min (docs/adr/0006-external-cron-for-reminders.md),
+// so there are several runs inside the window and a failed send is
+// retried.
 export const MONEY_REMINDER_WINDOW_START_MINUTES = 9 * MINUTES_PER_HOUR;
 export const MONEY_REMINDER_WINDOW_END_MINUTES = 20 * MINUTES_PER_HOUR;
-// Utilizadores processados por pagina (cursor por id, ordem estavel).
+// Users processed per page (cursor by id, stable order).
 export const MONEY_REMINDER_USER_BATCH_SIZE = 500;
-// Dividas em atraso so voltam a avisar uma vez por semana (segunda-feira;
-// `today` e meia-noite UTC do dia de Lisboa, getUTCDay() 1 = segunda).
+// Overdue debts only notify again once a week (Monday;
+// `today` is UTC midnight of the Lisbon day, getUTCDay() 1 = Monday).
 export const MONEY_REMINDER_OVERDUE_WEEKDAY_UTC_INDEX = 1;
 const FINANCE_PATH = '/finance';
 
-/** 09:00-20:00 em Lisboa (`nowMinutes` = minutos desde a meia-noite). */
+/** 09:00-20:00 in Lisbon (`nowMinutes` = minutes since midnight). */
 export function isInMoneyReminderWindow(nowMinutes: number): boolean {
   return (
     nowMinutes >= MONEY_REMINDER_WINDOW_START_MINUTES &&
@@ -39,19 +39,19 @@ interface CandidateUser {
 }
 
 /**
- * Aviso de dinheiro: no maximo UM push por user e por dia de Lisboa, que junta
- * duas coisas (so contagem no texto, nunca nomes nem valores no ecra de
- * bloqueio):
- * - subscricoes (despesa recorrente da categoria SUBSCRIPTIONS) cuja proxima
- *   ocorrencia e amanha;
- * - dividas a receber (isOwed, receivedAt null) com prazo amanha ou em atraso.
- *   As em atraso so contam as segundas-feiras, para nao massacrar.
+ * Money notification: at most ONE push per user and per Lisbon day, which joins
+ * two things (only a count in the text, never names or amounts on the lock
+ * screen):
+ * - subscriptions (recurring expense of the SUBSCRIPTIONS category) whose next
+ *   occurrence is tomorrow;
+ * - debts to receive (isOwed, receivedAt null) due tomorrow or overdue.
+ *   Overdue ones only count on Mondays, so as not to nag.
  *
- * - Quem nao tem dispositivos push nem entra na query; banidos tambem nao; as
- *   horas de silencio do user sao respeitadas.
- * - Queries em lote por pagina de users (2 por pagina), nunca por user.
- * - Dedupe diario duravel em SentNotification (sobrevive a restarts). So
- *   fica marcado quando algum dispositivo recebeu.
+ * - Users without push devices do not even enter the query; neither do banned ones; user
+ *   quiet hours are respected.
+ * - Batched queries per page of users (2 per page), never per user.
+ * - Durable daily dedupe in SentNotification (survives restarts). Only
+ *   marked when some device received it.
  */
 @Injectable()
 export class MoneyRemindersService {
@@ -63,7 +63,7 @@ export class MoneyRemindersService {
     private readonly sentNotifications: SentNotificationService,
   ) {}
 
-  // O relogio vem de getLisbonNow() (hora de Lisboa).
+  // The clock comes from getLisbonNow() (Lisbon time).
   async sendReminders(): Promise<number> {
     const { today, nowMinutes } = getLisbonNow();
     if (!isInMoneyReminderWindow(nowMinutes)) return 0;
@@ -72,7 +72,7 @@ export class MoneyRemindersService {
     let sent = 0;
     let cursor: string | undefined;
     for (;;) {
-      // Pagina por `id > ultimo id` (ver AbsenceLimitRemindersService).
+      // Pages by `id > last id` (see AbsenceLimitRemindersService).
       const users = await this.prisma.user.findMany({
         where: {
           status: { not: UserStatus.BANNED },
@@ -86,9 +86,9 @@ export class MoneyRemindersService {
       try {
         sent += await this.processPage(users, today, dayKey, nowMinutes);
       } catch (err) {
-        // Uma pagina que falha nao pode abortar as seguintes. Log so com o nome.
+        // A failing page must not abort the following ones. Log only the name.
         this.logger.error(
-          `Aviso de dinheiro: falhou uma pagina (${
+          `Money reminder: a page failed (${
             err instanceof Error ? err.name : 'erro'
           })`,
         );
@@ -97,7 +97,7 @@ export class MoneyRemindersService {
       cursor = users[users.length - 1].id;
     }
     if (sent > 0) {
-      this.logger.log(`Aviso de dinheiro: ${sent} utilizadores avisados`);
+      this.logger.log(`Money reminder: ${sent} users notified`);
     }
     return sent;
   }
@@ -110,7 +110,7 @@ export class MoneyRemindersService {
   ): Promise<number> {
     const awake = users.filter((u) => !this.isQuietHour(u, nowMinutes));
     if (awake.length === 0) return 0;
-    // 1 query: quem ja foi avisado hoje (marcador duravel).
+    // 1 query: who was already notified today (durable marker).
     const notified = await this.sentNotifications.claimedUserIds(
       awake.map((u) => u.id),
       KIND,
@@ -125,7 +125,7 @@ export class MoneyRemindersService {
     const includeOverdue =
       today.getUTCDay() === MONEY_REMINDER_OVERDUE_WEEKDAY_UTC_INDEX;
 
-    // 2 queries para a pagina toda.
+    // 2 queries for the whole page.
     const [subscriptions, owed] = await Promise.all([
       this.prisma.financeEntry.findMany({
         where: {
@@ -133,8 +133,8 @@ export class MoneyRemindersService {
           kind: FinanceEntryKind.EXPENSE,
           category: SUBSCRIPTIONS_CATEGORY,
           isOwed: false,
-          // So as que se repetem e ja comecaram ate amanha (a regra nao tem
-          // ocorrencias antes de `date`) e ainda nao terminaram.
+          // Only the repeating ones that already started by tomorrow (the rule has no
+          // occurrences before `date`) and have not ended yet.
           date: { lte: tomorrow },
           AND: [
             { OR: [{ recurring: true }, { frequency: { not: null } }] },
@@ -158,7 +158,7 @@ export class MoneyRemindersService {
           userId: { in: ids },
           isOwed: true,
           receivedAt: null,
-          // Prazo amanha, ou em atraso (so entra segunda-feira).
+          // Due tomorrow, or overdue (only included on Mondays).
           expectedDate: includeOverdue
             ? { lt: dayAfter }
             : { gte: tomorrow, lt: dayAfter },
@@ -176,7 +176,7 @@ export class MoneyRemindersService {
       }
     }
     for (const row of owed) {
-      // expectedDate de hoje nao conta: nem "amanha" nem "em atraso".
+      // expectedDate of today does not count: neither "tomorrow" nor "overdue".
       if (row.expectedDate && !this.isToday(row.expectedDate, today)) {
         bump(row.userId);
       }
@@ -186,7 +186,7 @@ export class MoneyRemindersService {
     for (const user of pending) {
       const count = countByUser.get(user.id);
       if (!count) continue;
-      // Marcado ANTES do envio: uma execucao sobreposta ja o salta.
+      // Marked BEFORE sending: an overlapping run already skips it.
       if (!(await this.sentNotifications.claim(user.id, KIND, dayKey))) {
         continue;
       }
@@ -198,7 +198,7 @@ export class MoneyRemindersService {
           { count, url: FINANCE_PATH },
         );
       } finally {
-        // Sem dispositivo que tenha recebido: desmarca, tenta na proxima.
+        // No device received it: unmark, try in the next one.
         if (delivered === 0) {
           await this.sentNotifications.release(user.id, KIND, dayKey);
         }

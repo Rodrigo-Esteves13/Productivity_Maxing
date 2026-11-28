@@ -5,9 +5,9 @@ import { useI18n } from '../../../i18n/useI18n';
 import { useAmbientSound } from '../../../context/useAmbientSound';
 import { AMBIENT_KINDS } from '../../../lib/ambientNoise';
 
-// Som de fundo para abafar o barulho a volta durante o estudo. O motor de
-// audio vive no AmbientSoundProvider: continua a tocar ao mudar de pagina
-// (com controlo no pill global) e so comeca depois de um clique (autoplay).
+// Background sound to muffle surrounding noise while studying. The audio
+// engine lives in AmbientSoundProvider: keeps playing across page changes
+// (with control in the global pill) and only starts after a click (autoplay).
 export default function AmbientSoundCard() {
   const { t } = useI18n();
   const { kind, volume, isPlaying, failed, toggle, setKind, setVolume } = useAmbientSound();

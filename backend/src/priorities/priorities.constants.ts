@@ -1,2 +1,2 @@
-// Limite superior da ordem de apresentacao nos selects.
+// Upper limit of the display order in selects.
 export const PRIORITY_ORDER_MAX = 1000;

@@ -5,16 +5,17 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export default function Select({ label, id, className = '', ...rest }: SelectProps) {
-  // Mesmo fallback do Input.tsx: sem id, o htmlFor da label nao apontava
-  // para nada e o leitor de ecra anunciava o select sem nome (Finance,
-  // Wellbeing...).
+  // Same fallback as Input.tsx: without id, the label htmlFor pointed to
+  // nothing and the screen reader announced the select without a name
+  // (Finance, Wellbeing...).
   const generatedId = useId();
   const resolvedId = id ?? generatedId;
-  // `appearance-none` remove a seta nativa do browser. Com `color-scheme: dark`
-  // definido globalmente, alguns browsers (Chrome/Edge) desenham o <select> com
-  // um "theme" escuro próprio que inclui a sua própria seta, o que resultava em
-  // duas setas sobrepostas/coladas ao texto. Desenhamos a nossa própria seta em
-  // SVG para teres controlo total sobre o visual, igual em todos os browsers.
+  // `appearance-none` removes the native browser arrow. With
+  // `color-scheme: dark` set globally, some browsers (Chrome/Edge) draw
+  // the <select> with their own dark "theme" that includes its own arrow,
+  // which resulted in two arrows overlapping/stuck to the text. We draw
+  // our own arrow in SVG so you have full control over the look, the same
+  // in all browsers.
   const field = (
     <div className="relative">
       <select

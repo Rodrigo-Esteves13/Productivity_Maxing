@@ -85,9 +85,9 @@ export function useTaskTypesPage() {
     }
   };
 
-  // isActive toggle é só um PATCH normal - a mesma rota que a edição usa,
-  // não a DELETE (essa também desativa, mas é pensada para o botão "delete"
-  // da tabela; isto é para reativar algo já inativo sem abrir o form todo).
+  // The isActive toggle is just a normal PATCH, the same route the edit uses,
+  // not DELETE (that one also deactivates, but is meant for the "delete" button
+  // in the table; this is for reactivating something inactive without opening the whole form).
   const handleToggleTaskTypeActive = async (taskType: AdminTaskType) => {
     try {
       const updated = taskType.isActive
@@ -107,7 +107,7 @@ export function useTaskTypesPage() {
 
   const canMoveTaskType = (id: string, direction: MoveDirection) => canMove(taskTypes, id, direction);
 
-  // Sobe/desce um lugar: grava so os `order` que mudam e atualiza a lista.
+  // Moves up/down one place: saves only the `order` values that change and updates the list.
   const handleMoveTaskType = async (taskType: AdminTaskType, direction: MoveDirection) => {
     const updates = moveUpdates(taskTypes, taskType.id, direction);
     if (updates.length === 0) return;

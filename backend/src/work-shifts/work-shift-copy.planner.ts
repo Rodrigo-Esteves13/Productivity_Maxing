@@ -8,7 +8,7 @@ import { isDayOff } from './days-off.util';
 import type { CommuteMode } from '@prisma/client';
 import type { CopyWeekMode } from './work-shifts.constants';
 
-// Campos de um turno que interessam para copiar (sem ids nem donos).
+// Fields of a shift that matter for copying (no ids or owners).
 export interface ShiftSource {
   commitmentId: string | null;
   label: string | null;
@@ -16,13 +16,13 @@ export interface ShiftSource {
   date: Date;
   startMinutes: number;
   endMinutes: number;
-  // Morada e transporte proprios de um evento pontual (sem local): usados
-  // pelo itinerario para as viagens. Perdiam-se ao copiar a semana.
+  // Own address and transport of a one-off event (no location): used
+  // by the itinerary for the trips. They were lost when copying the week.
   address: string | null;
   commuteMode: CommuteMode | null;
 }
 
-// Um turno por criar: ou semanal (dayOfWeek) ou pontual (dateKey).
+// A shift to be created: either weekly (dayOfWeek) or one-off (dateKey).
 export interface ShiftDraft {
   commitmentId: string | null;
   label: string | null;
@@ -31,8 +31,8 @@ export interface ShiftDraft {
   dateKey: string | null;
   startMinutes: number;
   endMinutes: number;
-  // Morada e transporte proprios de um evento pontual (sem local): usados
-  // pelo itinerario para as viagens. Perdiam-se ao copiar a semana.
+  // Own address and transport of a one-off event (no location): used
+  // by the itinerary for the trips. They were lost when copying the week.
   address: string | null;
   commuteMode: CommuteMode | null;
 }
@@ -42,8 +42,8 @@ interface CopyContext {
   toWeekStart: Date;
 }
 
-// Tabela em vez de if/switch: cada modo diz como um turno de origem vira
-// um rascunho. Acrescentar um modo é acrescentar uma linha.
+// Table instead of if/switch: each mode says how a source shift turns into
+// a draft. Adding a mode is adding a line.
 const DRAFT_BUILDERS: Record<
   CopyWeekMode,
   (source: ShiftSource, context: CopyContext) => ShiftDraft
@@ -75,8 +75,8 @@ function baseFields(source: ShiftSource) {
   };
 }
 
-// Dois turnos são "o mesmo" se tiverem o mesmo local (ou nome), o mesmo
-// dia e as mesmas horas. Serve para nunca duplicar ao copiar duas vezes.
+// Two shifts are "the same" if they have the same location (or name), the same
+// day and the same hours. Used to never duplicate when copying twice.
 export function shiftIdentity(draft: ShiftDraft): string {
   const place = draft.commitmentId ?? draft.label ?? '';
   const day = draft.dayOfWeek ?? draft.dateKey ?? '';
@@ -86,21 +86,21 @@ export function shiftIdentity(draft: ShiftDraft): string {
 export interface CopyPlan {
   toCreate: ShiftDraft[];
   skipped: number;
-  // Saltados por cairem numa folga fixa do local.
+  // Skipped because they fall on a fixed day off of the location.
   dayOffSkipped: number;
 }
 
-// Dia da semana (0=Domingo..6=Sábado) em que um rascunho cai.
+// Weekday (0=Sunday..6=Saturday) on which a draft falls.
 function weekdayOf(draft: ShiftDraft): number | null {
   if (draft.dayOfWeek !== null) return draft.dayOfWeek;
   return draft.dateKey ? parseDateKey(draft.dateKey).getUTCDay() : null;
 }
 
 /**
- * Calcula o que criar ao copiar uma semana. Pura (sem BD): `existing` são
- * os turnos que já lá estão no destino, para saltar duplicados.
- * `daysOffByCommitment` (id do local -> folgas fixas) faz saltar os turnos
- * que cairiam num dia de folga do seu local.
+ * Computes what to create when copying a week. Pure (no DB): `existing` are
+ * the shifts already in the destination, to skip duplicates.
+ * `daysOffByCommitment` (location id -> fixed days off) skips the shifts
+ * that would fall on a day off of their location.
  */
 export function planWeekCopy(
   mode: CopyWeekMode,

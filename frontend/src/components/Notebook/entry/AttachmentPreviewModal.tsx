@@ -9,8 +9,8 @@ interface AttachmentPreviewModalProps {
   onClose: () => void;
 }
 
-// Preview de um anexo dentro da app: PDF num iframe (blob:), texto num <pre>.
-// O resto mostra so o aviso e o botao de transferir.
+// Preview of an attachment inside the app: PDF in an iframe (blob:), text in a <pre>.
+// The rest shows only the notice and the download button.
 export default function AttachmentPreviewModal({ attachment, onClose }: AttachmentPreviewModalProps) {
   const { t } = useI18n();
   const preview = useAttachmentPreview(attachment);

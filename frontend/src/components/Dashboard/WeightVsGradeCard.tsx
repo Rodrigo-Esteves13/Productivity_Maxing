@@ -14,7 +14,7 @@ const INTERPRETATION_KEYS = {
   none: 'weightVsGrade.none',
 } as const;
 
-// Peso da avaliacao vs a nota real: correlacao e medias por balde de peso.
+// Assessment weight vs the real grade: correlation and averages per weight bucket.
 export default function WeightVsGradeCard() {
   const { academicTasks: tasks, gradeScale: scale } = useDashboardCardData();
   const { t } = useI18n();

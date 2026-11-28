@@ -1,8 +1,8 @@
-// Chaves de idempotencia dos pedidos de criacao (Idempotency-Key).
-// Uma chave por tentativa de criar: o retry da mesma tentativa reutiliza-a
-// (o backend devolve a linha ja criada) e so uma criacao com sucesso gera outra.
+// Idempotency keys of creation requests (Idempotency-Key).
+// One key per creation attempt: the retry of the same attempt reuses it
+// (the backend returns the already created row) and only a successful creation generates another.
 
-/** Resultado de um pedido de criacao: sucesso, falha (retry) ou chave ja usada (409). */
+/** Result of a creation request: success, failure (retry) or key already used (409). */
 export const KEY_CONFLICT = 'KEY_CONFLICT' as const;
 export type SubmitOutcome = boolean | typeof KEY_CONFLICT;
 
@@ -30,8 +30,8 @@ export class IdempotentAttempt {
   }
 
   /**
-   * Corre a criacao com a chave da tentativa. Um segundo clique enquanto o
-   * primeiro corre devolve false sem pedido. Em 409 gera chave nova e repete uma vez.
+   * Runs the creation with the attempt key. A second click while the
+   * first is running returns false without a request. On 409 generates a new key and repeats once.
    */
   async run(action: (key: string) => Promise<SubmitOutcome>): Promise<boolean> {
     if (this.busy) return false;

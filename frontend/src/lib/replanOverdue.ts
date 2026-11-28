@@ -2,14 +2,14 @@ import type { Task } from '../types/models';
 import { hasFirmDate, isLocked } from './taskReadiness';
 import { taskDayKey, todayKey } from './dateKey';
 
-// "Replanear atrasadas": espalha as tasks em atraso pelos dias mais livres
-// dos proximos dias, em vez de as empilhar hoje. Puro e sem rede.
+// "Replan overdue": spreads overdue tasks over the freest days
+// of the coming days, instead of piling them on today. Pure and offline.
 export const REPLAN_SPAN_DAYS = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface ReplanMove {
   task: Task;
-  // "YYYY-MM-DD" do novo dia.
+  // "YYYY-MM-DD" of the new day.
   date: string;
 }
 
@@ -17,7 +17,7 @@ function addDays(key: string, days: number): string {
   return new Date(new Date(`${key}T00:00:00Z`).getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
-/** Abertas, com prazo real, ja desbloqueadas e com o dia antes de hoje. */
+/** Open, with a real deadline, already unlocked and with the day before today. */
 export function overdueTasks(tasks: readonly Task[], now: Date = new Date()): Task[] {
   const today = todayKey(now);
   return tasks
@@ -32,9 +32,9 @@ export function overdueTasks(tasks: readonly Task[], now: Date = new Date()): Ta
 }
 
 /**
- * Atribui cada atrasada ao dia (de hoje a hoje + REPLAN_SPAN_DAYS - 1) com
- * menos tasks; empate resolve-se pelo dia mais cedo. A carga de cada dia
- * inclui as ja agendadas e as que este plano vai pondo la.
+ * Assigns each overdue task to the day (from today to today + REPLAN_SPAN_DAYS - 1)
+ * with the fewest tasks; ties go to the earliest day. The load of each day
+ * includes those already scheduled and those this plan is placing there.
  */
 export function planReplan(tasks: readonly Task[], now: Date = new Date()): ReplanMove[] {
   const overdue = overdueTasks(tasks, now);

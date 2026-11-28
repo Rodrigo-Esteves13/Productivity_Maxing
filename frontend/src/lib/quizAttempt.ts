@@ -1,10 +1,10 @@
 import type { Quiz } from './quizFormat';
 import { answeredOnly, classifyAttempt, scoreSession, touchSession, type QuizSession } from './quizSession';
 
-// Corrige a tentativa; null se a sessao guardada rebentar a correcao.
+// Grades the attempt; null if the stored session blows up the grading.
 export function judgeAttempt(quiz: Quiz, session: QuizSession, now: number, countBlanks = false) {
   try {
-    // O tempo ate agora vai para a pergunta aberta antes de corrigir.
+    // The time up to now goes to the open question before grading.
     const touched = touchSession(session, now);
     const verdict = classifyAttempt(quiz, touched, now, countBlanks);
     const done = { ...touched, finishedAt: now, activeMs: verdict.activeMs };

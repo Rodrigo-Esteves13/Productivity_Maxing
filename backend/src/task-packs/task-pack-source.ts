@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// Campos de uma task do dono que sao copiados para um item de pacote.
+// Fields of an owner task that are copied into a pack item.
 const PACK_SOURCE_SELECT = {
   id: true,
   title: true,
@@ -23,7 +23,7 @@ export type PackSourceTask = Prisma.TaskGetPayload<{
   select: typeof PACK_SOURCE_SELECT;
 }>;
 
-/** So tarefas do proprio dono (IDOR): ids de outros dao 404. */
+/** Only the owner's own tasks (IDOR): ids of others give 404. */
 export async function findOwnPackSources(
   prisma: PrismaService,
   ownerId: string,
@@ -45,21 +45,21 @@ export function packItemFromTask(t: PackSourceTask, position: number) {
     title: t.title,
     dueDate: t.date,
     weightPercentage: t.weightPercentage,
-    // So Areas oficiais sao iguais para toda a gente; o id de uma Area
-    // pessoal nunca sai da conta do dono.
+    // Only official Areas are the same for everyone; the id of a personal
+    // Area never leaves the owner account.
     areaId: t.area.ownerId === null ? t.areaId : null,
     areaName: t.area.name,
     taskType: t.taskType.key,
     academicType: t.academicType?.key ?? null,
-    // Iguais para toda a classGroup: quanto trabalho da, se a data ja esta
-    // marcada, quando o enunciado sai e se ainda nao da para comecar.
+    // The same for the whole class group: how much work it takes, whether the date is
+    // already set, when the brief is released and whether it cannot be started yet.
     effort: t.effort,
     dateCertainty: t.dateCertainty,
     availableFrom: t.availableFrom,
     isBlocked: t.isBlocked,
-    // Duas fases (entregar e depois apresentar): igual para a classGroup.
+    // Two phases (submit and then present): the same for the class group.
     submissionDate: t.submissionDate,
-    // Para o dono poder publicar alteracoes mais tarde (ver
+    // So the owner can publish changes later (see
     // TaskPackSyncService.publish).
     sourceTaskId: t.id,
   };

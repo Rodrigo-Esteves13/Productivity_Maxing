@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { securityActivityToCsv, type SecurityActivityExport } from './securityActivityCsv';
 
-// t falso: devolve a chave e as variaveis, para o teste nao depender do idioma.
+// Fake t: returns the key and the variables, so the test does not depend on the language.
 const t = (key: string, vars?: Record<string, string | number>) =>
   vars ? `${key}(${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(';')})` : key;
 

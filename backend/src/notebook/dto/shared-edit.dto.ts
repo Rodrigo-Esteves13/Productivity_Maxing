@@ -12,10 +12,10 @@ import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { UsefulLinkDto } from './upsert-notebook-entry.dto';
 
-// O que um editor/co-owner pode mexer numa entrada partilhada: so o texto
-// (titulo, notas, links uteis). Quadro branco, tabelas, fotos e anexos
-// continuam so do dono - mexer nisso por uma partilha exigiria um editor
-// completo fora da conta do dono.
+// What an editor/co-owner can change in a shared entry: only the text
+// (title, notes, useful links). Whiteboard, tables, photos and attachments
+// remain owner only: changing them through a share would require a full
+// editor outside the owner account.
 export class SharedEditDto {
   @ApiPropertyOptional({ example: 'Aula 12 - normalizacao' })
   @IsOptional()

@@ -7,7 +7,7 @@ interface NotebookSearchResultsProps {
   results: NotebookSearchResult[];
   isLoading: boolean;
   query: string;
-  // A pesquisa falhou: mostra o erro (com tentar de novo), nao "sem resultados".
+  // The search failed: shows the error (with try again), not "no results".
   hasError?: boolean;
   onRetry?: () => void;
   onSelect: (result: NotebookSearchResult) => void;

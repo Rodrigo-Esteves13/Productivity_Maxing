@@ -37,7 +37,7 @@ interface HoldingRowProps {
 function HoldingRow({ holding, currency, onEdit, onRemove }: HoldingRowProps) {
   const { t, lang } = useI18n();
   const gain = holding.gainCents;
-  // valueCents e gainCents vem na moeda da cotacao (USD para AAPL), nao na das definicoes.
+  // valueCents and gainCents come in the quote currency (USD for AAPL), not the settings one.
   const priceCurrency = holding.priceCurrency ?? currency;
   const label = holding.percentOfFullShare < FULL_SHARE_PERCENT
     ? t('finance.shareOf', { percent: formatPercent(holding.percentOfFullShare, lang), symbol: holding.symbol })
@@ -106,8 +106,8 @@ interface FinanceHoldingsProps {
   onRemove: (holding: FinanceHolding) => void;
 }
 
-// Posicoes: simbolo + quantidade (ou valor investido), preco e valor
-// atuais (atualizados de hora a hora), ganho e quanto de uma unidade inteira se tem.
+// Holdings: symbol + quantity (or invested amount), current price and
+// value (updated hourly), gain and how much of a whole unit you own.
 export default function FinanceHoldings({ holdings, accounts, currency, isRefreshing, onRefresh, onAdd, onUpdate, onRemove }: FinanceHoldingsProps) {
   const { t } = useI18n();
   const { submit, isSubmitting } = useIdempotentSubmit();
@@ -238,7 +238,7 @@ interface HoldingEditFormProps {
   onDone: () => void;
 }
 
-// Editar uma posicao: quantidade OU valor investido (nunca os dois) e conta.
+// Edit a holding: quantity OR invested amount (never both) and account.
 function HoldingEditForm({ holding, accounts, onSubmit, onDone }: HoldingEditFormProps) {
   const { t } = useI18n();
   const { submit, isSubmitting } = useIdempotentSubmit();

@@ -4,7 +4,7 @@ import { cleanQuizText } from './quizText';
 const MAX = 500;
 const opts = { multiline: true, markdown: true };
 const clean = (raw: string) => cleanQuizText(raw, MAX, opts).text;
-// Nenhum '<' seguido de letra, '!', '?' ou '/': nenhuma etiqueta HTML possivel.
+// No '<' followed by a letter, '!', '?' or '/': no HTML tag possible.
 const TAG_LIKE = /<[a-z!/?]/i;
 
 describe('cleanQuizText final tag guard', () => {

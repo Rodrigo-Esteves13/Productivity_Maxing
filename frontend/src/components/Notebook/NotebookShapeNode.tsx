@@ -27,11 +27,11 @@ interface NotebookShapeNodeProps {
 
 const HANDLE_SIZE = 14;
 
-// Um <g> por forma, com a própria lógica de arrastar/redimensionar -
-// mesmo padrão de pointer capture que o NotebookCanvas já usa para
-// traços (setPointerCapture no elemento clicado, não no <svg> pai), só
-// que aqui em dois handlers diferentes (corpo vs. pega de resize) para
-// que arrastar e redimensionar não disparem os dois ao mesmo tempo.
+// One <g> per shape, with its own drag/resize logic,
+// the same pointer capture pattern NotebookCanvas already uses for
+// strokes (setPointerCapture on the clicked element, not on the parent <svg>), only
+// here in two different handlers (body vs. resize handle) so
+// dragging and resizing do not both fire at the same time.
 export default function NotebookShapeNode({
   shape,
   isSelected,
@@ -52,9 +52,9 @@ export default function NotebookShapeNode({
     if (readOnly) return;
     e.stopPropagation();
 
-    // Em modo Connect, um clique escolhe a forma como ponto de partida/
-    // chegada da ligação - não arrasta. Fora desse modo, comportamento
-    // normal de seleção + arrastar.
+    // In Connect mode, a click picks the shape as start/end point
+    // of the link, it does not drag. Outside that mode, normal
+    // select + drag behavior.
     if (connectMode) {
       onLinkClick();
       return;
@@ -106,20 +106,20 @@ export default function NotebookShapeNode({
   const isHighlighted = isLinkSource || isSelected;
   const cursorClass = readOnly ? '' : connectMode ? 'cursor-crosshair' : 'cursor-move';
 
-  // Escala uniforme (não width/100 e height/100 em separado) - numa
-  // forma não quadrada (a cloud é 120x70, por exemplo), escalar os dois
-  // eixos de forma diferente distorcia os arcos do ícone (círculos
-  // viravam elipses). Usa-se a dimensão menor e centra-se o ícone dentro
-  // da caixa, com margem no eixo maior em vez de esticar.
+  // Uniform scale (not width/100 and height/100 separately). In a
+  // non-square shape (the cloud is 120x70, for example), scaling the two
+  // axes differently distorted the icon arcs (circles
+  // became ellipses). The smaller dimension is used and the icon is centered inside
+  // the box, with margin on the larger axis instead of stretching.
   const iconScale = Math.min(shape.width, shape.height) / 100;
   const iconX = shape.x + (shape.width - 100 * iconScale) / 2;
   const iconY = shape.y + (shape.height - 100 * iconScale) / 2;
 
   return (
     <g>
-      {/* Contorno visível - círculo para router/AP (convenção Cisco),
-          retângulo arredondado para o resto. Sem handlers próprios: quem
-          capta o pointer é sempre o rect transparente no fim deste <g>. */}
+      {/* Visible outline. Circle for router/AP (Cisco convention),
+          rounded rectangle for the rest. No handlers of its own: what
+          captures the pointer is always the transparent rect at the end of this <g>. */}
       {def.boundary === 'circle' ? (
         <circle
           cx={cx}
@@ -144,11 +144,11 @@ export default function NotebookShapeNode({
         />
       )}
 
-      {/* Glifo simplificado tipo Cisco (ver NotebookShapeIcon.tsx) -
-          desenhado num espaço 0-100 e escalado para caber na forma. O
-          clip-path garante que nada (o firewall em particular, que
-          sangra de propósito para fora de 0-100 para o padrão de tijolo
-          ficar consistente nas pontas) vaza da caixa/círculo visível. */}
+      {/* Simplified Cisco-like glyph (see NotebookShapeIcon.tsx),
+          drawn in a 0-100 space and scaled to fit the shape. The
+          clip-path ensures nothing (the firewall in particular, which
+          bleeds outside 0-100 on purpose so the brick pattern
+          stays consistent at the ends) leaks out of the visible box/circle. */}
       <g transform={`translate(${iconX} ${iconY}) scale(${iconScale})`}>
         <defs>
           <clipPath id={`shape-icon-clip-${shape.id}`}>
@@ -164,7 +164,7 @@ export default function NotebookShapeNode({
         </g>
       </g>
 
-      {/* Label por cima da forma (não dentro) - "R1", "SW1", etc. */}
+      {/* Label above the shape (not inside): "R1", "SW1", etc. */}
       <text
         x={cx}
         y={shape.y - 8}
@@ -177,12 +177,12 @@ export default function NotebookShapeNode({
         {shape.label}
       </text>
 
-      {/* Área de interação, sempre por cima do contorno/ícone/label
-          (exceto da pega de resize, desenhada a seguir e por isso ainda
-          mais acima) - capta cliques em toda a caixa delimitadora, mesmo
-          quando o contorno visível é um círculo mais pequeno que essa
-          caixa. Invisível de propósito (fill transparent), só o
-          pointerEvents="all" é que garante que continua clicável. */}
+      {/* Interaction area, always above the outline/icon/label
+          (except the resize handle, drawn next and therefore even
+          higher). Captures clicks across the whole bounding box, even
+          when the visible outline is a circle smaller than that
+          box. Invisible on purpose (transparent fill), only
+          pointerEvents="all" ensures it stays clickable. */}
       <rect
         x={shape.x}
         y={shape.y}
@@ -199,10 +199,10 @@ export default function NotebookShapeNode({
 
       {isSelected && !readOnly && !connectMode && (
         <g>
-          {/* Alvo de toque maior que o quadrado visível - 14 unidades a
-              escalar para um ecrã de telemóvel dá uns 6px reais, bem
-              abaixo do mínimo tocável (~44px); esta área invisível de 30
-              unidades resolve isso sem mudar o aspeto no desktop. */}
+          {/* Touch target larger than the visible square. 14 units
+              scaled to a phone screen gives about 6 real px, far
+              below the tappable minimum (~44px); this invisible 30
+              unit area solves that without changing the desktop look. */}
           <rect
             x={shape.x + shape.width - 15}
             y={shape.y + shape.height - 15}

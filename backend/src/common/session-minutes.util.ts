@@ -1,9 +1,9 @@
 import type { Prisma } from '@prisma/client';
 import { MS_PER_MINUTE } from './time.constants';
 
-// Soma, em minutos, de sessões de estudo já terminadas. Partilhado entre
-// PredictionService (treino/precisão) e StudyPlanService (tempo já
-// investido em cada task), que antes teriam cada um a sua cópia.
+// Sum, in minutes, of already finished study sessions. Shared between
+// PredictionService (training/accuracy) and StudyPlanService (time already
+// invested in each task), which would otherwise each have their own copy.
 export function sumSessionMinutes(
   sessions: { startedAt: Date; endedAt: Date | null }[],
 ): number {
@@ -17,8 +17,8 @@ export function sumSessionMinutes(
 }
 
 /**
- * Tempo de estudo de uma task: as sessoes reais, e so se nao houver
- * nenhuma, o tempo aproximado escrito de memoria (recalledStudyMinutes).
+ * Study time of a task: the real sessions, and only if there are none, the
+ * approximate time written from memory (recalledStudyMinutes).
  */
 export function resolveStudyMinutes(
   sessions: { startedAt: Date; endedAt: Date | null }[],
@@ -32,9 +32,9 @@ export function resolveStudyMinutes(
 }
 
 /**
- * Filtro "esta task tem tempo de estudo conhecido" (sessao terminada ou
- * tempo recordado). Usar dentro de AND: [...], porque quem chama pode ja
- * ter o seu proprio OR.
+ * Filter "this task has known study time" (finished session or recalled
+ * time). Use inside AND: [...], because the caller may already have its
+ * own OR.
  */
 export function hasStudyTimeWhere(): Prisma.TaskWhereInput {
   return {
@@ -45,11 +45,11 @@ export function hasStudyTimeWhere(): Prisma.TaskWhereInput {
   };
 }
 
-// Peso de cada nota de concentracao (1 a 5, dada ao parar a sessao) no tempo
-// de estudo "efetivo". So desconta minutos dispersos: 4 e 5 contam por
-// inteiro e uma sessao SEM nota (nao respondeu, ou criada a mao) tambem,
-// para quem nao avalia nunca ficar prejudicado. Valores aqui, num so sitio,
-// para ajustar a curva sem mexer nos servicos.
+// Weight of each focus rating (1 to 5, given when stopping the session) in the
+// "effective" study time. Only discounts distracted minutes: 4 and 5 count in
+// full and a session WITHOUT a rating (not answered, or created by hand) too,
+// so that those who never rate are not penalized. Values here, in a single
+// place, to adjust the curve without touching the services.
 export const FOCUS_WEIGHT_BY_RATING: Readonly<Record<number, number>> = {
   1: 0.5,
   2: 0.7,
@@ -70,7 +70,7 @@ export interface RatedSession {
   focusRating?: number | null;
 }
 
-/** Como sumSessionMinutes, mas cada sessao pesa pela sua concentracao. */
+/** Like sumSessionMinutes, but each session weighs by its focus. */
 export function sumFocusedSessionMinutes(sessions: RatedSession[]): number {
   let total = 0;
   for (const session of sessions) {
@@ -83,11 +83,11 @@ export function sumFocusedSessionMinutes(sessions: RatedSession[]): number {
 }
 
 /**
- * Como resolveStudyMinutes, mas com as sessoes ponderadas pela concentracao.
- * Usar onde a pergunta e "quanto estudo EFETIVO esta task precisou" (treino
- * das previsoes, plano de estudo, projecao de notas). Para "quanto tempo
- * passei de relogio" (precisao das estimativas, calibracao) continua a
- * usar-se resolveStudyMinutes.
+ * Like resolveStudyMinutes, but with sessions weighted by focus.
+ * Use where the question is "how much EFFECTIVE study did this task need"
+ * (prediction training, study plan, grade projection). For "how much clock
+ * time did I spend" (estimate accuracy, calibration) keep using
+ * resolveStudyMinutes.
  */
 export function resolveFocusedStudyMinutes(
   sessions: RatedSession[],

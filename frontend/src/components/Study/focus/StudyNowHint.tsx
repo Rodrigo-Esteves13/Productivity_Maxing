@@ -6,16 +6,16 @@ import { computeFocusHours, FOCUS_HOURS_RATE_DECIMALS, formatFocusHour } from '.
 import type { DistractionStats } from '../../../api/studySessionsService';
 import { useI18n } from '../../../i18n/useI18n';
 
-// O heatmap vem em horas do servidor (UTC); mostra-se na hora local de quem le.
+// The heatmap comes in server hours (UTC); shown in the reader's local time.
 function utcHourToLocalLabel(utcHour: number, now: Date, lang: string): string {
   const moment = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), utcHour));
   return moment.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
 }
 
-// Uma linha que diz se esta e uma das tuas boas horas. So aparece com
-// sessoes que cheguem (ver MIN_SESSIONS_FOR_HINT): antes disso nao ha padrao.
+// One line saying whether this is one of your good hours. Only appears with
+// enough sessions (see MIN_SESSIONS_FOR_HINT): before that there is no pattern.
 interface Props {
-  // Partilhado com o cartao de distracoes (um so pedido). Sem dados: so a dica do heatmap.
+  // Shared with the distractions card (a single request). No data: only the heatmap hint.
   distractionStats?: DistractionStats | null;
 }
 

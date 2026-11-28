@@ -1,4 +1,4 @@
-// Intervalos de polling (ms) num so sitio (F-53), em vez de numeros magicos.
+// Polling intervals (ms) in a single place (F-53), instead of magic numbers.
 export const POLL_MS = {
   accountBlockedStatus: 30_000,
   friendHub: 30_000,

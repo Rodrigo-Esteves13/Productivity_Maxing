@@ -29,22 +29,22 @@ export function useUsersPage(currentUserId: string | undefined, criteria: UsersL
   const [error, setError] = useState('');
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  // Um so pedido de lista de cada vez: um pedido novo cancela o anterior.
+  // Only one list request at a time: a new request cancels the previous one.
   const listRequest = useRef<AbortController | null>(null);
 
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [exportingId, setExportingId] = useState<string | null>(null);
 
-  // Ban/suspend - 'target' + 'mode' juntos controlam o modal (ver
-  // UserStatusModal): null = fechado.
+  // Ban/suspend: 'target' + 'mode' together control the modal (see
+  // UserStatusModal): null = closed.
   const [statusActionTarget, setStatusActionTarget] = useState<User | null>(null);
   const [statusActionMode, setStatusActionMode] = useState<'ban' | 'suspend' | null>(null);
   const [isSubmittingStatus, setIsSubmittingStatus] = useState(false);
   const [reactivatingId, setReactivatingId] = useState<string | null>(null);
 
   const { search, role, status, sortKey, direction } = criteria;
-  // Chave em texto: o pedido so se repete quando os parametros mudam.
+  // Text key: the request only repeats when the parameters change.
   const queryKey = JSON.stringify(usersPageQuery({ search, role, status, sortKey, direction }));
   const query = useMemo(() => JSON.parse(queryKey) as UsersPageQuery, [queryKey]);
 
@@ -85,7 +85,7 @@ export function useUsersPage(currentUserId: string | undefined, criteria: UsersL
       setNextCursor(page.nextCursor);
     } catch (err) {
       if (controller.signal.aborted || isRequestCanceled(err)) return;
-      // Cursor que ja nao serve (linha apagada ou fora do filtro): recomeca.
+      // Cursor no longer usable (row deleted or outside the filter): starts over.
       if (getHttpStatus(err) === HTTP_BAD_REQUEST) void fetchUsers();
       else notify(translateNow('hook.errorLoadingUsers'), 'error');
     } finally {
@@ -101,8 +101,8 @@ export function useUsersPage(currentUserId: string | undefined, criteria: UsersL
       const isSelf = editingUser.id === currentUserId;
       const updated = await updateUser(editingUser.id, {
         name: values.name,
-        // Nunca mandamos role para o próprio (o backend recusaria de qualquer
-        // forma, mas evitamos o pedido desnecessário).
+        // We never send role for yourself (the backend would refuse it
+        // anyway, but we avoid the unnecessary request).
         ...(isSelf ? {} : { role: values.role }),
       });
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
@@ -115,7 +115,7 @@ export function useUsersPage(currentUserId: string | undefined, criteria: UsersL
   };
 
   const handleDeleteUser = async (target: User) => {
-    if (target.id === currentUserId) return; // botão já vem desativado, isto é só defesa extra
+    if (target.id === currentUserId) return; // the button already comes disabled, this is only extra defense
 
     const confirmed = await confirm({
       title: translateNow('hook.deleteUser'),
@@ -155,7 +155,7 @@ export function useUsersPage(currentUserId: string | undefined, criteria: UsersL
     setStatusActionMode(null);
   };
 
-  // `until` só é usado quando mode === 'suspend' - ver UserStatusModal.
+  // `until` is only used when mode === 'suspend' (see UserStatusModal).
   const handleSubmitStatusAction = async (payload: { reason: string; until?: string }) => {
     if (!statusActionTarget || !statusActionMode) return;
 

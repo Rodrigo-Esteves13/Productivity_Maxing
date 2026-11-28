@@ -15,7 +15,7 @@ import OAuthProviderList from '../components/Auth/OAuthProviderList';
 import AuthSwitchLink from '../components/Auth/AuthSwitchLink';
 import useSeo from '../hooks/useSeo';
 
-// Lazy: so aparece quando o login devolve uma conta bloqueada.
+// Lazy: only appears when login returns a blocked account.
 const AccountBlockedPage = lazy(() => import('../components/AccountBlocked/AccountBlockedPage'));
 
 interface BlockedLoginInfo {
@@ -42,25 +42,25 @@ export default function Login() {
 
   const [email, setEmail] = useState('');
 
-  // Sessao ja valida (ex: tab suspensa que voltou ao /login): nao mostra o
-  // formulario, segue para o destino.
+  // Session already valid (e.g. suspended tab that came back to /login): does not show the
+  // form, goes on to the destination.
   useEffect(() => {
     if (isAuthLoading || !isAuthenticated) return;
     navigate(safeRedirect ?? '/dashboard', { replace: true });
   }, [isAuthLoading, isAuthenticated, safeRedirect, navigate]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  // Distinto de `error`: SUSPENDED/BANNED não é "credenciais erradas",
-  // troca o formulário inteiro pelo mesmo ecrã de bloqueio usado a meio
-  // de uma sessão (ver AccountBlockedGate.tsx) - só que aqui não existe
-  // cookie nenhum ainda (o login falhou mesmo), por isso passamos o
-  // appealToken de curta duração devolvido no próprio erro (ver
-  // AuthService.accountBlockedResponse no backend).
+  // Distinct from `error`: SUSPENDED/BANNED is not "wrong credentials",
+  // it replaces the whole form with the same block screen used in the middle
+  // of a session (see AccountBlockedGate.tsx). Only here there is no
+  // cookie yet (the login really failed), so we pass the
+  // short-lived appealToken returned in the error itself (see
+  // AuthService.accountBlockedResponse in the backend).
   const [blockedInfo, setBlockedInfo] = useState<BlockedLoginInfo | null>(null);
-  // Password certa mas email por verificar (so com a verificacao ligada no
-  // backend): mostra aviso + botao de reenviar em vez de "credenciais invalidas".
+  // Right password but email not yet verified (only with verification enabled in the
+  // backend): shows a warning + resend button instead of "invalid credentials".
   const [needsVerification, setNeedsVerification] = useState(false);
-  // Conta com 2FA (so com TWO_FACTOR_ENABLED no backend): token do desafio.
+  // Account with 2FA (only with TWO_FACTOR_ENABLED in the backend): challenge token.
   const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState('');
 
@@ -75,7 +75,7 @@ export default function Login() {
   };
 
   const handleLogin = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault(); // Impede o browser de recarregar a página ao dar Enter!
+    e.preventDefault(); // Stops the browser from reloading the page on Enter!
     setError('');
     setNeedsVerification(false);
     setResendMessage('');
@@ -88,7 +88,7 @@ export default function Login() {
       }
       const { csrfToken } = result;
 
-      // Usa o hook para guardar o csrf token em memória e notificar a app
+      // Uses the hook to keep the csrf token in memory and notify the app
       login(csrfToken);
       const destination =
         redirectParam && isSafeRedirectPath(redirectParam) ? redirectParam : '/dashboard';
@@ -106,7 +106,7 @@ export default function Login() {
         setNeedsVerification(true);
         return;
       }
-      // E-16: 429 e servidor/rede em baixo deixam de parecer password errada.
+      // E-16: 429 and server/network down no longer look like a wrong password.
       const status = getHttpStatus(err);
       if (status === 429) {
         setError(t('auth.tooManyAttempts'));

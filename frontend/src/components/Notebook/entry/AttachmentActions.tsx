@@ -11,8 +11,8 @@ interface AttachmentActionsProps {
 const ICON_LINK_CLASS =
   'inline-flex items-center justify-center rounded-md p-1.5 text-neutral-500 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400';
 
-// Olho (preview na app, so para tipos com preview) e seta (transferir) de um
-// anexo. Usado no editor do caderno e na nota partilhada.
+// Eye (in-app preview, only for types with preview) and arrow (download) of an
+// attachment. Used in the notebook editor and the shared note.
 export default function AttachmentActions({ attachment, onPreview }: AttachmentActionsProps) {
   const { t } = useI18n();
   if (!attachment.url) return null;

@@ -104,6 +104,11 @@ import { ux4Social } from './ux4Social';
 import { ux4Global } from './ux4Global';
 import { phase5Notebook } from './phase5Notebook';
 import { f7Admin } from './f7Admin';
+import { f8Bulk } from './f8Bulk';
+import { f8Templates } from './f8Templates';
+import { f8Admin } from './f8Admin';
+import { f8Silent } from './f8Silent';
+import { f8Undo } from './f8Undo';
 import { f7Tasks } from './f7Tasks';
 import { f7Money } from './f7Money';
 import { f7Study } from './f7Study';
@@ -220,4 +225,9 @@ export const zh: Record<string, string> = {
   ...f7Money,
   ...f7Tasks,
   ...f7Admin,
+  ...f8Bulk,
+  ...f8Templates,
+  ...f8Admin,
+  ...f8Silent,
+  ...f8Undo,
 };

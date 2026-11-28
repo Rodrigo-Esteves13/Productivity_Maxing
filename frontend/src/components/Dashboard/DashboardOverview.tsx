@@ -14,7 +14,7 @@ import InstallAppCard from '../../pwa/InstallAppCard';
 import { DashboardDataContext } from '../../context/dashboard-data-context';
 import type { DashboardPageState } from '../../hooks/useDashboardPage';
 
-// Tudo o que fica por cima da tabela: avisos, resumo e cartoes de analise.
+// Everything above the table: warnings, summary and analysis cards.
 export default function DashboardOverview({ page }: { page: DashboardPageState }) {
   const {
     tasks, academicTasks, academicAreas, cardVisibility, activeProgram, activePeriod,
@@ -38,7 +38,7 @@ export default function DashboardOverview({ page }: { page: DashboardPageState }
 
       {cardVisibility.programsOverview && <ProgramsOverviewCard />}
 
-      {/* isStale: o periodo ja e o novo mas as tasks ainda nao. */}
+      {/* isStale: the period is already the new one but the tasks are not yet. */}
       {cardVisibility.periodProgress && isReady && !isStale && !isViewingAllPeriods && activePeriod && (
         <PeriodProgressBar period={activePeriod} tasks={academicTasks} />
       )}
@@ -54,12 +54,12 @@ export default function DashboardOverview({ page }: { page: DashboardPageState }
       )}
 
       {/*
-        Masonry em JS (MasonryGrid): cada cartão vai para a coluna mais
-        curta e o último de cada coluna estica até ao fundo, por isso as
-        duas colunas acabam sempre à mesma altura, tenha o Dashboard 3 ou
-        14 cartões visíveis. Um cartão sem dados (renderiza null) não
-        ocupa lugar. Com CSS multi-column isto não era possível: não há
-        forma de esticar o último item de cada coluna.
+        Masonry in JS (MasonryGrid): each card goes to the shortest
+        column and the last one of each column stretches to the bottom, so the
+        two columns always end at the same height, whether the Dashboard has 3 or
+        14 visible cards. A card with no data (renders null) takes no
+        place. With CSS multi-column this was not possible: there is no
+        way to stretch the last item of each column.
       */}
       {isReady && (
         <DashboardDataContext.Provider value={page.cardData}>

@@ -9,8 +9,8 @@ import ColorDot from '../../UI/ColorDot';
 import { useI18n } from '../../../i18n/useI18n';
 import { useIncrementalReveal } from '../../../hooks/useIncrementalReveal';
 
-// Tarefas visiveis antes do "Show more": com 10+ tarefas a coluna do plano
-// ficava mais alta que o resto do Schedule.
+// Tasks visible before "Show more": with 10+ tasks the plan column
+// was taller than the rest of Schedule.
 const TASKS_PER_PAGE = 4;
 
 interface PlanTaskListProps {

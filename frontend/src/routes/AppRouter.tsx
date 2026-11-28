@@ -112,29 +112,29 @@ export default function AppRouter() {
           <Route path="/risk" element={<PrivateRoute><CourseRisk /></PrivateRoute>} />
           <Route path="/report-card" element={<PrivateRoute><ReportCard /></PrivateRoute>} />
           <Route path="/period-review" element={<PrivateRoute><PeriodReview /></PrivateRoute>} />
-          {/* Publicas, como o dontpad: ler e escrever sem conta. */}
+          {/* Public, like dontpad: read and write without an account. */}
           <Route path="/pad" element={<Pad />} />
           <Route path="/pad/:slug" element={<Pad />} />
           <Route path="/classes" element={<PrivateRoute><ClassGroups /></PrivateRoute>} />
           <Route path="/classes/:classGroupId" element={<PrivateRoute><ClassGroupPage /></PrivateRoute>} />
           <Route path="/classes/:classGroupId/notes/:noteId" element={<PrivateRoute><ClassGroupNote /></PrivateRoute>} />
           <Route path="/classes/:classGroupId/subjects/:linkId/:entryId" element={<PrivateRoute><ClassGroupSubjectEntry /></PrivateRoute>} />
-          {/* Caminhos antigos em portugues (links de convite e avisos ja
-              enviados): reencaminham para o mesmo sitio em /classes. */}
+          {/* Old Portuguese paths (invite links and notifications already
+              sent): forward to the same place under /classes. */}
           <Route path="/turmas/*" element={<LegacyPrefixRedirect from="/turmas" to="/classes" />} />
           <Route path="/changelog" element={<PrivateRoute><Changelog /></PrivateRoute>} />
           <Route path="/my-feedback" element={<PrivateRoute><MyFeedback /></PrivateRoute>} />
           <Route path="/notes" element={<PrivateRoute><PersonalNotes /></PrivateRoute>} />
           <Route path="/finance" element={<PrivateRoute><Finance /></PrivateRoute>} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          {/* Públicas - o consent screen do Google OAuth aponta para estas */}
+          {/* Public: the Google OAuth consent screen points to these */}
           <Route path="/status" element={<Status />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/eula" element={<Eula />} />
           <Route path="/dmca" element={<DmcaPolicy />} />
-          {/* Também pública - quem recebe um link de "Share" numa lesson do
-              Notebook não tem (nem precisa de) conta nenhuma. */}
+          {/* Also public: whoever receives a "Share" link on a Notebook
+              lesson does not have (nor need) any account. */}
           <Route path="/shared/:token" element={<SharedNotebookEntry />} />
 
           {/* ROTAS PRIVADAS */}
@@ -170,7 +170,7 @@ export default function AppRouter() {
             path="/quizzes"
             element={<PrivateRoute><Quizzes /></PrivateRoute>}
           />
-          {/* Partilha so dentro da app: sem sessao, o login volta aqui. */}
+          {/* Sharing only inside the app: without a session, login comes back here. */}
           <Route
             path="/quizzes/shared/:token"
             element={<PrivateRoute><SharedQuiz /></PrivateRoute>}
@@ -225,7 +225,7 @@ export default function AppRouter() {
             element={<PrivateRoute><Agent /></PrivateRoute>}
           />
 
-          {/* /areas é para todos (oficiais + pessoais); só as páginas abaixo são admin. */}
+          {/* /areas is for everyone (official + personal); only the pages below are admin. */}
           <Route element={<AdminRoute />}>
             <Route path="/users" element={<Users />} />
             <Route path="/users/:userId" element={<AdminUserProfile />} />
@@ -237,43 +237,43 @@ export default function AppRouter() {
             <Route path="/pads-admin" element={<PadsAdmin />} />
           </Route>
 
-          {/* O lixo (apenas URLs que não existem nas rotas acima vêm parar aqui).
-              Antes disto era um <Navigate to="/" replace /> silencioso - um link
-              morto ou um typo simplesmente saltava para a home sem feedback
-              nenhum, e o Search Console não conseguia distinguir isso de um
-              redirect válido. Agora mostra mesmo uma página 404 (noindex). */}
+          {/* The catch-all (only URLs that do not exist in the routes above end up here).
+              Before this it was a silent <Navigate to="/" replace />: a dead
+              link or a typo simply jumped to home with no feedback
+              at all, and Search Console could not tell that apart from a
+              valid redirect. Now it does show a 404 page (noindex). */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
 
-      {/* Tem de estar aqui dentro do BrowserRouter, não no App.tsx - usa
-          <Link> do react-router-dom, que precisa do contexto do Router. */}
+      {/* Must be here inside BrowserRouter, not in App.tsx: it uses
+          <Link> from react-router-dom, which needs the Router context. */}
       <CookieNotice />
-      {/* Mesma razão: CommandPalette usa useNavigate(), que também precisa
-          de estar dentro do Router. Gated internamente por isAuthenticated
-          - não faz sentido nas páginas públicas de login/registo. */}
+      {/* Same reason: CommandPalette uses useNavigate(), which also needs
+          to be inside the Router. Gated internally by isAuthenticated:
+          it makes no sense on the public login/register pages. */}
       <CommandPaletteHost />
       {/* Same pattern as CommandPalette above: mounted once, gated
           internally (isAuthenticated + an active session), so it stays
           visible across every navigation instead of remounting per page
           the way it would if it lived inside PageLayout instead. */}
       <GlobalStudyTimerHost />
-      {/* Casos pontuais: chunk proprio, sem esqueleto enquanto chega. */}
+      {/* Occasional cases: own chunk, no skeleton while it arrives. */}
       <Suspense fallback={null}>
         <DailyDigestHost />
       </Suspense>
       <RoutePrefetcher />
-      {/* Montado uma vez: abre sozinho a pedir Confirm/Deny quando o
-          horário, os turnos ou o plano mudam e o Google Calendar está
-          ligado. Gated internamente por isAuthenticated. */}
+      {/* Mounted once: opens by itself asking Confirm/Deny when the
+          timetable, shifts or plan change and Google Calendar is
+          connected. Gated internally by isAuthenticated. */}
       <Suspense fallback={null}>
         <CalendarSyncReviewModal />
       </Suspense>
-      {/* Pede as notificacoes uma vez, logo ao entrar com sessao iniciada
-          (gated por dentro). Depois a escolha vive no Profile. */}
+      {/* Asks for notifications once, right on entering signed in
+          (gated inside). After that the choice lives in the Profile. */}
       <PushPermissionPrompt />
-      {/* Reenvia a subscricao push deste dispositivo ao abrir a app, ao
-          trocar de conta ou de lingua (gated por dentro). */}
+      {/* Resends the push subscription of this device on opening the app, on
+          switching account or language (gated inside). */}
       <PushSubscriptionSync />
     </BrowserRouter>
   );

@@ -8,9 +8,10 @@ import {
 import { getApiMessage } from '../lib/httpError';
 import { translateNow } from '../i18n/translate';
 
-// Pedidos de atualizacao de pacotes importados (o dono mudou uma data, um
-// peso...). Nada muda na task sem aceitar. Devolve a mensagem de erro do
-// backend quando aceitar falha (ex: o peso novo passa os 100% da cadeira).
+// Update requests for imported packs (the owner changed a date, a weight...).
+// Nothing changes in the task without accepting. Returns the backend error
+// message when accepting fails (e.g. the new weight goes over the course
+// 100%).
 export function usePackUpdates() {
   const [updates, setUpdates] = useState<PackUpdate[]>([]);
   const [isLoading, setIsLoading] = useState(true);

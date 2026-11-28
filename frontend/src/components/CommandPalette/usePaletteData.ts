@@ -7,10 +7,10 @@ import { loadRecents, removeRecent, type RecentEntry } from '../../lib/paletteRe
 import type { Area, Task, NotebookSearchResult, ClassGroupNoteSearchResult } from '../../types/models';
 import { indexTasks } from './buildPaletteItems';
 
-// Ao contrário das tasks (pré-carregadas de uma vez e filtradas
-// localmente), o notebook pode ter muitas entradas por Area - por isso
-// vai a pedido ao endpoint GET /notebook/search já existente, com debounce
-// para não martelar a API a cada tecla premida.
+// Unlike tasks (preloaded at once and filtered
+// locally), the notebook can have many entries per Area, so it goes
+// on demand to the existing GET /notebook/search endpoint, with debounce
+// to avoid hammering the API on every key press.
 const NOTEBOOK_SEARCH_DEBOUNCE_MS = 250;
 
 interface PaletteDataOptions {
@@ -20,22 +20,22 @@ interface PaletteDataOptions {
   shortcutsEnabled: boolean;
 }
 
-// Dados do Ctrl+K: recentes, tasks e Areas (a pedido, no primeiro open) e a
-// pesquisa ao caderno e as notas das classGroups.
+// Ctrl+K data: recents, tasks and Areas (on demand, on first open) and the
+// search of the notebook and classGroup notes.
 export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: PaletteDataOptions) {
   const [recents, setRecents] = useState<RecentEntry[]>([]);
   const [tasks, setTasks] = useState<Task[] | null>(null);
-  // Lista de tasks carregada com sucesso (uma falha deixa [] e nao prova que
-  // uma task recente deixou de existir).
+  // Task list loaded successfully (a failure leaves [] and does not prove that
+  // a recent task no longer exists).
   const [tasksLoaded, setTasksLoaded] = useState(false);
   const [notebookResults, setNotebookResults] = useState<NotebookSearchResult[]>([]);
   const [classGroupNoteResults, setClassGroupNoteResults] = useState<ClassGroupNoteSearchResult[]>([]);
   // null = not fetched yet (lazy, same as tasks); [] = fetched, none exist.
   const [areas, setAreas] = useState<Area[] | null>(null);
-  // Listas pedidas no primeiro open. Uma falha (ex: arranque a frio do
-  // Render) ja nao fica como resposta final: volta a pedir no open seguinte.
-  // E de quem sao: depois de logout + login com outra conta (SPA, sem
-  // reload) as listas da conta anterior nao podem ser usadas (F-07).
+  // Lists requested on first open. A failure (e.g. Render cold
+  // start) is no longer the final answer: requests again on the next open.
+  // And whose they are: after logout + login with another account (SPA, without
+  // reload) the previous account's lists cannot be used (F-07).
   const tasksFailedRef = useRef(false);
   const areasFailedRef = useRef(false);
   const listsUserIdRef = useRef<string | null>(null);
@@ -87,10 +87,10 @@ export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: Pale
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  // Pesquisa ao notebook (título, conteúdo, cadeira, data formatada - ver
-  // NotebookService.search no backend) sempre que a query muda, com
-  // debounce. Antes disto, Cmd+K só encontrava Tasks - o conteúdo do
-  // caderno ficava invisível à pesquisa global.
+  // Notebook search (title, content, course, formatted date, see
+  // NotebookService.search in the backend) whenever the query changes, with
+  // debounce. Before this, Cmd+K only found Tasks: the notebook
+  // content was invisible to global search.
   useEffect(() => {
     if (!isOpen) return;
     const q = query.trim();
@@ -109,7 +109,7 @@ export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: Pale
         .catch(() => {
           if (!cancelled) setNotebookResults([]);
         });
-      // Notas das classGroups: mesma pesquisa, mesmo debounce.
+      // ClassGroup notes: same search, same debounce.
       searchClassGroupNotes(q)
         .then((results) => {
           if (!cancelled) setClassGroupNoteResults(results);
@@ -125,10 +125,10 @@ export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: Pale
     };
   }, [isOpen, query]);
 
-  // Calculado uma vez por carga, nao a cada tecla.
+  // Computed once per load, not on every keystroke.
   const taskIndex = useMemo(() => indexTasks(tasks ?? []), [tasks]);
 
-  // Recentes de tasks que ja nao existem saem do armazenamento (so grava).
+  // Recents of tasks that no longer exist are removed from storage (write only).
   useEffect(() => {
     if (!tasksLoaded || !userId) return;
     const ids = new Set(taskIndex.map((entry) => entry.task.id));

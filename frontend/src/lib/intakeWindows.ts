@@ -1,9 +1,9 @@
 import { toDateKey } from './dateKey';
 import { MS_PER_DAY } from './timeConstants';
 
-// Janelas de datas para pedir as tomas avulso. O backend aceita no maximo 62
-// dias por pedido (MAX_INTAKE_RANGE_DAYS), por isso um periodo maior vai em
-// varios pedidos.
+// Date windows to request the one-off intakes. The backend accepts at most 62
+// days per request (MAX_INTAKE_RANGE_DAYS), so a longer period goes in
+// several requests.
 export const INTAKE_WINDOW_DAYS = 61;
 export const MAX_INTAKE_HISTORY_DAYS = 365;
 
@@ -12,7 +12,7 @@ export interface DateWindow {
   to: string;
 }
 
-/** Os ultimos `days` dias (inclui `today`), da janela mais recente para a mais antiga. */
+/** The last `days` days (includes `today`), from the most recent window to the oldest. */
 export function intakeWindows(today: string, days: number): DateWindow[] {
   const end = Date.parse(today);
   const keyBefore = (offset: number) => toDateKey(new Date(end - offset * MS_PER_DAY));

@@ -15,23 +15,23 @@ export interface UseDrawingCanvasResult {
   undo: () => void;
   clear: () => void;
   canUndo: boolean;
-  // Em massa, para a selecao por caixa (colar, mover, apagar). Indices =
-  // posicao na lista strokes.
+  // In bulk, for box selection (paste, move, delete). Indices = position in
+  // the strokes list.
   addStrokes: (strokes: Stroke[]) => void;
   removeStrokes: (indices: number[]) => void;
   translateStrokes: (indices: number[], dx: number, dy: number) => void;
 }
 
-// Preto por default - é o que a maioria escreve à mão num papel real (ver
-// pedido do utilizador). O canvas tem fundo tipo papel (ver NotebookCanvas),
-// não o Nightshade escuro do resto da app, por isso preto aqui é visível
-// desde a primeira pincelada, ao contrário do tema anterior.
+// Black by default - it is what most people write by hand on real paper
+// (see the user request). The canvas has a paper-like background (see
+// NotebookCanvas), not the dark Nightshade of the rest of the app, so black
+// here is visible from the first stroke, unlike the previous theme.
 const DEFAULT_COLOR = '#1C1C1E';
 const DEFAULT_WIDTH = 2.5;
 
-// Distância (nas coordenadas fixas do viewBox, ver NotebookCanvas) a que o
-// apagador ainda conta como "a tocar" num traço - dá alguma margem em vez
-// de exigir acertar exatamente em cima de um pixel do traço.
+// Distance (in the fixed viewBox coordinates, see NotebookCanvas) at which
+// the eraser still counts as "touching" a stroke - gives some margin
+// instead of requiring a hit exactly on a pixel of the stroke.
 const ERASE_RADIUS = 14;
 
 function distance(a: StrokePoint, b: StrokePoint): number {
@@ -43,20 +43,20 @@ function strokeIsNear(stroke: Stroke, point: StrokePoint): boolean {
 }
 
 /**
- * Captura de traços vetoriais para o caderno (ver NotebookEntry.drawingStrokes
- * no schema.prisma para o "porquê" de vetorial em vez de rasterizado). Este
- * hook só guarda estado e regras (um traço de cada vez, apagar por traço
- * inteiro, undo) - o componente <NotebookCanvas> é que traduz pointer events
- * daqui para SVG, mantendo os dois com responsabilidade única.
+ * Vector stroke capture for the notebook (see NotebookEntry.drawingStrokes
+ * in schema.prisma for the "why" of vector instead of rasterized). This
+ * hook only holds state and rules (one stroke at a time, erase by whole
+ * stroke, undo) - the <NotebookCanvas> component is what translates
+ * pointer events from here into SVG, keeping both single-responsibility.
  */
 export function useDrawingCanvas(initialStrokes: Stroke[] = []): UseDrawingCanvasResult {
   const [strokes, setStrokes] = useState<Stroke[]>(initialStrokes);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
-  // Guardado à parte do estado (não precisa de re-render por ponto
-  // adicionado durante o traço) - só o SVG em construção lê isto a cada
-  // frame via currentStroke.
+  // Kept apart from state (no re-render needed per point added during the
+  // stroke) - only the SVG under construction reads this on each frame via
+  // currentStroke.
   const activeRef = useRef<Stroke | null>(null);
 
   const startStroke = useCallback(
@@ -78,13 +78,12 @@ export function useDrawingCanvas(initialStrokes: Stroke[] = []): UseDrawingCanva
   }, []);
 
   const endStroke = useCallback(() => {
-    // Captura o traço ANTES de mexer no ref. O updater passado a
-    // setStrokes só corre depois desta função terminar (o React só o
-    // invoca na fase de commit) - se ele lesse activeRef.current
-    // diretamente, já apanhava null (posto na linha a seguir), porque o
-    // JS síncrono acaba de correr primeiro. Era exatamente isto que
-    // rebentava o NotebookCanvas com "null has no properties" ao soltar
-    // o rato.
+    // Captures the stroke BEFORE touching the ref. The updater passed to
+    // setStrokes only runs after this function finishes (React only invokes it
+    // in the commit phase) - if it read activeRef.current directly, it would
+    // already get null (set on the next line), because synchronous JS finishes
+    // running first. This is exactly what crashed NotebookCanvas with
+    // "null has no properties" on mouse release.
     const finishedStroke = activeRef.current;
     activeRef.current = null;
     setCurrentStroke(null);
@@ -93,10 +92,9 @@ export function useDrawingCanvas(initialStrokes: Stroke[] = []): UseDrawingCanva
     setStrokes((prev) => [...prev, finishedStroke]);
   }, []);
 
-  // Apaga o traço inteiro que passar perto do ponto, não s(pixel a pixel)
-  // - mais previsível de usar com rato do que um apagador de precisão, e
-  // muito mais simples de guardar/reabrir do que "buracos" dentro de um
-  // traço vetorial.
+  // Erases the whole stroke that passes near the point, not pixel by pixel -
+  // more predictable to use with a mouse than a precision eraser, and much
+  // simpler to save/reopen than "holes" inside a vector stroke.
   const eraseNear = useCallback((point: StrokePoint) => {
     setStrokes((prev) => prev.filter((stroke) => !strokeIsNear(stroke, point)));
   }, []);

@@ -25,7 +25,7 @@ function options(extra: Partial<QueryOptions<string[]>> = {}): QueryOptions<stri
   return { freshMs: FRESH_MS, staleMs: STALE_MS, clone: copyList, ...extra };
 }
 
-// Rede falsa: cada pedido fica pendente ate resolve(i, valor).
+// Fake network: each request stays pending until resolve(i, value).
 function fakeFetcher() {
   const calls: { signal: AbortSignal; resolve: (value: string[]) => void; reject: (error: unknown) => void }[] = [];
   const fetcher = vi.fn(
@@ -90,7 +90,7 @@ describe('queryCache', () => {
     vi.advanceTimersByTime(FRESH_MS);
     await expect(cachedQuery('k', fetcher, options({ onRevalidated }))).resolves.toEqual(['old']);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    // Um segundo pedido velho nao abre outra revalidacao.
+    // A second stale request does not open another revalidation.
     await expect(cachedQuery('k', fetcher, options({ onRevalidated }))).resolves.toEqual(['old']);
     expect(fetcher).toHaveBeenCalledTimes(2);
     calls[1].resolve(['new']);
@@ -175,12 +175,12 @@ describe('queryCache', () => {
     const { fetcher, calls } = fakeFetcher();
     const early = cachedQuery('k', fetcher, options());
     invalidateQueries(undefined, { broadcast: false });
-    // Quem pede depois da escrita nao se junta ao pedido antigo.
+    // Whoever asks after the write does not join the old request.
     const late = cachedQuery('k', fetcher, options());
     expect(fetcher).toHaveBeenCalledTimes(2);
     calls[1].resolve(['after-write']);
     await expect(late).resolves.toEqual(['after-write']);
-    // A resposta antiga chega depois e e entregue so a quem a pediu.
+    // The old response arrives later and is delivered only to whoever asked for it.
     calls[0].resolve(['before-write']);
     await expect(early).resolves.toEqual(['before-write']);
     await expect(cachedQuery('k', fetcher, options())).resolves.toEqual(['after-write']);
@@ -226,7 +226,7 @@ describe('queryCache', () => {
     expect(calls[0].signal.aborted).toBe(true);
     await expect(a).rejects.toSatisfy(isCancel);
     await expect(b).rejects.toSatisfy(isCancel);
-    // O proximo pedido comeca de novo.
+    // The next request starts over.
     void cachedQuery('k', fetcher, options());
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
@@ -367,7 +367,7 @@ describe('queryCache', () => {
 });
 
 describe('queryCache during a long write', () => {
-  // Mais do que freshMs, para haver tempo de revalidar a meio da escrita.
+  // More than freshMs, so there is time to revalidate in the middle of the write.
   const LONG_WRITE_STEP_MS = FRESH_MS + 1;
 
   beforeEach(() => {
@@ -396,7 +396,7 @@ describe('queryCache during a long write', () => {
 
     vi.advanceTimersByTime(LONG_WRITE_STEP_MS);
     const again = cachedQuery('k', fetcher, query);
-    // Nada guardado: vai a rede em vez de revalidar em segundo plano.
+    // Nothing stored: goes to the network instead of revalidating in the background.
     expect(fetcher).toHaveBeenCalledTimes(2);
     calls[1].resolve(['older']);
     await expect(again).resolves.toEqual(['older']);
@@ -412,7 +412,7 @@ describe('queryCache during a long write', () => {
     const first = trackWrite();
     const second = trackWrite();
     first();
-    // Repetir o fim da mesma escrita nao conta pela outra.
+    // Repeating the end of the same write does not count for the other one.
     first();
     const during = cachedQuery('k', fetcher, options());
     calls[0].resolve(['a']);

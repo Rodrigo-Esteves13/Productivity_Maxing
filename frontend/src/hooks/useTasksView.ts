@@ -14,9 +14,9 @@ const CODEC: PersistedCodec<TasksView> = {
   parse: (raw) => (isTasksView(raw) ? raw : DEFAULT_VIEW),
 };
 
-// Grelha de cartoes ou quadro Kanban (colunas por estado) na pagina Tasks.
-// Mesmo formato de useScheduleView: preferencia local, a grelha continua a
-// ser o default para quem nunca mexeu no botao.
+// Card grid or Kanban board (columns by status) on the Tasks page.
+// Same shape as useScheduleView: local preference, the grid remains the
+// default for anyone who never touched the button.
 export function useTasksView() {
   const [view, setView] = usePersistedState(STORAGE_KEY, CODEC);
 

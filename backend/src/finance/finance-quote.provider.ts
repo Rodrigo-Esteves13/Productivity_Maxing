@@ -20,27 +20,27 @@ import {
 
 const QUOTE_CLIENT_NAME = 'Yahoo quotes';
 
-/** Resposta HTTP nao-OK do fornecedor (so o codigo, nunca o corpo). */
+/** Non-OK HTTP response from the provider (code only, never the body). */
 class QuoteHttpError extends Error {
   constructor(readonly status: number) {
     super(`HTTP ${status}`);
   }
 }
 
-// So falhas do fornecedor abrem o circuito: um 404 de simbolo desconhecido
-// e uma resposta valida e nao conta.
+// Only provider failures open the circuit: a 404 for an unknown symbol
+// is a valid response and does not count.
 const isQuoteProviderFailure = (error: unknown) =>
   !(error instanceof QuoteHttpError) || isProviderFailureStatus(error.status);
 
 export interface Quote {
   symbol: string;
-  /** Preco de uma unidade inteira, em centimos de `currency`. */
+  /** Price of a whole unit, in cents of `currency`. */
   priceCents: number;
   currency: string;
   fetchedAt: Date;
 }
 
-/** Fornecedor de cotacoes. Nunca rejeita: devolve null quando falha. */
+/** Quote provider. Never rejects: returns null when it fails. */
 export interface QuoteProvider {
   fetchQuote(symbol: string): Promise<Quote | null>;
 }
@@ -50,14 +50,14 @@ export const QUOTE_PROVIDER = Symbol('QUOTE_PROVIDER');
 export const isValidQuoteSymbol = (symbol: string) =>
   QUOTE_SYMBOL_PATTERN.test(symbol);
 
-// So os campos que lemos do endpoint chart.
+// Only the fields we read from the chart endpoint.
 interface ChartResponse {
   chart?: {
     result?: { meta?: { regularMarketPrice?: unknown; currency?: unknown } }[];
   };
 }
 
-/** Le preco e moeda da resposta do Yahoo. Exportado para testes. */
+/** Reads price and currency from the Yahoo response. Exported for tests. */
 export function parseChartQuote(
   symbol: string,
   body: ChartResponse,
@@ -70,13 +70,13 @@ export function parseChartQuote(
     return null;
   }
   if (typeof rawCurrency !== 'string') return null;
-  // Bolsas que cotam em subunidades (GBp = pence) passam para a moeda base.
+  // Exchanges that quote in subunits (GBp = pence) are converted to the base currency.
   const minor = QUOTE_MINOR_UNIT_CURRENCIES[rawCurrency];
   const currency = (minor?.currency ?? rawCurrency).toUpperCase();
   const unitPrice = price / (minor?.divisor ?? 1);
   const priceCents = Math.round(unitPrice * CENTS_PER_UNIT);
-  // lastPriceCents e Int: um preco maior (BTC-KRW) rebentava a escrita.
-  // 0 depois de arredondar daria divisao por zero em investedCents.
+  // lastPriceCents is an Int: a larger price (BTC-KRW) broke the write.
+  // 0 after rounding would give division by zero in investedCents.
   if (priceCents < 1 || priceCents > MAX_DB_INT) return null;
   return {
     symbol,
@@ -87,11 +87,11 @@ export function parseChartQuote(
 }
 
 /**
- * Yahoo Finance chart endpoint (publico, sem chave). Host fixo e simbolo
- * validado por regex antes de entrar no caminho: nao ha SSRF. Sem
- * redirects, com timeout. Qualquer falha fica no log como aviso curto.
- * Com o Yahoo em baixo o circuito abre e os pedidos devolvem null logo (o
- * FinancePricesService mantem o ultimo preco guardado).
+ * Yahoo Finance chart endpoint (public, no key). Fixed host and symbol
+ * validated by regex before entering the path: there is no SSRF. No
+ * redirects, with timeout. Any failure goes to the log as a short warning.
+ * With Yahoo down the circuit opens and requests return null immediately
+ * (FinancePricesService keeps the last stored price).
  */
 @Injectable()
 export class YahooQuoteProvider implements QuoteProvider {
@@ -123,13 +123,13 @@ export class YahooQuoteProvider implements QuoteProvider {
       });
       return parseChartQuote(symbol, body, new Date());
     } catch (err) {
-      // Circuito aberto: a mudanca de estado ja ficou no log uma vez.
+      // Circuit open: the state change was already logged once.
       if (err instanceof CircuitOpenError) return null;
       if (err instanceof QuoteHttpError) {
         this.logger.warn(`Quote ${symbol} failed with HTTP ${err.status}`);
         return null;
       }
-      // So a mensagem: o objeto de erro pode trazer cabecalhos.
+      // Message only: the error object may carry headers.
       this.logger.warn(
         `Quote ${symbol} failed: ${err instanceof Error ? err.message : 'unknown error'}`,
       );

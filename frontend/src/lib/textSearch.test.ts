@@ -31,7 +31,7 @@ describe('snippetAround', () => {
   });
 
   it('maps positions when folding changes the length', () => {
-    // Acento como caractere a parte: "a" + U+0303 perde um caractere.
+    // Accent as a separate character: "a" + U+0303 loses one character.
     const decomposed = 'Fazer a revisão do teste';
     expect(snippetAround(decomposed, foldText('revisao do'))).toEqual({
       before: 'Fazer a ',

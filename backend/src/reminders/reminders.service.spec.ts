@@ -22,7 +22,7 @@ import type { PushService } from '../push/push.service';
 import { REVOKED_SESSION_RETENTION_MS } from '../auth/session.constants';
 
 const NOW = new Date('2026-10-19T10:00:00.000Z');
-// Task com hora, a 2h do NOW: o lembrete (24h antes) ja pode sair.
+// Task with a time, 2h from NOW: the reminder (24h before) can already go out.
 const SOON = new Date('2026-10-19T12:00:00.000Z');
 
 interface Prefs {
@@ -54,7 +54,7 @@ function setup(
 ) {
   const prisma = {
     task: { findMany: jest.fn().mockResolvedValue(tasks) },
-    // Ids pendentes vindos do SQL (B-39): por omissao, todas as tasks dadas.
+    // Pending ids coming from SQL (B-39): by default, all the given tasks.
     $queryRaw: jest.fn().mockResolvedValue(tasks.map((t) => ({ id: t.id }))),
     sentReminder: { createMany: jest.fn().mockResolvedValue({ count: 0 }) },
     userSession: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
@@ -140,7 +140,7 @@ describe('RemindersService.run', () => {
     await Promise.all([first, second]);
     expect(prisma.task.findMany).toHaveBeenCalledTimes(1);
     expect(push.notifyUser).toHaveBeenCalledTimes(1);
-    // Terminada, a proxima chamada corre outra vez.
+    // Once finished, the next call runs again.
     await service.run(NOW);
     expect(prisma.task.findMany).toHaveBeenCalledTimes(2);
   });
@@ -310,7 +310,7 @@ describe('RemindersService two-phase work', () => {
     };
     const twoPhase = {
       ...task('t1', 'u1', prefs),
-      // Apresentacao daqui a 3 dias (fora da janela), entrega daqui a 2h.
+      // Presentation in 3 days (outside the window), submission in 2h.
       date: new Date('2026-10-22T12:00:00.000Z'),
       submissionDate: SOON,
     };
@@ -370,7 +370,7 @@ describe('RemindersService.run candidate query', () => {
     const window = args.where.OR[0].date!;
     expect(window.gt).toEqual(NOW);
     expect(window.lte.getTime() - NOW.getTime()).toBe(LOOKAHEAD_MS);
-    // 24h de antecedencia maxima + margem pequena, nunca os 72h de antes.
+    // 24h maximum lead + small margin, never the previous 72h.
     expect(LOOKAHEAD_MS).toBeLessThan(2 * 24 * 60 * 60 * 1000);
   });
 
@@ -382,11 +382,11 @@ describe('RemindersService.run candidate query', () => {
       { strings: readonly string[]; values: unknown[] },
     ];
     const text = sql.strings.join('?');
-    // Um NOT EXISTS por prazo (date e submissionDate).
+    // One NOT EXISTS per deadline (date and submissionDate).
     expect(text.match(/NOT EXISTS/g)).toHaveLength(2);
     expect(text).toContain('s."taskDate" = t."date"');
     expect(text).toContain('s."taskDate" = t."submissionDate"');
-    // Janela e limite vao como parametros, nunca concatenados.
+    // Window and limit go as parameters, never concatenated.
     expect(sql.values).toEqual(
       expect.arrayContaining([
         NOW.toISOString(),
@@ -394,7 +394,7 @@ describe('RemindersService.run candidate query', () => {
       ]),
     );
     expect(text).not.toContain(NOW.toISOString());
-    // Sem ids pendentes nao ha leitura nenhuma das tasks.
+    // With no pending ids the tasks are not read at all.
     expect(prisma.task.findMany).not.toHaveBeenCalled();
   });
 

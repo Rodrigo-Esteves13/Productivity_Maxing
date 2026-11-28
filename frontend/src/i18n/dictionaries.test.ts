@@ -4,7 +4,7 @@ import { LANGUAGES, type LanguageCode } from './languages';
 
 type Parts = Partial<Record<LanguageCode, { core?: Dictionary; rest?: Dictionary }>>;
 
-// Loaders falsos: devolvem o que estiver em `parts`; `failing` rejeita.
+// Fake loaders: return whatever is in `parts`; `failing` rejects.
 function fakeLoaders(parts: Parts, failing: Set<string> = new Set()) {
   const calls: string[] = [];
   const build = (part: 'core' | 'rest') =>
@@ -22,7 +22,7 @@ function fakeLoaders(parts: Parts, failing: Set<string> = new Set()) {
 }
 
 describe('createDictionaryStore', () => {
-  it('com so o nucleo: traduz as chaves dele; o resto cai no ingles e depois na chave', async () => {
+  it('with only the core: translates its keys; the rest falls back to English and then to the key', async () => {
     const { loaders } = fakeLoaders({ pt: { core: { 'a.core': 'Nucleo' }, rest: { 'a.rest': 'Resto' } } });
     const store = createDictionaryStore(loaders);
     await store.loadCore('pt');
@@ -33,7 +33,7 @@ describe('createDictionaryStore', () => {
     expect(store.translateIn('pt', 'common.reload')).toBe('Reload');
   });
 
-  it('loadFull junta nucleo e resto, e avisa os subscritores a cada parte', async () => {
+  it('loadFull merges core and rest, and notifies subscribers on each part', async () => {
     const { loaders } = fakeLoaders({ pt: { core: { 'a.core': 'Nucleo' }, rest: { 'a.rest': 'Ola {name}' } } });
     const store = createDictionaryStore(loaders);
     const listener = vi.fn();
@@ -47,7 +47,7 @@ describe('createDictionaryStore', () => {
     expect(store.getVersion()).toBe(before + 2);
   });
 
-  it('pede cada parte uma so vez, mesmo com chamadas em paralelo', async () => {
+  it('requests each part only once, even with parallel calls', async () => {
     const { loaders, calls } = fakeLoaders({ pt: { core: {}, rest: {} } });
     const store = createDictionaryStore(loaders);
     await Promise.all([store.loadCore('pt'), store.loadFull('pt'), store.loadFull('pt')]);
@@ -55,7 +55,7 @@ describe('createDictionaryStore', () => {
     expect(calls.sort()).toEqual(['pt.core', 'pt.rest']);
   });
 
-  it('se o resto falhar, rejeita e a proxima chamada volta a pedi-lo', async () => {
+  it('if the rest fails, it rejects and the next call requests it again', async () => {
     const failing = new Set(['pt.rest']);
     const { loaders, calls } = fakeLoaders({ pt: { core: { k: 'v' }, rest: { r: 'R' } } }, failing);
     const store = createDictionaryStore(loaders);
@@ -68,7 +68,7 @@ describe('createDictionaryStore', () => {
     expect(calls.filter((c) => c === 'pt.core')).toHaveLength(1);
   });
 
-  it('chave em falta na lingua usa o ingles se estiver carregado', async () => {
+  it('key missing in the language uses English if it is loaded', async () => {
     const { loaders } = fakeLoaders({ pt: { core: {} }, en: { core: { k: 'English' } } });
     const store = createDictionaryStore(loaders);
     await Promise.all([store.loadCore('pt'), store.loadCore('en')]);

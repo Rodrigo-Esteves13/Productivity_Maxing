@@ -2,9 +2,9 @@ import { translateNow } from '../i18n/translate';
 import { usePeriodTasks } from './usePeriodTasks';
 import { useTaskCatalog } from './useTaskCatalog';
 
-// Tudo o que o Dashboard vai buscar ao servidor: tarefas do periodo,
-// areas e metadados (tipos, dificuldades, estados). Fica fora da pagina
-// para a pagina so tratar de layout.
+// Everything the Dashboard fetches from the server: period tasks, areas and
+// metadata (types, difficulties, statuses). Kept outside the page so the
+// page only handles layout.
 export function useDashboardData(periodParam: string | undefined, isAcademicLoading: boolean) {
   const catalog = useTaskCatalog();
   const period = usePeriodTasks(periodParam, isAcademicLoading);

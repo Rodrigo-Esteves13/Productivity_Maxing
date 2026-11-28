@@ -16,12 +16,12 @@ const LETTER_A = 65;
 interface QuestionViewProps {
   question: QuizQuestion;
   item: SessionItem;
-  // Sem onChange a pergunta fica so de leitura.
+  // Without onChange the question is read only.
   onChange?: (response: QuizResponse) => void;
   reveal: boolean;
-  // Banco de perguntas: mostra a chave sem dizer certo/errado.
+  // Question bank: shows the key without saying right/wrong.
   showVerdict?: boolean;
-  // Banco de perguntas: o enunciado ja esta visivel por cima.
+  // Question bank: the statement is already visible above.
   hidePrompt?: boolean;
 }
 
@@ -32,16 +32,16 @@ function optionClass(isSelected: boolean, isKey: boolean, reveal: boolean): stri
   return 'border-neutral-700 text-neutral-200 hover:border-neutral-500';
 }
 
-// Enunciado, figura e bloco de codigo (tambem usado sozinho no banco de perguntas).
+// Statement, figure and code block (also used alone in the question bank).
 export function QuestionPrompt({ question: q }: { question: QuizQuestion }) {
   const { t } = useI18n();
   const figures = useContext(QuizFiguresContext);
-  // Object.hasOwn: um id como "toString" nao pode apanhar uma funcao herdada.
+  // Object.hasOwn: an id like "toString" must not catch an inherited function.
   const figure = q.figure && Object.hasOwn(figures, q.figure) ? figures[q.figure] : undefined;
   return (
     <>
       <QuizRichText text={q.prompt} className="text-base text-neutral-100" />
-      {/* Dados validados no carregamento: a app desenha o diagrama, nunca markup da IA. */}
+      {/* Data validated on load: the app draws the diagram, never AI markup. */}
       {figure && <QuizDiagram diagram={figure} title={t('quizzes.run.figure')} />}
       {q.code && <pre className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950 p-3 font-mono text-xs leading-relaxed text-neutral-200">{q.code}</pre>}
     </>
@@ -49,7 +49,7 @@ export function QuestionPrompt({ question: q }: { question: QuizQuestion }) {
 }
 
 const HALF = 2;
-// No toque so a pega arrasta, para o resto da linha continuar a fazer scroll.
+// On touch only the handle drags, so the rest of the row keeps scrolling.
 const MOUSE_POINTER = 'mouse';
 
 export default function QuestionView({ question: q, item, onChange, reveal, showVerdict = true, hidePrompt = false }: QuestionViewProps) {
@@ -59,7 +59,7 @@ export default function QuestionView({ question: q, item, onChange, reveal, show
   const set = (patch: Partial<QuizResponse>) => onChange?.({ ...r, ...patch });
   const isChoice = q.kind === 'single' || q.kind === 'multi' || q.kind === 'truefalse';
   const orderList = useRef<HTMLOListElement>(null);
-  // Item (indice original) a ser arrastado na pergunta de ordenar.
+  // Item (original index) being dragged in the ordering question.
   const [dragged, setDragged] = useState<number | null>(null);
 
   const startDrag = (e: PointerEvent<HTMLLIElement>, original: number) => {
@@ -72,7 +72,7 @@ export default function QuestionView({ question: q, item, onChange, reveal, show
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      // Ponteiro ja libertado: o arrasto segue pelos eventos da propria lista.
+      // Pointer already released: the drag continues through the list's own events.
     }
   };
 
@@ -126,7 +126,7 @@ export default function QuestionView({ question: q, item, onChange, reveal, show
           placeholder={t('quizzes.run.yourAnswer')}
           value={r.text}
           readOnly={readOnly}
-          // Quiz rapido: a resposta escrita recebe o foco sem ir ao rato.
+          // Quick quiz: the typed answer gets focus without reaching for the mouse.
           autoFocus={!readOnly}
           onChange={(e) => set({ text: e.target.value })}
           className={reveal ? (gradeQuestion(q, r) ? 'border-violet-400' : 'border-red-500') : ''}

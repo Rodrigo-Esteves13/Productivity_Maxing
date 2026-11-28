@@ -21,7 +21,7 @@ export default function ScheduleSyncCard() {
   const [removed, setRemoved] = useState<RemoveAllResult | null>(null);
   const [error, setError] = useState('');
 
-  // A carregar o estado da ligação: nada a mostrar ainda.
+  // Loading the connection state: nothing to show yet.
   if (connected === null) return null;
 
   const handleRemoveAll = async () => {

@@ -1,6 +1,6 @@
-// Refresh do token Google (401/400 do endpoint OAuth) e upsert de eventos
-// (POST/PATCH, 404/410, calendario apagado, corpo dia inteiro vs com hora).
-// fetch global mockado, Prisma mockado: sem rede nem BD.
+// Google token refresh (401/400 from the OAuth endpoint) and event upsert
+// (POST/PATCH, 404/410, deleted calendar, all-day vs timed body).
+// Global fetch mocked, Prisma mocked: no network or DB.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),
@@ -290,7 +290,7 @@ describe('CalendarService.upsertEventForTask', () => {
     prisma.identity.findFirst
       // getCalendarId
       .mockResolvedValueOnce({ calendarId: 'cal-old' })
-      // replaceCalendar: ainda o mesmo id (ninguem o substituiu)
+      // replaceCalendar: still the same id (nobody replaced it)
       .mockResolvedValueOnce({ calendarId: 'cal-old' });
     fetchMock
       .mockResolvedValueOnce(tokenOk())
@@ -464,7 +464,7 @@ describe('CalendarService.upsertEventForTask', () => {
     expect(description).toContain('Difficulty: Medium');
     expect(description).toContain('Status: On Track');
     expect(description).toContain('Topics: Limits');
-    // 0 e um valor real (nao confundir com "sem valor")
+    // 0 is a real value (do not confuse with "no value")
     expect(description).toContain('Weight: 0%');
     expect(description).toContain('Real Grade: 0');
     expect(description).not.toContain('Target Grade');

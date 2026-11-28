@@ -1,8 +1,8 @@
 import type { Role, User, UserStatus } from '../types/models';
 import type { SortDirection } from './sortDirection';
 
-// Logica pura das listas de admin (utilizadores, feedback): filtros e pedido
-// da pagina. Sem React para ser testavel.
+// Pure logic of the admin lists (users, feedback): filters and page
+// request. No React so it is testable.
 
 export const ALL_FILTER = 'all';
 export type AllOr<T extends string> = T | typeof ALL_FILTER;
@@ -10,7 +10,7 @@ export type AllOr<T extends string> = T | typeof ALL_FILTER;
 export type UserSortKey = 'name' | 'joined';
 export const USER_SORT_KEYS: UserSortKey[] = ['name', 'joined'];
 export const USERS_PAGE_SIZE = 20;
-// Tem de acompanhar USER_SEARCH_MAX_LENGTH do backend (400 acima disto).
+// Must keep up with the backend USER_SEARCH_MAX_LENGTH (400 above this).
 export const USER_SEARCH_MAX_LENGTH = 100;
 export const USER_SEARCH_DEBOUNCE_MS = 300;
 
@@ -22,7 +22,7 @@ export interface UserFilters {
   status: AllOr<UserStatus>;
 }
 
-/** Parametros de GET /users (o backend recusa quaisquer outros). */
+/** Parameters of GET /users (the backend refuses any others). */
 export interface UsersPageQuery {
   q?: string;
   role?: Role;
@@ -39,7 +39,7 @@ export interface UsersListCriteria extends UserFilters {
   direction: SortDirection;
 }
 
-/** Pedido da 1a pagina. */
+/** Request for the 1st page. */
 export function usersPageQuery({ search, role, status, sortKey, direction }: UsersListCriteria): UsersPageQuery {
   const q = search.trim().slice(0, USER_SEARCH_MAX_LENGTH).trim();
   return {
@@ -52,7 +52,7 @@ export function usersPageQuery({ search, role, status, sortKey, direction }: Use
   };
 }
 
-/** Junta a pagina seguinte sem repetir ids. */
+/** Appends the next page without repeating ids. */
 export function appendById<T extends { id: string }>(current: readonly T[], next: readonly T[]): T[] {
   const seen = new Set(current.map((item) => item.id));
   return [...current, ...next.filter((item) => !seen.has(item.id))];

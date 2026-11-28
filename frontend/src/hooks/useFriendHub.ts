@@ -8,7 +8,7 @@ const HTTP_NOT_FOUND = 404;
 
 export type FriendHubState = 'loading' | 'ready' | 'not_friends' | 'error';
 
-/** Tudo o que partilhas com um amigo, refrescado sozinho (push + polling). */
+/** Everything you share with a friend, refreshed on its own (push + polling). */
 export function useFriendHub(userId: string | undefined) {
   const [hub, setHub] = useState<FriendHub | null>(null);
   const [state, setState] = useState<FriendHubState>('loading');
@@ -21,7 +21,7 @@ export function useFriendHub(userId: string | undefined) {
         setHub(await getFriendHub(userId));
         setState('ready');
       } catch (caught) {
-        // Deixaram de ser amigos (ou nunca foram): 404 do servidor.
+        // No longer friends (or never were): 404 from the server.
         if (getHttpStatus(caught) === HTTP_NOT_FOUND) {
           setHub(null);
           setState('not_friends');

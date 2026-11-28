@@ -7,40 +7,39 @@ import { getApiMessage } from '../lib/httpError';
 interface UseAgentConfigReturn {
   config: AgentConfig | null;
   isLoading: boolean;
-  // Falha a carregar (E-11): sem isto a página ficava no skeleton para sempre.
+  // Failed to load (E-11): without this the page stayed on the skeleton forever.
   loadError: boolean;
   isSaving: boolean;
   saveError: string | null;
-  // Rascunho diferente do ultimo estado carregado/gravado.
+  // Draft differs from the last loaded/saved state.
   isDirty: boolean;
-  // Repoe o rascunho para o ultimo estado gravado.
+  // Restores the draft to the last saved state.
   reset: () => void;
-  // Volta a pedir a configuracao (botao "Try again" do erro de carregar).
+  // Requests the configuration again ("Try again" button of the load error).
   reload: () => void;
-  // O componente vai editando um rascunho local (draft) e só chama save()
-  // quando quiser persistir - evita um PUT a cada tecla premida num input
-  // de texto (ex: a adicionar um domínio à lista).
+  // The component keeps editing a local draft and only calls save() when it
+  // wants to persist - avoids a PUT on every key pressed in a text input
+  // (e.g. while adding a domain to the list).
   updateDraft: (patch: Partial<AgentConfig>) => void;
-  // Devolve true em sucesso, false em falha - o componente usa isto para
-  // decidir se mostra "Saved!" (nunca deve mostrar isso numa gravação que
-  // falhou, mesmo que saveError também apareça).
+  // Returns true on success, false on failure - the component uses this to
+  // decide whether to show "Saved!" (it must never show that on a save that
+  // failed, even if saveError also appears).
   save: () => Promise<boolean>;
 }
 
-// class-validator (NestJS) devolve erros de validação em
-// { statusCode, message: string[], error }. Mostramos essa mensagem
-// diretamente em vez de um genérico "algo correu mal" sempre que
-// existir - é o que diz exatamente qual campo falhou e porquê (ex:
+// class-validator (NestJS) returns validation errors in
+// { statusCode, message: string[], error }. We show that message directly
+// instead of a generic "something went wrong" whenever it exists - it
+// says exactly which field failed and why (e.g.
 // "pollIntervalSeconds must not be greater than 3600").
 function extractErrorMessage(error: unknown): string {
   return getApiMessage(error, translateNow('hook.couldNotSaveTheConfigurationTry'));
 }
 
-// Rede de segurança: mesmo que o input do formulário deixe passar algo
-// inválido, nunca enviamos um pollIntervalSeconds fora do intervalo que o
-// backend aceita (15-3600s, ver upsert-agent-config.dto.ts) - arredondamos
-// e fazemos clamp aqui, em vez de depender só da validação do lado do
-// backend para rejeitar.
+// Safety net: even if the form input lets something invalid through, we
+// never send a pollIntervalSeconds outside the range the backend accepts
+// (15-3600s, see upsert-agent-config.dto.ts) - we round and clamp here,
+// instead of relying only on backend validation to reject it.
 const MIN_POLL_INTERVAL_SECONDS = 15;
 const MAX_POLL_INTERVAL_SECONDS = 3600;
 function clampPollInterval(value: number): number {
@@ -51,7 +50,7 @@ function clampPollInterval(value: number): number {
 
 export function useAgentConfig(): UseAgentConfigReturn {
   const [config, setConfig] = useState<AgentConfig | null>(null);
-  // Ultimo estado vindo do servidor (carregado ou gravado): base do "por gravar".
+  // Last state coming from the server (loaded or saved): basis of "unsaved".
   const [saved, setSaved] = useState<AgentConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -82,7 +81,7 @@ export function useAgentConfig(): UseAgentConfigReturn {
     [config, saved],
   );
 
-  // Sair do separador/recarregar com alteracoes por gravar pede confirmacao.
+  // Leaving the tab/reloading with unsaved changes asks for confirmation.
   useEffect(() => {
     if (!isDirty) return undefined;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {

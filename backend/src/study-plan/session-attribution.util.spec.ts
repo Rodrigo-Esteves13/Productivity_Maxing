@@ -24,7 +24,7 @@ const tasks = [
 ];
 
 describe('attributeSessions', () => {
-  it('a sessao ligada a uma task fica nessa task, seja quando for', () => {
+  it('a session linked to a task stays on that task, whenever it happens', () => {
     const old = session({
       taskId: 'teste2',
       startedAt: at('2026-08-01T10:00:00Z'),
@@ -32,14 +32,14 @@ describe('attributeSessions', () => {
     expect(attributeSessions(tasks, [old]).get('teste2')).toEqual([old]);
   });
 
-  it('a sessao so da cadeira vai para o proximo prazo dessa cadeira', () => {
+  it('a course-only session goes to the next deadline of that course', () => {
     const s = session();
     const result = attributeSessions(tasks, [s]);
     expect(result.get('teste1')).toEqual([s]);
     expect(result.get('teste2')).toBeUndefined();
   });
 
-  it('conta o proprio dia do prazo e passa para o seguinte depois dele', () => {
+  it('counts the deadline day itself and moves to the next one after it', () => {
     const morning = session({ startedAt: at('2026-10-20T08:00:00Z') });
     const after = session({ startedAt: at('2026-10-28T10:00:00Z') });
     const result = attributeSessions(tasks, [morning, after]);
@@ -47,12 +47,12 @@ describe('attributeSessions', () => {
     expect(result.get('teste2')).toEqual([after]);
   });
 
-  it('fora dos 14 dias antes do proximo prazo nao conta para nenhum', () => {
+  it('outside the 14 days before the next deadline it counts toward none', () => {
     const tooEarly = session({ startedAt: at('2026-09-20T10:00:00Z') });
     expect(attributeSessions(tasks, [tooEarly]).size).toBe(0);
   });
 
-  it('ignora sessoes de outras tasks, sem cadeira ou por terminar', () => {
+  it('ignores sessions of other tasks, without a course or unfinished', () => {
     const result = attributeSessions(tasks, [
       session({ taskId: 'outra-task' }),
       session({ areaId: null }),

@@ -10,8 +10,8 @@ interface StudyVsClassState {
   hasError: boolean;
 }
 
-// Estudo por cadeira vs aulas dadas no periodo ativo. refreshKey muda quando
-// se importa o horario.
+// Study per course vs classes taught in the active period. refreshKey changes
+// when the timetable is imported.
 export function useStudyVsClass(refreshKey: number): StudyVsClassState {
   const { from, to } = useActivePeriodRange();
   const fetcher = useCallback((signal: AbortSignal) => getStudyVsClass(from, to, signal), [from, to]);

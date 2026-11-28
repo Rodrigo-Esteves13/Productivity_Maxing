@@ -38,9 +38,9 @@ import { ACCESS_TOKEN_TTL_SECONDS } from './session.constants';
     PrismaModule,
     MailModule,
     AccountStatusModule,
-    // PushService e SecurityLogsService vem dos modulos "core" (instancia
-    // unica, partilhada com o PushModule/SecurityLogsModule). Importar esses
-    // dois modulos daqui criava um ciclo (ambos importam o AuthModule).
+    // PushService and SecurityLogsService come from the "core" modules (single
+    // instance, shared with PushModule/SecurityLogsModule). Importing those two
+    // modules from here created a cycle (both import AuthModule).
     PushCoreModule,
     SecurityLogsCoreModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),

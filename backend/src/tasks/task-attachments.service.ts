@@ -14,7 +14,7 @@ import {
   withDownloadName,
 } from '../notebook/attachment-validation.util';
 
-// Mesmo bucket privado dos anexos do Notebook e da ClassGroup, numa pasta propria.
+// Same private bucket as the Notebook and ClassGroup attachments, in its own folder.
 const FILES_BUCKET = getNotebookAttachmentsBucket();
 const STORAGE_PREFIX = 'tasks';
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -41,11 +41,11 @@ export interface TaskAttachmentView {
 type StorageClient = Pick<SupabaseClient, 'storage'>;
 type AttachmentPrisma = Pick<PrismaService, 'taskAttachment'>;
 
-// Apaga do storage os ficheiros das tasks indicadas (ou de todas as do user,
-// sem `taskIds`), ANTES de apagar as linhas: o cascade da BD nao chega ao
-// bucket. Funcao solta para o AuthService.deleteAccount a poder usar sem
-// importar o TasksModule. Lanca se o storage falhar, para o chamador
-// decidir se aborta (apagar conta) ou so regista (apagar task).
+// Deletes from storage the files of the given tasks (or of all the user's,
+// without `taskIds`), BEFORE deleting the rows: the DB cascade does not reach the
+// bucket. Standalone function so AuthService.deleteAccount can use it without
+// importing TasksModule. Throws if storage fails, so the caller
+// decides whether to abort (delete account) or only log (delete task).
 export async function removeTaskAttachmentFiles(
   prisma: AttachmentPrisma,
   storage: StorageClient,
@@ -110,7 +110,7 @@ export class TaskAttachmentsService {
 
     const { originalFileName, ext, content, contentType } =
       await validateAttachmentUpload(file);
-    // Caminho sempre gerado no servidor, nunca a partir do nome enviado.
+    // Path always generated on the server, never from the uploaded name.
     const path = `${STORAGE_PREFIX}/${userId}/${randomUUID()}.${ext}`;
     const { error } = await this.storage.storage
       .from(FILES_BUCKET)
@@ -135,7 +135,7 @@ export class TaskAttachmentsService {
     });
   }
 
-  /** So o nome visivel; o ficheiro no storage nao muda. */
+  /** Only the visible name; the file in storage does not change. */
   async rename(
     userId: string,
     taskId: string,
@@ -179,8 +179,8 @@ export class TaskAttachmentsService {
     return { deleted: true };
   }
 
-  // Antes de apagar tasks (uma ou em massa). Best-effort como no Notebook:
-  // um ficheiro orfao no bucket e melhor que uma task que nao se apaga.
+  // Before deleting tasks (one or in bulk). Best-effort as in Notebook:
+  // an orphan file in the bucket is better than a task that cannot be deleted.
   async removeFilesForTasks(userId: string, taskIds: string[]): Promise<void> {
     try {
       await removeTaskAttachmentFiles(
@@ -196,10 +196,10 @@ export class TaskAttachmentsService {
     }
   }
 
-  // Para quem apaga as linhas numa transacao: os caminhos leem-se antes, o
-  // ficheiro so sai do bucket depois do commit (um rollback nao deixa linhas
-  // a apontar para ficheiros que ja nao existem). Falha so regista: no pior
-  // caso fica um ficheiro orfao no bucket, nunca um anexo partido.
+  // For callers that delete the rows in a transaction: paths are read beforehand, the
+  // file only leaves the bucket after the commit (a rollback does not leave rows
+  // pointing to files that no longer exist). A failure is only logged: in the worst
+  // case an orphan file stays in the bucket, never a broken attachment.
   async removeStoragePaths(paths: string[]): Promise<void> {
     if (paths.length === 0) return;
     try {

@@ -10,12 +10,12 @@ import { useI18n } from '../../i18n/useI18n';
 import { useDashboardCardData } from '../../context/useDashboardCardData';
 
 const MIN_GRADED_TO_SHOW = 3;
-// Diferenca (na escala da nota) abaixo da qual se diz "quase igual".
+// Difference (on the grade scale) below which it says "almost equal".
 const SIMILAR_GAP = 1;
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-// Dificuldade que marcaste ao criar a task vs a nota que tiveste.
+// Difficulty you set when creating the task vs the grade you got.
 export default function DifficultyVsGradeCard() {
   const { academicTasks: tasks, gradeScale: scale } = useDashboardCardData();
   const { t } = useI18n();

@@ -1,7 +1,7 @@
 import type { FriendEntry } from '../api/socialService';
 import type { FriendNoteListItem, FriendNotesPage } from '../api/socialNotesService';
 
-// Ordenacao e filtro (logica pura) das listas do Social.
+// Sorting and filtering (pure logic) of the Social lists.
 
 export type FriendSort = 'name' | 'recent';
 export type FriendNoteSort = 'newest' | 'oldest' | 'title';
@@ -35,9 +35,9 @@ export function filterNotesByArea(entries: readonly FriendNoteListItem[], areaId
 }
 
 /**
- * Junta a pagina seguinte ao que ja se tem. Uma nota que mudou de posicao
- * entre paginas pode vir repetida: fica so a primeira. Totais, cadeiras e
- * cursor passam a ser os da pagina mais recente.
+ * Appends the next page to what is already loaded. A note that changed position
+ * between pages may come twice: only the first is kept. Totals, courses and
+ * cursor become those of the most recent page.
  */
 export function appendNotesPage(previous: FriendNotesPage, next: FriendNotesPage): FriendNotesPage {
   const seen = new Set(previous.entries.map((e) => e.id));

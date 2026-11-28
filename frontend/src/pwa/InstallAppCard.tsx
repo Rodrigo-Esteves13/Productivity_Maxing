@@ -4,15 +4,15 @@ import { useI18n } from '../i18n/useI18n';
 import { useInstallApp } from './useInstallApp';
 
 interface InstallAppCardProps {
-  // Profile: aparece sempre que der para instalar, mesmo depois de "Agora nao"
-  // no Dashboard, para a pessoa ter sempre onde voltar.
+  // Profile: appears whenever installing is possible, even after "Not now"
+  // on the Dashboard, so the person always has somewhere to come back to.
   alwaysShow?: boolean;
   className?: string;
 }
 
-// Convite para instalar a app. No Chrome/Edge/Android abre o dialogo do
-// browser; no iPhone/iPad explica os passos do Safari, que e tambem o que
-// faz as notificacoes push funcionarem ai.
+// Invite to install the app. On Chrome/Edge/Android it opens the browser
+// dialog; on iPhone/iPad it explains the Safari steps, which is also what
+// makes push notifications work there.
 export default function InstallAppCard({ alwaysShow = false, className = 'mb-6' }: InstallAppCardProps) {
   const { t } = useI18n();
   const { mode, isDismissed, dismiss, install } = useInstallApp();

@@ -7,7 +7,7 @@ const CODEC: PersistedCodec<number> = {
   parse: parseStoredNoLeisureGoal,
 };
 
-// Meta de dias sem lazer por mes. Mesmo padrao do useAbsenceLimitPref.
+// Goal of days without leisure per month. Same pattern as useAbsenceLimitPref.
 export function useNoLeisureGoalPref() {
   const [goal, setGoalState] = usePersistedState(STORAGE_KEY, CODEC);
 

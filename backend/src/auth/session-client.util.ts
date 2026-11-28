@@ -1,12 +1,12 @@
 import { isIP } from 'net';
 import { USER_AGENT_MAX_LENGTH } from './session.constants';
 
-// Quantos blocos do inicio de um IPv6 se mostram (/48 = 3 blocos de 16 bits:
-// chega para "mesma rede/operador", nunca identifica a casa nem o aparelho).
+// How many leading groups of an IPv6 are shown (/48 = 3 groups of 16 bits:
+// enough for "same network/provider", never identifies the home or device).
 const IPV6_KEPT_GROUPS = 3;
 const IPV6_TOTAL_GROUPS = 8;
 const IPV4_MAPPED_PREFIX = '::ffff:';
-// Caracteres de controlo nunca vao para a BD nem para a lista de dispositivos.
+// Control characters never go to the DB or to the device list.
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 
@@ -15,7 +15,7 @@ function maskIpv4(ip: string): string {
   return `${octets.slice(0, 3).join('.')}.x`;
 }
 
-// Expande "::" para os 8 blocos, para cortar sempre no mesmo sitio.
+// Expands "::" to the 8 groups, to always cut at the same place.
 function expandIpv6(ip: string): string[] {
   const withoutZone = ip.split('%')[0];
   const [head, tail] = withoutZone.split('::');
@@ -34,9 +34,9 @@ function maskIpv6(ip: string): string {
 }
 
 /**
- * IP so com o inicio (IPv4 /24, IPv6 /48), para a lista de dispositivos
- * mostrar "de onde" sem guardar um dado pessoal completo. null se o valor
- * nao for um IP (ex: req.ip undefined atras de um proxy mal configurado).
+ * IP prefix only (IPv4 /24, IPv6 /48), so the device list can show "where
+ * from" without storing a complete piece of personal data. null if the value
+ * is not an IP (e.g. req.ip undefined behind a misconfigured proxy).
  */
 export function maskIp(ip: string | undefined | null): string | null {
   if (!ip) return null;
@@ -50,7 +50,7 @@ export function maskIp(ip: string | undefined | null): string | null {
   return null;
 }
 
-/** User-Agent sem caracteres de controlo e com tamanho maximo fixo. */
+/** User-Agent without control characters and with a fixed maximum length. */
 export function truncateUserAgent(
   userAgent: string | undefined | null,
 ): string | null {

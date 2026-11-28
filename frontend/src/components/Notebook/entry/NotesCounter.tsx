@@ -8,8 +8,8 @@ interface NotesCounterProps {
   max?: number;
 }
 
-// Palavras e caracteres/limite por baixo de uma caixa de notas. Partilhado
-// pelo editor do dono e pelo editor de quem recebeu a nota partilhada.
+// Words and characters/limit below a notes box. Shared
+// by the owner editor and the editor of whoever received the shared note.
 export default function NotesCounter({ text, max = MAX_TEXT_CONTENT_LENGTH }: NotesCounterProps) {
   const { t, lang } = useI18n();
   const wordCount = useMemo(() => countWords(text), [text]);

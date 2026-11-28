@@ -16,11 +16,11 @@ import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
- * Uma ocorrência de aula, já parseada do .ics no frontend (ver
- * utils/parseIcsSchedule.ts) - o backend nunca lê ficheiros .ics
- * diretamente, só recebe linhas já estruturadas. Mesmo padrão do import
- * de tasks (ImportTaskRowDto): parsing fica no cliente, o backend só
- * valida e grava.
+ * One class occurrence, already parsed from the .ics in the frontend (see
+ * utils/parseIcsSchedule.ts). The backend never reads .ics files
+ * directly, it only receives already structured rows. Same pattern as the task
+ * import (ImportTaskRowDto): parsing stays on the client, the backend only
+ * validates and saves.
  */
 export class ImportScheduleRowDto {
   @ApiProperty({
@@ -49,7 +49,7 @@ export class ImportScheduleRowDto {
   @Max(1440)
   endMinutes: number;
 
-  @ApiProperty({ example: 'Computação Móvel' })
+  @ApiProperty({ example: 'Mobile Computing' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -82,9 +82,9 @@ export class ImportScheduleDto {
   @ApiProperty({ type: [ImportScheduleRowDto] })
   @IsArray()
   @ArrayMinSize(1)
-  // Um semestre inteiro de aulas (5-6 UCs x ~15 semanas x 1-2 blocos)
-  // cabe largamente aqui, mesmo lógica de bound que ImportTasksDto usa
-  // contra um payload desproporcionado.
+  // A whole semester of classes (5-6 courses x ~15 weeks x 1-2 blocks)
+  // fits comfortably here, same bounding logic that ImportTasksDto uses
+  // against a disproportionate payload.
   @ArrayMaxSize(1000)
   @ValidateNested({ each: true })
   @Type(() => ImportScheduleRowDto)

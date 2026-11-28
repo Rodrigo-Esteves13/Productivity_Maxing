@@ -6,20 +6,20 @@ import { startOfWeek, todayUtcAnchored } from '../lib/weekDates';
 import { toDateKey } from '../lib/dateKey';
 import { translateNow } from '../i18n/translate';
 
-// BUG HISTÓRICO (Set/2026): esta função e toDateKey() costumavam misturar
-// aritmética de datas em hora local (getDay/setDate/setHours) com
-// serialização em UTC (toISOString) - em Portugal, que está a UTC+1 no
-// horário de verão, meia-noite local é 23:00 UTC do dia ANTERIOR, por
-// isso toDateKey(startOfWeek(hoje)) dava sempre o dia de ontem. Isso
-// desalinhava a semana toda em um dia (todas as aulas apareciam sob a
-// coluna errada). Correção: construir e mexer nas datas sempre em UTC
-// (Date.UTC/getUTCDay/setUTCDate), nunca com os equivalentes locais -
-// mesma convenção já usada em getLisbonNow() no StudyPlanService (backend)
-// e em formatDayLabel() no StudyPlanCard (frontend).
+// HISTORICAL BUG (Sep/2026): this function and toDateKey() used to mix date
+// arithmetic in local time (getDay/setDate/setHours) with serialization in UTC
+// (toISOString) - in Portugal, which is at UTC+1 in summer time, local
+// midnight is 23:00 UTC of the PREVIOUS day, so
+// toDateKey(startOfWeek(today)) always gave yesterday. This shifted the whole
+// week by one day (all classes appeared under the wrong column). Fix: always
+// build and handle dates in UTC (Date.UTC/getUTCDay/setUTCDate), never with
+// the local equivalents - same convention already used in getLisbonNow() in
+// StudyPlanService (backend) and in formatDayLabel() in StudyPlanCard
+// (frontend).
 
-// Fetches one week of ClassOccurrence at a time, com navegação
-// anterior/seguinte - mesma ideia do PeriodSelector para navegar entre
-// dashboards, aqui aplicada a semanas do horário.
+// Fetches one week of ClassOccurrence at a time, with previous/next
+// navigation - same idea as PeriodSelector for navigating between dashboards,
+// applied here to timetable weeks.
 export function useSchedule(initialWeekStart: Date = todayUtcAnchored()) {
   const [weekStart, setWeekStart] = useState(startOfWeek(initialWeekStart));
   const [occurrences, setOccurrences] = useState<ClassOccurrence[]>([]);
@@ -41,7 +41,7 @@ export function useSchedule(initialWeekStart: Date = todayUtcAnchored()) {
         setOccurrences(data);
         setIsLoading(false);
       } catch (caught) {
-        // Mudar de semana depressa cancela a anterior: nao e um erro.
+        // Changing week quickly cancels the previous one: not an error.
         if (isRequestCanceled(caught)) return;
         setError(translateNow('hook.couldNotLoadTheSchedule'));
         setIsLoading(false);
@@ -70,8 +70,8 @@ export function useSchedule(initialWeekStart: Date = todayUtcAnchored()) {
 
   const goToCurrentWeek = () => setWeekStart(startOfWeek(todayUtcAnchored()));
 
-  // Presenca marcada na grelha: otimista, volta ao valor anterior se o
-  // PATCH falhar. Devolve se gravou, para quem chama poder avisar.
+  // Attendance marked in the grid: optimistic, goes back to the previous value if
+  // the PATCH fails. Returns whether it saved, so the caller can warn.
   const setAttendance = useCallback(
     async (occurrence: ClassOccurrence, attended: boolean | null): Promise<boolean> => {
       const apply = (value: boolean | null) =>
@@ -90,8 +90,8 @@ export function useSchedule(initialWeekStart: Date = todayUtcAnchored()) {
     [],
   );
 
-  // Professor faltou / aula desmarcada (ou desfazer). Otimista como a
-  // presenca; a presenca fica guardada no servidor (so deixa de contar).
+  // Teacher absent / class cancelled (or undo). Optimistic like attendance; the
+  // attendance stays saved on the server (it just stops counting).
   const setCancelled = useCallback(
     async (occurrence: ClassOccurrence, cancelled: boolean): Promise<boolean> => {
       const apply = (value: boolean) =>

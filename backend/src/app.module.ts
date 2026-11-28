@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
-// Alias: ja existe um ScheduleModule da app (horario de aulas).
+// Alias: the app already has a ScheduleModule (class timetable).
 import { ScheduleModule as CronScheduleModule } from '@nestjs/schedule';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
@@ -44,6 +44,7 @@ import { PersonalNotesModule } from './personal-notes/personal-notes.module';
 import { FinanceModule } from './finance/finance.module';
 import { PadsModule } from './pads/pads.module';
 import { ClassGroupsModule } from './class-groups/class-groups.module';
+import { TaskTemplatesModule } from './task-templates/task-templates.module';
 import { BannedIpGuard } from './common/guards/banned-ip.guard';
 import { CsrfGuard } from './auth/guards/csrf.guard';
 import { LoggingThrottlerGuard } from './common/guards/logging-throttler.guard';
@@ -56,18 +57,18 @@ import { RequestUserLoggerInterceptor } from './common/interceptors/request-user
 
 @Module({
   imports: [
-    // 100 pedidos por minuto
-    // Pressuposto de instância única (S-34): o throttler guarda os contadores
-    // em memória, por processo. Com várias instâncias o limite efetivo passa
-    // a ser N vezes maior. Se escalar: usar storage em Redis no throttler
-    // (ThrottlerStorageRedisService) para os contadores serem partilhados.
+    // 100 requests per minute
+    // Single instance assumption (S-34): the throttler keeps the counters
+    // in memory, per process. With several instances the effective limit becomes
+    // N times higher. If scaling: use Redis storage in the throttler
+    // (ThrottlerStorageRedisService) so the counters are shared.
     ThrottlerModule.forRoot([
       {
         ttl: THROTTLE_WINDOW_MS,
         limit: DEFAULT_REQUESTS_PER_MINUTE,
       },
     ]),
-    // Jobs @Cron dentro da app (precos de Finance de hora a hora).
+    // @Cron jobs inside the app (hourly Finance prices).
     CronScheduleModule.forRoot(),
     UsersModule,
     TasksModule,
@@ -108,13 +109,14 @@ import { RequestUserLoggerInterceptor } from './common/interceptors/request-user
     ClassGroupsModule,
     PersonalNotesModule,
     FinanceModule,
+    TaskTemplatesModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
-    // Primeiro de todos: um IP banido nem sequer deve saber que a app está
-    // em manutenção, ou receber um 429 do throttler - só um 403 seco, o
-    // mais cedo possível no pipeline. Ver common/guards/banned-ip.guard.ts.
+    // First of all: a banned IP should not even learn that the app is
+    // in maintenance, or receive a 429 from the throttler, only a bare 403, as
+    // early as possible in the pipeline. See common/guards/banned-ip.guard.ts.
     {
       provide: APP_GUARD,
       useClass: BannedIpGuard,
@@ -129,25 +131,25 @@ import { RequestUserLoggerInterceptor } from './common/interceptors/request-user
       provide: APP_GUARD,
       useClass: MaintenanceGuard,
     },
-    // O Guard global entra aqui para proteger todas as rotas automaticamente.
-    // LoggingThrottlerGuard é um ThrottlerGuard normal (mesmos limites,
-    // mesmo comportamento) que só acrescenta: grava um SecurityLog sempre
-    // que bloqueia um pedido - ver common/guards/logging-throttler.guard.ts
-    // e a página /admin/security-logs no frontend.
+    // The global Guard goes in here to protect all routes automatically.
+    // LoggingThrottlerGuard is a normal ThrottlerGuard (same limits,
+    // same behavior) that only adds: writes a SecurityLog whenever
+    // it blocks a request, see common/guards/logging-throttler.guard.ts
+    // and the /admin/security-logs page in the frontend.
     {
       provide: APP_GUARD,
       useClass: LoggingThrottlerGuard,
     },
-    // Segundo Guard global: valida CSRF (double-submit cookie) em todos os
-    // pedidos que alteram estado e que usam sessão por cookie.
+    // Second global Guard: validates CSRF (double-submit cookie) on all
+    // requests that change state and use a cookie session.
     {
       provide: APP_GUARD,
       useClass: CsrfGuard,
     },
-    // Interceptor global: escreve no terminal, para cada pedido, qual
-    // utilizador autenticado o fez (ou "anónimo"). Corre depois dos Guards,
-    // por isso já vê req.user preenchido pelo JwtStrategy nas rotas
-    // protegidas.
+    // Global interceptor: writes to the terminal, for each request, which
+    // authenticated user made it (or "anonymous"). Runs after the Guards,
+    // so it already sees req.user filled in by JwtStrategy on protected
+    // routes.
     {
       provide: APP_INTERCEPTOR,
       useClass: RequestUserLoggerInterceptor,

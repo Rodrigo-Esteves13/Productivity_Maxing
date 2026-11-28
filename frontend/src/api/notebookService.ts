@@ -39,28 +39,28 @@ export interface CreateNotebookEntryPayload {
 export type UpdateNotebookEntryPayload = Partial<
   Omit<CreateNotebookEntryPayload, 'areaId' | 'classOccurrenceId' | 'classNumber'>
 > & {
-  // null limpa o numero (campo vazio ou tipo diferente de CLASS); undefined
-  // desaparecia no JSON e o numero antigo ficava gravado.
+  // null clears the number (empty field or type other than CLASS); undefined
+  // disappeared in the JSON and the old number stayed saved.
   classNumber?: number | null;
-  // So na edicao: a criacao segue User.notesPrivateByDefault.
+  // Edit only: creation follows User.notesPrivateByDefault.
   privateFromFriends?: boolean;
-  // updatedAt da versao aberta: se a entrada mudou entretanto (co-owner,
-  // outro separador) o backend responde 409 com a versao atual.
+  // updatedAt of the opened version: if the entry changed meanwhile (co-owner,
+  // another tab) the backend responds 409 with the current version.
   baseUpdatedAt?: string;
 };
 
-// A lista da cadeira sem o conteudo das entradas (ver NotebookEntrySummary).
+// The course list without the entry content (see NotebookEntrySummary).
 export const getNotebookEntrySummaries = async (areaId: string): Promise<NotebookEntrySummary[]> => {
   return fetchAllPages<NotebookEntrySummary>('/notebook/entry-summaries', { areaId });
 };
 
-// Todas as entradas da cadeira com o conteudo completo, de uma vez. Pesado
-// (desenhos de todas as aulas): so para exportar a cadeira, nunca para a lista.
+// All entries of the course with full content, at once. Heavy
+// (drawings of all classes): only for exporting the course, never for the list.
 export const getNotebookEntriesFull = async (areaId: string): Promise<NotebookEntry[]> => {
   return fetchAllPages<NotebookEntry>('/notebook/entries', { areaId });
 };
 
-// Ids das fotos e anexos de uma entrada (barato, sem URLs assinados).
+// Ids of the photos and attachments of an entry (cheap, no signed URLs).
 export const getNotebookEntryMediaIds = async (
   id: string,
 ): Promise<{ photoIds: string[]; attachmentIds: string[] }> =>
@@ -93,7 +93,7 @@ export const deleteNotebookEntry = async (id: string): Promise<void> => {
   await api.delete(`/notebook/entries/${id}`);
 };
 
-// multipart/form-data, mesmo padrão do uploadAvatar em userService.ts.
+// multipart/form-data, same pattern as uploadAvatar in userService.ts.
 export const uploadNotebookPhoto = async (
   entryId: string,
   file: File,
@@ -115,10 +115,10 @@ export const deleteNotebookPhoto = async (
   await api.delete(`/notebook/entries/${entryId}/photos/${photoId}`);
 };
 
-// multipart/form-data, mesmo padrão do uploadNotebookPhoto acima - o
-// backend é que valida o tipo real do ficheiro (magic bytes, ou para
-// texto puro a ausência de bytes binários), a extensão só serve de
-// pista para esse caso de texto.
+// multipart/form-data, same pattern as uploadNotebookPhoto above: the
+// backend validates the real file type (magic bytes, or for
+// plain text the absence of binary bytes), the extension only serves as
+// a hint for that text case.
 export const uploadNotebookAttachment = async (
   entryId: string,
   file: File,
@@ -133,9 +133,9 @@ export const uploadNotebookAttachment = async (
   return response.data;
 };
 
-// Conteudo de um anexo para o preview. O URL e um signed URL do Supabase
-// Storage (outro dominio), por isso vai sem o cliente `api`: nem cookies nem
-// cabecalho CSRF devem sair para la.
+// Content of an attachment for the preview. The URL is a Supabase
+// Storage signed URL (another domain), so it goes without the `api` client: neither cookies nor
+// the CSRF header must go there.
 export const fetchAttachmentContent = async (signedUrl: string): Promise<Blob> => {
   const response = await axios.get<Blob>(signedUrl, { responseType: 'blob', withCredentials: false });
   return response.data;

@@ -27,9 +27,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { normalizeTags, TAGS_MAX, TAG_LEN_MAX } from '../task-tags';
 
-// Campos opcionais aceitam `null` (o @IsOptional deixa passar): no PATCH
-// (UpdateTaskDto) null quer dizer "limpar este campo", undefined/ausente quer
-// dizer "nao mexer". Ver TasksService.update.
+// Optional fields accept `null` (@IsOptional lets it through): in PATCH
+// (UpdateTaskDto) null means "clear this field", undefined/absent means
+// "do not touch". See TasksService.update.
 export class CreateTaskDto {
   @ApiProperty({
     example: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
@@ -43,7 +43,7 @@ export class CreateTaskDto {
   @ApiPropertyOptional({
     example: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
     description:
-      'Período (semestre/ano) a que a task pertence. Opcional - se omitido, usa o período ativo do user (User.activePeriodId).',
+      'Period (semester/year) the task belongs to. Optional: if omitted, uses the active period of the user (User.activePeriodId).',
   })
   @IsOptional()
   @IsString()
@@ -302,8 +302,8 @@ export class CreateTaskDto {
   @Max(30 * 24 * 60)
   calendarDurationMinutes?: number | null;
 
-  // Recorrência: ao CONCLUIR a task cria-se a próxima ocorrência. `null`
-  // (no PATCH) desliga. Ver TasksService.spawnFollowUps.
+  // Recurrence: COMPLETING the task creates the next occurrence. `null`
+  // (in PATCH) turns it off. See TasksService.spawnFollowUps.
   @ApiPropertyOptional({
     enum: RecurrenceFrequency,
     nullable: true,

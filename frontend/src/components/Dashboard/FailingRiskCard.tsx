@@ -19,10 +19,10 @@ import ProgressBar from '../UI/ProgressBar';
 import { useI18n } from '../../i18n/useI18n';
 import type { CourseRiskOverviewRow, CourseRiskSummary } from '../../types/models';
 
-// Resumo sempre visivel do risco de chumbo: media da chance de passar,
-// contagens por nivel, a pior cadeira e uma lista compacta. A chance e uma
-// estimativa heuristica do backend (100 - pontuacao), dita assim no texto.
-// Se o pedido falha mostra so uma linha pequena com "tentar de novo".
+// Always visible summary of the risk of failing: average chance of passing,
+// counts per level, the worst course and a compact list. The chance is a
+// heuristic estimate from the backend (100 - score), and the text says so.
+// If the request fails it shows only a small line with "try again".
 
 type Translate = RiskTranslate;
 
@@ -76,7 +76,7 @@ function CourseRow({ row, summary, t, lang }: { row: CourseRiskOverviewRow; summ
 
 export default function FailingRiskCard() {
   const { t, lang } = useI18n();
-  // O backend usa o limite de faltas do utilizador (preferencia so do cliente).
+  // The backend uses the user's absence limit (client-only preference).
   const { limitPct } = useAbsenceLimitPref();
   const { overview, isLoading, hasError, needsPeriod, retry } = useCourseRiskOverview(limitPct);
   if (isLoading) return null;

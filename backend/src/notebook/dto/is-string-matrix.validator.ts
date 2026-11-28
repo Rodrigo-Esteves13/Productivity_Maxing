@@ -6,10 +6,10 @@ interface StringMatrixLimits {
   maxCellLength: number;
 }
 
-// Valida uma matriz de texto (string[][]), o formato real em que o frontend
-// envia as linhas de uma tabela do caderno. O class-validator nao valida
-// arrays dentro de arrays com `each`, por isso a verificacao e feita aqui,
-// com limites explicitos para o JSONB nao crescer sem controlo.
+// Validates a text matrix (string[][]), the real format in which the frontend
+// sends the rows of a notebook table. class-validator does not validate
+// arrays inside arrays with `each`, so the check is done here,
+// with explicit limits so the JSONB does not grow unchecked.
 export function isStringMatrix(
   value: unknown,
   limits: StringMatrixLimits,

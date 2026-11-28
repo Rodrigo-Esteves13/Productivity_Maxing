@@ -32,7 +32,7 @@ const GENERATORS: Record<GeneratorKind, Generator> = {
   binaryDecimal: genBinaryDecimal,
 };
 
-// Mesma (tipo, seed, lingua) -> mesma pergunta.
+// Same (type, seed, language) -> same question.
 export function generateQuestion(kind: GeneratorKind, seed: number, t: Translate): GeneratedQuestion {
   const draft = GENERATORS[kind](mulberry32(seed), t);
   const id = generatedId(kind, seed);

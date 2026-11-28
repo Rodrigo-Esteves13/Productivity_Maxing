@@ -10,7 +10,7 @@ import type { PersonalNote } from '../../types/models';
 export const PERSONAL_NOTE_TITLE_MAX_LENGTH = 200;
 export const PERSONAL_NOTE_BODY_MAX_LENGTH = 10_000;
 
-// <input type="datetime-local"> quer "YYYY-MM-DDTHH:mm" na hora local.
+// <input type="datetime-local"> wants "YYYY-MM-DDTHH:mm" in local time.
 const LOCAL_INPUT_LENGTH = 16;
 function toLocalInput(iso: string | null): string {
   if (!iso) return '';
@@ -22,19 +22,19 @@ interface PersonalNoteFormProps {
   initial?: PersonalNote;
   onSubmit: (input: PersonalNoteInput & { title: string }) => Promise<boolean>;
   onCancel?: () => void;
-  // Limite de notas atingido: nao deixa criar mais (editar continua a dar).
+  // Note limit reached: does not allow creating more (editing still works).
   isFull?: boolean;
 }
 
-// Criar ou editar uma nota pessoal, com lembrete opcional.
+// Create or edit a personal note, with optional reminder.
 export default function PersonalNoteForm({ initial, onSubmit, onCancel, isFull = false }: PersonalNoteFormProps) {
   const { t } = useI18n();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
   const [remindAt, setRemindAt] = useState(toLocalInput(initial?.remindAt ?? null));
   const [isSaving, setIsSaving] = useState(false);
-  // Aviso so quando a hora e nova e ja passou: um lembrete antigo ja enviado
-  // nao bloqueia editar o resto da nota.
+  // Warning only when the time is new and already passed: an old reminder already sent
+  // does not block editing the rest of the note.
   const initialRemindAt = toLocalInput(initial?.remindAt ?? null);
   const isPastReminder = remindAt !== initialRemindAt && isPastLocalInput(remindAt);
   const blockedByLimit = isFull && !initial;

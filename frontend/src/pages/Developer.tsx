@@ -51,9 +51,9 @@ export default function Developer() {
   };
 
   const handleRevoke = async (id: string) => {
-    // Revogar é imediato e irreversível (a raw key nunca mais existe em
-    // lado nenhum) - vale a pena confirmar em vez de deixar um clique
-    // acidental partir uma integração a meio.
+    // Revoking is immediate and irreversible (the raw key no longer exists
+    // anywhere). Worth confirming instead of letting an accidental
+    // click break an integration halfway.
     const confirmed = await confirm({
       title: t('ui.revokeApiKey'),
       message: t('ui.revokeThisApiKeyAny'),

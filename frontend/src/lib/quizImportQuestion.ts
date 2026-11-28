@@ -1,4 +1,4 @@
-// Leitura e validacao de cada pergunta.
+// Reading and validation of each question.
 
 import {
   QUIZ_CODE_MAX,
@@ -59,7 +59,7 @@ function inferKind(q: Json, options: unknown[]): QuizKind | null {
 
 const inRange = (list: number[], size: number) => list.every((n) => n >= 0 && n < size) && new Set(list).size === list.length;
 
-// Valida os campos especificos de cada tipo. Devolve o motivo ou null.
+// Validates the fields specific to each type. Returns the reason or null.
 function checkKind(q: QuizQuestion): QuizSkipReason | null {
   const { kind, options, answer } = q;
   if (kind === 'single' || kind === 'multi' || kind === 'truefalse') {
@@ -73,13 +73,13 @@ function checkKind(q: QuizQuestion): QuizSkipReason | null {
     return q.items.length >= QUIZ_MIN_ITEMS && q.items.length <= QUIZ_MAX_ITEMS && q.items.every(Boolean) && unique(q.items) ? null : 'items';
   }
   const pairsOk = q.pairs.length === q.left.length && q.pairs.every((p) => p >= 0 && p < q.right.length);
-  // Varios itens podem ligar a mesma escolha (ex.: classificar em 2 categorias).
+  // Several items may link to the same choice (e.g. sorting into 2 categories).
   const sizes = q.left.length >= 2 && q.left.length <= QUIZ_MAX_ITEMS && q.right.length >= 2 && q.right.length <= QUIZ_MAX_OPTIONS;
   return sizes && pairsOk && [...q.left, ...q.right].every(Boolean) && unique(q.right) ? null : 'match';
 }
 
-// Correspondencia: formato longo (left/right/pairs) ou o do quiz de exemplo
-// (c = escolhas, p = [[etiqueta, indice], ...]).
+// Matching: long format (left/right/pairs) or that of the example quiz
+// (c = choices, p = [[label, index], ...]).
 function readMatch(q: Json, counters: Counters): Pick<QuizQuestion, 'left' | 'right' | 'pairs'> {
   const right = textList(pick(q, 'right', 'c'), QUIZ_OPTION_MAX, counters);
   const rawPairs = pick(q, 'pairs', 'p');
@@ -105,7 +105,7 @@ export function readQuestion(raw: unknown, index: number, topics: Map<string, st
   const topicKey = typeof rawTopic === 'string' || typeof rawTopic === 'number' ? String(rawTopic) : '';
   const rawId = pick(raw, 'id');
   const cleanId = typeof rawId === 'string' || typeof rawId === 'number' ? String(rawId).replace(/[^\w-]/g, '').slice(0, QUESTION_ID_MAX) : '';
-  // Os ids servem de chave nas estatisticas: nunca uma chave proibida.
+  // Ids are used as keys in the statistics: never a forbidden key.
   const id = isReservedId(cleanId) ? '' : cleanId;
   const question: QuizQuestion = {
     id: id || `q${index + 1}`,

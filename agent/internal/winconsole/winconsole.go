@@ -1,12 +1,12 @@
 //go:build windows
 
-// Package winconsole trata da consola do Windows quando o binário é
-// compilado com -ldflags="-H=windowsgui" (ver README/Makefile) - nesse
-// modo o processo arranca sem nenhuma janela de consola, o que é o que
-// queremos para correr em background, mas também significa que não há
-// onde os logs aparecerem. Em modo -debug, alocamos uma consola nova à
-// mão via AllocConsole (API nativa do Windows, sem dependências) para
-// veres os logs em tempo real como antes.
+// Package winconsole handles the Windows console when the binary is
+// compiled with -ldflags="-H=windowsgui" (see README/Makefile). In that
+// mode the process starts without any console window, which is what we
+// want for running in the background, but it also means there is nowhere
+// for the logs to show up. In -debug mode, we allocate a new console
+// by hand via AllocConsole (native Windows API, no dependencies) so
+// you can see the logs in real time as before.
 package winconsole
 
 import (
@@ -19,15 +19,15 @@ var (
 	procAllocConsole = kernel32.NewProc("AllocConsole")
 )
 
-// AllocDebugConsole cria uma consola nova e liga stdout/stderr a ela.
-// Chamado só quando o agente arranca com -debug - no modo normal
-// (windowsgui) não há consola nenhuma, e os logs vão só para o ficheiro.
+// AllocDebugConsole creates a new console and attaches stdout/stderr to it.
+// Called only when the agent starts with -debug. In normal mode
+// (windowsgui) there is no console at all, and logs go only to the file.
 func AllocDebugConsole() {
 	procAllocConsole.Call()
 
-	// AllocConsole por si só não redireciona os file descriptors do
-	// Go para a consola nova - temos de abrir CONOUT$ explicitamente e
-	// apontar os.Stdout/os.Stderr para lá.
+	// AllocConsole on its own does not redirect Go's file descriptors
+	// to the new console: we have to open CONOUT$ explicitly and
+	// point os.Stdout/os.Stderr there.
 	if conout, err := os.OpenFile("CONOUT$", os.O_RDWR, 0); err == nil {
 		os.Stdout = conout
 		os.Stderr = conout

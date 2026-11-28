@@ -13,16 +13,16 @@ interface TextEditOverlayProps {
   onCommit: () => void;
 }
 
-// Um <input> HTML normal posicionado por cima do <svg> via CSS, não um
-// <input> dentro de <foreignObject> - essa via não estava a aparecer de
-// todo nalguns browsers, um overlay comum é muito mais previsível.
-// Segue as coordenadas do viewBox fixo através do mesmo fator de escala
-// que toSvgPoint usa ao contrário. O tamanho/cor escolhidos refletem-se
-// ao vivo aqui, para o que se vê a escrever já bater certo com o que
-// fica depois de gravado.
+// A normal HTML <input> positioned over the <svg> via CSS, not an
+// <input> inside <foreignObject>. That approach was not showing at
+// all in some browsers, a plain overlay is much more predictable.
+// Follows the fixed viewBox coordinates through the same scale factor
+// that toSvgPoint uses in reverse. The chosen size/color are reflected
+// live here, so what you see while typing already matches what
+// remains after saving.
 export default function TextEditOverlay({ item, svgRef, onChangeText, onCommit }: TextEditOverlayProps) {
-  // Fora do React Compiler: mede o <svg> (svgRef) durante o render para
-  // posicionar a caixa, e isso nao pode ficar memoizado.
+  // Outside React Compiler: measures the <svg> (svgRef) during render to
+  // position the box, and that cannot be memoized.
   'use no memo';
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,11 +31,11 @@ export default function TextEditOverlay({ item, svgRef, onChangeText, onCommit }
   const fontSize = item.fontSize ?? DEFAULT_TEXT_FONT_SIZE;
   const color = item.color ?? DEFAULT_TEXT_COLOR;
 
-  // useEffect corre sempre depois do <input> estar montado no DOM, ao
-  // contrário de autoFocus cujo timing exato pode competir com o foco por
-  // omissão do browser no <svg> (tabIndex) - era essa corrida que fazia a
-  // caixa falhar de vez em quando. preventScroll: o <input> fica sobre um
-  // ponto do svg que pode estar fora da vista atual.
+  // useEffect always runs after the <input> is mounted in the DOM, unlike
+  // autoFocus, whose exact timing can race with the browser default
+  // focus on the <svg> (tabIndex). That race made the
+  // box fail now and then. preventScroll: the <input> sits over a
+  // point of the svg that may be outside the current view.
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
@@ -47,9 +47,9 @@ export default function TextEditOverlay({ item, svgRef, onChangeText, onCommit }
       onChange={(e) => onChangeText(e.target.value)}
       onBlur={onCommit}
       onKeyDown={(e) => {
-        // Não deixa o Delete/Backspace/Escape enquanto se escreve aqui
-        // chegarem ao handler de teclado do canvas (que apagaria a
-        // forma/ligação selecionada) - aqui servem só para editar texto.
+        // Does not let Delete/Backspace/Escape typed here
+        // reach the canvas keyboard handler (which would delete the
+        // selected shape/link). Here they only serve to edit text.
         e.stopPropagation();
         if (e.key === 'Enter' || e.key === 'Escape') {
           e.currentTarget.blur();

@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 
 interface EmptyStateProps {
   message: string;
-  // 'card': caixa propria, para quando a lista vazia e o conteudo da pagina.
-  // 'inline': so o texto, para dentro de um cartao que ja tem borda (uma
-  // caixa dentro da caixa so ocupava espaco).
+  // 'card': its own box, for when the empty list is the page content.
+  // 'inline': just the text, to go inside a card that already has a border
+  // (a box inside the box would only take up space).
   variant?: 'card' | 'inline';
-  // O passo seguinte (um link para onde se resolve o vazio), por baixo do texto.
+  // The next step (a link to where the empty state gets solved), below the text.
   action?: ReactNode;
 }
 

@@ -10,8 +10,8 @@ import type { AccountGuardService } from './account-guard.service';
 import type { EmailVerificationService } from './email-verification.service';
 import type { PasswordLinkService } from './password-link.service';
 
-// E-02: o reset de password passa pelo backend, que valida o token de
-// recovery no Supabase e devolve o User local para terminar as sessoes.
+// E-02: the password reset goes through the backend, which validates the recovery
+// token in Supabase and returns the local User so that the sessions can be ended.
 function setup(opts: { tokenValid: boolean; localUser: boolean }) {
   const getUser = jest
     .fn()

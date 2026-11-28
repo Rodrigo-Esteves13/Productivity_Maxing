@@ -5,9 +5,9 @@ interface EntrySheetProps {
   children: ReactNode;
 }
 
-// A "folha" do caderno: a unica peca com personalidade da pagina. Margem
-// vertical em violeta (como a linha de margem de um caderno) e conteudo a
-// respirar a direita dela. O resto da UI fica discreto.
+// The notebook "sheet": the only piece with personality on the page. Violet
+// vertical margin (like the margin line of a notebook) and content breathing
+// to its right. The rest of the UI stays discreet.
 export default function EntrySheet({ toolbar, children }: EntrySheetProps) {
   return (
     <article className="relative rounded-xl border border-neutral-800 bg-neutral-900/50">

@@ -4,18 +4,18 @@ import type { AdminBlockedPadSource, AdminPadRow, PadView } from '../types/model
 export const getPad = async (slug: string): Promise<PadView> =>
   (await api.get<PadView>(`/pads/${encodeURIComponent(slug)}`)).data;
 
-// 409 quando alguem gravou depois de baseVersion: o corpo traz `current`.
+// 409 when someone saved after baseVersion: the body carries `current`.
 export const savePad = async (slug: string, content: string, baseVersion: number): Promise<PadView> =>
   (await api.put<PadView>(`/pads/${encodeURIComponent(slug)}`, { content, baseVersion })).data;
 
-// Trancar/destrancar (precisa de conta): todos leem, so quem trancou edita.
+// Lock/unlock (needs an account): everyone reads, only whoever locked it edits.
 export const lockPad = async (slug: string): Promise<PadView> =>
   (await api.post<PadView>(`/pads/${encodeURIComponent(slug)}/lock`)).data;
 
 export const unlockPad = async (slug: string): Promise<PadView> =>
   (await api.delete<PadView>(`/pads/${encodeURIComponent(slug)}/lock`)).data;
 
-// Itens por pagina das listagens de moderacao (pads.constants.ts).
+// Items per page of the moderation listings (pads.constants.ts).
 export const ADMIN_PADS_PAGE_SIZE = 20;
 
 export interface AdminPageQuery {
@@ -23,14 +23,14 @@ export interface AdminPageQuery {
   take: number;
 }
 
-// Moderacao (admin): todos os pads (pesquisa por nome) e apagar um pad.
+// Moderation (admin): all pads (search by name) and deleting a pad.
 export const getAdminPads = async (
   query: AdminPageQuery & { q?: string },
   signal?: AbortSignal,
 ): Promise<{ total: number; items: AdminPadRow[] }> =>
   (await api.get<{ total: number; items: AdminPadRow[] }>('/pads/admin/recent', { params: query, signal })).data;
 
-// Todas as origens bloqueadas.
+// All blocked origins.
 export const getBlockedPadSources = async (
   query: AdminPageQuery,
   signal?: AbortSignal,
@@ -46,7 +46,7 @@ export const deletePadAsAdmin = async (slug: string): Promise<void> => {
   await api.delete(`/pads/${encodeURIComponent(slug)}`);
 };
 
-// Impede (ou volta a deixar) uma origem sem conta de gravar pads.
+// Prevents (or allows again) an origin without an account from saving pads.
 export const blockPadSource = async (ipHash: string): Promise<void> => {
   await api.post('/pads/admin/blocked-sources', { ipHash });
 };

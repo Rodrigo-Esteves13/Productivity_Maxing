@@ -83,9 +83,9 @@ interface BackfillStudyTimeProps {
   onSaved: () => void;
 }
 
-// Formulario rapido para escrever, de memoria, quanto estudaste para
-// avaliacoes antigas. Um valor aproximado chega: transforma o historico que
-// ja tens em dados para as previsoes, em vez de esperar meses de sessoes novas.
+// Quick form to write down, from memory, how much you studied for
+// old assessments. An approximate value is enough: it turns the history you
+// already have into data for the forecasts, instead of waiting months for new sessions.
 export default function BackfillStudyTime({ candidates, onSaved }: BackfillStudyTimeProps) {
   const { t } = useI18n();
   return (

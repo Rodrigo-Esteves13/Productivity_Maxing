@@ -10,18 +10,23 @@ import { PushService } from '../push/push.service';
 import {
   CreateFeedbackDto,
   UpdateOwnFeedbackDto,
+  UserReplyFeedbackDto,
 } from './dto/create-feedback.dto';
 import { ReplyFeedbackDto } from './dto/moderate-feedback.dto';
 import { QueryFeedbackDto } from './dto/query-feedback.dto';
 import { isNotFound } from '../common/prisma-errors';
-import { FEEDBACK_PAGE_SIZE, SELF_MUTE_MESSAGE } from './feedback.constants';
+import {
+  FEEDBACK_PAGE_SIZE,
+  SELF_MUTE_MESSAGE,
+  type FeedbackStatusFilter,
+} from './feedback.constants';
 
-// Igual a FEEDBACK_LIST_LIMIT no frontend (feedbackService.ts, E-14).
+// Same as FEEDBACK_LIST_LIMIT in the frontend (feedbackService.ts, E-14).
 export const FEEDBACK_LIST_LIMIT = 300;
 export const MY_FEEDBACK_LIMIT = 100;
-// Onde o autor le as respostas (link do aviso push).
+// Where the author reads the replies (push notification link).
 export const MY_FEEDBACK_PATH = '/my-feedback';
-// Titulo do aviso: inicio da mensagem original, para o autor saber qual foi.
+// Notification title: start of the original message, so the author knows which one.
 const PUSH_TITLE_PREVIEW_LENGTH = 60;
 
 const ADMIN_SELECT = {
@@ -36,6 +41,8 @@ const ADMIN_SELECT = {
   resolution: true,
   adminReply: true,
   repliedAt: true,
+  userReply: true,
+  userRepliedAt: true,
   user: {
     select: {
       id: true,
@@ -47,7 +54,7 @@ const ADMIN_SELECT = {
   },
 } satisfies Prisma.FeedbackSelect;
 
-// O autor so ve o seu proprio feedback e a resposta, nada sobre quem moderou.
+// The author only sees their own feedback and the reply, nothing about who moderated.
 const OWN_SELECT = {
   id: true,
   category: true,
@@ -57,9 +64,23 @@ const OWN_SELECT = {
   resolution: true,
   adminReply: true,
   repliedAt: true,
+  userReply: true,
+  userRepliedAt: true,
 } satisfies Prisma.FeedbackSelect;
 
 type FeedbackPushKey = 'feedbackReplied' | 'feedbackRejected';
+
+// `userReply` answers one specific admin reply. A new (or edited) admin reply
+// starts a new round: the previous answer is cleared, so "has a userReply"
+// always means "answered the current admin reply".
+function newAdminReply(text: string) {
+  return {
+    adminReply: text,
+    repliedAt: new Date(),
+    userReply: null,
+    userRepliedAt: null,
+  };
+}
 
 @Injectable()
 export class FeedbackService {
@@ -70,8 +91,8 @@ export class FeedbackService {
 
   async create(userId: string, dto: CreateFeedbackDto) {
     await this.assertNotMuted(userId);
-    // Só a parte do caminho (sem query string nem fragmento): nunca guardar
-    // tokens/ids que apareçam no URL.
+    // Only the path part (no query string or fragment): never store
+    // tokens/ids that appear in the URL.
     const page = dto.page ? dto.page.split(/[?#]/)[0].slice(0, 200) : null;
     const created = await this.prisma.feedback.create({
       data: {
@@ -87,7 +108,7 @@ export class FeedbackService {
     return { id: created.id };
   }
 
-  /** O que o proprio enviou, com as respostas do admin. */
+  /** What the user themselves sent, with the admin replies. */
   listMine(userId: string) {
     return this.prisma.feedback.findMany({
       where: { userId },
@@ -97,7 +118,7 @@ export class FeedbackService {
     });
   }
 
-  /** Apaga um feedback do proprio autor (nunca de outro). */
+  /** Deletes a feedback of its own author (never of another). */
   async deleteMine(userId: string, id: string) {
     const { count } = await this.prisma.feedback.deleteMany({
       where: { id, userId },
@@ -110,7 +131,7 @@ export class FeedbackService {
   async updateMine(userId: string, id: string, dto: UpdateOwnFeedbackDto) {
     await this.assertNotMuted(userId);
     const message = dto.message.trim();
-    // Condicoes no proprio update: uma resposta entretanto ganha sempre.
+    // Conditions on the update itself: a reply made in the meantime always wins.
     const { count } = await this.prisma.feedback.updateMany({
       where: {
         id,
@@ -129,9 +150,26 @@ export class FeedbackService {
     );
   }
 
-  /** Admin: mais recentes primeiro; por resolver antes. */
+  /**
+   * The author answers the admin reply (sending again edits the answer). Does
+   * not reopen or change the status.
+   */
+  async replyAsAuthor(userId: string, id: string, dto: UserReplyFeedbackDto) {
+    await this.assertNotMuted(userId);
+    const data = { userReply: dto.message.trim(), userRepliedAt: new Date() };
+    const { count } = await this.prisma.feedback.updateMany({
+      where: { id, userId, adminReply: { not: null } },
+      data,
+    });
+    if (count > 0) return { id, ...data };
+    const own = await this.prisma.feedback.count({ where: { id, userId } });
+    if (own === 0) throw new NotFoundException('Feedback not found.');
+    throw new ConflictException('This feedback has no reply to answer yet.');
+  }
+
+  /** Admin: most recent first; unresolved before. */
   list() {
-    // Limite fixo; o frontend avisa quando a lista chega a ele (E-14).
+    // Fixed limit; the frontend warns when the list reaches it (E-14).
     return this.prisma.feedback.findMany({
       orderBy: [{ isResolved: 'asc' }, { createdAt: 'desc' }],
       take: FEEDBACK_LIST_LIMIT,
@@ -140,8 +178,8 @@ export class FeedbackService {
   }
 
   /**
-   * Admin: pagina filtrada no servidor. `counts` conta por estado com os
-   * outros filtros aplicados; `languages` sao todas as linguas recebidas.
+   * Admin: server-side filtered page. `counts` counts by status with the
+   * other filters applied; `languages` are all the languages received.
    */
   async listPage(query: QueryFeedbackDto) {
     const term = query.q?.trim();
@@ -154,6 +192,7 @@ export class FeedbackService {
             OR: [
               { message: contains },
               { adminReply: contains },
+              { userReply: contains },
               { page: contains },
               { user: { name: contains } },
               { user: { email: contains } },
@@ -162,25 +201,30 @@ export class FeedbackService {
         : {}),
     };
     const status = query.status ?? 'all';
-    const where: Prisma.FeedbackWhereInput =
-      status === 'all' ? base : { ...base, isResolved: status === 'closed' };
-    const [items, open, closed, languages] = await Promise.all([
+    const byStatus: Record<FeedbackStatusFilter, Prisma.FeedbackWhereInput> = {
+      open: { isResolved: false },
+      closed: { isResolved: true },
+      answered: { userReply: { not: null } },
+      all: {},
+    };
+    const [items, open, closed, answered, languages] = await Promise.all([
       this.prisma.feedback.findMany({
-        where,
+        where: { ...base, ...byStatus[status] },
         orderBy: [{ isResolved: 'asc' }, { createdAt: 'desc' }, { id: 'asc' }],
         skip: query.skip ?? 0,
         take: query.take ?? FEEDBACK_PAGE_SIZE,
         select: ADMIN_SELECT,
       }),
-      this.prisma.feedback.count({ where: { ...base, isResolved: false } }),
-      this.prisma.feedback.count({ where: { ...base, isResolved: true } }),
+      this.prisma.feedback.count({ where: { ...base, ...byStatus.open } }),
+      this.prisma.feedback.count({ where: { ...base, ...byStatus.closed } }),
+      this.prisma.feedback.count({ where: { ...base, ...byStatus.answered } }),
       this.prisma.feedback.findMany({
         distinct: ['language'],
         orderBy: { language: 'asc' },
         select: { language: true },
       }),
     ]);
-    const counts = { open, closed, all: open + closed };
+    const counts = { open, closed, answered, all: open + closed };
     return {
       total: counts[status],
       items,
@@ -197,10 +241,7 @@ export class FeedbackService {
   }
 
   async reply(id: string, dto: ReplyFeedbackDto) {
-    const data: Prisma.FeedbackUpdateInput = {
-      adminReply: dto.message.trim(),
-      repliedAt: new Date(),
-    };
+    const data: Prisma.FeedbackUpdateInput = newAdminReply(dto.message.trim());
     if (dto.resolve) {
       data.isResolved = true;
       data.resolution = FeedbackResolution.DONE;
@@ -215,13 +256,13 @@ export class FeedbackService {
     const updated = await this.update(id, {
       isResolved: true,
       resolution: FeedbackResolution.REJECTED,
-      ...(trimmed ? { adminReply: trimmed, repliedAt: new Date() } : {}),
+      ...(trimmed ? newAdminReply(trimmed) : {}),
     });
     this.notifyAuthor(updated, 'feedbackRejected');
     return updated;
   }
 
-  /** Impede (ou volta a permitir) um user de enviar feedback. */
+  /** Blocks (or re-allows) a user from sending feedback. */
   async setMuted(adminId: string, userId: string, muted: boolean) {
     if (adminId === userId) throw new ForbiddenException(SELF_MUTE_MESSAGE);
     const result = await this.prisma.user.updateMany({
@@ -257,8 +298,8 @@ export class FeedbackService {
     }
   }
 
-  // Sem autor (conta apagada) nao ha a quem avisar. Um push falhado nunca
-  // parte a moderacao (notifyUser ja engole erros).
+  // Without an author (deleted account) there is nobody to notify. A failed push
+  // never breaks moderation (notifyUser already swallows errors).
   private notifyAuthor(
     feedback: { message: string; user: { id: string } | null },
     key: FeedbackPushKey,

@@ -13,15 +13,15 @@ export interface StopDetails {
 }
 
 interface StopSessionPanelProps {
-  // Titulo da task ligada, se houver (so ai faz sentido "marcar como feita").
+  // Title of the linked task, if any (only then does "mark as done" make sense).
   taskTitle: string | null;
   isSubmitting: boolean;
   onConfirm: (details: StopDetails) => void;
   onCancel: () => void;
 }
 
-// Ao parar: nota, concentracao (1 a 5) e, se ha task, "ja terminei". Tudo
-// opcional: dá para guardar sem responder a nada.
+// On stop: note, concentration (1 to 5) and, if there is a task, "I am done". All
+// optional: you can save without answering anything.
 export default function StopSessionPanel({ taskTitle, isSubmitting, onConfirm, onCancel }: StopSessionPanelProps) {
   const { t } = useI18n();
   const [note, setNote] = useState('');

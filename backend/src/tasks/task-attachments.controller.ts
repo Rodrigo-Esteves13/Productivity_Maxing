@@ -42,8 +42,8 @@ export class TaskAttachmentsController {
     return this.attachments.list(user.id, taskId);
   }
 
-  // Mesmas defesas do upload de anexos do Notebook: tamanho maximo, um so
-  // ficheiro, sem campos extra; o tipo real e validado pelo conteudo.
+  // Same defences as the Notebook attachment upload: maximum size, a single
+  // file, no extra fields; the real type is validated by content.
   @Post()
   @Throttle(perMinute(UPLOADS_PER_MINUTE))
   @UseInterceptors(singleFileUpload('file', ATTACHMENT_MAX_SIZE_BYTES))

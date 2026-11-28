@@ -18,10 +18,10 @@ interface EditProfileModalProps {
   onClose: () => void;
   user: User;
   onSaved: (user: User) => void;
-  // Chamado só depois de mudar a password: atualiza o User global (para o
-  // resto da app já saber que esta conta passou a ter password) SEM fechar
-  // o modal, ao contrário de onSaved, a pessoa deve conseguir ver a
-  // mensagem de sucesso antes de fechar manualmente.
+  // Called only after changing the password: updates the global User (so the
+  // rest of the app knows this account now has a password) WITHOUT closing
+  // the modal, unlike onSaved, the person should be able to see the
+  // success message before closing manually.
   onUserUpdate?: (user: User) => void;
 }
 
@@ -34,10 +34,10 @@ export default function EditProfileModal({ isOpen, onClose, user, onSaved, onUse
   const avatar = useAvatarUpload();
   const passwordForm = usePasswordForm({ user, onUserUpdate });
 
-  // Sempre que o modal abre, repõe tudo com os dados atuais do user.
-  // Depende de user.id e não do objeto user: mudar a password chama
-  // onUserUpdate (novo objeto) e o reset apagava logo a mensagem de
-  // sucesso (E-10).
+  // Whenever the modal opens, resets everything with the current user data.
+  // Depends on user.id and not the user object: changing the password calls
+  // onUserUpdate (new object) and the reset immediately erased the success
+  // message (E-10).
   useEffect(() => {
     if (isOpen) {
       setName(user.name ?? '');
@@ -66,12 +66,12 @@ export default function EditProfileModal({ isOpen, onClose, user, onSaved, onUse
     try {
       let latestUser: User = user;
 
-      // 1. Nome (só se mudou)
+      // 1. Name (only if changed)
       if (trimmedName !== (user.name ?? '')) {
         latestUser = await updateUserProfile({ name: trimmedName });
       }
 
-      // 2. Foto: upload de um ficheiro novo, ou remoção explícita
+      // 2. Photo: upload of a new file, or explicit removal
       if (avatar.selectedFile) {
         latestUser = await uploadAvatar(avatar.selectedFile);
       } else if (avatar.removePhoto && user.avatarUrl) {

@@ -53,8 +53,8 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
       program: AcademicProgram,
       preferredPeriodId?: string | null,
       syncIfChanged = false,
-      // Periodo que acabou de ser arquivado: nunca e escolhido por
-      // preferencia (ver refresh({ leavePeriodId }) em load()).
+      // Period that has just been archived: it is never chosen by preference
+      // (see refresh({ leavePeriodId }) in load()).
       excludePeriodId?: string,
     ) => {
       const periodsData = await getProgramPeriods(program.id);
@@ -92,11 +92,12 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  // options.leavePeriodId: o periodo ativo acabou de ser arquivado
-  // (ArchivePeriodButton). Sem isto, o refresh voltava a escolher o periodo
-  // arquivado (activePeriodIdRef) e as tasks novas iam para la, ficando fora
-  // do plano do dia e do check-in. O backend ja muda User.activePeriodId;
-  // aqui escolhe-se outro periodo ativo e grava-se essa escolha.
+  // options.leavePeriodId: the active period has just been archived
+  // (ArchivePeriodButton). Without this, refresh would choose the archived
+  // period again (activePeriodIdRef) and new tasks would go there, left out
+  // of the daily plan and the check-in. The backend already changes
+  // User.activePeriodId; here another active period is chosen and that
+  // choice is saved.
   const load = useCallback(async (options?: AcademicRefreshOptions) => {
     const leavePeriodId = options?.leavePeriodId;
     setIsLoading(true);
@@ -129,8 +130,8 @@ export function AcademicProvider({ children }: { children: ReactNode }) {
           preferredPeriodId,
         });
         const picked = await loadPeriodsFor(program, preferredPeriodId, true, leavePeriodId);
-        // O programa atual so tem periodos arquivados: passa para o primeiro
-        // outro programa que ainda tenha um periodo ativo.
+        // The current program only has archived periods: switches to the first
+        // other program that still has an active period.
         if (leavePeriodId && leavePeriodId === preferredPeriodId && picked?.isArchived) {
           for (const other of programsData.filter((p) => p.id !== program.id)) {
             const otherPeriods = await getProgramPeriods(other.id);

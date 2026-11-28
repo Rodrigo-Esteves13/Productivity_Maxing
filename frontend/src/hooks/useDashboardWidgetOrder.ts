@@ -5,9 +5,9 @@ import { usePersistedState, type PersistedCodec } from './usePersistedState';
 
 const STORAGE_KEY = 'dashboard-widget-order';
 
-// Cartoes que o DashboardCardGrid desenha, na ordem em que sempre foram
-// desenhados (a ordem por omissao nao muda nada para quem ja usa a app).
-// Os restantes widgets (GPA, simulador, calculadora...) tem lugar fixo.
+// Cards that DashboardCardGrid renders, in the order they were always
+// rendered (the default order changes nothing for existing users).
+// The remaining widgets (GPA, simulator, calculator...) have a fixed place.
 export const GRID_WIDGET_DEFAULT_ORDER: readonly DashboardWidgetKey[] = [
   'today',
   'packUpdates',

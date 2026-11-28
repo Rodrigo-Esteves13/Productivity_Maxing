@@ -48,9 +48,9 @@ describe('RefreshTokenCodec', () => {
       `${s.slice(0, -1)}${s.endsWith('A') ? 'B' : 'A'}`;
     expect(codec.parse(`${id}.${flip(nonce)}.${mac}`)).toBeNull();
     expect(codec.parse(`${id}.${nonce}.${flip(mac)}`)).toBeNull();
-    // Mesmo id noutra capitalizacao: o mac foi calculado sobre o original.
+    // Same id in a different case: the mac was computed over the original.
     expect(codec.parse(`${id.toUpperCase()}.${nonce}.${mac}`)).toBeNull();
-    // Outra sessao com o mac desta.
+    // Another session with the mac of this one.
     expect(
       codec.parse(`1c9a4f8e-3c55-4d0f-9a43-7d1f0a6f2e11.${nonce}.${mac}`),
     ).toBeNull();
@@ -60,7 +60,7 @@ describe('RefreshTokenCodec', () => {
   });
 
   it('derives a MAC key different from the raw secret (domain separation)', () => {
-    // Um HMAC feito com o JWT_SECRET cru nunca passa como mac de refresh.
+    // An HMAC made with the raw JWT_SECRET never passes as a refresh mac.
     const nonce = 'a'.repeat(43);
     const rawMac = createHmac('sha256', 'codec-spec-secret')
       .update(`${SESSION_ID}.${nonce}`)

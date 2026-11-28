@@ -60,9 +60,9 @@ describe('LoggingThrottlerGuard aggregation (E-07)', () => {
     for (let i = 0; i < 50; i++) {
       await guard.hit(context()).catch(() => undefined);
     }
-    // A agregacao em janelas de 5s e intencional (protege o pool da BD):
-    // o resto da rajada e gravado quando a janela fecha, sem precisar de
-    // outro 429 para a mesma chave.
+    // Aggregation in 5s windows is intentional (protects the DB pool):
+    // the rest of the burst is written when the window closes, without needing
+    // another 429 for the same key.
     jest.advanceTimersByTime(5000);
 
     const persisted = recorded.reduce((sum, r) => sum + (r.count ?? 1), 0);

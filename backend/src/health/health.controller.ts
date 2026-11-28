@@ -7,7 +7,7 @@ import { HealthService } from './health.service';
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
-  // Rota pública de propósito (sem @UseGuards) - o frontend faz ping sem token
+  // Route deliberately public (no @UseGuards): the frontend pings without a token
   @Get()
   @ApiOperation({
     summary: 'Checks whether the API and database are operational',
@@ -15,7 +15,7 @@ export class HealthController {
   async check() {
     const result = await this.healthService.check();
 
-    // Se a BD estiver em baixo, devolve 503 para o frontend distinguir "down" de "ok"
+    // If the DB is down, returns 503 so the frontend can tell "down" from "ok"
     if (result.status === 'error') {
       throw new ServiceUnavailableException(result);
     }
@@ -23,16 +23,16 @@ export class HealthController {
     return result;
   }
 
-  // Liveness: so confirma que o processo responde. Nao toca na BD de
-  // proposito - uma falha transitoria da BD nao deve levar o Render a
-  // reiniciar uma instancia que esta perfeitamente viva.
+  // Liveness: only confirms that the process responds. Deliberately does not touch
+  // the DB: a transient DB failure must not make Render restart an instance
+  // that is perfectly alive.
   @Get('live')
   @ApiOperation({ summary: 'Liveness probe (process is up, no dependencies)' })
   live() {
     return this.healthService.live();
   }
 
-  // Readiness: a instancia so deve receber trafego se a BD responder.
+  // Readiness: the instance should only receive traffic if the DB responds.
   @Get('ready')
   @ApiOperation({ summary: 'Readiness probe (database reachable)' })
   async ready() {

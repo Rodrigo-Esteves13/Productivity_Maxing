@@ -4,8 +4,8 @@ import { notebookEntryPath } from '../../lib/appLinks';
 import { areaColorOf } from '../SharedWithMe/sharedWithMeLabels';
 import { useI18n } from '../../i18n/useI18n';
 
-// As tuas notas com link de partilha. Cada linha abre a nota no caderno com
-// o painel de partilha aberto, onde se aprovam pedidos e se gere quem ve.
+// Your notes with a share link. Each row opens the note in the notebook with
+// the share panel open, where requests are approved and viewers managed.
 export default function MySharesList({ items }: { items: MyShare[] }) {
   const { t } = useI18n();
   return (

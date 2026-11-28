@@ -1,4 +1,4 @@
-// S-07: a posse da task e o update do eventId vivem no CalendarService.
+// S-07: task ownership and the eventId update live in CalendarService.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),

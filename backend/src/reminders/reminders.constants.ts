@@ -1,5 +1,5 @@
-// Header com o segredo partilhado do cron externo.
+// Header with the shared secret of the external cron.
 export const CRON_SECRET_HEADER = 'x-cron-secret';
-// Throttle apertado: o cron chama de 15 em 15 minutos e um limite baixo trava
-// tentativas de adivinhar o CRON_SECRET.
+// Tight throttle: the cron calls every 15 minutes and a low limit blocks
+// attempts to guess CRON_SECRET.
 export const CRON_REQUESTS_PER_MINUTE = 5;

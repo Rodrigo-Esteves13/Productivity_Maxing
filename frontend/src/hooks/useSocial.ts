@@ -29,22 +29,22 @@ import type { EmailFriendOutcome } from '../components/Social/AddFriendForm';
 export type AddFriendOutcome = 'PENDING' | 'ACCEPTED' | 'NOT_FOUND' | 'SELF' | 'LIMIT' | 'ERROR';
 export type CodeRequestOutcome = 'SENT' | 'ALREADY_PENDING' | 'TOO_MANY' | 'INVALID' | 'ERROR';
 
-// Codigo devolvido pelo backend (FriendCodeRequestsService) -> resultado.
+// Code returned by the backend (FriendCodeRequestsService) -> result.
 const CODE_REQUEST_ERRORS: Record<string, CodeRequestOutcome> = {
   CODE_REQUEST_PENDING: 'ALREADY_PENDING',
   CODE_REQUEST_LIMIT: 'TOO_MANY',
 };
 
 export function useSocial() {
-  // Pedidos novos aparecem sem refresh (push, voltar ao separador, polling).
+  // New requests appear without refresh (push, returning to the tab, polling).
   const { data, setData, isLoading, hasError, load, run, notifyActionError } = useLivePolled({
     fetcher: getSocialOverview,
     initial: null as SocialOverview | null,
     intervalMs: POLL_MS.social,
   });
 
-  // Aceita o codigo ou um link de amizade colado (com assinatura valida o
-  // link torna-vos logo amigos, como abri-lo).
+  // Accepts the code or a pasted friendship link (with a valid signature the link
+  // makes you friends right away, like opening it).
   const addFriend = useCallback(
     async (codeOrLink: string): Promise<AddFriendOutcome> => {
       const parsed = parseFriendInput(codeOrLink);
@@ -74,7 +74,7 @@ export function useSocial() {
       void load(true);
       return 'SENT';
     } catch (e) {
-      // 400 = limites do proprio (pedidos pendentes, amigos); 429 = demasiados.
+      // 400 = own limits (pending requests, friends); 429 = too many.
       const status = getHttpStatus(e);
       if (status === HTTP_BAD_REQUEST || status === HTTP_TOO_MANY_REQUESTS) return 'LIMIT';
       return 'ERROR';
@@ -94,8 +94,9 @@ export function useSocial() {
     [setData, notifyActionError],
   );
 
-  // O cartao passa logo a "pendente" com a resposta do POST; o recarregar
-  // a seguir e so para ficar em dia (se falhar, o pedido ja esta criado).
+  // The card switches to "pending" right away with the POST response; the reload
+  // that follows is only to get up to date (if it fails, the request is already
+  // created).
   const requestCodeChange = useCallback(
     async (reason: string): Promise<CodeRequestOutcome> => {
       try {
@@ -106,7 +107,7 @@ export function useSocial() {
       } catch (e) {
         const code = getApiCode(e) ?? '';
         if (CODE_REQUEST_ERRORS[code]) {
-          // Ja havia um pendente: mostra-o em vez de so dar erro.
+          // There was already a pending one: shows it instead of only giving an error.
           void load(true);
           return CODE_REQUEST_ERRORS[code];
         }

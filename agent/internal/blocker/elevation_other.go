@@ -4,8 +4,8 @@ package blocker
 
 import "os"
 
-// IsElevated em sistemas não-Windows verifica se estamos a correr como
-// root - só relevante para desenvolvimento/testes fora de Windows.
+// IsElevated on non-Windows systems checks whether we are running as
+// root. Only relevant for development/testing outside Windows.
 func IsElevated() bool {
 	return os.Geteuid() == 0
 }

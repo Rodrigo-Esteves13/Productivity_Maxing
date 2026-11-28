@@ -4,10 +4,10 @@ import { HEADER_BUTTON_CLASS } from './areaPageClasses';
 import { useI18n } from '../../../i18n/useI18n';
 import type { AreasViewState } from '../../../hooks/useAreasView';
 
-// Espelho do limite do backend para aplicar regras em massa.
+// Mirror of the backend limit for applying rules in bulk.
 const BULK_AREAS_MAX = 500;
 
-// Barra fixa do modo de selecao.
+// Fixed bar of the selection mode.
 export default function AreaSelectionBar({ view }: { view: AreasViewState }) {
   const { t } = useI18n();
   const { selectedIds, stopSelecting } = view;
@@ -16,8 +16,8 @@ export default function AreaSelectionBar({ view }: { view: AreasViewState }) {
     <div
       role="region"
       aria-label={t('areas.select.start')}
-      // Preso ao fundo acima da area segura (iPhone); dentro do fluxo,
-      // por isso no fim da pagina nunca tapa o ultimo cartao.
+      // Pinned to the bottom above the safe area (iPhone); inside the flow,
+      // so at the end of the page it never covers the last card.
       className="motion-toast sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mt-6 flex flex-col gap-3 rounded-xl border border-neutral-700 bg-neutral-900/95 px-4 py-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 sm:justify-start">

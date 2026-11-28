@@ -11,9 +11,9 @@ import type {
   WorkShiftOccurrence,
 } from '../types/models';
 
-// `from`/`to` como "YYYY-MM-DD", intervalo máximo de 62 dias (validado no backend).
-// withSkipped: inclui os turnos que nao acontecem (folga, ferias, feriado),
-// com `skipped`, para a grelha os mostrar riscados e os poder repor.
+// `from`/`to` as "YYYY-MM-DD", maximum range of 62 days (validated in the backend).
+// withSkipped: includes the shifts that do not happen (day off, vacation, holiday),
+// with `skipped`, so the grid shows them struck through and can restore them.
 export const getWorkShiftRange = async (
   from: string,
   to: string,
@@ -25,7 +25,7 @@ export const getWorkShiftRange = async (
   return response.data;
 };
 
-// Folgas, ferias e mudancas de hora do horario semanal.
+// Days off, vacation and time changes of the weekly schedule.
 export const getScheduleExceptions = async (): Promise<ScheduleException[]> =>
   (await api.get<ScheduleException[]>('/schedule-exceptions')).data;
 

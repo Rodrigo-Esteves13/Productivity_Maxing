@@ -1,6 +1,6 @@
-// suspendUser / banUser / reactivateUser: auto-acao proibida, datas invalidas,
-// alvo inexistente (P2025 do Prisma propaga, o filtro global faz 404) e a
-// cache de estado so se mexe depois de a BD aceitar a escrita.
+// suspendUser / banUser / reactivateUser: self-action forbidden, invalid dates,
+// nonexistent target (Prisma P2025 propagates, the global filter returns 404) and the
+// status cache is only touched after the DB accepts the write.
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { UserStatus } from '@prisma/client';
 import { UsersService } from './users.service';
@@ -12,7 +12,7 @@ import {
 import { MS_PER_DAY } from '../common/time.constants';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// file-type e ESM puro (AuthService -> AvatarService), o Jest nao o transforma.
+// file-type is pure ESM (AuthService -> AvatarService), Jest does not transform it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 function setup() {

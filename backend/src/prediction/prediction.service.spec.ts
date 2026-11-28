@@ -1,5 +1,5 @@
-// B-34/S-17: tempo de estudo por task somado no Postgres (sem sessoes
-// aninhadas) e janela de 12 meses no treino/calibracao. Prisma em mock.
+// B-34/S-17: study time per task summed in Postgres (without nested
+// sessions) and a 12 month window in training/calibration. Mocked Prisma.
 import { Prisma } from '@prisma/client';
 import { PredictionService } from './prediction.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -27,8 +27,8 @@ function setup(tasks: TaskRow[], sessionRows: unknown[]) {
 const whereOf = (mock: jest.Mock) =>
   (mock.mock.calls[0] as [{ where: Record<string, unknown> }])[0].where;
 
-// Janela usada no where: completedAt recente, ou sem completedAt e com data
-// recente.
+// Window used in the where: recent completedAt, or no completedAt and recent
+// date.
 function expectHistoryWindow(where: Record<string, unknown>, now: number) {
   const and = where.AND as Prisma.TaskWhereInput[];
   expect(and[0]).toEqual(hasStudyTimeWhere());
@@ -52,9 +52,9 @@ describe('PredictionService.getEstimationAccuracy (SQL sums)', () => {
       [
         // 60 estimados, 60 reais: acertada.
         { id: 't1', estimatedMinutes: 60, recalledStudyMinutes: null },
-        // Sem sessoes: usa o tempo recordado (200): subestimada.
+        // No sessions: uses the recalled time (200): underestimated.
         { id: 't2', estimatedMinutes: 100, recalledStudyMinutes: 200 },
-        // 30 + 30 min (notas diferentes) = 60 de relogio: sobrestimada.
+        // 30 + 30 min (different ratings) = 60 wall clock: overestimated.
         { id: 't3', estimatedMinutes: 100, recalledStudyMinutes: 500 },
       ],
       [
@@ -170,7 +170,7 @@ describe('PredictionService training rows (window + SQL sums)', () => {
       },
     ]);
 
-    // 1 amostra < minimo da regressao: sem previsao, mas a consulta e leve.
+    // 1 sample < regression minimum: no prediction, but the query is light.
     expect(result.method).toBe('insufficient_data');
     const args = (
       prisma.task.findMany.mock.calls[0] as [

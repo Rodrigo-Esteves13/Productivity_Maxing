@@ -20,11 +20,11 @@ func TestIsWildcard(t *testing.T) {
 	}
 }
 
-// TestProtectedProcesses_CoversCriticalSystemProcesses cobre o fix de
-// segurança: uma lista blockedProcesses maliciosa ou corrompida vinda de
-// GET /agent/config nunca deve poder levar a matar um processo crítico
-// do sistema - isto testa o denylist diretamente (Enforce em si precisa
-// de tasklist/taskkill reais, fora do alcance de um teste unitário).
+// TestProtectedProcesses_CoversCriticalSystemProcesses covers the security
+// fix: a malicious or corrupted blockedProcesses list coming from
+// GET /agent/config must never be able to cause a critical system process
+// to be killed. This tests the denylist directly (Enforce itself needs
+// real tasklist/taskkill, out of reach for a unit test).
 func TestProtectedProcesses_CoversCriticalSystemProcesses(t *testing.T) {
 	mustBeProtected := []string{
 		"lsass.exe", "csrss.exe", "winlogon.exe", "wininit.exe",
@@ -33,7 +33,7 @@ func TestProtectedProcesses_CoversCriticalSystemProcesses(t *testing.T) {
 	}
 	for _, name := range mustBeProtected {
 		if !protectedProcesses[name] {
-			t.Errorf("%q devia estar no denylist e não está", name)
+			t.Errorf("%q should be in the denylist and is not", name)
 		}
 	}
 }

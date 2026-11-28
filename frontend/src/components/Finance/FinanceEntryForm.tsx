@@ -32,7 +32,7 @@ import { useI18n } from '../../i18n/useI18n';
 const INCOME_CATEGORIES = ['SALARY', 'ALLOWANCE', 'SCHOLARSHIP', 'OTHER'];
 const DEFAULT_CATEGORY: Record<FinanceEntryKind, string> = { EXPENSE: 'FOOD', INCOME: 'SALARY' };
 const DAY_KEY_LENGTH = 10;
-// '' = uma vez / mesmo dia da primeira data.
+// '' = once / same day as the first date.
 const NONE = '';
 const PREVIEW_COUNT = 3;
 const RATE_PATTERN = /^\d+([.,]\d{1,3})?$/;
@@ -44,20 +44,20 @@ const categoriesFor = (kind: FinanceEntryKind) =>
 
 interface FinanceEntryFormProps {
   accounts: FinanceAccount[];
-  /** YYYY-MM-DD sugerido para novas entradas. */
+  /** YYYY-MM-DD suggested for new entries. */
   defaultDate: string;
-  /** Entrada a editar; sem ela o formulario cria. */
+  /** Entry to edit; without it the form creates. */
   entry?: FinanceEntry;
-  /** Tipo inicial ao criar (atalhos da paleta). */
+  /** Initial type when creating (palette shortcuts). */
   initialKind?: FinanceEntryKind;
   currency: string;
-  /** `key` e a Idempotency-Key da tentativa (ignorada ao editar). */
+  /** `key` is the Idempotency-Key of the attempt (ignored when editing). */
   onSubmit: (input: FinanceEntryInput, key: string) => Promise<SubmitOutcome>;
   onDone?: () => void;
 }
 
-// Formulario de entrada/saida: valor unico ou regra que se repete (semanal,
-// mensal com regra de dia de pagamento, anual), com data de fim e conta.
+// Income/expense form: single amount or repeating rule (weekly,
+// monthly with a payday rule, yearly), with end date and account.
 export default function FinanceEntryForm({ accounts, defaultDate, entry, initialKind = 'EXPENSE', currency, onSubmit, onDone }: FinanceEntryFormProps) {
   const { t } = useI18n();
   const { submit, isSubmitting } = useIdempotentSubmit();
@@ -106,7 +106,7 @@ export default function FinanceEntryForm({ accounts, defaultDate, entry, initial
   const showReceived = isIncome && showPayRule;
   const withheldCents = isIncome && isRule && salary.withheldOn ? parseMoneyInput(salary.withheld) : null;
   const previousSkip = entry?.skipFirstOccurrences ?? 0;
-  // "Ja recebi" = saltar a primeira; sem a pergunta mantem o valor guardado.
+  // "Already received" = skip the first one; without the question it keeps the saved value.
   const skipFirst = !isRule ? 0 : !showReceived ? previousSkip : salary.received === 'yes' ? Math.max(DEFAULT_SKIP, previousSkip) : 0;
   const arrears = showPayRule && isIncome && salary.arrearsOn ? salary.arrearsMonths : 0;
   const amountPreview = parseMoneyInput(amount);
@@ -171,7 +171,7 @@ export default function FinanceEntryForm({ accounts, defaultDate, entry, initial
         setFormError(t('finance.owed.expectedNeeded'));
         return;
       }
-      // Ja recebido: `date` e o dia do pagamento (pode ser depois do prazo).
+      // Already received: `date` is the payment day (may be after the due date).
       if (!entry?.receivedAt && owed.expectedDate && owed.expectedDate < date) {
         setFormError(t('finance.owed.expectedBeforeDate'));
         return;
@@ -182,7 +182,7 @@ export default function FinanceEntryForm({ accounts, defaultDate, entry, initial
       kind,
       amountCents,
       category,
-      // '' (e nao undefined) para que apagar a nota ao editar a limpe mesmo.
+      // '' (and not undefined) so that erasing the note when editing actually clears it.
       note: note.trim(),
       date: date || defaultDate,
       frequency: isRule ? frequency : null,
@@ -190,7 +190,7 @@ export default function FinanceEntryForm({ accounts, defaultDate, entry, initial
       payDay: showPayDay && payDay ? day : null,
       endDate: isRule && endDate ? endDate : null,
       accountId: accountId || null,
-      // Campos de salario so com a repeticao certa (senao o backend recusa).
+      // Salary fields only with the right repetition (otherwise the backend refuses).
       ...(isRule && { skipFirstOccurrences: skipFirst }),
       ...(showPayRule && { paidInArrearsMonths: arrears }),
       ...(isIncome && isRule && { withheldCents }),

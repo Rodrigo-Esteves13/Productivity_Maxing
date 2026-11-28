@@ -42,7 +42,7 @@ export class ProgramsService {
     return program;
   }
 
-  /** Recusa criar mais programas do que o teto por utilizador. */
+  /** Refuses to create more programs than the per-user cap. */
   async assertCanAddPrograms(userId: string, extra = 1) {
     const count = await this.prisma.academicProgram.count({
       where: { userId },
@@ -122,7 +122,7 @@ export class ProgramsService {
     scenario: GradeScenario = 'real',
   ) {
     const program = await this.findOwnedOrThrow(userId, id);
-    // Tasks + seminarios/participacao (GradeComponent), no cenario pedido.
+    // Tasks + seminars/participation (GradeComponent), in the requested scenario.
     const items = await this.programItems(
       id,
       scenario,
@@ -224,9 +224,9 @@ export class ProgramsService {
     });
   }
 
-  // Tasks + componentes de todos os periodos deste programa (o chamador ja
-  // validou a posse com findOwnedOrThrow). O loader so arredonda as notas
-  // reais, nunca as preenchidas pelo cenario 'plan'.
+  // Tasks + components of all periods of this program (the caller already
+  // validated ownership with findOwnedOrThrow). The loader only rounds the real
+  // grades, never the ones filled in by the 'plan' scenario.
   private async programItems(
     programId: string,
     scenario: GradeScenario,

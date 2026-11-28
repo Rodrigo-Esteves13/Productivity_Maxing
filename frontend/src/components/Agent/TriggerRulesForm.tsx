@@ -8,11 +8,11 @@ interface TriggerRulesFormProps {
   onChange: (patch: Partial<AgentConfig>) => void;
 }
 
-// Rotulos vem de enum.<VALOR> (useEnumLabel), na lingua atual.
+// Labels come from enum.<VALOR> (useEnumLabel), in the current language.
 const DIFFICULTY_OPTIONS: Difficulty[] = ['EASY', 'MEDIUM', 'HARD', 'VERY_HARD'];
 
-// COMPLETED fica de fora de propósito - não faz sentido como threshold de
-// atraso (o backend rejeita-o com 400 se tentares mandar isso).
+// COMPLETED is left out on purpose: it makes no sense as a delay
+// threshold (the backend rejects it with 400 if you try to send it).
 const PROGRESS_OPTIONS: ProgressStatus[] = ['ON_TRACK', 'BEHIND', 'VERY_BEHIND'];
 
 export default function TriggerRulesForm({ config, onChange }: TriggerRulesFormProps) {

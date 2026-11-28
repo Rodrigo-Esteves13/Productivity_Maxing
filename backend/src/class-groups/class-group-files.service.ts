@@ -15,7 +15,7 @@ import {
 import { ClassGroupAccessService } from './class-group-access.service';
 import { MAX_FILES_PER_CLASS_GROUP } from './class-groups.constants';
 
-// Mesmo bucket privado dos anexos do Notebook, numa pasta propria.
+// Same private bucket as the Notebook attachments, in its own folder.
 const FILES_BUCKET = getNotebookAttachmentsBucket();
 const STORAGE_PREFIX = 'turmas';
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -57,7 +57,10 @@ export class ClassGroupFilesService {
     );
   }
 
-  async list(userId: string, classGroupId: string): Promise<ClassGroupFileView[]> {
+  async list(
+    userId: string,
+    classGroupId: string,
+  ): Promise<ClassGroupFileView[]> {
     await this.access.requireMember(userId, classGroupId);
     const files = await this.prisma.classGroupFile.findMany({
       where: { classGroupId },
@@ -82,7 +85,9 @@ export class ClassGroupFilesService {
     file: Express.Multer.File,
   ): Promise<{ id: string }> {
     await this.access.requireMember(userId, classGroupId);
-    const count = await this.prisma.classGroupFile.count({ where: { classGroupId } });
+    const count = await this.prisma.classGroupFile.count({
+      where: { classGroupId },
+    });
     if (count >= MAX_FILES_PER_CLASS_GROUP) {
       throw new BadRequestException(
         `A class can have at most ${MAX_FILES_PER_CLASS_GROUP} files.`,
@@ -91,7 +96,7 @@ export class ClassGroupFilesService {
 
     const { originalFileName, ext, content, contentType } =
       await validateAttachmentUpload(file);
-    // Caminho sempre gerado no servidor, nunca a partir do nome enviado.
+    // Path always generated on the server, never from the uploaded name.
     const path = `${STORAGE_PREFIX}/${classGroupId}/${randomUUID()}.${ext}`;
     const { error } = await this.storage.storage
       .from(FILES_BUCKET)
@@ -124,14 +129,18 @@ export class ClassGroupFilesService {
       select: { id: true, storagePath: true, uploadedById: true },
     });
     if (!file) throw new NotFoundException('File not found.');
-    this.access.assertRepresentativeOrAuthor(membership, userId, file.uploadedById);
+    this.access.assertRepresentativeOrAuthor(
+      membership,
+      userId,
+      file.uploadedById,
+    );
 
     await this.removeFromStorage([file.storagePath]);
     await this.prisma.classGroupFile.delete({ where: { id: file.id } });
     return { deleted: true };
   }
 
-  // Antes de apagar a classGroup (o cascade so apaga as linhas, nao o storage).
+  // Before deleting the class group (the cascade only deletes rows, not storage).
   async removeAllFor(classGroupId: string): Promise<void> {
     const files = await this.prisma.classGroupFile.findMany({
       where: { classGroupId },

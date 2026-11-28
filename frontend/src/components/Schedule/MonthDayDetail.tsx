@@ -13,7 +13,7 @@ interface MonthDayDetailProps {
   onOpenWeek: (date: Date) => void;
 }
 
-// Lista completa do dia escolhido na grelha de pontos (telemovel).
+// Full list of the day chosen in the dot grid (phone).
 export default function MonthDayDetail({ day, chips, onOpenWeek }: MonthDayDetailProps) {
   const { t } = useI18n();
   const chipLabel = useMonthChipLabel();

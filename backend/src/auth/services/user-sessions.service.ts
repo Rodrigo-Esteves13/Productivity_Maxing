@@ -26,9 +26,9 @@ import {
   REVOKED_SESSION_RETENTION_MS,
 } from '../session.constants';
 
-// Dados do pedido que criou/renovou a sessao. ip e userAgent sao guardados
-// ja reduzidos (ver session-client.util.ts); method/path so servem para o
-// SecurityLog de uma reutilizacao.
+// Data of the request that created/renewed the session. ip and userAgent are stored
+// already reduced (see session-client.util.ts); method/path only serve the
+// SecurityLog of a reuse.
 export interface SessionClientInfo {
   ip?: string;
   userAgent?: string;
@@ -55,12 +55,12 @@ export interface DeviceSessionView {
   current: boolean;
 }
 
-// Resultado da transacao do refresh. As rejeicoes saem da transacao como
-// valor (e nao como excecao) para a revogacao feita la dentro ficar gravada:
-// uma excecao dentro de $transaction desfazia-a.
-// viaGrace: a rotacao veio do token anterior, dentro da janela de tolerancia
-// (resposta perdida). O hash substituido ja ficou na memoria dentro da
-// transacao (ver rememberRotation).
+// Result of the refresh transaction. Rejections leave the transaction as a value
+// (and not as an exception) so that the revocation done inside is persisted: an
+// exception inside $transaction would undo it.
+// viaGrace: the rotation came from the previous token, inside the grace window
+// (lost response). The replaced hash was already kept in memory inside the
+// transaction (see rememberRotation).
 type RotationOutcome =
   | {
       kind: 'rotated';
@@ -71,18 +71,18 @@ type RotationOutcome =
   | { kind: 'conflict' }
   | { kind: 'reuse'; userId: string };
 
-// Teto de linhas devolvidas na lista de dispositivos (uma conta normal tem
-// meia duzia; isto so evita uma resposta gigante num caso patologico).
+// Ceiling of rows returned in the device list (a normal account has half a dozen;
+// this only avoids a huge response in a pathological case).
 const MAX_LISTED_SESSIONS = 100;
 const DEFAULT_REFRESH_METHOD = 'POST';
 const DEFAULT_REFRESH_PATH = '/auth/refresh';
 const INVALID_REFRESH_MESSAGE = 'Session expired. Please log in again.';
 
-// Ultima rotacao de uma sessao, para a tolerancia a resposta perdida.
-// graceSpent: esta entrada ja nasceu de uma rotacao por tolerancia e nao
-// autoriza outra (sem encadear: ver o comentario da classe).
-// userId: so para o revokeAllExcept apagar as entradas do utilizador sem ir
-// a BD buscar os ids revogados.
+// Last rotation of a session, for lost response tolerance.
+// graceSpent: this entry was already born from a grace rotation and does not
+// authorize another one (no chaining: see the class comment).
+// userId: only so that revokeAllExcept can delete the user's entries without going
+// to the DB for the revoked ids.
 interface RotationMemory {
   previousHash: string;
   rotatedAt: number;
@@ -90,76 +90,76 @@ interface RotationMemory {
   userId: string;
 }
 
-// Desfaz o que uma rotacao escreveu na memoria, se a transacao falhar depois
-// do compare-and-swap (rollback ou commit falhado).
+// Undoes what a rotation wrote to memory, if the transaction fails after the
+// compare-and-swap (rollback or failed commit).
 interface PendingRotationMemory {
   undo?: () => void;
 }
 
 /**
- * Sessoes por dispositivo com refresh token rodado a cada uso.
+ * Per-device sessions with a refresh token rotated on every use.
  *
- * Regras do refresh (rotate):
- * - O token roda SEMPRE: o antigo deixa de valer no mesmo instante.
- * - Troca atomica (compare-and-swap): o UPDATE so acontece se o hash ainda
- *   for o que foi apresentado, por isso dois refreshes simultaneos com o
- *   mesmo token nunca tem os dois sucesso (o segundo fica a 0 linhas).
- * - Reutilizacao: um token com mac valido desta sessao que ja nao e o atual
- *   foi rodado antes. Isso so acontece se alguem tem uma copia (roubo do
- *   cookie): a sessao inteira e revogada e fica um SecurityLog.
- * - Unica tolerancia: o perdedor de uma corrida exatamente simultanea (os
- *   dois pedidos dentro da mesma transacao) recebe 401 sem revogar a
- *   sessao. A janela e a duracao de um UPDATE (milissegundos) e um atacante
- *   nao a consegue alargar; sem isto, dois pedidos do proprio browser a
- *   colidir terminavam a sessao legitima. Qualquer uso posterior do token
- *   antigo ja conta como reutilizacao.
- * - Resposta perdida (tolerancia): se a resposta de um refresh se perde
- *   depois do commit (separador fechado, rede caiu), o browser fica com o
- *   cookie ANTIGO e o proximo refresh parecia reutilizacao. Por isso fica em
- *   memoria, por sessao, o hash imediatamente anterior e a hora da rotacao.
- *   Esse token anterior, apresentado ate GRACE_WINDOW_MS depois, roda UMA vez
- *   (compare-and-swap contra o hash ATUAL da BD), com um aviso no log em vez
- *   de revogar. So se a sessao continuar valida (nao revogada, nao expirada,
- *   tokenVersion certa). Tudo o resto continua estrito: fora da janela, um
- *   hash que nao e o imediatamente anterior (duas rotacoes atras ou mais),
- *   ou depois de um restart (memoria vazia) conta como reutilizacao.
- * - Sem encadear: a entrada criada por uma rotacao de tolerancia ja nao
- *   autoriza outra. Sem isto, um ladrao com o token anterior e o browser
- *   legitimo podiam rodar alternadamente para sempre sem ninguem ser
- *   apanhado; assim, o proximo refresh do browser legitimo (que ficou com o
- *   token que o ladrao invalidou) e tratado como reutilizacao e mata tudo.
- * - Limitacoes (assumidas, iguais as caches do SessionStateService /
- *   TaskMetaCacheService): memoria so desta instancia (o deploy e de uma
- *   instancia so), perde-se num restart (volta a ser estrito, nunca mais
- *   permissivo) e e limitada a MAX_GRACE_ENTRIES sessoes (sai a mais
- *   antiga). Quem roubou o token imediatamente anterior e o usa dentro da
- *   janela consegue rodar uma vez; fica no log e a reutilizacao e detetada
- *   no refresh seguinte do dispositivo legitimo.
- * - tokenVersion: se a do User subiu (troca de password, "terminar sessao em
- *   todo o lado"), o refresh recusa e revoga - o interruptor global continua
- *   a cortar tudo.
+ * Refresh (rotate) rules:
+ * - The token ALWAYS rotates: the old one stops being valid at the same instant.
+ * - Atomic swap (compare-and-swap): the UPDATE only happens if the hash is
+ *   still the one that was presented, so two simultaneous refreshes with the
+ *   same token never both succeed (the second one affects 0 rows).
+ * - Reuse: a token with a valid mac for this session that is no longer current
+ *   was rotated before. That only happens if someone has a copy (cookie
+ *   theft): the whole session is revoked and a SecurityLog is recorded.
+ * - Only tolerance: the loser of an exactly simultaneous race (both requests
+ *   inside the same transaction) gets a 401 without revoking the session.
+ *   The window is the duration of one UPDATE (milliseconds) and an attacker
+ *   cannot widen it; without this, two requests from the same browser
+ *   colliding would end the legitimate session. Any later use of the old
+ *   token already counts as reuse.
+ * - Lost response (tolerance): if the response of a refresh is lost after the
+ *   commit (tab closed, network dropped), the browser keeps the OLD cookie
+ *   and the next refresh would look like reuse. So the immediately previous
+ *   hash and the rotation time are kept in memory, per session. That previous
+ *   token, presented up to GRACE_WINDOW_MS later, rotates ONCE
+ *   (compare-and-swap against the CURRENT DB hash), logging a warning instead
+ *   of revoking. Only if the session is still valid (not revoked, not expired,
+ *   correct tokenVersion). Everything else stays strict: outside the window, a
+ *   hash that is not the immediately previous one (two rotations back or
+ *   more), or after a restart (empty memory) counts as reuse.
+ * - No chaining: the entry created by a tolerance rotation does not authorize
+ *   another one. Without this, a thief with the previous token and the
+ *   legitimate browser could rotate alternately forever without anyone being
+ *   caught; this way, the next refresh of the legitimate browser (left with
+ *   the token the thief invalidated) is treated as reuse and kills everything.
+ * - Limitations (accepted, same as the SessionStateService /
+ *   TaskMetaCacheService caches): memory of this instance only (the deploy is
+ *   a single instance), lost on restart (becomes strict again, never more
+ *   permissive) and limited to MAX_GRACE_ENTRIES sessions (the oldest is
+ *   dropped). Whoever stole the immediately previous token and uses it within
+ *   the window can rotate once; it is logged and the reuse is detected on the
+ *   next refresh of the legitimate device.
+ * - tokenVersion: if the User one went up (password change, "sign out
+ *   everywhere"), the refresh rejects and revokes. The global switch keeps
+ *   cutting everything off.
  */
 @Injectable()
 export class UserSessionsService {
   private readonly logger = new Logger(UserSessionsService.name);
   private readonly codec: RefreshTokenCodec;
-  // sessionId -> ultima rotacao (ver "Resposta perdida" acima). Ordem de
-  // insercao = ordem das rotacoes, por isso a primeira chave e a mais antiga.
+  // sessionId -> last rotation (see "Lost response" above). Insertion
+  // order = rotation order, so the first key is the oldest.
   private readonly lastRotations = new Map<string, RotationMemory>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessionState: SessionStateService,
     private readonly securityLogs: SecurityLogsService,
-    // Opcional: sem ele (testes) a criacao de sessao nao avisa ninguem.
+    // Optional: without it (tests) session creation notifies nobody.
     @Optional() private readonly deviceAlerts?: NewDeviceAlertService,
   ) {
-    // Sem fallback: a validacao de arranque (main.ts) ja exige JWT_SECRET, e
-    // o RefreshTokenCodec rebenta se vier vazio.
+    // No fallback: boot validation (main.ts) already requires JWT_SECRET, and
+    // RefreshTokenCodec throws if it is empty.
     this.codec = new RefreshTokenCodec(process.env.JWT_SECRET ?? '');
   }
 
-  /** Nova sessao (login por qualquer via). */
+  /** New session (login through any method). */
   async create(
     user: Pick<User, 'id' | 'tokenVersion'>,
     client: SessionClientInfo,
@@ -171,11 +171,11 @@ export class UserSessionsService {
   }
 
   /**
-   * Sessao para um browser que JA tinha login (JWT antigo, anterior as
-   * sessoes por dispositivo, sem `sid`). Nao e um inicio de sessao novo, por
-   * isso nunca dispara o alerta de novo dispositivo: sem isto, cada utilizador
-   * com dois ou mais aparelhos recebia um falso "novo inicio de sessao" por
-   * aparelho na semana a seguir ao deploy.
+   * Session for a browser that was ALREADY logged in (old JWT, from before
+   * per-device sessions, without `sid`). It is not a new sign-in, so it never
+   * triggers the new device alert: without this, every user with two or more
+   * devices would get a false "new sign-in" per device in the week after the
+   * deploy.
    */
   adoptLegacy(
     user: Pick<User, 'id' | 'tokenVersion'>,
@@ -209,8 +209,8 @@ export class UserSessionsService {
     return { sessionId, refreshToken: token, expiresAt };
   }
 
-  // So a criacao real de uma sessao (login) chega aqui; rotate() nunca avisa.
-  // Segundo plano: um SMTP ou push lento/em erro nunca atrasa nem parte o login.
+  // Only real creation of a session (login) gets here; rotate() never notifies.
+  // Background: a slow or failing SMTP or push never delays or breaks the login.
   private alertIfNewDevice(
     userId: string,
     sessionId: string,
@@ -228,7 +228,7 @@ export class UserSessionsService {
     );
   }
 
-  /** Troca o refresh token por um novo. Lanca 401 em qualquer rejeicao. */
+  /** Swaps the refresh token for a new one. Throws 401 on any rejection. */
   async rotate(
     rawToken: string | undefined,
     client: SessionClientInfo,
@@ -254,8 +254,8 @@ export class UserSessionsService {
         ),
       );
     } catch (error) {
-      // A BD voltou ao hash anterior: a memoria tambem volta, para nenhuma
-      // entrada de uma rotacao que nao aconteceu ficar a decidir a tolerancia.
+      // The DB went back to the previous hash: memory goes back too, so that no
+      // entry from a rotation that did not happen is left deciding the tolerance.
       pending.undo?.();
       throw error;
     }
@@ -266,8 +266,8 @@ export class UserSessionsService {
     }
 
     if (outcome.kind === 'reuse') {
-      // A sessao morreu: a memoria da ultima rotacao ja nao serve. (Num
-      // 'conflict' nao se apaga: a entrada e a do vencedor da corrida.)
+      // The session is dead: the memory of the last rotation is no longer useful.
+      // (On a 'conflict' it is not deleted: the entry belongs to the race winner.)
       this.lastRotations.delete(sessionId);
       this.sessionState.invalidateDeviceSession(sessionId);
       this.logger.warn(
@@ -282,9 +282,9 @@ export class UserSessionsService {
         userId: outcome.userId,
       });
     } else {
-      // invalid (inclui tokenVersion antiga, ja revogada la dentro) ou
-      // conflict: nada a registar alem do 401. Num invalid a sessao ja nao
-      // renova, por isso a memoria sai; num conflict fica (e a do vencedor).
+      // invalid (includes an old tokenVersion, already revoked inside) or
+      // conflict: nothing to record beyond the 401. On invalid the session no longer
+      // renews, so the memory is removed; on conflict it stays (it is the winner's).
       if (outcome.kind === 'invalid') this.lastRotations.delete(sessionId);
       this.sessionState.invalidateDeviceSession(sessionId);
     }
@@ -311,8 +311,8 @@ export class UserSessionsService {
       return { kind: 'invalid' };
     }
 
-    // Token com mac valido mas que ja nao e o atual: reutilizacao, salvo se
-    // for o retry de uma resposta perdida (tolerancia, ver a classe).
+    // Token with a valid mac that is no longer current: reuse, unless it is
+    // the retry of a lost response (tolerance, see the class).
     const viaGrace = !safeEqual(session.refreshTokenHash, presentedHash);
     if (viaGrace && !this.isGraceRetry(sessionId, presentedHash, now)) {
       await tx.userSession.updateMany({
@@ -338,10 +338,10 @@ export class UserSessionsService {
 
     const next = this.codec.mint(sessionId);
     const expiresAt = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS);
-    // Compare-and-swap: so muda se o hash ainda for o que se leu. Num refresh
-    // normal e o apresentado; na tolerancia e o ATUAL da BD (nunca o
-    // apresentado, que ja nao esta la), por isso duas tentativas simultaneas
-    // continuam a ter um so vencedor.
+    // Compare-and-swap: only changes if the hash is still the one that was read.
+    // On a normal refresh that is the presented one; under tolerance it is the
+    // CURRENT DB one (never the presented one, which is no longer there), so two
+    // simultaneous attempts still have a single winner.
     const { count } = await tx.userSession.updateMany({
       where: {
         id: sessionId,
@@ -359,11 +359,11 @@ export class UserSessionsService {
     });
     if (count !== 1) return { kind: 'conflict' };
 
-    // Ja dentro da transacao, logo a seguir ao compare-and-swap: um pedido
-    // com o mesmo token que leia a linha depois do commit encontra sempre a
-    // memoria desta rotacao (antes, entre o commit e esta escrita, parecia
-    // reutilizacao e revogava a sessao). Se a transacao falhar, rotate()
-    // chama o undo.
+    // Already inside the transaction, right after the compare-and-swap: a request
+    // with the same token that reads the row after the commit always finds the
+    // memory of this rotation (before, between the commit and this write, it looked
+    // like reuse and revoked the session). If the transaction fails, rotate()
+    // calls the undo.
     pending.undo = this.rememberRotation(
       sessionId,
       session.userId,
@@ -385,10 +385,10 @@ export class UserSessionsService {
   }
 
   /**
-   * O token apresentado (mac valido, mas ja nao e o atual) e o
-   * imediatamente anterior desta sessao, dentro da janela, e essa rotacao
-   * ainda nao veio ela propria da tolerancia? So le a memoria; a validade da
-   * sessao (revogada, expirada, tokenVersion) e verificada por quem chama.
+   * Is the presented token (valid mac, but no longer current) the immediately
+   * previous one of this session, within the window, and did that rotation
+   * not itself come from the tolerance? Only reads memory; the session
+   * validity (revoked, expired, tokenVersion) is checked by the caller.
    */
   private isGraceRetry(
     sessionId: string,
@@ -407,13 +407,14 @@ export class UserSessionsService {
   }
 
   /**
-   * Guarda o hash acabado de substituir como "anterior" desta sessao, dentro
-   * da transacao, logo depois do compare-and-swap. Uma rotacao por
-   * tolerancia fica marcada (graceSpent). Devolve o undo para um rollback:
-   * repoe a entrada que existia antes (a BD tambem volta a esse estado), mas
-   * so se a entrada atual ainda for a desta rotacao (um revoke ou outra
-   * rotacao entretanto ganham). As entradas expulsas pelo teto nao voltam:
-   * isso so torna a tolerancia mais estrita, nunca mais permissiva.
+   * Stores the just replaced hash as the "previous" one of this session,
+   * inside the transaction, right after the compare-and-swap. A tolerance
+   * rotation is marked (graceSpent). Returns the undo for a rollback: it
+   * restores the entry that existed before (the DB also returns to that
+   * state), but only if the current entry is still the one from this rotation
+   * (a revoke or another rotation in the meantime wins). Entries evicted by
+   * the cap do not come back: that only makes the tolerance stricter, never
+   * more permissive.
    */
   private rememberRotation(
     sessionId: string,
@@ -423,7 +424,7 @@ export class UserSessionsService {
     now: Date,
   ): () => void {
     const previous = this.lastRotations.get(sessionId);
-    // Apagar antes de inserir mantem a ordem do Map = ordem das rotacoes.
+    // Deleting before inserting keeps Map order = rotation order.
     this.lastRotations.delete(sessionId);
     while (this.lastRotations.size >= MAX_GRACE_ENTRIES) {
       const oldest = this.lastRotations.keys().next();
@@ -445,10 +446,10 @@ export class UserSessionsService {
   }
 
   /**
-   * Uma rotacao por tolerancia deixa um aviso, so depois do commit: nao e
-   * alarme (o caso normal e uma resposta perdida), mas fica observavel. Sem
-   * SecurityLog: o enum nao tem um tipo de baixa severidade para isto e
-   * RATE_LIMIT_EXCEEDED sujava as estatisticas.
+   * A tolerance rotation leaves a warning, only after the commit: it is not an
+   * alarm (the normal case is a lost response), but it stays observable. No
+   * SecurityLog: the enum has no low severity type for this and
+   * RATE_LIMIT_EXCEEDED would pollute the statistics.
    */
   private logGraceRotation(
     outcome: Extract<RotationOutcome, { kind: 'rotated' }>,
@@ -459,7 +460,7 @@ export class UserSessionsService {
     );
   }
 
-  /** Apaga a memoria de rotacao das sessoes revogadas deste utilizador. */
+  /** Deletes the rotation memory of the revoked sessions of this user. */
   private forgetRotationsOfUser(userId: string, keepSessionId?: string): void {
     for (const [sessionId, memory] of this.lastRotations) {
       if (memory.userId === userId && sessionId !== keepSessionId) {
@@ -469,9 +470,9 @@ export class UserSessionsService {
   }
 
   /**
-   * Revoga UMA sessao do proprio utilizador. O userId vai no where: o id de
-   * uma sessao de outra pessoa da 0 linhas, exatamente como um id que nao
-   * existe (quem chama devolve 404 nos dois casos).
+   * Revokes ONE session of the user. userId goes in the where: the id of
+   * someone else's session affects 0 rows, exactly like an id that does not
+   * exist (the caller returns 404 in both cases).
    */
   async revoke(
     userId: string,
@@ -483,17 +484,17 @@ export class UserSessionsService {
       where: { id: sessionId, userId, revokedAt: null },
       data: { revokedAt: now, revokedReason: reason },
     });
-    // So se a sessao era mesmo deste utilizador: o id de uma sessao alheia
-    // nunca apaga a memoria de tolerancia de outra pessoa.
+    // Only if the session really belonged to this user: the id of another
+    // user's session never deletes another person's tolerance memory.
     if (count > 0) this.lastRotations.delete(sessionId);
     this.sessionState.invalidateDeviceSession(sessionId);
     return count > 0;
   }
 
   /**
-   * Revoga todas as sessoes do utilizador, menos (opcionalmente) uma.
-   * `client`: ver SessionStateService.bumpTokenVersion (numa transacao, quem
-   * chama invalida a cache outra vez depois do commit).
+   * Revokes all sessions of the user, except (optionally) one.
+   * `client`: see SessionStateService.bumpTokenVersion (inside a transaction,
+   * the caller invalidates the cache again after the commit).
    */
   async revokeAllExcept(
     userId: string,
@@ -510,17 +511,17 @@ export class UserSessionsService {
       },
       data: { revokedAt: now, revokedReason: reason },
     });
-    // Mesmo dentro de uma transacao que depois falhe, apagar so torna a
-    // tolerancia mais estrita (nunca mais permissiva).
+    // Even inside a transaction that later fails, deleting only makes the
+    // tolerance stricter (never more permissive).
     this.forgetRotationsOfUser(userId, keepSessionId);
     this.sessionState.invalidateDeviceSessionsOfUser(userId);
     return count;
   }
 
   /**
-   * Depois de subir a tokenVersion (troca de password neste dispositivo), a
-   * sessao que continua passa a ter a versao nova - senao o proximo refresh
-   * recusava-a como "anterior ao interruptor global".
+   * After raising tokenVersion (password change on this device), the session
+   * that continues gets the new version. Otherwise the next refresh would
+   * reject it as "older than the global switch".
    */
   async confirmTokenVersion(
     userId: string,
@@ -534,12 +535,12 @@ export class UserSessionsService {
     });
   }
 
-  /** A sessao ainda vale para este utilizador? (cache de 30s) */
+  /** Is the session still valid for this user? (30s cache) */
   isActive(sessionId: string, userId: string): Promise<boolean> {
     return this.sessionState.isDeviceSessionActive(sessionId, userId);
   }
 
-  /** Sessoes ativas do utilizador, a do pedido atual marcada com current. */
+  /** Active sessions of the user, with the current request one marked current. */
   async list(
     userId: string,
     currentSessionId: string | undefined,
@@ -552,7 +553,7 @@ export class UserSessionsService {
         userId,
         revokedAt: null,
         expiresAt: { gt: now },
-        // Sessoes anteriores ao ultimo interruptor global ja nao renovam.
+        // Sessions older than the last global switch no longer renew.
         tokenVersion: state.tokenVersion,
       },
       select: {
@@ -573,10 +574,10 @@ export class UserSessionsService {
 }
 
 /**
- * Limpeza periodica (chamada pelo cron em RemindersService): apaga sessoes
- * cujo refresh ja expirou e as revogadas ha mais de
- * REVOKED_SESSION_RETENTION_MS. Funcao solta (so precisa do Prisma) para o
- * modulo dos lembretes nao ter de importar o AuthModule.
+ * Periodic cleanup (called by the cron in RemindersService): deletes sessions
+ * whose refresh has expired and those revoked more than
+ * REVOKED_SESSION_RETENTION_MS ago. Standalone function (only needs Prisma) so
+ * the reminders module does not have to import AuthModule.
  */
 export async function deleteStaleUserSessions(
   prisma: Pick<PrismaService, 'userSession'>,

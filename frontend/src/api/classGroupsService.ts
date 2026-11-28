@@ -24,7 +24,7 @@ export const createClassGroup = async (input: { name: string; description?: stri
 export const joinClassGroup = async (code: string): Promise<{ id: string }> =>
   (await api.post<{ id: string }>('/classes/join', { code })).data;
 
-// Convites diretos (um amigo; um admin pode usar o email de qualquer conta).
+// Direct invites (a friend; an admin can use any account's email).
 export const inviteToClassGroup = async (classGroupId: string, input: { userId?: string; email?: string }): Promise<void> => {
   await api.post(`${base(classGroupId)}/invites`, input);
 };
@@ -84,7 +84,7 @@ export const createClassGroupNote = async (classGroupId: string, title: string):
 export const getClassGroupNote = async (classGroupId: string, noteId: string): Promise<ClassGroupNote> =>
   (await api.get<ClassGroupNote>(`${base(classGroupId)}/notes/${encodeURIComponent(noteId)}`)).data;
 
-// 409 quando alguem gravou depois de baseVersion: o corpo traz `current`.
+// 409 when someone saved after baseVersion: the body carries `current`.
 export const saveClassGroupNote = async (
   classGroupId: string,
   noteId: string,
@@ -141,11 +141,11 @@ export const getLinkedEntry = async (classGroupId: string, linkId: string, entry
     )
   ).data;
 
-// Pesquisa global (Ctrl+K) nas notas das classGroups de que sou membro.
+// Global search (Ctrl+K) in the notes of the classGroups I am a member of.
 export const searchClassGroupNotes = async (q: string): Promise<ClassGroupNoteSearchResult[]> =>
   (await api.get<ClassGroupNoteSearchResult[]>('/classes/search', { params: { q } })).data;
 
-// Horario partilhado da classGroup (cada membro escolhe partilhar o seu).
+// Shared classGroup schedule (each member chooses to share theirs).
 export interface ClassGroupScheduleClass {
   subject: string;
   date: string;
@@ -172,7 +172,7 @@ export const setClassGroupScheduleSharing = async (classGroupId: string, share: 
 export const copyClassGroupSubject = async (classGroupId: string, subject: string): Promise<{ copied: number }> =>
   (await api.post<{ copied: number }>(`/classes/${encodeURIComponent(classGroupId)}/schedule/copy`, { subject })).data;
 
-// Licenciatura partilhada: copia da estrutura do Grades (sem notas).
+// Shared degree: copy of the Grades structure (no grades).
 export interface ClassGroupProgramPeriod {
   name: string;
   startDate: string;

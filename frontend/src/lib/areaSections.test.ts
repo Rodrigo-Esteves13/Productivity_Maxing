@@ -5,7 +5,7 @@ import type { Area } from '../types/models';
 const area = (id: string, isOfficial: boolean) => ({ id, isOfficial }) as Area;
 
 describe('splitAreaSections', () => {
-  it('separa as visiveis e conta os totais antes do filtro', () => {
+  it('separates the visible ones and counts the totals before the filter', () => {
     const all = [area('o1', true), area('o2', true), area('p1', false)];
     const result = splitAreaSections(all, [all[0], all[2]]);
     expect(result.official.map((a) => a.id)).toEqual(['o1']);
@@ -21,7 +21,7 @@ describe('selectionState', () => {
     expect(selectionState(['a', 'b'], new Set(['a']))).toEqual({ allSelected: false, anySelected: true });
     expect(selectionState(['a', 'b'], new Set(['a', 'b']))).toEqual({ allSelected: true, anySelected: true });
   });
-  it('lista vazia: todas (nada por marcar) e nenhuma', () => {
+  it('empty list: all (nothing left to check) and none', () => {
     expect(selectionState([], new Set(['a']))).toEqual({ allSelected: true, anySelected: false });
   });
 });

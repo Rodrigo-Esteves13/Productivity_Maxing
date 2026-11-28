@@ -11,10 +11,10 @@ import {
 import { TASK_TYPE_ORDER_MAX } from '../task-types.constants';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-// Sem "key" aqui pela mesma razão do CreateTaskTypeDto - é gerada
-// automaticamente a partir do label. taskTypeId (não taskTypeKey) porque o
-// admin escolhe o TaskType pai a partir de uma lista já carregada na UI,
-// que já tem o id à mão - não faz sentido obrigar a passar pela key.
+// No "key" here for the same reason as in CreateTaskTypeDto: it is generated
+// automatically from the label. taskTypeId (not taskTypeKey) because the
+// admin picks the parent TaskType from a list already loaded in the UI,
+// which already has the id at hand. No point forcing it through the key.
 export class CreateAcademicTaskTypeDto {
   @ApiProperty({
     example: 'Practical Assignment',

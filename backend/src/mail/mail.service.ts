@@ -11,40 +11,40 @@ import {
   resolveMailLanguage,
 } from './mail-messages';
 
-// Portas com TLS implicito. 2465 e a alternativa da Resend para hosts que
-// bloqueiam as portas SMTP normais (o Render gratuito bloqueia 25/465/587;
-// a 2587 e a alternativa com STARTTLS).
+// Ports with implicit TLS. 2465 is the Resend alternative for hosts that
+// block the normal SMTP ports (free Render blocks 25/465/587;
+// 2587 is the alternative with STARTTLS).
 const IMPLICIT_TLS_PORTS = new Set([465, 2465]);
-// Os defaults do nodemailer esperam ate 2 min pela ligacao: com a porta
-// bloqueada o email so falhava minutos depois, sem nada no log ate la.
+// The nodemailer defaults wait up to 2 min for the connection: with the port
+// blocked the email only failed minutes later, with nothing in the log until then.
 const SMTP_CONNECTION_TIMEOUT_MS = 10 * MS_PER_SECOND;
 const SMTP_GREETING_TIMEOUT_MS = 10 * MS_PER_SECOND;
 const SMTP_SOCKET_TIMEOUT_MS = 30 * MS_PER_SECOND;
 
-// Os logs nunca levam o email completo (dado pessoal): so a 1.a letra e o
-// dominio, o suficiente para distinguir casos ao depurar.
+// Logs never carry the full email (personal data): only the 1st letter and the
+// domain, enough to tell cases apart when debugging.
 function maskEmail(email: string): string {
   const [local, domain] = email.split('@');
   return domain ? `${local.slice(0, 1)}***@${domain}` : '***';
 }
 
-// Serviço central de envio de emails do backend. Em vez de deixar o
-// Supabase Auth enviar (e formatar) os emails de autenticação, o backend
-// gera os links ele próprio (ver AuthService.forgotPassword, que usa
-// admin.generateLink) e manda-os com o nosso próprio HTML, através de um
-// SMTP à nossa escolha (Gmail, Resend, etc. - configurado via env vars).
-// Isto dá controlo total sobre o design, sem depender do editor de
-// templates do Supabase (que em alguns planos só desbloqueia depois de
-// configurar SMTP lá também).
+// Central email sending service of the backend. Instead of letting
+// Supabase Auth send (and format) the authentication emails, the backend
+// generates the links itself (see AuthService.forgotPassword, which uses
+// admin.generateLink) and sends them with our own HTML, through an
+// SMTP of our choice (Gmail, Resend, etc., configured via env vars).
+// This gives full control over the design, without depending on the Supabase
+// template editor (which on some plans only unlocks after
+// configuring SMTP there too).
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private transporter: Transporter | null = null;
 
-  // Cria o transporter só na primeira utilização (não no arranque do
-  // módulo) - assim um projeto que ainda não configurou SMTP continua a
-  // arrancar normalmente, só falha (com log claro) quando de facto tenta
-  // mandar um email.
+  // Creates the transporter only on first use (not at module
+  // startup), so a project that has not configured SMTP yet still
+  // starts normally and only fails (with a clear log) when it actually tries
+  // to send an email.
   private getTransporter(): Transporter | null {
     if (this.transporter) return this.transporter;
 
@@ -59,8 +59,8 @@ export class MailService {
     this.transporter = nodemailer.createTransport({
       host: SMTP_HOST,
       port: Number(SMTP_PORT),
-      // Porta 465/2465 = SSL implícito. Qualquer outra (587, a mais comum)
-      // usa STARTTLS, negociado automaticamente pelo nodemailer quando
+      // Port 465/2465 = implicit SSL. Any other (587, the most common)
+      // uses STARTTLS, negotiated automatically by nodemailer when
       // secure=false.
       secure: IMPLICIT_TLS_PORTS.has(Number(SMTP_PORT)),
       auth: { user: SMTP_USER, pass: SMTP_PASS },
@@ -73,10 +73,10 @@ export class MailService {
   }
 
   /**
-   * Envia o email de "reset password" com o link já gerado (ver
-   * admin.generateLink em AuthService.forgotPassword). Nunca lança - um
-   * erro de envio aqui não deve rebentar o pedido HTTP nem revelar nada ao
-   * cliente, só fica registado nos logs do servidor.
+   * Sends the "reset password" email with the already generated link (see
+   * admin.generateLink in AuthService.forgotPassword). Never throws: a
+   * send error here must not break the HTTP request or reveal anything to the
+   * client, it is only recorded in the server logs.
    */
   async sendPasswordResetEmail(to: string, actionLink: string): Promise<void> {
     const transporter = this.getTransporter();
@@ -93,21 +93,19 @@ export class MailService {
         subject: 'Reset your Productivity Maxing password',
         html: renderPasswordResetEmail(actionLink, frontendUrl),
       });
-      this.logger.log(
-        `Email de reset de password enviado para ${maskEmail(to)}`,
-      );
+      this.logger.log(`Password reset email sent to ${maskEmail(to)}`);
     } catch (err) {
       this.logger.error(
-        `Erro ao enviar email de reset de password para ${maskEmail(to)}`,
+        `Error sending password reset email to ${maskEmail(to)}`,
         err,
       );
     }
   }
 
   /**
-   * Email de "confirma o teu email" com o link já assinado (ver
-   * EmailVerificationService). Mesma regra do reset: nunca lança. Devolve
-   * se o envio foi aceite pelo SMTP, só para o serviço poder registar.
+   * "Confirm your email" email with the already signed link (see
+   * EmailVerificationService). Same rule as reset: never throws. Returns
+   * whether SMTP accepted the send, only so the service can record it.
    */
   async sendEmailVerificationEmail(
     to: string,
@@ -135,11 +133,11 @@ export class MailService {
           frontendUrl: getFrontendUrl(),
         }),
       });
-      this.logger.log(`Email de verificação enviado para ${maskEmail(to)}`);
+      this.logger.log(`Verification email sent to ${maskEmail(to)}`);
       return true;
     } catch (err) {
       this.logger.error(
-        `Erro ao enviar email de verificação para ${maskEmail(to)}`,
+        `Error sending verification email to ${maskEmail(to)}`,
         err,
       );
       return false;
@@ -147,8 +145,8 @@ export class MailService {
   }
 
   /**
-   * Link para escolher a password de uma conta que ainda nao tem (criada
-   * por Google/GitHub/Discord), ver PasswordLinkService. Nunca lança.
+   * Link to choose a password for an account that does not have one yet (created
+   * via Google/GitHub/Discord), see PasswordLinkService. Never throws.
    */
   async sendPasswordLinkEmail(to: string, actionLink: string): Promise<void> {
     const transporter = this.getTransporter();
@@ -173,21 +171,19 @@ export class MailService {
           frontendUrl: getFrontendUrl(),
         }),
       });
-      this.logger.log(
-        `Email para adicionar password enviado para ${maskEmail(to)}`,
-      );
+      this.logger.log(`Add password email sent to ${maskEmail(to)}`);
     } catch (err) {
       this.logger.error(
-        `Erro ao enviar email para adicionar password para ${maskEmail(to)}`,
+        `Error sending add password email to ${maskEmail(to)}`,
         err,
       );
     }
   }
 
   /**
-   * Lembrete de prazos (um email por utilizador por execução do cron, com
-   * todas as tasks). Devolve se o SMTP aceitou: o RemindersService só marca
-   * os lembretes como enviados quando isto é true (senão tenta de novo).
+   * Deadline reminder (one email per user per cron run, with
+   * all the tasks). Returns whether SMTP accepted: RemindersService only marks
+   * the reminders as sent when this is true (otherwise it tries again).
    */
   async sendDeadlineReminderEmail(
     to: string,
@@ -227,17 +223,17 @@ export class MailService {
           frontendUrl: getFrontendUrl(),
         }),
       });
-      this.logger.log(`Lembrete de prazos enviado (${items.length} tasks)`);
+      this.logger.log(`Deadline reminder sent (${items.length} tasks)`);
       return true;
     } catch (err) {
-      this.logger.error('Erro ao enviar lembrete de prazos', err);
+      this.logger.error('Error sending deadline reminder', err);
       return false;
     }
   }
 
   /**
-   * Resumo do mes anterior (ver MonthlyDigestService). Nunca lanca: devolve
-   * se o SMTP aceitou, para o servico so dar o mes por enviado nesse caso.
+   * Digest of the previous month (see MonthlyDigestService). Never throws: returns
+   * whether SMTP accepted, so the service only marks the month as sent in that case.
    */
   async sendMonthlyDigestEmail(
     to: string,
@@ -264,11 +260,11 @@ export class MailService {
         subject,
         html,
       });
-      this.logger.log(`Resumo mensal enviado para ${maskEmail(to)}`);
+      this.logger.log(`Monthly digest sent to ${maskEmail(to)}`);
       return true;
     } catch (err) {
       this.logger.error(
-        `Erro ao enviar resumo mensal para ${maskEmail(to)}`,
+        `Error sending monthly digest to ${maskEmail(to)}`,
         err,
       );
       return false;
@@ -276,9 +272,9 @@ export class MailService {
   }
 
   /**
-   * Alerta de inicio de sessao num dispositivo novo (ver NewDeviceAlertService).
-   * O IP chega ja mascarado e nunca se mostra completo. Nunca lanca: devolve
-   * se o SMTP aceitou, so para o chamador poder registar.
+   * Alert for a sign-in on a new device (see NewDeviceAlertService).
+   * The IP arrives already masked and is never shown in full. Never throws: returns
+   * whether SMTP accepted, only so the caller can record it.
    */
   async sendNewDeviceLoginEmail(
     to: string,
@@ -332,13 +328,11 @@ export class MailService {
           frontendUrl: getFrontendUrl(),
         }),
       });
-      this.logger.log(
-        `Alerta de novo dispositivo enviado para ${maskEmail(to)}`,
-      );
+      this.logger.log(`New device alert sent to ${maskEmail(to)}`);
       return true;
     } catch (err) {
       this.logger.error(
-        `Erro ao enviar alerta de novo dispositivo para ${maskEmail(to)}`,
+        `Error sending new device alert to ${maskEmail(to)}`,
         err,
       );
       return false;
@@ -346,22 +340,22 @@ export class MailService {
   }
 }
 
-// Dados do resumo mensal. `month` e a chave "YYYY-MM" do mes resumido.
+// Monthly digest data. `month` is the "YYYY-MM" key of the summarized month.
 export interface MonthlyDigestEmailData {
   month: string;
   completedCount: number;
   studyMinutes: number;
   averageGrade: number | null;
   overdueCount: number;
-  // Nome escrito pelo user (area privada): sempre escapado ao montar o HTML.
+  // Name written by the user (private area): always escaped when building the HTML.
   topAreaName: string | null;
 }
 
 const MONTH_FIRST_DAY_SUFFIX = '-01T00:00:00.000Z';
 
 /**
- * Assunto e HTML do resumo mensal (puro, para testar). Todo o texto que vai
- * para o HTML passa por escapeHtml, incluindo o nome da area.
+ * Subject and HTML of the monthly digest (pure, for testing). All text that goes
+ * into the HTML passes through escapeHtml, including the area name.
  */
 export function renderMonthlyDigestEmail(
   digest: MonthlyDigestEmailData,
@@ -426,8 +420,8 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-// Template genérico (botão + link de reserva) para emails de ação. O de
-// reset de password tem o seu próprio template acima - não foi mexido.
+// Generic template (button + fallback link) for action emails. The password
+// reset one has its own template above, it was not touched.
 function renderActionEmail(options: {
   title: string;
   intro: string;
@@ -500,10 +494,10 @@ function renderActionEmail(options: {
   </body>
 </html>`;
 }
-// Mesmo template/estilo já usado no Supabase Dashboard (tabelas + CSS
-// inline, para renderizar de forma consistente em Gmail/Outlook/Apple
-// Mail), só que agora vive no código e recebe o link diretamente, sem
-// depender de nenhuma variável {{ .ConfirmationURL }} do lado do Supabase.
+// Same template/style already used in the Supabase Dashboard (tables + inline
+// CSS, to render consistently in Gmail/Outlook/Apple
+// Mail), only now it lives in the code and receives the link directly, without
+// depending on any {{ .ConfirmationURL }} variable on the Supabase side.
 function renderPasswordResetEmail(
   actionLink: string,
   frontendUrl: string,

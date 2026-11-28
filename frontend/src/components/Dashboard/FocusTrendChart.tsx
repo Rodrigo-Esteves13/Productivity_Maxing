@@ -8,10 +8,10 @@ import type { FocusTrendWeek } from '../../types/models';
 import ExportChartButton from '../UI/ExportChartButton';
 import LegendItem from '../UI/LegendItem';
 
-// Semanas com algum dado (foco ou nota) para o grafico fazer sentido.
+// Weeks with some data (focus or grade) for the chart to make sense.
 const MIN_WEEKS_WITH_DATA = 3;
 const CHART_HEIGHT_CLASS = 'h-36';
-// Tokens de cor do tema (nada de hex): violeta = foco, neutro = nota.
+// Theme color tokens (no hex): violet = focus, neutral = grade.
 const FOCUS_COLOR = 'var(--color-violet-400)';
 const GRADE_COLOR = 'var(--color-neutral-300)';
 const GRID_COLOR = 'var(--color-neutral-800)';
@@ -21,7 +21,7 @@ const AXIS_TICKS = [0, 50, 100];
 
 interface ChartPoint {
   label: string;
-  // Os dois em 0..100 para partilharem o eixo; os valores reais vao no tooltip.
+  // Both in 0..100 to share the axis; the real values go in the tooltip.
   focusPercent: number | null;
   gradePercent: number | null;
   avgFocus: number | null;
@@ -67,8 +67,8 @@ function TrendTooltip({ active, payload }: TooltipProps) {
   );
 }
 
-// Foco medio por semana ao lado da nota media das tasks dessa semana: ve-se
-// a relacao a formar-se antes de haver dados para o modelo concluir.
+// Average focus per week next to the average grade of that week's tasks: you see
+// the relationship forming before there is data for the model to conclude.
 export default function FocusTrendChart() {
   const { t } = useI18n();
   const chartRef = useRef<HTMLDivElement>(null);

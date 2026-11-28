@@ -17,9 +17,9 @@ const QUESTION_KEY: Record<OnTimePhase, string> = {
   main: 'onTime.askMain',
 };
 
-// Montado uma vez (App): quem conclui uma task fora do prazo chama
-// askIfFinishedOnTime e isto pergunta "acabaste a tempo?", uma task de cada
-// vez. Saltar deixa o calculo normal (por completedAt).
+// Mounted once (App): whoever completes an overdue task calls
+// askIfFinishedOnTime and this asks "did you finish on time?", one task at
+// a time. Skipping keeps the normal calculation (by completedAt).
 export default function OnTimePrompt() {
   const { t, lang } = useI18n();
   const { notify } = useFeedback();
@@ -40,7 +40,7 @@ export default function OnTimePrompt() {
 
   const phases = onTimeQuestions(current);
   const isTwoPhase = Boolean(current.submissionDate);
-  // Reaberto a partir do detalhe: parte da resposta que ja estava gravada.
+  // Reopened from the detail: starts from the answer already saved.
   const stored: Answers = {
     ...(current.onTime != null && { main: current.onTime }),
     ...(current.submissionOnTime != null && { submission: current.submissionOnTime }),
@@ -73,8 +73,8 @@ export default function OnTimePrompt() {
   const answeredAll = phases.every((phase) => answerOf(phase) !== undefined);
 
   return (
-    // Acima do detalhe da task e do check-in de atrasadas (z-60), de onde
-    // tambem se abre; abaixo das confirmacoes (z-70).
+    // Above the task detail and the overdue check-in (z-60), from where it can
+    // also be opened; below confirmations (z-70).
     <div className="relative z-[65]">
       <Modal isOpen onClose={next} title={t('onTime.title')}>
         <div className="space-y-4">

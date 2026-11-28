@@ -8,7 +8,7 @@ import (
 	"net/http"
 )
 
-// Difficulty espelha o enum Difficulty do schema.prisma do backend.
+// Difficulty mirrors the Difficulty enum in the backend's schema.prisma.
 type Difficulty string
 
 const (
@@ -27,12 +27,12 @@ var difficultyRank = map[Difficulty]int{
 	VeryHard: 5,
 }
 
-// Rank devolve o peso numérico da dificuldade (0 se for um valor desconhecido).
+// Rank returns the numeric weight of the difficulty (0 if it is an unknown value).
 func (d Difficulty) Rank() int {
 	return difficultyRank[d]
 }
 
-// ProgressStatus espelha o enum ProgressStatus do schema.prisma.
+// ProgressStatus mirrors the ProgressStatus enum in schema.prisma.
 type ProgressStatus string
 
 const (
@@ -43,9 +43,9 @@ const (
 	Completed  ProgressStatus = "COMPLETED"
 )
 
-// DateCertainty espelha o enum DateCertainty do schema.prisma. UNKNOWN e
-// SURPRISE guardam so um palpite em Task.Date, por isso nunca contam como
-// prazo passado (mesma regra que ACTIONABLE_DEADLINE_WHERE no backend).
+// DateCertainty mirrors the DateCertainty enum in schema.prisma. UNKNOWN and
+// SURPRISE only store a guess in Task.Date, so they never count as a
+// past deadline (same rule as ACTIONABLE_DEADLINE_WHERE in the backend).
 type DateCertainty string
 
 const (
@@ -55,15 +55,15 @@ const (
 	DateSurprise    DateCertainty = "SURPRISE"
 )
 
-// HasFirmDate diz se a data e um prazo real. Vazio (backend antigo, sem o
-// campo) conta como EXACT para manter o comportamento de sempre.
+// HasFirmDate says whether the date is a real deadline. Empty (old backend, without
+// the field) counts as EXACT to keep the usual behavior.
 func (c DateCertainty) HasFirmDate() bool {
 	return c == "" || c == DateExact || c == DateApproximate
 }
 
-// progressRank ordena da situação melhor para a pior. COMPLETED fica de
-// fora de propósito - não é um "grau de atraso", é a task estar feita, e
-// nunca deve contar para ativar bloqueio (ver rules.hasMinProgressStatus).
+// progressRank orders from the best status to the worst. COMPLETED is left
+// out on purpose: it is not a "degree of lateness", it means the task is done, and
+// it must never count towards enabling the block (see rules.hasMinProgressStatus).
 var progressRank = map[ProgressStatus]int{
 	Ahead:      1,
 	OnTrack:    2,
@@ -71,13 +71,13 @@ var progressRank = map[ProgressStatus]int{
 	VeryBehind: 4,
 }
 
-// Rank devolve o peso numérico do progresso (0 se for COMPLETED ou um
-// valor desconhecido).
+// Rank returns the numeric weight of the progress (0 if it is COMPLETED or an
+// unknown value).
 func (p ProgressStatus) Rank() int {
 	return progressRank[p]
 }
 
-// TriggerMode define como as regras dentro de TriggerRules se combinam.
+// TriggerMode defines how the rules inside TriggerRules are combined.
 type TriggerMode string
 
 const (
@@ -85,7 +85,7 @@ const (
 	TriggerAll TriggerMode = "ALL"
 )
 
-// FailMode define o que o agente faz quando não consegue contactar a API.
+// FailMode defines what the agent does when it cannot reach the API.
 type FailMode string
 
 const (
@@ -93,9 +93,9 @@ const (
 	FailOpen   FailMode = "OPEN"
 )
 
-// TriggerRules espelha o corpo devolvido por GET /agent/config - define
-// quando o bloqueio deve ativar, com base nas tasks da conta. Editável na
-// página /agent do site; o agente limita-se a ler o que lá estiver.
+// TriggerRules mirrors the body returned by GET /agent/config. It defines
+// when blocking should activate, based on the account's tasks. Editable on
+// the site's /agent page; the agent only reads whatever is there.
 type TriggerRules struct {
 	Mode               TriggerMode     `json:"triggerMode"`
 	HasOverdueTasks    bool            `json:"hasOverdueTasks"`
@@ -106,15 +106,15 @@ type TriggerRules struct {
 	BlockDuringFocus   bool            `json:"blockDuringFocus"`
 }
 
-// BlockingConfig lista o que deve ser bloqueado quando as TriggerRules
-// decidirem que o bloqueio deve estar ativo.
+// BlockingConfig lists what must be blocked when the TriggerRules
+// decide that blocking should be active.
 type BlockingConfig struct {
 	Processes []string `json:"blockedProcesses"`
 	Domains   []string `json:"blockedDomains"`
 	FailMode  FailMode `json:"failMode"`
 }
 
-// AgentConfig é o corpo completo devolvido por GET /agent/config.
+// AgentConfig is the full body returned by GET /agent/config.
 type AgentConfig struct {
 	TriggerRules        TriggerRules
 	Blocking            BlockingConfig
@@ -122,11 +122,11 @@ type AgentConfig struct {
 	IsConfigured        bool `json:"isConfigured"`
 }
 
-// UnmarshalJSON existe porque a resposta do backend vem "achatada" (os
-// campos de trigger rules e de blocking estão todos ao mesmo nível do
-// objeto, não em sub-objetos "triggerRules"/"blocking") - fazemos o
-// unmarshal para uma struct achatada e depois reorganizamos para a forma
-// mais arrumada que o resto do agente usa.
+// UnmarshalJSON exists because the backend response comes "flattened" (the
+// trigger rules fields and the blocking fields are all at the same level of the
+// object, not in "triggerRules"/"blocking" sub-objects). We unmarshal into
+// a flattened struct and then reorganize it into the tidier shape that the
+// rest of the agent uses.
 func (a *AgentConfig) UnmarshalJSON(data []byte) error {
 	var flat struct {
 		TriggerMode         TriggerMode     `json:"triggerMode"`
@@ -165,8 +165,8 @@ func (a *AgentConfig) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// FetchAgentConfig chama GET /agent/config - a mesma configuração que
-// consegues editar na página /agent do site.
+// FetchAgentConfig calls GET /agent/config, the same configuration that
+// you can edit on the site's /agent page.
 func (c *Client) FetchAgentConfig(ctx context.Context) (*AgentConfig, error) {
 	url := c.baseURL + "/agent/config"
 
@@ -203,9 +203,9 @@ func (c *Client) FetchAgentConfig(ctx context.Context) (*AgentConfig, error) {
 	return &cfg, nil
 }
 
-// FocusActive chama GET /agent/config/focus: true enquanto houver uma sessao
-// de Focus a decorrer na conta. So e pedido quando a regra BlockDuringFocus
-// esta ligada (ver rules.NeedsFocusState).
+// FocusActive calls GET /agent/config/focus: true while a Focus session
+// is running on the account. Only requested when the BlockDuringFocus rule
+// is enabled (see rules.NeedsFocusState).
 func (c *Client) FocusActive(ctx context.Context) (bool, error) {
 	const path = "/agent/config/focus"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
@@ -237,5 +237,5 @@ func (c *Client) FocusActive(ctx context.Context) (bool, error) {
 	return state.Active, nil
 }
 
-// A resposta e {"active":true|false}; qualquer coisa maior que isto e lixo.
+// The response is {"active":true|false}; anything bigger than this is garbage.
 const maxFocusBodyBytes = 1024

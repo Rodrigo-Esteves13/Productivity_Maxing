@@ -102,7 +102,7 @@ describe('classTimeSuggestion', () => {
   });
 
   it('matches the day by the ISO date part, not the local timezone', () => {
-    // Meia-noite UTC: em fusos a oeste seria o dia anterior se fosse convertida.
+    // Midnight UTC: in western time zones it would be the previous day if converted.
     const result = classTimeSuggestion({
       ...base,
       date: '2026-11-10',

@@ -8,8 +8,8 @@ import { useAuth } from '../context/useAuth';
 import { useI18n } from '../i18n/useI18n';
 import { SECTION_LABEL_KEY } from '../lib/siteMap';
 
-// Com sessao, o 404 mostra o mapa da app (as mesmas secoes do menu e do
-// rodape): quem caiu num link morto escolhe logo para onde ia.
+// When signed in, the 404 shows the app map (the same sections as the menu and the
+// footer): whoever landed on a dead link picks right away where they were going.
 const GROUPS = navGroups();
 
 // Was previously a silent <Navigate to="/" replace /> in AppRouter - any

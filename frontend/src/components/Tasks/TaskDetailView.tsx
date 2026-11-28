@@ -18,8 +18,8 @@ import { formatTaskDate } from '../../lib/timeFormat';
 import { askIfFinishedOnTime, canReviewOnTime } from '../../lib/onTimeQuestion';
 import { wasCompletedOnTime } from '../../utils/deadlineCompliance';
 
-// O que conta hoje para "Deadlines met": a resposta da pessoa ou, sem ela,
-// o dia em que marcou como feito.
+// What counts today for "Deadlines met": the person's answer or, without it,
+// the day they marked it as done.
 function onTimeStatusKey(task: Task): string {
   if (task.submissionOnTime === false) return 'onTime.answeredNo';
   if (task.onTime != null) return task.onTime ? 'onTime.answeredYes' : 'onTime.answeredNo';
@@ -30,11 +30,11 @@ interface TaskDetailViewProps {
   task: Task;
   taskTypes?: TaskTypeOption[];
   academicTaskTypes?: AcademicTaskTypeOption[];
-  // Sem isto a checklist nao aparece (usos so de leitura do detalhe).
+  // Without this the checklist does not appear (read only uses of the detail).
   onSubtasksChange?: (taskId: string, subtasks: Subtask[]) => void;
-  // Chamado quando um passo e promovido a task propria.
+  // Called when a step is promoted to its own task.
   onSubtaskConverted?: (task: Task) => void;
-  // Sem isto a sugestao de prioridade nao aparece.
+  // Without this the priority suggestion does not appear.
   priorities?: { key: string; label: string }[];
   onApplyPriority?: (key: string) => void;
 }
@@ -45,10 +45,10 @@ export default function TaskDetailView({ task, taskTypes = [], academicTaskTypes
   const { optionLabel } = useCatalogLabel();
   const typeLabel = optionLabel('taskType', task.type, taskTypes);
   const academicTypeLabel = optionLabel('academicType', task.academicType, academicTaskTypes);
-  // Reutiliza o mesmo hook do formulário só para ir buscar actualMinutes
-  // (soma real das StudySessions desta task) - o predictedMinutes que
-  // ele também devolve não é mostrado aqui, o detail view só quer
-  // Estimado vs Real, não uma sugestão para editar.
+  // Reuses the same hook as the form just to fetch actualMinutes
+  // (real sum of the StudySessions of this task). The predictedMinutes it
+  // also returns is not shown here, the detail view only wants
+  // Estimated vs Actual, not a suggestion to edit.
   const { prediction: durationInfo } = useDurationPrediction({
     type: task.type,
     academicType: task.academicType ?? '',

@@ -1,5 +1,5 @@
-// F-30: chaves e formatos gravados pelos hooks de preferencia. Escritos antes
-// da migracao para usePersistedState e a correr iguais depois dela.
+// F-30: keys and formats saved by the preference hooks. Written before
+// the migration to usePersistedState and to run the same after it.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBrowserStubs, renderHook } from '../test/hookHarness';
 
@@ -134,7 +134,7 @@ describe('preference hooks with their own shapes', () => {
     const hook = renderHook(useTasksView);
     hook.current.setView('matrix');
     expect(hook.current.view).toBe('matrix');
-    // Repor para nao deixar valor em memoria para outros testes.
+    // Reset so no in-memory value is left for other tests.
     vi.stubGlobal('localStorage', browser.storage);
     hook.current.setView('grid');
     expect(browser.data.get('pm-tasks-view')).toBe('grid');
@@ -212,7 +212,7 @@ describe('preference hooks with their own shapes', () => {
   });
 });
 
-// Novo com usePersistedState: sincronizacao entre instancias e entre tabs.
+// New with usePersistedState: synchronization between instances and between tabs.
 describe('preference sync', () => {
   it('every instance sees a change', () => {
     const a = renderHook(useTableDensity);

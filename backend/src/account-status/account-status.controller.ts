@@ -10,13 +10,13 @@ import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.in
 export class AccountStatusController {
   constructor(private readonly accountStatus: AccountStatusService) {}
 
-  // Único consumidor deste endpoint: AccountBlockedPage no frontend - o
-  // ecrã que substitui a app inteira quando a conta está SUSPENDED/
-  // BANNED. Usa JwtBlockedAwareGuard de propósito (ver o comentário lá):
-  // uma sessão normal (JwtAuthGuard) já rejeitaria este pedido com 401
-  // antes de sequer chegar aqui, que é exatamente o problema que este
-  // endpoint existe para resolver. Devolve 200 mesmo para uma conta
-  // ACTIVE (nada aqui é sensível que o próprio dono não possa ver).
+  // Only consumer of this endpoint: AccountBlockedPage in the frontend, the
+  // screen that replaces the whole app when the account is SUSPENDED/
+  // BANNED. Uses JwtBlockedAwareGuard on purpose (see the comment there):
+  // a normal session (JwtAuthGuard) would already reject this request with 401
+  // before even getting here, which is exactly the problem this
+  // endpoint exists to solve. Returns 200 even for an
+  // ACTIVE account (nothing here is sensitive that the owner cannot see).
   @Get('me')
   @UseGuards(JwtBlockedAwareGuard)
   @ApiBearerAuth()

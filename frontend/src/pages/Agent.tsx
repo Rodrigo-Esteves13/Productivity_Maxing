@@ -13,8 +13,8 @@ import BlockListEditor from '../components/Agent/BlockListEditor';
 import { useFeedback } from '../context/useFeedback';
 import { useI18n } from '../i18n/useI18n';
 
-// Secção genérica com título + descrição, para não repetir o mesmo
-// wrapper de cartão em cada bloco da página.
+// Generic section with title + description, so as not to repeat the same
+// card wrapper in each block of the page.
 function Section({
   title,
   description,
@@ -33,8 +33,8 @@ function Section({
   );
 }
 
-// Domínios não podem ter espaços/protocolo/path - fica mais robusto contra
-// alguém colar "https://www.youtube.com/" em vez de "youtube.com".
+// Domains cannot have spaces/protocol/path. More robust against
+// someone pasting "https://www.youtube.com/" instead of "youtube.com".
 function normalizeDomain(raw: string): string | null {
   let value = raw.trim().toLowerCase();
   value = value.replace(/^https?:\/\//, '');

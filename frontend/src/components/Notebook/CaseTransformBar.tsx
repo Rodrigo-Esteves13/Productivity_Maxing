@@ -8,9 +8,9 @@ interface CaseTransformBarProps {
   onTextChange: (text: string) => void;
 }
 
-// Converte a SELECAO (ou o texto todo, se nao houver selecao) para
-// minusculas, MAIUSCULAS, invertido, camelCase, etc. Os botoes usam
-// onMouseDown+preventDefault para a textarea nao perder o foco/selecao.
+// Converts the SELECTION (or the whole text, if there is no selection) to
+// lowercase, UPPERCASE, inverted, camelCase, etc. The buttons use
+// onMouseDown+preventDefault so the textarea does not lose focus/selection.
 export default function CaseTransformBar({ textareaRef, textContent, onTextChange }: CaseTransformBarProps) {
   const { t } = useI18n();
 
@@ -25,7 +25,7 @@ export default function CaseTransformBar({ textareaRef, textContent, onTextChang
     const converted = convertTextCase(textContent.slice(from, to), id);
     onTextChange(textContent.slice(0, from) + converted + textContent.slice(to));
 
-    // Repoe a selecao sobre o texto convertido, depois do React re-renderizar.
+    // Restores the selection over the converted text, after React re-renders.
     requestAnimationFrame(() => {
       if (!el) return;
       el.focus();

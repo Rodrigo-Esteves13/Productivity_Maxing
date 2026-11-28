@@ -6,11 +6,12 @@ import { TasksService } from '../tasks/tasks.service';
 import { PushService } from '../push/push.service';
 import type { UpdateTaskDto } from '../tasks/dto/update-task.dto';
 import { PACK_UPDATES_PAGE_SIZE } from './task-packs.constants';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
 /**
- * Campos de um item que sao iguais para toda a classGroup e por isso podem ser
- * atualizados pelo dono. Valores ja em forma de JSON (datas em ISO) porque
- * vao assim para TaskPackUpdate.changes e para o frontend.
+ * Fields of an item that are the same for the whole class group and can therefore be
+ * updated by the owner. Values already in JSON form (ISO dates) because
+ * they go like that into TaskPackUpdate.changes and to the frontend.
  */
 export interface PackSharedFields {
   title: string;
@@ -20,7 +21,7 @@ export interface PackSharedFields {
   dateCertainty: DateCertainty;
   availableFrom: string | null;
   isBlocked: boolean;
-  /** Entrega antes da apresentacao (trabalho em duas fases); null = uma fase. */
+  /** Submission before the presentation (two-phase assignment); null = one phase. */
   submissionDate: string | null;
 }
 
@@ -85,7 +86,7 @@ const fromTask = (t: SharedRow & { date: Date }): PackSharedFields => ({
 export const fromItem = (i: SharedRow & { dueDate: Date }): PackSharedFields =>
   fromTask({ ...i, date: i.dueDate });
 
-/** Campos de `next` diferentes de `prev` (com o valor de `next`). */
+/** Fields of `next` that differ from `prev` (with the value of `next`). */
 export function diffShared(
   prev: PackSharedFields,
   next: PackSharedFields,
@@ -97,8 +98,8 @@ export function diffShared(
   return changes;
 }
 
-// Le o JSON guardado de volta, so com chaves conhecidas (o JSON e escrito
-// pelo servidor, mas a coluna e Json e nao tem tipo na BD).
+// Reads the stored JSON back, with known keys only (the JSON is written
+// by the server, but the column is Json and untyped in the DB).
 function readChanges(raw: Prisma.JsonValue): PackChanges {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, unknown> = {};
@@ -143,10 +144,10 @@ export class TaskPackSyncService {
   ) {}
 
   /**
-   * O dono publica as alteracoes que fez as SUAS tasks de origem. Cada item
-   * que mudou sobe de versao e cada colega que o importou recebe um pedido
-   * (TaskPackUpdate PENDING) com o que mudou. Nada muda na conta dos outros
-   * sem eles aceitarem.
+   * The owner publishes the changes made to THEIR source tasks. Each item
+   * that changed goes up a version and each colleague who imported it gets a request
+   * (TaskPackUpdate PENDING) with what changed. Nothing changes in the others'
+   * accounts without them accepting.
    */
   async publish(ownerId: string, packId: string): Promise<PackSyncResult> {
     await this.linkLegacyItems(ownerId, packId);
@@ -154,8 +155,8 @@ export class TaskPackSyncService {
   }
 
   /**
-   * Publica as diferencas entre os itens e as tasks de origem (todos, ou so
-   * `itemIds`). Nao liga pacotes antigos: quem chama faz isso antes.
+   * Publishes the differences between items and source tasks (all, or only
+   * `itemIds`). Does not link old packs: the caller does that first.
    */
   async publishItems(
     ownerId: string,
@@ -169,10 +170,10 @@ export class TaskPackSyncService {
         name: true,
         owner: { select: { name: true } },
         items: {
-          // Só tasks de origem do próprio dono (IDOR em profundidade: o
-          // item foi criado assim, mas o filtro não custa nada).
+          // Only source tasks of the owner (IDOR in depth: the
+          // item was created that way, but the filter costs nothing).
           where: {
-            sourceTask: { userId: ownerId },
+            sourceTask: { ...NOT_DELETED, userId: ownerId },
             ...(itemIds ? { id: { in: itemIds } } : {}),
           },
           select: {
@@ -203,8 +204,8 @@ export class TaskPackSyncService {
   }
 
   /**
-   * Grava os novos valores nos itens (versao +1) e cria um pedido para cada
-   * colega que os importou. Quem chama ja validou a posse do pacote.
+   * Saves the new values on the items (version +1) and creates a request for each
+   * colleague who imported them. The caller has already validated pack ownership.
    */
   async propagate(
     pack: { id: string; name: string; owner: { name: string | null } },
@@ -213,7 +214,7 @@ export class TaskPackSyncService {
     let updatedItems = 0;
     let proposalsCreated = 0;
     const notifyUserIds = new Set<string>();
-    // Um so pedido para as tasks importadas de todos os itens alterados.
+    // A single query for the imported tasks of all changed items.
     const importedByItem = await this.loadImportedTasks(
       changedItems.map((c) => c.item.id),
     );
@@ -244,15 +245,15 @@ export class TaskPackSyncService {
       ];
 
       for (const task of importedTasks) {
-        // Pedido ainda por responder: junta-se (o novo ganha) para haver
-        // sempre no maximo um por task.
+        // Request still unanswered: merged (the new one wins) so there is
+        // always at most one per task.
         const pendingChanges = task.packUpdates.reduce<PackChanges>(
           (acc, u) => ({ ...acc, ...readChanges(u.changes) }),
           {},
         );
         const proposed = { ...pendingChanges, ...itemChanges };
-        // So o que ainda e diferente na task da pessoa (pode ja ter mudado
-        // a mao para o mesmo valor).
+        // Only what is still different on the person's task (it may already have been
+        // changed by hand to the same value).
         const current = fromTask(task);
         const changes = diffShared(current, { ...current, ...proposed });
         if (task.packUpdates.length > 0) {
@@ -314,18 +315,23 @@ export class TaskPackSyncService {
   }
 
   /**
-   * Pacotes criados antes de haver sync nao sabem de que task do dono veio
-   * cada item, nem que tasks dos colegas vieram dele. Liga-os uma vez, antes
-   * do primeiro "Publish updates":
-   * - origem: task do DONO com o mesmo titulo (e a mesma Area oficial, se o
-   *   item a tiver); varias candidatas -> a de data mais perto da do item.
-   * - importadas: tasks de outros com o mesmo titulo e EXATAMENTE a data do
-   *   item (o import copia-a ao milissegundo), ainda sem ligacao, e na mesma
-   *   Area oficial quando a ha. Cada uma so recebe um pedido para aprovar.
+   * Packs created before sync existed do not know which owner task each
+   * item came from, nor which colleague tasks came from it. Links them once, before
+   * the first "Publish updates":
+   * - source: OWNER task with the same title (and the same official Area, if the
+   *   item has one); several candidates -> the one with the date closest to the item's.
+   * - imported: tasks of others with the same title and EXACTLY the item
+   *   date (the import copies it to the millisecond), still unlinked, and in the same
+   *   official Area when there is one. Each one only gets a request to approve.
    */
   async linkLegacyItems(ownerId: string, packId: string) {
     const items = await this.prisma.taskPackItem.findMany({
-      where: { packId, pack: { ownerId }, sourceTaskId: null },
+      where: {
+        packId,
+        pack: { ownerId },
+        sourceTaskId: null,
+        legacyLinkCheckedAt: null,
+      },
       select: {
         id: true,
         title: true,
@@ -337,8 +343,8 @@ export class TaskPackSyncService {
     if (items.length === 0) return;
     const titles = [...new Set(items.map((i) => i.title))];
     const dates = [...new Set(items.map((i) => i.dueDate))];
-    // Um findMany para as origens (tasks do dono) e outro para as tasks
-    // importadas ainda sem ligacao, em vez de dois por item.
+    // One findMany for the sources (owner tasks) and another for the imported
+    // tasks still unlinked, instead of two per item.
     const [ownerTasks, orphanTasks] = await Promise.all([
       this.prisma.task.findMany({
         where: { userId: ownerId, title: { in: titles } },
@@ -356,7 +362,7 @@ export class TaskPackSyncService {
     ]);
     const sameArea = (itemAreaId: string | null, taskAreaId: string | null) =>
       !itemAreaId || taskAreaId === itemAreaId;
-    // Cada task importada so e ligada ao primeiro item que a reclama.
+    // Each imported task is only linked to the first item that claims it.
     const claimed = new Set<string>();
     const writes: Prisma.PrismaPromise<unknown>[] = [];
     for (const item of items) {
@@ -397,12 +403,23 @@ export class TaskPackSyncService {
         }),
       );
     }
-    if (writes.length > 0) await this.prisma.$transaction(writes);
+    // Searched once: items without a source are not looked up again (B-35).
+    writes.push(
+      this.prisma.taskPackItem.updateMany({
+        where: { id: { in: items.map((i) => i.id) }, pack: { ownerId } },
+        data: { legacyLinkCheckedAt: new Date() },
+      }),
+    );
+    await this.prisma.$transaction(writes);
   }
 
   async listPending(userId: string): Promise<PackUpdateView[]> {
     const updates = await this.prisma.taskPackUpdate.findMany({
-      where: { userId, status: TaskPackUpdateStatus.PENDING },
+      where: {
+        userId,
+        status: TaskPackUpdateStatus.PENDING,
+        task: NOT_DELETED,
+      },
       orderBy: { createdAt: 'desc' },
       take: PACK_UPDATES_PAGE_SIZE,
       select: {
@@ -430,15 +447,15 @@ export class TaskPackSyncService {
   }
 
   /**
-   * Aplica o pedido pela TasksService.update de sempre (posse, limite de
-   * 100% de peso, contagem de adiamentos...). Se essa validacao falhar, o
-   * pedido fica PENDING e o erro de regra de negocio volta ao user.
+   * Applies the request through the usual TasksService.update (ownership, 100%
+   * weight limit, postponement count...). If that validation fails, the
+   * request stays PENDING and the business rule error returns to the user.
    */
   async accept(userId: string, updateId: string) {
     const update = await this.findPendingOrThrow(userId, updateId);
     const changes = readChanges(update.changes);
     const dto: UpdateTaskDto = { ...changes };
-    // Mudanca de data vinda do dono do pacote nao e um adiamento teu.
+    // A date change coming from the pack owner is not a postponement of yours.
     const task = await this.tasksService.update(userId, update.taskId, dto, {
       countPostpone: false,
     });
@@ -462,7 +479,7 @@ export class TaskPackSyncService {
         where: { id: update.id },
         data: { status: TaskPackUpdateStatus.REJECTED, decidedAt: new Date() },
       }),
-      // Recusar = "fico com a minha versao": nao volta a propor esta.
+      // Reject = "I keep my version": this one is not proposed again.
       this.prisma.task.update({
         where: { id: update.taskId, userId },
         data: { packItemVersion: update.version },
@@ -472,7 +489,12 @@ export class TaskPackSyncService {
 
   private async findPendingOrThrow(userId: string, id: string) {
     const update = await this.prisma.taskPackUpdate.findFirst({
-      where: { id, userId, status: TaskPackUpdateStatus.PENDING },
+      where: {
+        id,
+        userId,
+        status: TaskPackUpdateStatus.PENDING,
+        task: NOT_DELETED,
+      },
       select: { id: true, taskId: true, version: true, changes: true },
     });
     if (!update) throw new NotFoundException('Update not found.');

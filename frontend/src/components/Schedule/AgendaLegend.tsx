@@ -2,8 +2,8 @@ import LegendItem from '../UI/LegendItem';
 import { MONTH_CHIP_LABEL_KEY, MONTH_CHIP_TONE_CLASSES, MONTH_CHIP_TONES } from '../../lib/monthAgenda';
 import { useI18n } from '../../i18n/useI18n';
 
-// Legenda das cores do horario (semana e mes): exames, prazos, aulas,
-// trabalho e eventos pontuais.
+// Schedule color legend (week and month): exams, deadlines, classes,
+// work and one-off events.
 export default function AgendaLegend() {
   const { t } = useI18n();
   return (

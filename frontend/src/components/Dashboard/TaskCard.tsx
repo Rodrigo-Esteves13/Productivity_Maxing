@@ -23,9 +23,9 @@ import { getSwipeActions, getTaskPresentation } from '../../lib/taskPresentation
 interface TaskCardProps {
   task: Task;
   academicTaskTypes: AcademicTaskTypeOption[];
-  // Novas props adicionadas aqui!
+  // New props added here!
   onReschedule?: (e: React.MouseEvent | null, task: Task) => void;
-  // Swipe: direita marca como feita, esquerda passa para amanha (so em atraso, como o +1 Day).
+  // Swipe: right marks as done, left moves to tomorrow (only when overdue, like +1 Day).
   onComplete?: (task: Task) => void;
   isRescheduling?: boolean;
   isSelected?: boolean;
@@ -61,7 +61,7 @@ function TaskCard({
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="min-w-0 flex items-start gap-2">
           {onToggleSelect && (
-            // Alvo de 40px (-m-3 p-3), 44px em ecras tacteis; -mt-2 mantem o checkbox onde estava (mt-1).
+            // 40px target (-m-3 p-3), 44px on touch screens; -mt-2 keeps the checkbox where it was (mt-1).
             <label className="print-hide -m-3 -mt-2 flex shrink-0 cursor-pointer p-3 pointer-coarse:-m-3.5 pointer-coarse:-mt-2.5 pointer-coarse:p-3.5">
               <input
                 type="checkbox"
@@ -93,7 +93,7 @@ function TaskCard({
         </div>
       </div>
 
-      {/* Linha 1: badges informativos, podem dar wrap livremente sem afetar mais nada */}
+      {/* Row 1: informative badges, can wrap freely without affecting anything else */}
       <div className="flex flex-wrap items-center gap-2 mt-3">
         <DifficultyBadge difficulty={task.difficulty} />
         {task.priority && (
@@ -147,5 +147,5 @@ function TaskCard({
   );
 }
 
-// memo: numa lista grande, escrever num filtro ou mudar uma linha ja nao volta a renderizar todas as outras.
+// memo: in a large list, typing in a filter or changing one row no longer re-renders all the others.
 export default memo(TaskCard);

@@ -7,10 +7,10 @@ import { useI18n } from '../../i18n/useI18n';
 import type { Area } from '../../types/models';
 
 interface MoveEntryModalProps {
-  // Cadeiras de destino (sem a atual).
+  // Destination courses (without the current one).
   targets: Area[];
   onClose: () => void;
-  // Rejeita se nao der para mover.
+  // Rejects if it cannot be moved.
   onMove: (areaId: string) => Promise<void>;
 }
 

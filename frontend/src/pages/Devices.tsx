@@ -14,8 +14,8 @@ import { useI18n } from '../i18n/useI18n';
 import { parseUserAgent } from '../lib/userAgent';
 import type { DeviceSession } from '../types/models';
 
-// Dispositivos com sessao iniciada nesta conta: ver onde, terminar a sessao
-// de um aparelho (perdido, partilhado) ou de todos menos este.
+// Devices signed in to this account: see where, end the session
+// of one device (lost, shared) or of all but this one.
 export default function Devices() {
   const { t } = useI18n();
   const { confirm, notify } = useFeedback();

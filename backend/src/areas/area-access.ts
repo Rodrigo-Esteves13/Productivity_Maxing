@@ -3,20 +3,21 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Uma Area é utilizável por um user se for OFICIAL (ownerId = null) ou se
- * for PRIVADA e dele. Esta é a ÚNICA definição de "acesso a uma Area" no
- * backend: qualquer sítio que aceite um areaId vindo do cliente (tasks,
- * sessões de estudo, caderno, componentes de nota, interesses...) tem de
- * passar por aqui, senão um user consegue ligar dados ao catálogo privado
- * de outro só adivinhando o UUID (IDOR).
+ * An Area is usable by a user if it is OFFICIAL (ownerId = null) or if it is
+ * PRIVATE and theirs. This is the ONLY definition of "access to an Area" in the
+ * backend: any place that accepts an areaId from the client (tasks, study
+ * sessions, notebook, grade components, interests...) must go through here,
+ * otherwise a user can attach data to the private catalogue of another just by
+ * guessing the UUID (IDOR).
  */
 export function accessibleAreaWhere(userId: string): Prisma.AreaWhereInput {
   return { OR: [{ ownerId: null }, { ownerId: userId }] };
 }
 
 /**
- * Lança 404 (nunca 403) se a Area não existir OU for privada de outro user:
- * a resposta é igual nos dois casos para não revelar que o UUID existe.
+ * Throws 404 (never 403) if the Area does not exist OR is private to another
+ * user: the response is the same in both cases so as not to reveal that the UUID
+ * exists.
  */
 export async function assertAreaAccessible(
   prisma: Pick<PrismaService, 'area'>,

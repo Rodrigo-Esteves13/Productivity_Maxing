@@ -3,10 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ClassGroupAccessService } from './class-group-access.service';
 import { addUtcDays, getLisbonNow, toDateKey } from '../common/date-key.util';
 
-// Quantos dias do horario partilhado se mostram e quantos se copiam.
+// How many days of the shared timetable are shown and how many are copied.
 export const CLASS_GROUP_SCHEDULE_VIEW_DAYS = 14;
 export const CLASS_GROUP_SCHEDULE_COPY_DAYS = 180;
-// Teto de aulas copiadas de uma vez (um semestre cheio fica bem abaixo).
+// Cap on classes copied at once (a full semester stays well below).
 export const CLASS_GROUP_SCHEDULE_MAX_COPY = 600;
 
 export interface ClassGroupScheduleClass {
@@ -15,9 +15,9 @@ export interface ClassGroupScheduleClass {
   startMinutes: number;
   endMinutes: number;
   location: string | null;
-  /** Quantos membros que partilham tem esta aula. */
+  /** How many sharing members have this class. */
   sharedBy: number;
-  /** Ja esta no meu horario (mesma cadeira, dia e hora). */
+  /** Already in my timetable (same course, day and time). */
   inMine: boolean;
 }
 
@@ -36,7 +36,7 @@ const slotKey = (
 ) =>
   `${o.subject.trim().toLowerCase()}|${toDateKey(o.date)}|${o.startMinutes}|${o.endMinutes}`;
 
-/** Junta as aulas iguais (mesma cadeira, dia e hora) de varios membros. */
+/** Merges identical classes (same course, day and time) from several members. */
 export function mergeSharedClasses(
   rows: OccurrenceRow[],
   mine: Set<string>,
@@ -64,10 +64,10 @@ export function mergeSharedClasses(
 }
 
 /**
- * Horario da classGroup: cada membro escolhe se partilha as suas aulas
- * (desligado por defeito, nem todos tem as mesmas cadeiras). Mostra so
- * cadeira, dia, hora e sala, nunca quem partilhou. Quem nao importou o
- * .ics pode copiar uma cadeira para o proprio horario.
+ * Class group timetable: each member chooses whether to share their classes
+ * (off by default, not everyone has the same courses). Shows only course,
+ * day, time and room, never who shared. Whoever did not import the .ics can
+ * copy a course into their own timetable.
  */
 @Injectable()
 export class ClassGroupScheduleService {
@@ -108,7 +108,7 @@ export class ClassGroupScheduleService {
       sharers.length === 0
         ? Promise.resolve([] as OccurrenceRow[])
         : this.prisma.classOccurrence.findMany({
-            // Aula que um colega marcou sem professor nao se mostra nem se copia.
+            // A class that a classmate marked as having no teacher is not shown or copied.
             where: {
               userId: { in: sharers },
               date: { gte: today, lt: until },
@@ -138,9 +138,9 @@ export class ClassGroupScheduleService {
   }
 
   /**
-   * Copia as proximas aulas de uma cadeira (dos membros que partilham)
-   * para o horario de quem pede. externalUid fixo por aula: copiar outra
-   * vez nao duplica, e um .ics importado depois convive com estas.
+   * Copies the upcoming classes of a course (from sharing members) into the
+   * requester's timetable. Fixed externalUid per class: copying again does
+   * not duplicate, and an .ics imported later coexists with these.
    */
   async copySubject(userId: string, classGroupId: string, subject: string) {
     await this.access.requireMember(userId, classGroupId);
@@ -180,7 +180,10 @@ export class ClassGroupScheduleService {
     for (const row of rows) {
       if (!unique.has(slotKey(row))) unique.set(slotKey(row), row);
     }
-    const toCopy = [...unique.entries()].slice(0, CLASS_GROUP_SCHEDULE_MAX_COPY);
+    const toCopy = [...unique.entries()].slice(
+      0,
+      CLASS_GROUP_SCHEDULE_MAX_COPY,
+    );
     await this.prisma.$transaction(
       toCopy.map(([key, row]) => {
         const externalUid = `turma:${classGroupId}:${key}`;

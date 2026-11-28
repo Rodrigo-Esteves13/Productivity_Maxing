@@ -1,3 +1,3 @@
-// Resto do dicionario 'fr' (ver scripts/i18n-split.ts). Vazio sem o plugin
-// do build (o nucleo ja traz tudo); no build leva as chaves fora do nucleo.
+// Rest of the 'fr' dictionary (see scripts/i18n-split.ts). Empty without the build
+// plugin (the core already carries everything); in the build it takes the keys outside the core.
 export const dict: Record<string, string> = {};

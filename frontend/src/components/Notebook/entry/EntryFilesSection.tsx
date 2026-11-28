@@ -30,7 +30,7 @@ interface FileSectionShellProps {
   children: ReactNode;
 }
 
-// Cabecalho (titulo + "Add ...") e erro comuns a anexos e fotos.
+// Header (title + "Add ...") and error shared by attachments and photos.
 function FileSectionShell({ icon, label, addLabel, addIcon, accept, isEditing, error, onFileChange, children }: FileSectionShellProps) {
   return (
     <section>

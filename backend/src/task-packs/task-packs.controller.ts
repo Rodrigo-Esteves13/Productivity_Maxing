@@ -65,7 +65,7 @@ export class TaskPacksController {
     return this.packs.create(user.id, dto);
   }
 
-  // Literais (`updates`) antes de qualquer `:id` do mesmo verbo.
+  // Literals (`updates`) before any `:id` of the same verb.
   @Get('updates')
   @ApiOperation({
     summary: 'Pending changes to tasks you imported from packs.',
@@ -96,8 +96,8 @@ export class TaskPacksController {
     await this.sync.reject(user.id, updateId);
   }
 
-  // As rotas com `code/` ficam antes das de `:id` por clareza; o código é um
-  // segredo não adivinhável (96 bits) e o throttle trava tentativas em massa.
+  // Routes with `code/` come before the `:id` ones for clarity; the code is an
+  // unguessable secret (96 bits) and the throttle stops mass attempts.
   @Get('code/:code')
   @Throttle(perMinute(PACK_CODE_PREVIEW_PER_MINUTE))
   @ApiOperation({ summary: 'Preview of a pack someone shared with you.' })

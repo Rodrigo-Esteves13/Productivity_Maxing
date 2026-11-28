@@ -17,7 +17,7 @@ const NO_SOURCE: ReviewSource = { periodId: null, tasks: [], sessions: [] };
 export function usePeriodReview(periodId: string | null, card: PeriodReportCard | null) {
   const startDate = card?.startDate ?? null;
   const fetcher = useCallback(async (): Promise<ReviewSource> => {
-    // Sem o boletim ainda nao se sabe desde quando pedir as sessoes.
+    // Without the report card it is not yet known since when to request sessions.
     if (!periodId || !startDate) return NO_SOURCE;
     const [tasks, sessions] = await Promise.all([
       getUserTasks(periodId),
@@ -26,7 +26,8 @@ export function usePeriodReview(periodId: string | null, card: PeriodReportCard 
     return { periodId, tasks, sessions };
   }, [periodId, startDate]);
   const { data, isLoading, error } = useLoadOnce(fetcher);
-  // Dados de outro periodo (o anterior, enquanto o novo chega) nao contam.
+  // Data of another period (the previous one, while the new one arrives) does
+  // not count.
   const isPending = periodId !== null && data?.periodId !== periodId && !error;
   const cards = useMemo(
     () =>

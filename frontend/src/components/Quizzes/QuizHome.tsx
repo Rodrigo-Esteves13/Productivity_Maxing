@@ -21,27 +21,27 @@ import { PRACTICE_SIZES, QUESTION_POOLS, type QuizMode, type QuizSession } from 
 
 interface QuizHomeProps {
   quiz: QuizDetail;
-  // Tentativa a meio (guardada neste dispositivo), se houver.
+  // Unfinished attempt (saved on this device), if any.
   session: QuizSession | null;
   onStart: (mode: QuizMode, questions: QuizQuestion[]) => void;
   onResume: () => void;
-  // Termina ja: so as respondidas contam (ou nada se for curta demais).
+  // Finishes now: only answered ones count (or nothing if too short).
   onFinishNow: () => void;
   onDiscard: () => void;
-  // Ultima resposta errada de cada pergunta (neste dispositivo).
+  // Last wrong answer of each question (on this device).
   lastWrongAnswers: LastWrongAnswers;
-  // Perguntas do ultimo exame: o proximo evita repeti-las.
+  // Questions of the last exam: the next one avoids repeating them.
   lastExamIds: string[];
   onReset: (kind: 'history' | 'stats' | 'wrong') => void;
   onDismissWrong: (questionId: string) => void;
   onDeleteAttempt: (attemptId: string) => void;
-  // Geradores de calculo ligados neste quiz (perguntas feitas pela app).
+  // Calculation generators enabled in this quiz (questions made by the app).
   generators: GeneratorKind[];
   onSaveGenerators: (next: GeneratorKind[]) => void;
 }
 
-// Inicio de um quiz: modos (exame, pratica, erradas), dominio por topico,
-// banco de perguntas e historico, como no quiz de exemplo.
+// Start of a quiz: modes (exam, practice, wrong ones), mastery per topic,
+// question bank and history, as in the example quiz.
 export default function QuizHome({
   quiz,
   session,

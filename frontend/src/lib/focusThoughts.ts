@@ -1,13 +1,13 @@
-// Pensamentos guardados durante o foco ("Got distracted"): uma unica nota
-// pessoal, uma linha por pensamento, a mais recente no fim.
-// Igual a PERSONAL_NOTE_BODY_MAX_LENGTH no backend (personal-notes.constants.ts).
+// Thoughts saved during focus ("Got distracted"): a single personal
+// note, one line per thought, the most recent at the end.
+// Equal to PERSONAL_NOTE_BODY_MAX_LENGTH in the backend (personal-notes.constants.ts).
 export const NOTE_BODY_MAX_LENGTH = 10_000;
 export const THOUGHT_MAX_LENGTH = 200;
 
 const LINE_PREFIX = '- ';
 
-// Titulo da nota em cada lingua (focus.distractions.noteTitle). Serve para
-// reencontrar a nota depois de mudares de lingua, em vez de criar outra.
+// Note title in each language (focus.distractions.noteTitle). Used to
+// find the note again after you change language, instead of creating another.
 export const FOCUS_NOTE_TITLES: readonly string[] = [
   'During focus',
   'Durante o foco',
@@ -21,14 +21,14 @@ export const FOCUS_NOTE_TITLES: readonly string[] = [
 
 export interface AppendedThought {
   body: string;
-  // Linhas antigas descartadas para a nota caber no limite.
+  // Old lines discarded so the note fits within the limit.
   dropped: number;
 }
 
-// Acrescenta uma linha "- <quando> <pensamento>". Se a nota passar o limite,
-// descarta as linhas mais antigas (nunca corta uma a meio).
+// Appends a line "- <when> <thought>". If the note exceeds the limit,
+// discards the oldest lines (never cuts one in half).
 export function appendThought(body: string, thought: string, stamp: string): AppendedThought {
-  // Array.from conta carateres (nao unidades UTF-16): nunca parte um par de substituicao.
+  // Array.from counts characters (not UTF-16 units): never splits a surrogate pair.
   const clean = Array.from(thought.trim().replace(/\s+/g, ' ')).slice(0, THOUGHT_MAX_LENGTH).join('');
   const lines = body.split('\n').filter((l) => l.trim() !== '');
   if (!clean) return { body, dropped: 0 };

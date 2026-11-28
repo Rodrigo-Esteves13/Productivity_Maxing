@@ -5,10 +5,10 @@ import { useVisibleInterval } from './useVisibleInterval';
 
 const CHECK_INTERVAL_MS = 30_000;
 
-// Enquanto ha sessao ativa, deteta que a pessoa deixou de mexer na app (em
-// qualquer tab) e devolve o instante da ultima atividade, para perguntar
-// "ainda estas a estudar?". Nunca para a sessao sozinho: ler um livro sem
-// tocar no ecra e estudar.
+// While there is an active session, detects that the person stopped
+// interacting with the app (in any tab) and returns the instant of the last
+// activity, to ask "are you still studying?". Never stops the session on its
+// own: reading a book without touching the screen is studying.
 export function useIdleSession() {
   const { activeSession } = useActiveStudySession();
   const [idleSince, setIdleSince] = useState<number | null>(null);
@@ -25,7 +25,8 @@ export function useIdleSession() {
       setIdleSince(null);
       return;
     }
-    // Ao voltar a esta tab verifica logo, em vez de esperar pelo proximo ciclo.
+    // On returning to this tab checks right away, instead of waiting for the
+    // next cycle.
     const onVisible = () => {
       if (document.visibilityState === 'visible') check();
     };

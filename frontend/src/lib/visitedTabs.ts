@@ -1,6 +1,6 @@
 /**
- * Separadores ja abertos (F-15): ficam montados, escondidos, para voltar a
- * eles sem esqueleto. Devolve a mesma lista quando nada muda.
+ * Tabs already opened (F-15): they stay mounted, hidden, so you can go back to
+ * them without a skeleton. Returns the same list when nothing changes.
  */
 export function addVisitedTab<T>(visited: readonly T[], tab: T): readonly T[] {
   return visited.includes(tab) ? visited : [...visited, tab];

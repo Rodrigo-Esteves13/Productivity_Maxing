@@ -2,8 +2,8 @@ import { escapeCsvField } from './taskExportFormats';
 import { parseUserAgent } from '../lib/userAgent';
 import { displayMaskedIp } from '../lib/maskedIp';
 
-// Resposta de GET /auth/security-activity/export (datas em ISO). So dados da
-// propria conta; o backend nunca manda hashes, tokens nem o IP completo.
+// Response of GET /auth/security-activity/export (dates in ISO). Only data of the
+// own account; the backend never sends hashes, tokens or the full IP.
 export type SessionRevokeReason =
   | 'LOGOUT'
   | 'REVOKED_BY_USER'
@@ -43,8 +43,8 @@ export interface SecurityActivityExport {
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-// Colunas do CSV, por ordem. O cabecalho e traduzido por quem chama via
-// securityExport.col.<chave>.
+// CSV columns, in order. The header is translated by the caller through
+// securityExport.col.<key>.
 export const SECURITY_CSV_COLUMNS = ['date', 'event', 'device', 'ip', 'details'] as const;
 
 interface CsvRow {
@@ -94,8 +94,8 @@ function eventRow(event: SecurityActivityEvent, t: Translate): CsvRow {
 }
 
 /**
- * CSV da atividade de seguranca: uma linha por acontecimento, mais recente
- * primeiro. Todas as celulas passam por escapeCsvField (injecao de formulas).
+ * Security activity CSV: one line per event, most recent
+ * first. All cells go through escapeCsvField (formula injection).
  */
 export function securityActivityToCsv(data: SecurityActivityExport, t: Translate): string {
   const rows: CsvRow[] = [];
@@ -108,7 +108,7 @@ export function securityActivityToCsv(data: SecurityActivityExport, t: Translate
   for (const session of data.sessions) rows.push(...sessionRows(session, t));
   for (const event of data.events) rows.push(eventRow(event, t));
 
-  // ISO 8601 em UTC ordena bem como texto; estavel para datas iguais.
+  // ISO 8601 in UTC sorts well as text; stable for equal dates.
   rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
   const header = SECURITY_CSV_COLUMNS.map((key) => escapeCsvField(t(`securityExport.col.${key}`))).join(',');

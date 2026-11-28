@@ -3,8 +3,8 @@ import { useI18n } from '../../../i18n/useI18n';
 import { proposalChanges } from '../../../lib/shareProposal';
 import type { ChangeProposal } from '../../../types/models';
 
-// Uma alteracao proposta por um editor: o que muda (titulo / numero de
-// caracteres) + o texto proposto escondido num <details>, e aprovar/recusar.
+// A change proposed by an editor: what changes (title / number of
+// characters) + the proposed text hidden in a <details>, and approve/reject.
 export default function ProposalRow({
   proposal,
   currentTitle,

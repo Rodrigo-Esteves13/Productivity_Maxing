@@ -1,21 +1,21 @@
-// Caminho do .exe "vanilla" do pmaxing-agent, servido como ficheiro estático
-// pelo Netlify a partir de public/downloads/. Usado tanto pelo link de
-// download manual (SetupInstructions.tsx) como pelo download "pre-configurado
-// num clique" (DownloadSetupButton.tsx, que busca este mesmo ficheiro por
-// fetch() e cola a API key ao fim antes de o entregar ao browser). Um único
-// sítio para este caminho evita que os dois ficheiros divirjam se o .exe
-// alguma vez mudar de nome ou de pasta.
+// Path of the "vanilla" .exe of pmaxing-agent, served as a static file
+// by Netlify from public/downloads/. Used both by the manual download
+// link (SetupInstructions.tsx) and by the "one-click pre-configured"
+// download (DownloadSetupButton.tsx, which fetches this same file with
+// fetch() and appends the API key at the end before handing it to the browser).
+// A single place for this path prevents the two files from diverging if the .exe
+// ever changes name or folder.
 export const AGENT_EXE_DOWNLOAD_PATH = '/downloads/pmaxing-agent.exe';
 
-// Marcadores da config embutida no .exe. TÊM de ser byte-a-byte idênticos aos
-// de agent/internal/config/embedded.go - se um dos lados mudar, o outro tem
-// de mudar também.
+// Markers of the config embedded in the .exe. They MUST be byte-for-byte identical
+// to those in agent/internal/config/embedded.go - if one side changes, the other has
+// to change too.
 export const AGENT_EMBED_MARKER_START = '\n#--PMAXING-AGENT-EMBEDDED-CONFIG-V2-START--#\n';
 export const AGENT_EMBED_MARKER_END = '\n#--PMAXING-AGENT-EMBEDDED-CONFIG-V2-END--#\n';
 
-// O .exe vanilla tem a string do marcador no próprio código compilado. Se não a
-// tiver, é um binário antigo que nunca vai ler a key anexada (E-04): melhor
-// falhar antes de criar uma API key que ficaria órfã.
+// The vanilla .exe has the marker string in the compiled code itself. If it does
+// not, it is an old binary that will never read the appended key (E-04): better
+// to fail before creating an API key that would be orphaned.
 export function exeSupportsEmbeddedConfig(exeBytes: ArrayBuffer): boolean {
   const needle = AGENT_EMBED_MARKER_START.trim();
   return new TextDecoder('latin1').decode(exeBytes).includes(needle);

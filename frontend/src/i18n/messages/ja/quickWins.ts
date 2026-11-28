@@ -1,4 +1,4 @@
-// Quick wins de UX: botoes ligados a endpoints existentes e toasts de sucesso uniformes.
+// UX quick wins: buttons wired to existing endpoints and uniform success toasts.
 export const quickWins: Record<string, string> = {
   'quickWins.appealResolvedApproved': "承認済み",
   'quickWins.appealResolvedDenied': "却下済み",

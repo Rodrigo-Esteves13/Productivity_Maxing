@@ -1,2 +1,2 @@
-// Para mostrar os atalhos com a tecla certa (Cmd ou Ctrl).
+// To show the shortcuts with the right key (Cmd or Ctrl).
 export const IS_MAC = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC');

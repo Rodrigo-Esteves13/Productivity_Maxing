@@ -15,13 +15,13 @@ import { useI18n } from '../../i18n/useI18n';
 // session started on Focus and then forgotten while browsing Tasks or the
 // Dashboard should still be obviously running, with a one-click way to
 // stop it from wherever Rodrigo notices, instead of having to navigate
-// back to Focus first. Tambem aloja os avisos que tem de aparecer em
-// qualquer pagina: inatividade, fim de bloco e pausa.
+// back to Focus first. It also hosts the warnings that must appear on
+// any page: inactivity, end of block and break.
 export default function GlobalStudyTimer() {
   const { t } = useI18n();
   const { isAuthenticated } = useAuth();
-  // Sem o relogio aqui: so o <SessionClock> muda a cada segundo, os avisos
-  // abaixo deixaram de renderizar 1x/s.
+  // No clock here: only <SessionClock> changes every second, the warnings
+  // below no longer render 1x/s.
   const { activeSession, isSubmitting, stop, timerPlan } = useActiveStudySession();
   const [isStopping, setIsStopping] = useState(false);
 

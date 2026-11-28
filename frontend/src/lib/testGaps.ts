@@ -2,44 +2,44 @@ import type { Task } from '../types/models';
 import { isExamTask } from './examMode';
 import { hasFirmDate } from './taskReadiness';
 
-// Folga entre avaliacoes: a fila dos proximos prazos academicos com quantos
-// dias ha entre cada um e o anterior (o primeiro conta a partir de hoje). Os
-// dias sao contados por data de calendario, nao por horas.
+// Gap between assessments: the queue of upcoming academic deadlines with how many
+// days there are between each one and the previous one (the first counts from today). The
+// days are counted by calendar date, not by hours.
 //
-// Tres vistas: so testes/exames, so trabalhos (entregas), ou as duas juntas.
-// Um trabalho em duas fases da duas paragens: a entrega e a apresentacao.
+// Three views: only tests/exams, only assignments (hand-ins), or both together.
+// A two-phase assignment gives two stops: the hand-in and the presentation.
 
 export type GapTone = 'tight' | 'short' | 'roomy';
 export type GapMode = 'all' | 'tests' | 'work';
 export type StopKind = 'test' | 'due' | 'handIn' | 'presentation';
 
 export interface GapStop {
-  /** Unico por paragem (uma task em duas fases tem duas). */
+  /** Unique per stop (a two-phase task has two). */
   id: string;
   task: Task;
   kind: StopKind;
   dayKey: string;
-  /** Dias desde hoje ate esta paragem. */
+  /** Days from today to this stop. */
   fromToday: number;
-  /** Dias desde a paragem anterior (a primeira: desde hoje). */
+  /** Days since the previous stop (the first one: since today). */
   gap: number;
   tone: GapTone;
-  /** A anterior e a entrega desta mesma task: nao conta como aperto entre avaliacoes. */
+  /** The previous one is the hand-in of this same task: not a squeeze between assessments. */
   followsOwnHandIn: boolean;
 }
 
 export interface DeadlineGaps {
   stops: GapStop[];
-  /** Menor folga entre duas avaliacoes diferentes (null com menos de duas). */
+  /** Smallest gap between two different assessments (null with fewer than two). */
   tightest: GapStop | null;
-  /** Media de dias entre avaliacoes consecutivas (null com menos de duas). */
+  /** Average days between consecutive assessments (null with fewer than two). */
   averageGap: number | null;
 }
 
-// Ate 2 dias entre avaliacoes e apertado; ate 5 e curto.
+// Up to 2 days between assessments is tight; up to 5 is short.
 export const TIGHT_GAP_DAYS = 2;
 export const SHORT_GAP_DAYS = 5;
-/** Teto da fila (as contas usam a fila toda, nao so o que esta a vista). */
+/** Queue cap (the calculations use the whole queue, not only what is visible). */
 export const MAX_GAP_STOPS = 40;
 
 const COMPLETED_STATUS: Task['progressStatus'] = 'COMPLETED';
@@ -55,8 +55,8 @@ export function gapTone(days: number): GapTone {
   return 'roomy';
 }
 
-// Prazos de uma task que entram na vista. Revisoes espacadas tem tipo
-// academico mas nao sao avaliacoes.
+// Deadlines of a task that enter the view. Spaced revisions have an academic
+// type but are not assessments.
 function deadlinesOf(task: Task, mode: GapMode): { kind: StopKind; dayKey: string }[] {
   if (task.progressStatus === COMPLETED_STATUS || !hasFirmDate(task)) return [];
   const day = task.date.slice(0, 10);
@@ -75,7 +75,7 @@ export function buildDeadlineGaps(tasks: Task[], todayKey: string, mode: GapMode
   const upcoming = tasks
     .flatMap((task) => deadlinesOf(task, mode).map((d) => ({ ...d, task })))
     .filter((d) => d.dayKey >= todayKey)
-    // Mesmo dia: os testes primeiro, depois pela ordem da task.
+    // Same day: tests first, then by task order.
     .sort(
       (a, b) =>
         a.dayKey.localeCompare(b.dayKey) ||
@@ -103,8 +103,8 @@ export function buildDeadlineGaps(tasks: Task[], todayKey: string, mode: GapMode
     };
   });
 
-  // Folgas entre avaliacoes (sem a primeira, que e desde hoje, nem a de uma
-  // apresentacao logo a seguir a sua propria entrega).
+  // Gaps between assessments (excluding the first, which is since today, and that of a
+  // presentation right after its own hand-in).
   const between = stops.slice(1).filter((stop) => !stop.followsOwnHandIn);
   const tightest = between.reduce<GapStop | null>((min, stop) => (!min || stop.gap < min.gap ? stop : min), null);
   const averageGap =

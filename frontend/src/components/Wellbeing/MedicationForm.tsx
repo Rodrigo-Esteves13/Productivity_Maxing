@@ -12,7 +12,7 @@ import { useI18n } from '../../i18n/useI18n';
 import type { Medication, MedicationInput, MedicationSchedule } from '../../types/models';
 
 const DEFAULT_TIME = '08:00';
-// Iguais aos limites do backend (wellbeing.constants.ts).
+// Same as the backend limits (wellbeing.constants.ts).
 const MAX_TIMES = 8;
 const MAX_NAME_LENGTH = 100;
 const MAX_DOSAGE_LENGTH = 60;
@@ -89,8 +89,8 @@ export default function MedicationForm({ initial, isSaving, submitLabel, onSubmi
       {isDaily && (
         <fieldset>
           <legend className="mb-1 block text-sm font-medium text-neutral-300">{t('wellbeing.meds.times')}</legend>
-          {/* As horas sao de Lisboa (backend, getLisbonNow): diz-se sempre e
-              avisa-se mais forte quando o dispositivo esta noutro fuso. */}
+          {/* The times are Lisbon time (backend, getLisbonNow): it is always
+              stated and warned more strongly when the device is in another time zone. */}
           <p className="mb-2 text-xs text-neutral-500">{t('wellbeing.meds.timesZone')}</p>
           {!deviceMatchesAppTimeZone() && (
             <p className="mb-2 text-xs text-amber-300">{t('wellbeing.meds.timesZoneDiffers')}</p>

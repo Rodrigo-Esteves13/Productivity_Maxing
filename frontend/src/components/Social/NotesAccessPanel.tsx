@@ -9,7 +9,7 @@ import { selectableGrantAreaIds } from '../../lib/notesAccess';
 
 interface Props {
   view: IncomingGrantsView;
-  /** So pedidos por decidir (separador Pedidos) ou so acessos dados (As minhas partilhas). */
+  /** Only requests to decide (Requests tab) or only granted access (My shares). */
   status: IncomingGrant['status'];
   title: string;
   onDecide: (grantId: string, approve: boolean, areaIds?: string[]) => Promise<boolean>;
@@ -19,7 +19,7 @@ interface Props {
 
 const btn = 'text-sm text-neutral-400 hover:text-white pointer-coarse:min-h-11 pointer-coarse:min-w-11 disabled:opacity-50';
 
-/** Escolha de cadeiras: nada vem marcado por omissao (o dono escolhe de forma consciente). */
+/** Course selection: nothing is checked by default (the owner chooses deliberately). */
 function AreaPicker({
   view,
   initial,
@@ -182,9 +182,9 @@ export default function NotesAccessPanel({ view, status, title, onDecide, onUpda
       {open === g.grantId && (
         <AreaPicker
           view={view}
-          // So ids que ainda aparecem como opcao: uma cadeira que deixou de
-          // ter notas visiveis ficava marcada sem se ver, impossivel de
-          // desmarcar, e o backend recusava a gravacao.
+          // Only ids that still appear as an option: a course that no longer
+          // has visible notes stayed checked without being seen, impossible to
+          // uncheck, and the backend refused to save.
           initial={g.status === 'APPROVED' ? selectableGrantAreaIds(g.areaIds, view) : []}
           submitLabel={g.status === 'APPROVED' ? t('common.save') : t('social.notes.allow')}
           onSubmit={(ids) =>

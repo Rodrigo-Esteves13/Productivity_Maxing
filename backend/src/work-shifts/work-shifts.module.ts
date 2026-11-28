@@ -23,7 +23,7 @@ import { ScheduleExceptionsController } from './schedule-exceptions.controller';
     CommitmentsService,
     ScheduleExceptionsService,
   ],
-  // StudyPlanModule expande os turnos para calcular tempo livre.
+  // StudyPlanModule expands the shifts to compute free time.
   exports: [WorkShiftsService],
 })
 export class WorkShiftsModule {}

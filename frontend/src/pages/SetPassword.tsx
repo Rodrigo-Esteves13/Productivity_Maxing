@@ -15,11 +15,11 @@ const PASSWORD_MIN_LENGTH = 8;
 const REDIRECT_DELAY_MS = 2500;
 const INVALID_LINK_CODE = 'INVALID_PASSWORD_LINK';
 
-// Destino do link "adicionar password" (/set-password?token=...), enviado
-// pelo backend quando alguem se regista ou pede "esqueci a password" com o
-// email de uma conta criada por Google/GitHub/Discord. A password escolhida
-// aqui fica ligada a essa mesma conta. Nao abre sessao: depois e o login
-// normal (com 2FA, se a conta o tiver).
+// Destination of the "add password" link (/set-password?token=...), sent
+// by the backend when someone registers or asks "forgot password" with the
+// email of an account created through Google/GitHub/Discord. The password chosen
+// here is attached to that same account. It does not open a session: next comes the normal
+// login (with 2FA, if the account has it).
 export default function SetPassword() {
   const { t } = useI18n();
   useDocumentTitle(t('auth.setPassword.docTitle'));

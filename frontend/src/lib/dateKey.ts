@@ -1,33 +1,33 @@
-// Chaves de dia "YYYY-MM-DD". Antes havia uma copia de
-// toISOString().slice(0, 10) em onze ficheiros, com duas grafias.
+// "YYYY-MM-DD" day keys. Before there was a copy of
+// toISOString().slice(0, 10) in eleven files, with two spellings.
 //
-// Regra unica para "hoje" (F-09). Ha tres funcoes e cada uma tem um uso:
+// Single rule for "today" (F-09). There are three functions and each has one use:
 //
-// 1. todayKey(): o dia de calendario que a pessoa ve no relogio dela (fuso
-//    do browser). E o "hoje" de toda a UI: data por omissao de forms, "Today"
-//    no reagendamento, estado "today/overdue/upcoming" das tasks, horario.
-//    Igual a toDateKey(todayUtcAnchored()) (lib/weekDates.ts).
-// 2. lisbonTodayKey(): o dia de calendario em Lisboa. So para dados que o
-//    backend guarda por dia de Lisboa (getLisbonNow / toLisbonDateKey em
-//    backend/src/common/date-key.util.ts): medicacao, humor, totais diarios
-//    de estudo. Usar o dia local aqui escrevia no dia errado entre 00:00 e
-//    01:00 de Lisboa no verao (D-05).
-// 3. toDateKey(date): corta a data em UTC. So para instantes que ja estao
-//    ancorados a meia-noite UTC (tasks sem hora, dias do horario, datas
-//    criadas com Date.UTC). Nunca para "agora".
+// 1. todayKey(): the calendar day the person sees on their clock (browser
+//    zone). It is the "today" of the whole UI: default date of forms, "Today"
+//    in rescheduling, "today/overdue/upcoming" task status, timetable.
+//    Same as toDateKey(todayUtcAnchored()) (lib/weekDates.ts).
+// 2. lisbonTodayKey(): the calendar day in Lisbon. Only for data the
+//    backend stores per Lisbon day (getLisbonNow / toLisbonDateKey in
+//    backend/src/common/date-key.util.ts): medication, mood, daily study
+//    totals. Using the local day here wrote on the wrong day between 00:00 and
+//    01:00 Lisbon time in summer (D-05).
+// 3. toDateKey(date): cuts the date in UTC. Only for instants already
+//    anchored at midnight UTC (tasks without time, timetable days, dates
+//    created with Date.UTC). Never for "now".
 //
-// Para o dia local de um instante qualquer (por exemplo uma task com hora),
-// usar toLocalDateKey(date).
+// For the local day of any instant (for example a task with a time),
+// use toLocalDateKey(date).
 
-/** Fuso usado pelo backend para o "dia" de medicacao, humor e estudo. */
+/** Time zone the backend uses for the medication, mood and study "day". */
 export const APP_TIME_ZONE = 'Europe/Lisbon';
 
-/** "YYYY-MM-DD" (UTC) de uma data. Ver a regra 3 acima. */
+/** "YYYY-MM-DD" (UTC) of a date. See rule 3 above. */
 export function toDateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** "YYYY-MM-DD" do dia de calendario local (fuso do browser) de um instante. */
+/** "YYYY-MM-DD" of the local calendar day (browser zone) of an instant. */
 export function toLocalDateKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -35,12 +35,12 @@ export function toLocalDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-/** Chave do dia de hoje no fuso do browser. Ver a regra 1 acima. */
+/** Key of today in the browser zone. See rule 1 above. */
 export function todayKey(now: Date = new Date()): string {
   return toLocalDateKey(now);
 }
 
-// en-CA formata como "YYYY-MM-DD". Criado uma vez (Intl e caro de construir).
+// en-CA formats as "YYYY-MM-DD". Created once (Intl is expensive to build).
 const lisbonDayFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: APP_TIME_ZONE,
   year: 'numeric',
@@ -48,19 +48,19 @@ const lisbonDayFormatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/** "YYYY-MM-DD" do dia de calendario em Lisboa de um instante (igual ao backend). */
+/** "YYYY-MM-DD" of the Lisbon calendar day of an instant (same as the backend). */
 export function toLisbonDateKey(date: Date): string {
   return lisbonDayFormatter.format(date);
 }
 
-/** Chave do dia de hoje em Lisboa. Ver a regra 2 acima. */
+/** Key of today in Lisbon. See rule 2 above. */
 export function lisbonTodayKey(now: Date = new Date()): string {
   return toLisbonDateKey(now);
 }
 
 /**
- * As tasks sem hora (o formulario so tem data) ficam guardadas a meia-noite
- * UTC desse dia. True se o instante e exatamente essa meia-noite.
+ * Tasks without a time (the form only has a date) are stored at midnight
+ * UTC of that day. True if the instant is exactly that midnight.
  */
 export function isUtcMidnight(date: Date): boolean {
   return (
@@ -72,8 +72,8 @@ export function isUtcMidnight(date: Date): boolean {
 }
 
 /**
- * Dia de calendario de uma task: o dia guardado (UTC) se nao tem hora, o dia
- * local do instante se tem hora. Comparavel com todayKey().
+ * Calendar day of a task: the stored day (UTC) if it has no time, the local
+ * day of the instant if it has a time. Comparable with todayKey().
  */
 export function taskDayKey(date: Date): string {
   return isUtcMidnight(date) ? toDateKey(date) : toLocalDateKey(date);

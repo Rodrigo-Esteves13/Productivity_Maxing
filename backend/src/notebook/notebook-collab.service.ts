@@ -12,10 +12,11 @@ import { PushService } from '../push/push.service';
 import { resolveShareAccess, type SharedRole } from './share-role.util';
 import { notebookEntrySharePath } from '../common/app-links.util';
 import { NOTEBOOK_ENTRY_CONFLICT_CODE } from './notebook.service';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
 export type { SharedRole };
 
-// Campos que uma partilha pode alterar (ver SharedEditDto).
+// Fields a share can change (see SharedEditDto).
 export interface EditableFields {
   title?: string;
   textContent?: string;
@@ -36,8 +37,8 @@ function pickEditableFields(dto: SharedEditDto): EditableFields {
   return fields;
 }
 
-// Le o payload guardado numa proposta de volta para campos editaveis,
-// ignorando qualquer chave desconhecida (o payload e JSON livre na BD).
+// Reads the payload stored in a proposal back into editable fields,
+// ignoring any unknown key (the payload is free JSON in the DB).
 function fieldsFromPayload(payload: Prisma.JsonValue): EditableFields {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return {};
@@ -69,12 +70,12 @@ export class NotebookCollabService {
     private readonly push: PushService,
   ) {}
 
-  // Papel de quem abre /shared/:token. Papeis acima de VIEWER so existem
-  // em partilhas AUTHORIZED com pedido APPROVED - num link PUBLIC toda a
-  // gente (com ou sem conta) e VIEWER.
+  // Role of whoever opens /shared/:token. Roles above VIEWER only exist
+  // in AUTHORIZED shares with an APPROVED request. On a PUBLIC link
+  // everyone (with or without an account) is VIEWER.
   private async resolveRole(token: string, userId: string) {
     const share = await this.prisma.notebookShare.findUnique({
-      where: { token },
+      where: { token, notebookEntry: NOT_DELETED },
     });
     if (!share) {
       throw new NotFoundException('This share link is invalid or was removed.');
@@ -97,8 +98,8 @@ export class NotebookCollabService {
   }
 
   /**
-   * Edicao por uma partilha. OWNER/CO_OWNER aplicam logo; EDITOR cria (ou
-   * substitui) a sua proposta PENDING para o dono aprovar; VIEWER nao pode.
+   * Edit through a share. OWNER/CO_OWNER apply immediately; EDITOR creates (or
+   * replaces) their PENDING proposal for the owner to approve; VIEWER cannot.
    */
   async editShared(userId: string, token: string, dto: SharedEditDto) {
     const { share, role } = await this.resolveRole(token, userId);
@@ -108,9 +109,9 @@ export class NotebookCollabService {
     }
 
     if (role === 'OWNER' || role === 'CO_OWNER') {
-      // Com baseUpdatedAt so grava se ninguem mudou a entrada desde que o
-      // formulario abriu (o dono pode estar a escrever no caderno); senao
-      // 409 com o texto atual, em vez de o substituir sem aviso.
+      // With baseUpdatedAt it only saves if nobody changed the entry since the
+      // form was opened (the owner may be writing in the notebook); otherwise
+      // 409 with the current text, instead of replacing it without warning.
       const { count } = await this.prisma.notebookEntry.updateMany({
         where: {
           id: share.notebookEntryId,
@@ -170,8 +171,8 @@ export class NotebookCollabService {
             },
           });
 
-      // Só avisa o dono quando a proposta é NOVA (substituir a própria
-      // proposta não volta a apitar).
+      // Only notifies the owner when the proposal is NEW (replacing your own
+      // proposal does not ping again).
       if (!existing) {
         const [proposer, entry] = await Promise.all([
           this.prisma.user.findUnique({
@@ -201,7 +202,7 @@ export class NotebookCollabService {
     );
   }
 
-  // Lado do dono: propostas por decidir desta entrada.
+  // Owner side: proposals awaiting a decision for this entry.
   async listProposals(ownerId: string, entryId: string) {
     await this.assertOwnsEntry(ownerId, entryId);
     const rows = await this.prisma.notebookChangeProposal.findMany({
@@ -218,7 +219,7 @@ export class NotebookCollabService {
         },
       },
     });
-    // Propostas de amigos convidados: sem email (so o nome).
+    // Proposals from invited friends: no email (only the name).
     const invited = await this.prisma.notebookShareAccessRequest.findMany({
       where: {
         invitedByOwner: true,
@@ -237,9 +238,9 @@ export class NotebookCollabService {
     }));
   }
 
-  // Aprovar aplica os campos propostos a entrada; recusar so fecha a
-  // proposta. entryId e proposalId verificados juntos (defesa contra IDOR,
-  // como em decideAccessRequest).
+  // Approving applies the proposed fields to the entry; rejecting only closes the
+  // proposal. entryId and proposalId checked together (defense against IDOR,
+  // as in decideAccessRequest).
   async decideProposal(
     ownerId: string,
     entryId: string,

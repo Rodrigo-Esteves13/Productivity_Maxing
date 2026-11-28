@@ -2,25 +2,25 @@ import { roundTo } from '../common/round.util';
 import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
-// Cliente normal ou de transacao (tasks.service valida o peso dentro da
-// transacao com o lock do user, B-42).
+// Normal or transaction client (tasks.service validates the weight inside the
+// transaction with the user lock, B-42).
 type WeightDb = Pick<Prisma.TransactionClient, 'task' | 'gradeComponent'>;
 
-// Uma cadeira (Area) num periodo vale 100% da nota final. Tasks avaliadas
-// e componentes de nota (exame, seminarios, participacao...) partilham
-// esse orcamento: a soma dos pesos nunca pode passar disto.
+// A course (Area) in a period is worth 100% of the final grade. Graded tasks
+// and grade components (exam, seminars, participation...) share
+// that budget: the sum of the weights can never exceed it.
 export const MAX_COURSE_WEIGHT_PERCENT = 100;
 
-// Margem para erros de virgula flutuante (33.3 + 33.3 + 33.4).
+// Margin for floating point errors (33.3 + 33.3 + 33.4).
 export const WEIGHT_EPSILON = 0.001;
 
 export interface WeightScope {
   userId: string;
   areaId: string;
   periodId: string | null;
-  // Fora da soma: a task/componente que esta a ser editada.
+  // Excluded from the sum: the task/component being edited.
   excludeTaskId?: string;
-  // Tasks que vao ser apagadas a seguir (import de pacote em modo substituir).
+  // Tasks that will be deleted next (package import in replace mode).
   excludeTaskIds?: string[];
   excludeComponentId?: string;
 }
@@ -33,7 +33,7 @@ function excludedTaskFilter(scope: WeightScope) {
   return ids.length > 0 ? { id: { notIn: ids } } : {};
 }
 
-/** Peso ja atribuido na cadeira+periodo (tasks com peso + componentes). */
+/** Weight already assigned in the course+period (tasks with weight + components). */
 export async function loadUsedWeight(
   prisma: WeightDb,
   scope: WeightScope,
@@ -66,9 +66,9 @@ export async function loadUsedWeight(
     }),
   ]);
 
-  // Uma serie recorrente (mesmo titulo) vale o peso UMA vez: cada
-  // ocorrencia nova copia o peso da anterior, somar todas passaria
-  // sempre dos 100%.
+  // A recurring series (same title) counts its weight ONCE: each
+  // new occurrence copies the weight of the previous one, summing all would
+  // always exceed 100%.
   let taskTotal = 0;
   const seriesWeight = new Map<string, number>();
   for (const task of tasks) {
@@ -90,15 +90,15 @@ export async function loadUsedWeight(
 export interface AreaWeightScope {
   userId: string;
   periodId: string | null;
-  // Sem areaIds: todas as cadeiras com algum peso no periodo.
+  // Without areaIds: all courses with some weight in the period.
   areaIds?: string[];
 }
 
 /**
- * Peso ja atribuido por cadeira num periodo, em 3 groupBy em vez de
- * loadUsedWeight por cadeira (B-36). Mesmas regras de loadUsedWeight: uma
- * serie recorrente (mesmo titulo) conta o peso maior UMA vez, e os
- * componentes so filtram por periodo quando ha periodo.
+ * Weight already assigned per course in a period, in 3 groupBy instead of
+ * loadUsedWeight per course (B-36). Same rules as loadUsedWeight: a
+ * recurring series (same title) counts the largest weight ONCE, and the
+ * components are only filtered by period when there is a period.
  */
 export async function loadUsedWeightByArea(
   prisma: WeightDb,
@@ -142,7 +142,7 @@ export async function loadUsedWeightByArea(
   return used;
 }
 
-/** Lanca 400 se `weight` fizer a cadeira passar dos 100%. */
+/** Throws 400 if `weight` would push the course over 100%. */
 export async function assertWeightFits(
   prisma: WeightDb,
   scope: WeightScope,

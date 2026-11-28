@@ -1,6 +1,6 @@
-// Desfazer um pagamento parcial de "devem-me dinheiro". Puro (sem Prisma
-// client nem relogio): copia da divida guardada no pagamento que a saldou
-// (a divida e apagada nesse momento) e leitura defensiva dessa copia.
+// Undo a partial payment of "money owed to me". Pure (no Prisma
+// client or clock): copy of the debt stored on the payment that settled it
+// (the debt is deleted at that moment) and defensive reading of that copy.
 
 import {
   FinanceEntryKind,
@@ -11,17 +11,17 @@ import {
 import { SETTLED_DEBT_SNAPSHOT_VERSION } from './finance.constants';
 
 /**
- * Campos da divida apagada ao saldar, para a repor tal como estava. `type`
- * (nao interface) para ser aceite como Prisma.InputJsonValue sem cast.
+ * Fields of the debt deleted on settlement, to restore it as it was. `type`
+ * (not interface) so it is accepted as Prisma.InputJsonValue without a cast.
  */
 export type SettledDebtSnapshot = {
   v: typeof SETTLED_DEBT_SNAPSHOT_VERSION;
-  /** id original: os pagamentos anteriores voltam a apontar para ele. */
+  /** original id: the previous payments point to it again. */
   id: string;
   category: string;
   note: string | null;
   debtorName: string | null;
-  /** ISO. Dia do emprestimo (inicio dos juros). */
+  /** ISO. Day of the loan (interest start). */
   date: string;
   expectedDate: string | null;
   latePaymentRiskPct: number | null;
@@ -77,8 +77,8 @@ const isIsoDate = (v: unknown): v is string =>
 const INTEREST_KINDS: readonly unknown[] = Object.values(FinanceInterestKind);
 
 /**
- * Le a copia guardada. Qualquer campo em falta ou de outro tipo (ou outra
- * versao) da null: o desfazer apaga o pagamento mas nao repoe a divida.
+ * Reads the stored copy. Any field missing or of another type (or another
+ * version) gives null: the undo deletes the payment but does not restore the debt.
  */
 export function parseSettledDebtSnapshot(
   raw: unknown,
@@ -102,9 +102,9 @@ export function parseSettledDebtSnapshot(
 }
 
 /**
- * Linha a recriar: divida aberta (INCOME de uma vez, sem receivedAt) com o
- * principal que o pagamento desfeito tinha saldado. accountId so se a conta
- * ainda existir (quem chama confirma).
+ * Row to recreate: open debt (one-off INCOME, without receivedAt) with the
+ * principal that the undone payment had settled. accountId only if the account
+ * still exists (the caller confirms).
  */
 export function restoredDebtData(
   snapshot: SettledDebtSnapshot,

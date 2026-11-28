@@ -21,20 +21,20 @@ import { buildOtpauthUri, generateTotpSecret, verifyTotp } from './totp.util';
 const ISSUER = 'Productivity Maxing';
 const CHALLENGE_TTL_MS = 5 * MS_PER_MINUTE;
 const RECOVERY_CODE_COUNT = 10;
-// Falhas seguidas permitidas antes de bloquear o utilizador uns minutos
-// (além do @Throttle por IP): 6 dígitos = 1M combinações, 5 tentativas por
-// janela de 5 min torna adivinhar inviável.
+// Consecutive failures allowed before locking the user for a few minutes (besides
+// the per-IP @Throttle): 6 digits = 1M combinations, 5 attempts per 5 min window
+// makes guessing unfeasible.
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MS = 5 * MS_PER_MINUTE;
-// Tentativas por desafio de login (S-10). Esgotadas, o desafio morre e e
-// preciso a password outra vez: sem isto, o bloqueio por conta so travava
-// 5 minutos e o mesmo desafio voltava a valer.
+// Attempts per login challenge (S-10). Once exhausted, the challenge dies and the
+// password is needed again: without this, the per-account lock only held for 5
+// minutes and the same challenge became valid again.
 export const MAX_CHALLENGE_ATTEMPTS = 5;
-// Teto de desafios seguidos em memoria (cada um vive no maximo
-// CHALLENGE_TTL_MS). Cheio, esquece os mais antigos.
+// Ceiling of tracked challenges in memory (each lives at most CHALLENGE_TTL_MS).
+// When full, forgets the oldest ones.
 const MAX_TRACKED_CHALLENGES = 10_000;
-// Linha do SecurityLog quando um desafio e queimado. O service nao ve o
-// pedido; o controller pode passar ip/userAgent em completeLogin.
+// SecurityLog row when a challenge is burned. The service does not see the request;
+// the controller may pass ip/userAgent in completeLogin.
 const CHALLENGE_LOG_METHOD = 'POST';
 const CHALLENGE_LOG_PATH = '/auth/2fa/login';
 const CHALLENGE_EXPIRED_MESSAGE = 'Login expired. Please sign in again.';
@@ -42,7 +42,7 @@ const CHALLENGE_EXPIRED_MESSAGE = 'Login expired. Please sign in again.';
 interface ChallengePayload {
   sub: string;
   purpose: '2fa-login';
-  // Id do desafio (claim jti). Tokens antigos sem jti contam pelo userId.
+  // Challenge id (jti claim). Old tokens without jti count by userId.
   jti?: string;
   exp?: number;
 }
@@ -52,29 +52,29 @@ interface ChallengeAttempts {
   expiresAt: number;
 }
 
-// Dados do pedido para o SecurityLog (opcionais: o service funciona sem).
+// Request data for the SecurityLog (optional: the service works without it).
 export interface TwoFactorClientInfo {
   ip?: string | null;
   userAgent?: string | null;
 }
 
 export interface TwoFactorStatus {
-  // Flag do backend: false => esconder tudo no frontend.
+  // Backend flag: false => hide everything in the frontend.
   available: boolean;
   enabled: boolean;
   recoveryCodesLeft: number;
 }
 
-// 2FA TOTP próprio (cobre email+password E OAuth, ao contrário do MFA do
-// Supabase, que só protegeria sessões Supabase - a app usa cookies JWT
-// próprios). Tudo atrás de TWO_FACTOR_ENABLED (ver config/app.config.ts).
+// Own TOTP 2FA (covers email+password AND OAuth, unlike the Supabase MFA, which
+// would only protect Supabase sessions - the app uses its own JWT cookies).
+// Everything behind TWO_FACTOR_ENABLED (see config/app.config.ts).
 @Injectable()
 export class TwoFactorService {
   private readonly failures = new Map<
     string,
     { count: number; lockedUntil: number }
   >();
-  // Tentativas por desafio (jti), em memoria desta instancia (ver S-34).
+  // Attempts per challenge (jti), in memory of this instance (see S-34).
   private readonly challengeAttempts = new Map<string, ChallengeAttempts>();
 
   constructor(
@@ -88,18 +88,18 @@ export class TwoFactorService {
     return isTwoFactorEnabled();
   }
 
-  /** Esta conta tem de dar um código antes de ter sessão? */
+  /** Does this account have to give a code before getting a session? */
   requiresChallenge(user: Pick<User, 'twoFactorEnabledAt'>): boolean {
     return this.isFeatureOn() && user.twoFactorEnabledAt !== null;
   }
 
   private assertFeatureOn(): void {
-    // 404 (não 403): com a flag desligada a feature "não existe".
+    // 404 (not 403): with the flag off the feature "does not exist".
     if (!this.isFeatureOn()) throw new NotFoundException();
   }
 
-  // Segredo derivado do JWT_SECRET: o token de desafio nunca pode valer
-  // como cookie de sessão (nem ao contrário).
+  // Secret derived from JWT_SECRET: the challenge token can never count as a session
+  // cookie (nor the other way round).
   private challengeSecret(): string {
     const base = process.env.JWT_SECRET;
     if (!base) throw new Error('JWT_SECRET is not defined.');
@@ -119,7 +119,7 @@ export class TwoFactorService {
 
   // ------------------------------------------------------------- login
 
-  /** Segundo passo do login: token do desafio + código -> o User. */
+  /** Second login step: challenge token + code -> the User. */
   async completeLogin(
     token: string,
     code: string,
@@ -136,8 +136,8 @@ export class TwoFactorService {
     }
     if (payload.purpose !== '2fa-login') throw new UnauthorizedException();
 
-    // Conta a tentativa ANTES de qualquer await: pedidos em paralelo com o
-    // mesmo desafio nao passam todos pelo teto antes da primeira falha.
+    // Counts the attempt BEFORE any await: parallel requests with the same challenge do
+    // not all pass the ceiling before the first failure.
     const challengeKey = payload.jti ?? `user:${payload.sub}`;
     if (!this.reserveChallengeAttempt(challengeKey, payload.exp)) {
       throw new UnauthorizedException(CHALLENGE_EXPIRED_MESSAGE);
@@ -164,8 +164,8 @@ export class TwoFactorService {
   }
 
   /**
-   * Gasta uma tentativa do desafio. false = ja nao ha tentativas (o desafio
-   * esta queimado ate expirar).
+   * Spends one attempt of the challenge. false = no attempts left (the challenge
+   * is burned until it expires).
    */
   private reserveChallengeAttempt(key: string, exp?: number): boolean {
     const now = Date.now();
@@ -189,8 +189,8 @@ export class TwoFactorService {
     return entry !== undefined && entry.count >= MAX_CHALLENGE_ATTEMPTS;
   }
 
-  // Mesmo registo que o throttler (RATE_LIMIT_EXCEEDED): sem enum novo no
-  // schema. Aparece no export de atividade de seguranca do proprio user.
+  // Same record as the throttler (RATE_LIMIT_EXCEEDED): no new enum in the schema.
+  // Shows up in the user's own security activity export.
   private recordChallengeBurned(
     userId: string,
     client: TwoFactorClientInfo,
@@ -216,7 +216,7 @@ export class TwoFactorService {
     }
   }
 
-  // ------------------------------------------------------------ gestão
+  // ---------------------------------------------------------- management
 
   async getStatus(userId: string): Promise<TwoFactorStatus> {
     if (!this.isFeatureOn()) {
@@ -233,7 +233,7 @@ export class TwoFactorService {
     };
   }
 
-  /** Passo 1: gera segredo (ainda inativo) e devolve o que o QR precisa. */
+  /** Step 1: generates a secret (still inactive) and returns what the QR needs. */
   async beginSetup(userId: string) {
     this.assertFeatureOn();
     const user = await this.prisma.user.findUniqueOrThrow({
@@ -260,7 +260,7 @@ export class TwoFactorService {
     };
   }
 
-  /** Passo 2: o user prova que a app gera códigos certos; ativa e dá os códigos de recuperação (só desta vez). */
+  /** Step 2: the user proves the app generates correct codes; activates and gives the recovery codes (only this once). */
   async confirmSetup(userId: string, code: string) {
     this.assertFeatureOn();
     const user = await this.prisma.user.findUniqueOrThrow({
@@ -294,7 +294,7 @@ export class TwoFactorService {
     return { recoveryCodes };
   }
 
-  /** Desliga (pede um código válido, da app ou de recuperação). */
+  /** Turns it off (asks for a valid code, from the app or a recovery one). */
   async disable(userId: string, code: string): Promise<void> {
     this.assertFeatureOn();
     const user = await this.prisma.user.findUniqueOrThrow({
@@ -316,7 +316,7 @@ export class TwoFactorService {
 
   // ----------------------------------------------------------- interno
 
-  /** Código da app (sem reutilização) ou de recuperação (gasta-se). */
+  /** App code (no reuse) or recovery code (gets spent). */
   private async checkCode(user: User, rawCode: string): Promise<boolean> {
     this.assertNotLocked(user.id);
     const code = rawCode.trim();
@@ -337,8 +337,8 @@ export class TwoFactorService {
     } else {
       const hash = this.hashRecovery(code);
       if (user.twoFactorRecoveryHashes.includes(hash)) {
-        // Gasta o código; updateMany com a condição evita usar o mesmo
-        // código em dois pedidos em paralelo.
+        // Spends the code; updateMany with the condition avoids using the same code in two
+        // parallel requests.
         const remaining = user.twoFactorRecoveryHashes.filter(
           (h) => h !== hash,
         );

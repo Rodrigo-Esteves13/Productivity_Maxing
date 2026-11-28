@@ -28,8 +28,8 @@ interface ClassGroupSubjectsTabProps {
   isRepresentative: boolean;
 }
 
-// Cadeiras do caderno que os membros publicaram na classGroup (so leitura; as
-// entradas privadas nunca aparecem).
+// Notebook courses that members published to the classGroup (read only; private
+// entries never appear).
 export default function ClassGroupSubjectsTab({ classGroupId, isRepresentative }: ClassGroupSubjectsTabProps) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -81,13 +81,13 @@ export default function ClassGroupSubjectsTab({ classGroupId, isRepresentative }
 
 interface ShareSubjectFormProps {
   classGroupId: string;
-  /** Cadeiras minhas que ja estao partilhadas nesta classGroup. */
+  /** My courses already shared in this classGroup. */
   sharedAreaIds: string[];
   onShared: () => void;
 }
 
-// Partilhar tudo de uma vez e o caminho principal (as entradas privadas
-// ficam sempre escondidas); escolher uma a uma fica como alternativa.
+// Sharing everything at once is the main path (private entries
+// always stay hidden); picking one by one is the alternative.
 function ShareSubjectForm({ classGroupId, sharedAreaIds, onShared }: ShareSubjectFormProps) {
   const { t } = useI18n();
   const { areas } = useNotebookAreas();

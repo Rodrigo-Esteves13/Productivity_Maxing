@@ -10,11 +10,11 @@ interface NotebookTableEditorProps {
   onDelete: () => void;
 }
 
-// Uma tabela real (<table> com <input> por célula), não texto Markdown
-// escrito dentro do textarea principal - a versão anterior (inserir
-// pipes no textContent) ficava ilegível fora de um renderizador
-// Markdown, que o Notebook não tem. Guardada à parte, em
-// NotebookEntry.tables (ver schema.prisma), não em textContent.
+// A real table (<table> with an <input> per cell), not Markdown text
+// typed inside the main textarea. The previous version (inserting
+// pipes into textContent) was unreadable outside a Markdown
+// renderer, which the Notebook does not have. Stored separately, in
+// NotebookEntry.tables (see schema.prisma), not in textContent.
 export default function NotebookTableEditor({ table, readOnly = false, onChange, onDelete }: NotebookTableEditorProps) {
   const { t } = useI18n();
   const colCount = table.rows[0]?.length ?? 0;

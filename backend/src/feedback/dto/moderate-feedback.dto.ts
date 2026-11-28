@@ -15,7 +15,7 @@ export class ResolveFeedbackDto {
   isResolved: boolean;
 }
 
-// Resposta do admin ao autor. `resolve` fecha o feedback na mesma acao.
+// Admin reply to the author. `resolve` closes the feedback in the same action.
 export class ReplyFeedbackDto {
   @ApiProperty({ example: 'Thanks, this is now on the roadmap.' })
   @IsString()
@@ -29,7 +29,7 @@ export class ReplyFeedbackDto {
   resolve?: boolean;
 }
 
-// Recusar: fecha como REJECTED, com motivo opcional que o autor ve.
+// Reject: closes as REJECTED, with an optional reason the author sees.
 export class RejectFeedbackDto {
   @ApiPropertyOptional({ example: 'Out of scope for the app.' })
   @IsOptional()

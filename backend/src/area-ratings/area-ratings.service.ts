@@ -16,7 +16,7 @@ type SentFields = Partial<Pick<AreaRating, 'teacherRating' | 'courseLiking'>>;
 export class AreaRatingsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Avaliacoes do user (so as dele, nunca de outros). */
+  /** User ratings (only their own, never from others). */
   list(userId: string): Promise<AreaRating[]> {
     return this.prisma.areaRating.findMany({
       where: { userId },
@@ -25,24 +25,24 @@ export class AreaRatingsService {
   }
 
   /**
-   * Campo ausente mantem o valor guardado; null limpa-o. Se no fim os dois
-   * ficarem null, a linha e apagada (sem avaliacao = sem linha).
+   * A missing field keeps the stored value; null clears it. If both end up
+   * null, the row is deleted (no rating = no row).
    *
-   * Sem ler-e-fundir em JS (perdia pedidos concorrentes, um por campo): o
-   * upsert so escreve os campos enviados e a limpeza apaga apenas linhas que
-   * ja estejam com os dois a null. Cada instrucao e atomica por linha.
+   * No read-and-merge in JS (it lost concurrent requests, one per field): the
+   * upsert only writes the sent fields and the cleanup only deletes rows that
+   * already have both set to null. Each statement is atomic per row.
    *
-   * Ciclo de vida: AreaRating tem onDelete Cascade para User e para Area.
-   * Se um admin apagar uma Area oficial (so possivel sem tasks, caderno nem
-   * componentes), as avaliacoes de todos os users para ela desaparecem em
-   * silencio, tal como AreaTeacherNote. Comportamento intencional.
+   * Lifecycle: AreaRating has onDelete Cascade for User and for Area. If an
+   * admin deletes an official Area (only possible without tasks, notebook or
+   * components), the ratings of all users for it disappear silently, like
+   * AreaTeacherNote. Intentional behaviour.
    */
   async set(
     userId: string,
     areaId: string,
     dto: SetAreaRatingDto,
   ): Promise<AreaRating> {
-    // Oficial ou privada deste user; 404 igual nos dois casos (sem IDOR).
+    // Official or private to this user; same 404 in both cases (no IDOR).
     await assertAreaAccessible(this.prisma, userId, areaId);
 
     const sent: SentFields = {};
@@ -65,7 +65,7 @@ export class AreaRatingsService {
       await this.syncSameTeacher(userId, areaId, sent.teacherRating);
     }
 
-    // So apaga se a linha ficou vazia; nunca toca numa linha com valores.
+    // Deletes only if the row became empty; never touches a row with values.
     await this.prisma.areaRating.deleteMany({
       where: { userId, areaId, teacherRating: null, courseLiking: null },
     });
@@ -73,9 +73,9 @@ export class AreaRatingsService {
   }
 
   /**
-   * O mesmo docente (mesmo nome, sem distinguir maiusculas) em outras
-   * cadeiras do user: a nota do docente passa a ser a mesma. So toca nas
-   * linhas deste user.
+   * The same teacher (same name, case-insensitive) in other courses of the
+   * user: the teacher rating becomes the same. Only touches the rows of this
+   * user.
    */
   private async syncSameTeacher(
     userId: string,
@@ -96,7 +96,7 @@ export class AreaRatingsService {
       },
       select: { areaId: true },
     });
-    // Tudo ou nada: sem escritas parciais se uma das cadeiras falhar.
+    // All or nothing: no partial writes if one of the courses fails.
     await this.prisma.$transaction([
       ...sameTeacher.map((other) =>
         this.prisma.areaRating.upsert({
@@ -116,7 +116,7 @@ export class AreaRatingsService {
     ]);
   }
 
-  /** Apagar uma avaliacao que nao existe nao e erro. */
+  /** Deleting a rating that does not exist is not an error. */
   async remove(userId: string, areaId: string): Promise<void> {
     await this.prisma.areaRating.deleteMany({ where: { userId, areaId } });
   }

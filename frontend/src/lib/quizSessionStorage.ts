@@ -1,4 +1,4 @@
-// Leitura segura da sessao guardada e ordenacao por arrasto.
+// Safe reading of the saved session and drag sorting.
 
 import {
   QUIZ_MAX_ITEMS,
@@ -10,10 +10,10 @@ import {
 } from './quizFormat';
 import { type QuizMode, QUIZ_MODES, NO_MATCH, type SessionItem, type QuizSession } from './quizSessionTypes';
 
-// ---------------------------------------------------------------------------
-// Sessao guardada no localStorage: nunca confiar no que la esta. Qualquer
-// desvio da forma (ou um indice fora do quiz) descarta a sessao inteira.
-// ---------------------------------------------------------------------------
+// -------------------------------------------------------------------------
+// Session saved in localStorage: never trust what is there. Any
+// deviation from the shape (or an index outside the quiz) discards the whole session.
+// -------------------------------------------------------------------------
 export const SESSION_MAX_ITEMS = QUIZ_MAX_QUESTIONS;
 export const SESSION_MAX_INDEX_LIST = Math.max(QUIZ_MAX_OPTIONS, QUIZ_MAX_ITEMS);
 export const SESSION_MAX_TEXT = 10_000;
@@ -46,7 +46,7 @@ function parseItem(raw: unknown): SessionItem | null {
   return touched === undefined ? item : { ...item, touched };
 }
 
-// questionIds: ids do quiz aberto (null = ainda sem quiz, so valida a forma).
+// questionIds: ids of the open quiz (null = no quiz yet, only validates the shape).
 export function parseStoredSession(raw: unknown, questionIds: Set<string> | null): QuizSession | null {
   if (!isRecord(raw) || !Array.isArray(raw.items)) return null;
   if (raw.items.length === 0 || raw.items.length > SESSION_MAX_ITEMS) return null;
@@ -74,8 +74,8 @@ export function parseStoredSession(raw: unknown, questionIds: Set<string> | null
 
 const allBelow = (list: readonly number[], limit: number, min = 0) => list.every((n) => n >= min && n < limit);
 
-// A sessao cabe no quiz carregado: os ids existem e todos os indices apontam
-// para opcoes, itens ou colunas que existem nessa pergunta.
+// The session fits the loaded quiz: the ids exist and all indexes point
+// to options, items or columns that exist in that question.
 export function sessionFitsQuiz(session: QuizSession, quiz: Pick<Quiz, 'questions'>): boolean {
   const byId = new Map(quiz.questions.map((q) => [q.id, q]));
   return session.items.every((item) => {
@@ -92,7 +92,7 @@ export function sessionFitsQuiz(session: QuizSession, quiz: Pick<Quiz, 'question
   });
 }
 
-// Ordenar por arrasto: tira o item de `from` e mete-o em `to` (os outros deslizam).
+// Drag sorting: takes the item from `from` and puts it at `to` (the others slide).
 export function moveOrder(list: readonly number[], from: number, to: number): number[] {
   const next = [...list];
   if (from < 0 || from >= next.length || to < 0 || to >= next.length) return next;
@@ -101,15 +101,15 @@ export function moveOrder(list: readonly number[], from: number, to: number): nu
   return next;
 }
 
-// Posicao onde largar: quantas das outras linhas tem o meio acima do ponteiro.
+// Drop position: how many of the other rows have their middle above the pointer.
 export function dropIndex(otherMidpoints: readonly number[], pointerY: number): number {
   return otherMidpoints.filter((mid) => mid < pointerY).length;
 }
 
-// Resposta guardada neste dispositivo (ultima errada): mesma validacao da sessao.
+// Answer saved on this device (last wrong one): same validation as the session.
 export const parseStoredResponse = (raw: unknown): QuizResponse | null => parseResponse(raw);
 
-// A resposta so aponta para opcoes, itens e colunas que existem nesta pergunta.
+// The answer only points to options, items and columns that exist in this question.
 export function responseFitsQuestion(q: QuizQuestion, r: QuizResponse): boolean {
   return (
     allBelow(r.selected, q.options.length) &&

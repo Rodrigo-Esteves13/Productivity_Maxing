@@ -5,7 +5,7 @@ import AreaDetailView from '../AreaDetailView';
 import { useI18n } from '../../../i18n/useI18n';
 import type { AreasViewState } from '../../../hooks/useAreasView';
 
-// Criar uma cadeira, e ver/editar a escolhida.
+// Create a course, and view/edit the chosen one.
 export default function AreaModals({ view }: { view: AreasViewState }) {
   const { t } = useI18n();
   const {

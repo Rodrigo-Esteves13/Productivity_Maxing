@@ -1,6 +1,6 @@
 import { detectBurnout, type BurnoutLog } from './burnout.util';
 
-// Gera um check-in por dia no intervalo [from, to).
+// Generates one check-in per day in the range [from, to).
 function days(
   from: number,
   to: number,

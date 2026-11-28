@@ -2,14 +2,14 @@ import { useCatalogLabel } from '../../hooks/useCatalogLabel';
 import { useI18n } from '../../i18n/useI18n';
 
 interface PrioritySuggestionHintProps {
-  // Chave sugerida pelo backend; null/undefined = nada a mostrar.
+  // Key suggested by the backend; null/undefined = nothing to show.
   suggestedKey: string | null | undefined;
-  // Prioridades do catalogo, para mostrar o rotulo e validar a chave.
+  // Catalog priorities, to show the label and validate the key.
   priorities: { key: string; label: string }[];
   onApply: (key: string) => void;
 }
 
-// Sugestao discreta: a prioridade e sempre escolhida pelo user.
+// Discreet suggestion: the priority is always chosen by the user.
 export default function PrioritySuggestionHint({ suggestedKey, priorities, onApply }: PrioritySuggestionHintProps) {
   const { t } = useI18n();
   const { catalogLabel } = useCatalogLabel();

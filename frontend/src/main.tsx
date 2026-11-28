@@ -9,11 +9,11 @@ import { applyStoredPrefs } from './hooks/useAccessibilityPrefs';
 import { applyStoredAccent } from './lib/accentColor';
 import { applyStoredLanguage } from './i18n/storage';
 
-// Antes do primeiro render: tema, tamanho do texto e idioma ja aplicados.
+// Before the first render: theme, text size and language already applied.
 applyStoredPrefs();
 applyStoredAccent();
 applyStoredLanguage();
-// O pedido de instalacao do browser pode chegar antes de qualquer componente.
+// The browser install prompt may arrive before any component.
 initInstallPrompt();
 
 createRoot(document.getElementById('root')!).render(

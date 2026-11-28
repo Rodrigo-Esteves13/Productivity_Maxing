@@ -26,8 +26,8 @@ type DonationRow = Prisma.BloodDonationGetPayload<{
 
 const toView = (row: DonationRow) => ({ ...row, date: toDateKey(row.date) });
 
-// Registo das dadivas de sangue do proprio. A app nao diz se a pessoa pode
-// doar (isso e com o servico de sangue); so guarda o historico.
+// Record of one's own blood donations. The app does not say whether the person can
+// donate (that is up to the blood service); it only keeps the history.
 @Injectable()
 export class BloodDonationsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -76,7 +76,7 @@ export class BloodDonationsService {
         );
       }
     }
-    // updateMany com userId: nunca toca numa dadiva de outro utilizador.
+    // updateMany with userId: never touches another user's donation.
     const { count } = await this.prisma.bloodDonation.updateMany({
       where: { id, userId },
       data: {

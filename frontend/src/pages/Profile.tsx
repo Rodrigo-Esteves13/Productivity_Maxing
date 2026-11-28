@@ -25,8 +25,8 @@ import { useI18n } from '../i18n/useI18n';
 import PushKindsCard from '../components/Profile/PushKindsCard';
 import BadgesCard from '../components/Profile/BadgesCard';
 
-// Ancoras do "Nesta pagina": sao muitos cartoes de definicoes e a pagina
-// e longa, sobretudo no telemovel (uma coluna).
+// "On this page" anchors: there are many settings cards and the page
+// is long, especially on mobile (one column).
 const SECTIONS = [
   { id: 'calendar', labelKey: 'ui.googleCalendar' },
   { id: 'notifications', labelKey: 'prefs.notificationsTitle' },
@@ -79,9 +79,9 @@ export default function Profile() {
 
       <BadgesCard stats={stats} />
 
-      {/* Duas colunas a partir de lg: numa so coluna de 768px a pagina tinha
-          metade do ecra vazio e o dobro do scroll. Sem esticar o ultimo
-          cartao de cada coluna (sao formularios, ficava um fundo vazio). */}
+      {/* Two columns from lg up: in a single 768px column the page had
+          half the screen empty and twice the scroll. Without stretching the last
+          card of each column (they are forms, it left an empty background). */}
       <MasonryGrid stretchLast={false} className="mt-4">
         <Anchor id="calendar"><GoogleCalendarCard /></Anchor>
         <Anchor id="notifications"><PreferencesCard user={user} onUserUpdate={updateUser} /></Anchor>

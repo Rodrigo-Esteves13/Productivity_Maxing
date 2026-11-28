@@ -62,14 +62,14 @@ export interface WorkShiftView {
   commitmentId: string | null;
   label: string | null;
   bufferMinutes: number;
-  // Morada (do local, ou do proprio evento pontual) e meio de transporte
-  // para o itinerario do dia. null = desconhecido / o do utilizador.
+  // Address (of the location, or of the one-off event itself) and means of transport
+  // for the day itinerary. null = unknown / the user's.
   address: string | null;
   commuteMode: CommuteMode | null;
 }
 
-// O que a API devolve de um turno: nome e deslocação já resolvidos a
-// partir do local (quando existe), para o cliente não repetir a regra.
+// What the API returns for a shift: name and commute already resolved from
+// the location (when it exists), so the client does not repeat the rule.
 export function toShiftView(shift: ShiftRow): WorkShiftView {
   return {
     id: shift.id,
@@ -88,8 +88,8 @@ export function toShiftView(shift: ShiftRow): WorkShiftView {
   };
 }
 
-// Um turno já expandido para um dia concreto. `shiftId` aponta para o
-// registo original (recorrente ou pontual), que é o que o DELETE usa.
+// A shift already expanded to a concrete day. `shiftId` points to the
+// original record (recurring or one-off), which is what DELETE uses.
 export interface WorkShiftOccurrence {
   shiftId: string;
   commitmentId: string | null;
@@ -101,11 +101,11 @@ export interface WorkShiftOccurrence {
   isRecurring: boolean;
   address: string | null;
   commuteMode: CommuteMode | null;
-  // Excecao que mudou este dia (nova hora ou folga), para a desfazer.
+  // Exception that changed this day (new time or day off), to undo it.
   exceptionId: string | null;
-  // Turno noutra hora so nesse dia (ScheduleException RETIME).
+  // Shift at another time only on that day (ScheduleException RETIME).
   retimed: boolean;
-  // So com includeSkipped: o turno nao acontece (folga/ferias ou feriado).
+  // Only with includeSkipped: the shift does not happen (day off/vacation or holiday).
   skipped: SkipReason | null;
 }
 
@@ -134,9 +134,9 @@ export class WorkShiftsService {
       dto.shifts.map((s) => s.commitmentId),
     );
 
-    // Folga fixa: um turno SEMANAL num dia de folga do local é saltado (nunca
-    // criado). Pontuais ficam sempre: escolher uma data concreta é uma troca
-    // de folga deliberada.
+    // Fixed day off: a WEEKLY shift on a location day off is skipped (never
+    // created). One-off ones always stay: picking a concrete date is a deliberate
+    // swap of the day off.
     const shifts = dto.shifts.filter(
       (shift) =>
         !(
@@ -156,8 +156,8 @@ export class WorkShiftsService {
       );
     }
 
-    // Transação: ou entram todos ou nenhum, para um pedido com um turno
-    // inválido a meio nunca deixar metade da semana gravada.
+    // Transaction: either all go in or none, so a request with an invalid
+    // shift in the middle never leaves half the week saved.
     const rows = await this.prisma.$transaction(
       shifts.map((shift) =>
         this.prisma.workShift.create({
@@ -206,8 +206,8 @@ export class WorkShiftsService {
     });
     if (!current) throw this.notFound();
 
-    // Valida o resultado FINAL (campos novos por cima dos atuais): enviar
-    // só `endMinutes` não pode deixar o turno com fim antes do início.
+    // Validates the FINAL result (new fields over the current ones): sending
+    // only `endMinutes` cannot leave the shift ending before it starts.
     const startMinutes = dto.startMinutes ?? current.startMinutes;
     const endMinutes = dto.endMinutes ?? current.endMinutes;
     if (startMinutes >= endMinutes) {
@@ -215,8 +215,8 @@ export class WorkShiftsService {
         'Start time must be before end time. Split overnight shifts into two entries.',
       );
     }
-    // Folgas do local FINAL (o novo, se mudou; null = solto, sem folgas) e
-    // dia da semana FINAL (trocar para data pontual anula o semanal).
+    // Days off of the FINAL location (the new one, if changed; null = standalone, no days off) and
+    // FINAL weekday (switching to a one-off date nulls the weekly one).
     const targetDaysOff =
       dto.commitmentId === undefined
         ? current.commitment?.daysOff
@@ -249,7 +249,7 @@ export class WorkShiftsService {
         ...(dto.commitmentId !== undefined && {
           commitmentId: dto.commitmentId,
         }),
-        // Trocar a recorrência anula a outra metade (regra "exatamente um").
+        // Switching the recurrence nulls the other half ("exactly one" rule).
         ...(dto.dayOfWeek !== undefined && {
           dayOfWeek: dto.dayOfWeek,
           date: null,
@@ -257,7 +257,7 @@ export class WorkShiftsService {
         ...(dto.startsOn !== undefined && {
           startsOn: dto.startsOn === null ? null : parseDateKey(dto.startsOn),
         }),
-        // Um turno pontual nao tem inicio de recorrencia.
+        // A one-off shift has no recurrence start.
         ...(dto.date !== undefined && {
           date: parseDateKey(dto.date),
           dayOfWeek: null,
@@ -276,8 +276,8 @@ export class WorkShiftsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    // deleteMany com userId no where: um id de outro utilizador devolve
-    // count 0, indistinguível de "não existe" (sem IDOR, sem enumeração).
+    // deleteMany with userId in the where: another user's id returns
+    // count 0, indistinguishable from "does not exist" (no IDOR, no enumeration).
     const { count } = await this.prisma.workShift.deleteMany({
       where: { id, userId },
     });
@@ -285,16 +285,16 @@ export class WorkShiftsService {
   }
 
   /**
-   * Expande turnos recorrentes e pontuais para cada dia do intervalo
-   * (inclusive). Usado pela vista semanal, pelo StudyPlanService e pelo
-   * sync do Google Calendar.
+   * Expands recurring and one-off shifts to each day of the range
+   * (inclusive). Used by the weekly view, StudyPlanService and the
+   * Google Calendar sync.
    */
   async expandRange(
     userId: string,
     fromKey: string,
     toKey: string,
-    // So a grelha semanal quer ver os turnos que nao acontecem (riscados,
-    // para os poder repor); o plano de estudo e o Google Calendar nao.
+    // Only the weekly grid wants to see the shifts that do not happen (struck through,
+    // so they can be restored); the study plan and Google Calendar do not.
     { includeSkipped = false }: { includeSkipped?: boolean } = {},
   ): Promise<WorkShiftOccurrence[]> {
     const from = parseDateKey(fromKey);
@@ -316,7 +316,7 @@ export class WorkShiftsService {
       }),
       this.prisma.scheduleException.findMany({
         where: { userId, startsOn: { lte: to }, endsOn: { gte: from } },
-        // A mais recente primeiro: e essa que vale em sobreposicao.
+        // Most recent first: that is the one that applies on overlap.
         orderBy: { createdAt: 'desc' },
       }),
     ]);
@@ -340,20 +340,20 @@ export class WorkShiftsService {
       const weekday = day.getUTCDay();
 
       for (const { row, view } of shifts) {
-        // Folga fixa do local: o turno semanal não vale nesse dia (fica
-        // guardado, volta a valer se a folga for retirada).
-        // Antes de startsOn o turno semanal ainda nao comecou.
+        // Location fixed day off: the weekly shift does not apply on that day (it stays
+        // stored, applies again if the day off is removed).
+        // Before startsOn the weekly shift has not started yet.
         const matchesRecurring =
           row.dayOfWeek === weekday &&
           (row.startsOn === null || row.startsOn <= day) &&
           !isDayOff(row.commitment?.daysOff, weekday) &&
-          // Depois do ultimo dia do contrato o turno semanal acaba.
+          // After the last day of the contract the weekly shift ends.
           !(row.commitment?.endsOn && row.commitment.endsOn < day);
         const matchesOneOff = row.date !== null && toDateKey(row.date) === key;
         if (!matchesRecurring && !matchesOneOff) continue;
 
-        // Excecoes e feriados so mexem nos turnos semanais: um pontual
-        // edita-se diretamente.
+        // Exceptions and holidays only affect weekly shifts: a one-off one is
+        // edited directly.
         const resolved = matchesRecurring
           ? resolveRecurringDay(
               {
@@ -361,7 +361,7 @@ export class WorkShiftsService {
                 commitmentId: row.commitmentId,
                 startMinutes: view.startMinutes,
                 endMinutes: view.endMinutes,
-                // Turno solto (sem local): sem a opcao, fica como sempre.
+                // Standalone shift (no location): without the option, stays as usual.
                 worksOnHolidays: row.commitment?.worksOnHolidays ?? true,
               },
               key,
@@ -400,8 +400,8 @@ export class WorkShiftsService {
     );
   }
 
-  // Um commitmentId de outro utilizador tem de falhar como "não existe".
-  // Devolve as folgas fixas de cada local (id -> dias), para quem as precisa.
+  // Another user's commitmentId must fail as "does not exist".
+  // Returns the fixed days off of each location (id -> days), for whoever needs them.
   private async assertCommitmentsOwned(
     userId: string,
     commitmentIds: (string | undefined)[],
@@ -423,8 +423,8 @@ export class WorkShiftsService {
     return new Map(owned.map((c) => [c.id, c.daysOff]));
   }
 
-  // O Prisma não expressa "exatamente um de dois campos" no schema, por
-  // isso a regra vive aqui, à entrada de cada escrita.
+  // Prisma cannot express "exactly one of two fields" in the schema, so
+  // the rule lives here, at the entry of each write.
   private assertValidNewShift(shift: CreateWorkShiftDto, index: number): void {
     const hasWeekday = shift.dayOfWeek !== undefined;
     const hasDate = shift.date !== undefined;

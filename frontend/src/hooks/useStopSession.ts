@@ -6,9 +6,9 @@ import { celebrateCompletion } from '../lib/completionFeedback';
 import { useFeedback } from '../context/useFeedback';
 import { translateNow } from '../i18n/translate';
 
-// Parar a sessao ativa e, se pedido, marcar a task como concluida. Usado
-// pelo widget do Focus, pelo modo foco e pelo aviso de fim de bloco, para
-// nenhum deles repetir a logica "parar e depois fechar a task".
+// Stop the active session and, if requested, mark the task as completed. Used by
+// the Focus widget, focus mode and the end-of-block prompt, so none of them
+// repeats the "stop and then close the task" logic.
 export function useStopSession() {
   const { activeSession, stop } = useActiveStudySession();
   const { notify } = useFeedback();
@@ -23,9 +23,9 @@ export function useStopSession() {
           await bulkUpdateTaskStatus([taskId], 'COMPLETED');
           celebrateCompletion();
         } catch {
-          // A sessao ja ficou gravada; so a task nao foi marcada. A pessoa
-          // pode marca-la nas Tasks, nao vale a pena anular a sessao por isto,
-          // mas tem de saber que a task ficou aberta.
+          // The session has already been saved; only the task was not marked. The person
+          // can mark it in Tasks, not worth undoing the session for this, but they must
+          // know the task stayed open.
           notify(translateNow('ui.couldNotMarkTaskDone'), 'error');
         }
       }

@@ -27,14 +27,14 @@ function reminderState(note: PersonalNote, now: number): ReminderState | null {
   return Date.parse(note.remindAt) <= now ? 'due' : 'upcoming';
 }
 
-// Alvo de toque de 44px em ecras de toque.
+// 44px touch target on touch screens.
 const LINK_BUTTON =
   'inline-flex items-center text-xs text-violet-300 hover:text-violet-200 pointer-coarse:min-h-11 pointer-coarse:px-2';
 
 interface PersonalNoteItemProps {
   note: PersonalNote;
   onUpdate: (id: string, input: PersonalNoteInput) => Promise<boolean>;
-  // Pede confirmacao antes de apagar (quem chama mostra o dialogo).
+  // Asks for confirmation before deleting (the caller shows the dialog).
   onRemove: (note: PersonalNote) => void;
 }
 
@@ -63,7 +63,7 @@ function PersonalNoteItem({ note, onUpdate, onRemove }: PersonalNoteItemProps) {
   return (
     <li className={`rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 ${isDone ? 'opacity-60' : ''}`}>
       <div className="flex items-start gap-3">
-        {/* Alvo de 44px em ecras tacteis sem afastar o texto. */}
+        {/* 44px target on touch screens without pushing the text away. */}
         <label className="flex shrink-0 cursor-pointer pointer-coarse:-m-2.5 pointer-coarse:p-2.5">
           <input
             type="checkbox"
@@ -87,7 +87,7 @@ function PersonalNoteItem({ note, onUpdate, onRemove }: PersonalNoteItemProps) {
               </span>
             )}
           </div>
-          {/* Texto do utilizador: nunca como HTML. */}
+          {/* User text: never as HTML. */}
           {note.body && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-300">{note.body}</p>}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 pointer-coarse:gap-x-2">
             <button type="button" className={LINK_BUTTON} onClick={() => setIsEditing(true)}>

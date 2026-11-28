@@ -36,12 +36,13 @@ import { translateNow } from '../i18n/translate';
 import { useFeedback } from './useFeedback';
 
 const HTTP_NOT_FOUND = 404;
-// Ao parar: a sessao ja nao existe ou ja foi parada (auto-close, outra tab
-// ou outro dispositivo). O ecra ressincroniza em vez de ficar parado.
+// On stop: the session no longer exists or was already stopped
+// (auto-close, another tab or another device). The screen resyncs instead
+// of staying stuck.
 const STALE_STOP_STATUSES = new Set([HTTP_NOT_FOUND, HTTP_CONFLICT]);
 
-// Fim do bloco de foco planeado (ISO), para o heartbeat: enquanto estiver
-// dentro dele o servidor nao fecha a sessao por falta de contacto.
+// End of the planned focus block (ISO), for the heartbeat: while within
+// it the server does not close the session for lack of contact.
 function plannedEndOf(session: StudySession | null, plan: TimerPlan | null): string | undefined {
   if (!session || !plan) return undefined;
   return new Date(new Date(session.startedAt).getTime() + plan.focusMinutes * 60_000).toISOString();
@@ -100,11 +101,11 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Volta a perguntar ao servidor qual e a sessao ativa, SEM mostrar
-  // "a carregar" nem erro: usado para as tabs concordarem entre si.
-  // `notifyIfEnded`: se a sessao que este ecra mostrava desapareceu sem a
-  // pessoa a parar aqui (fechada por falta de contacto, ou noutro
-  // dispositivo), diz-se isso num toast em vez de o cronometro sumir.
+  // Asks the server again which session is active, WITHOUT showing
+  // "loading" or error: used so the tabs agree with each other.
+  // `notifyIfEnded`: if the session this screen was showing disappeared
+  // without the person stopping it here (closed for lack of contact, or on
+  // another device), a toast says so instead of the timer just vanishing.
   const syncActive = useCallback(
     async (notifyIfEnded = false) => {
       const previous = activeSessionRef.current;
@@ -116,7 +117,7 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
         }
         setActiveSession(current);
       } catch {
-        // Falhou um sync em segundo plano: fica o estado que ja temos.
+        // A background sync failed: the state we already have stays.
       }
     },
     [notify],
@@ -131,16 +132,17 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
     void fetchActive();
   }, [isAuthenticated, fetchActive]);
 
-  // Varias tabs abertas: quando outra comeca ou para a sessao, esta
-  // atualiza-se logo; e ao voltar a esta tab (vinda de outra) volta a
-  // perguntar ao servidor. Sem isto, uma tab antiga continuava a mostrar
-  // uma sessao que a outra ja tinha parado (ou nao via a que a outra comecou).
+  // Several tabs open: when another one starts or stops the session, this
+  // one updates right away; and on returning to this tab (from another one)
+  // it asks the server again. Without this, an old tab kept showing a
+  // session the other one had already stopped (or did not see the one the
+  // other started).
   useEffect(() => {
     if (!isAuthenticated) return;
     const stopListening = onSessionChangedElsewhere(() => void syncActive());
-    // Ao voltar (ex: telemovel desbloqueado), primeiro um heartbeat com o fim
-    // do bloco planeado e so depois o sync: se o GET /active chegasse antes,
-    // o servidor fechava como "esquecida" uma sessao ainda dentro do bloco.
+    // On return (e.g. phone unlocked), first a heartbeat with the end of the
+    // planned block and only then the sync: if GET /active arrived first, the
+    // server would close as "forgotten" a session still within the block.
     const handleVisible = () => {
       if (document.visibilityState !== 'visible') return;
       const session = activeSessionRef.current;
@@ -159,13 +161,13 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
     };
   }, [isAuthenticated, syncActive]);
 
-  // O plano de contagem decrescente vive no browser, por sessao: ao mudar
-  // de sessao (ou de tab, ou recarregar) volta a ser lido de la.
+  // The countdown plan lives in the browser, per session: when switching
+  // session (or tab, or reloading) it is read from there again.
   useEffect(() => {
     setTimerPlan(activeSession ? loadPlan(activeSession.id) : null);
   }, [activeSession]);
 
-  // Atividade da pessoa (para o aviso "ainda estas a estudar?"): so enquanto ha sessao.
+  // Person activity (for the "are you still studying?" prompt): only while there is a session.
   useEffect(() => {
     if (!isAuthenticated || !activeSession) return;
     return startActivityTracking();
@@ -175,8 +177,8 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
   // increment), so it doesn't drift if the tab sits in the background and
   // the browser throttles setInterval. Same approach the Focus page's own
   // hook used before this state moved here.
-  // setInterval direto de proposito (nao useVisibleInterval): o fim do bloco
-  // (TimerEndPrompt) tem de ser detetado com o separador escondido.
+  // Direct setInterval on purpose (not useVisibleInterval): the end of the
+  // block (TimerEndPrompt) has to be detected with the tab hidden.
   useEffect(() => {
     if (tickRef.current) {
       clearInterval(tickRef.current);
@@ -205,8 +207,8 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
   // left running with the laptop closed or the browser killed outright
   // would sit "active" until Rodrigo happens to look again, which was the
   // whole original complaint.
-  // Tambem sem useVisibleInterval: o heartbeat com o separador escondido e o
-  // que impede o servidor de fechar uma sessao que continua a decorrer.
+  // Also without useVisibleInterval: the heartbeat with the tab hidden is
+  // what stops the server from closing a session that is still running.
   useEffect(() => {
     if (heartbeatRef.current) {
       clearInterval(heartbeatRef.current);
@@ -220,10 +222,10 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
       const plannedEndAt = plannedEndOf(activeSessionRef.current, timerPlanRef.current);
       void heartbeatStudySession(sessionId, plannedEndAt).catch((error: unknown) => {
         // Best-effort - a missed beat or two doesn't matter, see
-        // STALE_SESSION_THRESHOLD_MS on the backend. A 404 e diferente:
-        // a sessao ja nao esta ativa no servidor (parada noutra tab ou
-        // fechada por inatividade), por isso corrige-se o ecra em vez de
-        // continuar a mostrar um cronometro de uma sessao que ja acabou.
+        // STALE_SESSION_THRESHOLD_MS on the backend. A 404 is different: the
+        // session is no longer active on the server (stopped in another tab or
+        // closed for inactivity), so the screen is corrected instead of
+        // continuing to show a timer of a session that has already ended.
         if (getHttpStatus(error) === HTTP_NOT_FOUND) void syncActive(true);
       });
     };
@@ -234,11 +236,12 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
     };
   }, [activeSession, syncActive]);
 
-  // Sem stop no `pagehide`: disparava tambem no F5, no reload automatico do
-  // service worker depois de um deploy e ao seguir o link "Ligar Google
-  // Calendar", e parava a sessao em curso sem aviso. Uma tab fechada de
-  // vez fica sem heartbeat e o servidor fecha a sessao no ultimo contacto
-  // (StudySessionsService.autoCloseIfStale), com precisao de ~1 minuto.
+  // No stop on `pagehide`: it also fired on F5, on the service worker
+  // automatic reload after a deploy and when following the
+  // "Ligar Google Calendar" link, and stopped the ongoing session without
+  // warning. A tab closed for good gets no heartbeat and the server closes
+  // the session at the last contact
+  // (StudySessionsService.autoCloseIfStale), with ~1 minute precision.
 
   const start = useCallback(
     async (input: StartStudySessionInput, plan: TimerPlan | null = null) => {
@@ -247,15 +250,15 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
         setError('');
         const session = await startStudySession(input);
         if (plan) savePlan(session.id, plan);
-        // Comecar um bloco novo termina a pausa (se havia uma).
+        // Starting a new block ends the break (if there was one).
         clearBreak();
         setRestBreak(null);
         setActiveSession(session);
         announceSessionChanged();
         return true;
       } catch (err) {
-        // Toast tambem: o erro inline so aparece no widget da pagina Focus,
-        // e o pill global / prompt de fim de bloco / pausa ficavam calados.
+        // Toast too: the inline error only appears in the Focus page widget, and
+        // the global pill / end-of-block prompt / break stayed silent.
         const message = getApiMessage(err, translateNow('ui.couldNotStartSession'));
         setError(message);
         notify(message, 'error');
@@ -309,8 +312,9 @@ export function StudySessionProvider({ children }: { children: ReactNode }) {
     setRestBreak(null);
   }, []);
 
-  // Valor memorizado: so muda quando o estado da sessao muda, nao a cada
-  // tick. O relogio vai num contexto proprio (ver study-session-context).
+  // Memoized value: only changes when the session state changes, not on
+  // every tick. The clock goes in its own context (see
+  // study-session-context).
   const sessionValue = useMemo(
     () => ({
       activeSession,

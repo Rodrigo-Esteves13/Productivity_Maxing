@@ -1,10 +1,10 @@
-// Ordenacao por coluna da tabela do boletim.
+// Column sorting of the report card table.
 import type { CreditsAreaSummary } from '../types/models';
 import type { SortDirection } from './sortDirection';
 
 export type ReportCardSortKey = 'course' | 'credits' | 'grade' | 'result';
 
-// null = sem valor (fica sempre no fim, em qualquer direcao).
+// null = no value (always last, in either direction).
 const SORT_VALUE: Record<ReportCardSortKey, (row: CreditsAreaSummary) => string | number | null> = {
   course: (row) => row.areaName,
   credits: (row) => row.credits,

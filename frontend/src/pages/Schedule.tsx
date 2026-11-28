@@ -24,9 +24,9 @@ import { todayUtcAnchored } from '../lib/weekDates';
 import * as bus from '../lib/bus';
 import { useI18n } from '../i18n/useI18n';
 
-// ?view=month (ou week) vem da paleta Ctrl+K.
+// ?view=month (or week) comes from the Ctrl+K palette.
 const VIEW_PARAM = 'view';
-// ?add=class (paleta Ctrl+K) abre o formulario de aula nova.
+// ?add=class (Ctrl+K palette) opens the new class form.
 const ADD_PARAM = 'add';
 const ADD_CLASS_VALUE = 'class';
 const VIEW_LABEL_KEY: Record<ScheduleView, string> = {
@@ -38,11 +38,11 @@ export default function Schedule() {
   const { t } = useI18n();
   useDocumentTitle(t('nav.schedule'));
   const [isImportOpen, setIsImportOpen] = useState(false);
-  // undefined = fechado, null = aula nova, objeto = editar essa aula.
+  // undefined = closed, null = new class, object = edit that class.
   const [classForm, setClassForm] = useState<ClassOccurrence | null | undefined>(undefined);
   const { view, setView } = useScheduleView();
-  // Dia que a vista que abrir a seguir deve mostrar: hoje, ou o dia
-  // clicado na vista mensal (abre essa semana).
+  // Day the view opened next should show: today, or the day
+  // clicked in the month view (opens that week).
   const [anchorDate, setAnchorDate] = useState(todayUtcAnchored);
   const [searchParams, setSearchParams] = useSearchParams();
   const viewParam = searchParams.get(VIEW_PARAM);
@@ -50,7 +50,7 @@ export default function Schedule() {
   useEffect(() => {
     if (!isScheduleView(viewParam)) return;
     setView(viewParam);
-    // Tira o parametro para nao lutar com o botao Semana/Mes depois.
+    // Removes the parameter so it does not fight the Week/Month button later.
     setSearchParams(
       (params) => {
         params.delete(VIEW_PARAM);
@@ -81,8 +81,8 @@ export default function Schedule() {
     [setView],
   );
 
-  // Prazos das tasks para as duas vistas: alternar Semana/Mes nao repete o
-  // pedido. So volta a tentar na troca de vista se tinha falhado.
+  // Task deadlines for both views: switching Week/Month does not repeat the
+  // request. It only retries on view switch if it had failed.
   const scheduleTasks = useScheduleTasks();
   const changeView = (next: ScheduleView) => {
     if (scheduleTasks.error) scheduleTasks.reload();
@@ -94,20 +94,20 @@ export default function Schedule() {
     label: t(VIEW_LABEL_KEY[value]),
   }));
   const viewToggle = <SegmentedControl size="sm" options={viewOptions} value={view} onChange={changeView} />;
-  // Incrementado a cada import ou mudanca de horario: a grelha e os cartoes
-  // que dependem dele refazem o fetch (ver comentario em WeekGrid.tsx).
+  // Incremented on each import or timetable change: the grid and the cards
+  // that depend on it refetch (see the comment in WeekGrid.tsx).
   const [scheduleVersion, setScheduleVersion] = useState(0);
-  // Sobe a cada aula desmarcada (ou desfeita): a grelha ja mostra o
-  // resultado, so os cartoes que contam horas de aulas refazem o fetch.
+  // Goes up on each class cancelled (or undone): the grid already shows the
+  // result, only the cards that count class hours refetch.
   const [cancellationVersion, setCancellationVersion] = useState(0);
   const classHoursVersion = scheduleVersion + cancellationVersion;
-  // Sobe a cada presenca marcada na grelha (o resumo refaz o fetch).
+  // Goes up on each attendance marked in the grid (the summary refetches).
   const [attendanceVersion, setAttendanceVersion] = useState(0);
   const handleAttendanceChanged = useCallback(() => setAttendanceVersion((v) => v + 1), []);
 
-  // Qualquer mudança (turno, local, import): refaz a grelha e o plano E
-  // pergunta se o Google Calendar deve ser atualizado (o modal só abre se
-  // estiver ligado e houver diferenças).
+  // Any change (shift, place, import): redraws the grid and the plan AND
+  // asks whether Google Calendar should be updated (the modal only opens if
+  // it is connected and there are differences).
   const handleScheduleChanged = useCallback(() => {
     setScheduleVersion((v) => v + 1);
     bus.emit('calendar:syncReview', { force: false });
@@ -137,8 +137,8 @@ export default function Schedule() {
         }
       />
 
-      {/* A semana ocupa a largura toda: dentro de 2/3 da pagina cada dia
-          ficava com ~100px e os nomes das cadeiras partiam letra a letra. */}
+      {/* The week takes the full width: inside 2/3 of the page each day
+          got ~100px and the course names broke letter by letter. */}
       <div className="space-y-6">
         {view === 'week' ? (
           <WeekGrid
@@ -160,11 +160,11 @@ export default function Schedule() {
             scheduleTasks={scheduleTasks}
           />
         )}
-        {/* Duas colunas com pesos parecidos, para nenhuma acabar muito antes
-            da outra: a esquerda (larga) tem o que se edita - plano de estudo
-            e compromissos; a direita tem o que se consulta de relance -
-            presencas, estudo vs aulas - e as ligacoes ao calendario, que sao
-            configuracao (mexe-se uma vez). */}
+        {/* Two columns with similar weights, so neither ends much earlier
+            than the other: the left one (wide) has what is edited (study plan
+            and commitments); the right one has what is checked at a glance
+            (attendance, study vs classes) and the calendar connections, which are
+            configuration (touched once). */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <StudyPlanCard refreshKey={classHoursVersion} />

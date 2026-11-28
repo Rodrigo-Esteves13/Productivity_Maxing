@@ -13,7 +13,7 @@ import { MS_PER_SECOND } from '../../../lib/quizSession';
 
 const PERCENT = 100;
 
-// Historico: modo | nota com barra | tempo | data (no telemovel, 2 por linha).
+// History: mode | score with bar | time | date (on phones, 2 per row).
 const HISTORY_ROW =
   'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-xl border border-neutral-800 bg-neutral-900/50 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_4.5rem_minmax(0,11rem)_auto]';
 const DATE_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
@@ -53,7 +53,7 @@ export default function QuizHistoryTab({ quiz, points, onReset, onDeleteAttempt 
             const percent = Math.round((a.correct / a.total) * PERCENT);
             const isPartial = (a.planned ?? 0) > a.total;
             return (
-              // Grelha com colunas fixas: tudo alinhado de linha para linha.
+              // Grid with fixed columns: everything aligned from row to row.
               <li key={a.id} className={HISTORY_ROW}>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span className="font-medium text-neutral-100">{t(`quizzes.mode.${a.mode.toLowerCase()}`)}</span>

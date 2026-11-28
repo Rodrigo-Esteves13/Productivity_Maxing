@@ -16,7 +16,7 @@ const MIN_STROKE_WIDTH = 1;
 const MAX_STROKE_WIDTH = 8;
 
 const TOOL_OPTIONS: SegmentedOption<DrawTool>[] = [
-  // getters: o texto e lido na lingua atual a cada render.
+  // getters: the text is read in the current language on every render.
   { value: 'pen', get label() { return translateNow('ui.drawTool'); }, icon: PencilIcon },
   { value: 'eraser', get label() { return translateNow('ui.eraserTool'); }, icon: EraserIcon },
   {
@@ -41,8 +41,8 @@ interface CanvasDrawToolbarProps {
   onToolChange: (tool: DrawTool) => void;
 }
 
-// Barra de traco/apagador/texto: cor, espessura, ferramenta, controlos do
-// texto selecionado e desfazer/limpar.
+// Stroke/eraser/text bar: color, width, tool, selected text
+// controls and undo/clear.
 export default function CanvasDrawToolbar({
   canvas,
   texts,

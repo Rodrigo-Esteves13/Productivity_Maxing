@@ -15,23 +15,23 @@ interface WeekDayCellProps {
   isToday: boolean;
   deadlines: DeadlineChip[];
   items: AgendaItem[];
-  // Aulas que ja comecaram ate este minuto do dia podem ter presenca:
-  // Infinity num dia passado, a hora atual hoje, null num dia futuro.
+  // Classes that have started by this minute of the day can have attendance:
+  // Infinity on a past day, the current time today, null on a future day.
   markableUntilMinutes?: number | null;
   onAttendanceChange?: (occurrence: ClassOccurrence, attended: boolean | null) => void;
-  // Professor faltou / aula desmarcada (ou desfazer).
+  // Teacher absent / class cancelled (or undo).
   onCancelChange?: (occurrence: ClassOccurrence, cancelled: boolean) => void;
-  // Abre o formulario de editar esta aula.
+  // Opens the form to edit this class.
   onEditClass?: (occurrence: ClassOccurrence) => void;
-  // Abre "mudar este turno" (folga, outra hora, ferias) num turno semanal.
+  // Opens "change this shift" (day off, other time, vacation) on a weekly shift.
   onShiftClick?: (occurrence: WorkShiftOccurrence) => void;
-  // Nome traduzido do feriado nacional deste dia.
+  // Translated name of this day's national holiday.
   holidayName?: string;
 }
 
 interface AgendaEntryProps {
   item: AgendaItem;
-  // Testes/entregas desta aula (mesma cadeira, mesmo dia).
+  // Tests/submissions of this class (same course, same day).
   pinned?: DeadlineChip[];
   markableUntilMinutes: number | null;
   onAttendanceChange?: WeekDayCellProps['onAttendanceChange'];
@@ -40,8 +40,8 @@ interface AgendaEntryProps {
   onShiftClick?: WeekDayCellProps['onShiftClick'];
 }
 
-// Prazo de uma task, com as mesmas cores da vista mensal (exames a cheio).
-// Abre a task na pagina Tasks, como o olho do Dashboard.
+// Deadline of a task, with the same colors as the monthly view (exams filled).
+// Opens the task on the Tasks page, like the Dashboard eye.
 function DeadlineEntry({ chip }: { chip: DeadlineChip }) {
   const { t } = useI18n();
   const title = chip.label ?? '';
@@ -54,7 +54,7 @@ function DeadlineEntry({ chip }: { chip: DeadlineChip }) {
       }`}
     >
       {chip.tone === 'exam' && <GraduationCapIcon aria-hidden className="mt-px h-3 w-3 shrink-0" />}
-      {/* 3 linhas no maximo: o titulo inteiro fica no title do link. */}
+      {/* 3 lines at most: the full title is in the link title. */}
       <span className={`min-w-0 font-medium leading-tight break-words line-clamp-3 ${chip.done ? 'line-through opacity-60' : ''}`}>
         {title}
       </span>
@@ -64,8 +64,8 @@ function DeadlineEntry({ chip }: { chip: DeadlineChip }) {
 
 const NO_PINNED: DeadlineChip[] = [];
 
-// Prazo dentro do bloco de uma aula: pilula compacta, a cadeira ja esta
-// escrita no bloco. Exames a cheio, o resto em contorno, como os chips soltos.
+// Deadline inside a class block: compact pill, the course is already
+// written in the block. Exams filled, the rest outlined, like loose chips.
 function PinnedDeadline({ chip }: { chip: DeadlineChip }) {
   const { t } = useI18n();
   const title = chip.label ?? '';
@@ -113,8 +113,8 @@ function AgendaEntry({
           isCancelled ? 'border border-dashed border-neutral-700 bg-transparent' : tone.card
         } ${hasPinned ? 'ring-1 ring-violet-500/70' : ''} ${!isCancelled && item.occurrence.attended === false ? 'opacity-60' : ''}`}
       >
-        {/* Avaliacao desta aula no topo do bloco: um so cartao em vez de
-            um chip solto mais a aula, que pareciam dois eventos. */}
+        {/* Assessment of this class at the top of the block: a single card instead of
+            a loose chip plus the class, which looked like two events. */}
         {hasPinned && (
           <div className="mb-1 flex flex-wrap gap-1">
             {pinned.map((chip) => (
@@ -122,8 +122,8 @@ function AgendaEntry({
             ))}
           </div>
         )}
-        {/* 2 linhas no maximo, com hifenizacao: nomes de cadeiras longos
-            partiam letra a letra. O nome inteiro fica no title. */}
+        {/* 2 lines at most, with hyphenation: long course names
+            broke letter by letter. The full name is in the title. */}
         <p
           title={subject}
           className={`font-medium leading-snug hyphens-auto line-clamp-2 ${
@@ -202,7 +202,7 @@ function AgendaEntry({
   const boxClass = `block w-full text-left text-xs rounded-md px-2 py-1.5 pointer-coarse:min-h-11 ${
     skipped ? 'border border-dashed border-neutral-700 bg-transparent' : tone.card
   }`;
-  // So os turnos semanais tem excecoes; um pontual edita-se nos compromissos.
+  // Only weekly shifts have exceptions; a one-off is edited in the commitments.
   if (onShiftClick && shift.isRecurring) {
     return (
       <button
@@ -219,9 +219,9 @@ function AgendaEntry({
   return <div className={boxClass}>{body}</div>;
 }
 
-// Um dia da grelha semanal: prazos soltos primeiro, depois aulas e turnos
-// misturados por ordem de hora. Prazos de uma cadeira com aula nesse dia
-// ficam dentro do bloco da aula (ver pinDeadlinesToClasses).
+// A day of the weekly grid: loose deadlines first, then classes and shifts
+// mixed in time order. Deadlines of a course with a class that day
+// go inside the class block (see pinDeadlinesToClasses).
 export default function WeekDayCell({
   label,
   dayOfMonth,
@@ -242,7 +242,7 @@ export default function WeekDayCell({
         isToday ? 'border-violet-600/60 bg-violet-950/20' : 'border-neutral-800 bg-neutral-950/30'
       }`}
     >
-      {/* Dia da semana pequeno, numero em destaque (pilula violeta hoje). */}
+      {/* Small weekday, highlighted number (violet pill today). */}
       <p className="mb-2 flex items-center justify-between gap-1 px-0.5">
         <span className={`text-xs font-medium uppercase tracking-wide ${isToday ? 'text-violet-300' : 'text-neutral-500'}`}>
           {label}

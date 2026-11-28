@@ -37,7 +37,7 @@ interface TaskFormProps {
   difficulties: string[];
   priorities: PriorityOption[];
   progressStatuses: string[];
-  // Tasks ja existentes: so servem para o aviso de dia/semana carregada.
+  // Existing tasks: only used for the busy day/week warning.
   existingTasks?: Task[];
 }
 
@@ -54,7 +54,7 @@ export default function TaskForm({
 }: TaskFormProps) {
   const { t } = useI18n();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Checklist inicial: um passo por linha (opcional).
+  // Initial checklist: one step per line (optional).
   const [checklistText, setChecklistText] = useState('');
   const [recurrence, setRecurrence] = useState<RecurrenceValue>(EMPTY_RECURRENCE);
   const [error, setError] = useState('');
@@ -62,11 +62,11 @@ export default function TaskForm({
   const [formData, setFormData] = useState<TaskFormFieldValues>({
     title: '',
     date: todayKey(),
-    // Sem tipo pré-selecionado: escolher o taskTypes[0] por omissão fazia
-    // com que "Academic" (order 1 no seed) ficasse ativo em Areas sem tipo
-    // associado (ex: hobbies), mostrando os campos académicos por engano.
-    // Só fica preenchido quando a Area o define, ou quando o utilizador
-    // escolhe manualmente.
+    // No preselected type: picking taskTypes[0] by default made
+    // "Academic" (order 1 in the seed) active in Areas without an associated
+    // type (e.g. hobbies), showing the academic fields by mistake.
+    // Only filled when the Area defines it, or when the user
+    // chooses manually.
     type: '',
     academicType: '',
     difficulty: difficulties[0] || '',
@@ -76,12 +76,12 @@ export default function TaskForm({
     blockedByTaskId: '',
     availableFrom: '',
     submissionDate: '',
-    // priorities[0] (não 'MEDIUM' fixo) - Priority passou a ser um
-    // catálogo gerido pelo admin em /task-types, a key 'MEDIUM' do seed
-    // inicial pode não existir mais se ele a renomear/apagar. priorities
-    // já vem ordenada por `order` do backend, por isso [0] é sempre "a
-    // primeira da lista tal como o admin a configurou" - mesma lógica que
-    // já se aplicava a difficulties[0] acima.
+    // priorities[0] (not fixed 'MEDIUM'). Priority became a
+    // catalog managed by the admin in /task-types, the 'MEDIUM' key of the initial
+    // seed may no longer exist if they rename/delete it. priorities
+    // already comes sorted by `order` from the backend, so [0] is always "the
+    // first of the list as the admin configured it", the same logic already
+    // applied to difficulties[0] above.
     priority: priorities[0]?.key || '',
     areaId: '',
     topics: '',
@@ -93,12 +93,12 @@ export default function TaskForm({
     estimatedMinutes: '',
     recalledStudyMinutes: '',
     isPinned: false,
-    // Task nova começa "On track" quando essa opção existe no catálogo.
+    // New task starts "On track" when that option exists in the catalog.
     progressStatus: progressStatuses.includes(DEFAULT_PROGRESS_STATUS)
       ? DEFAULT_PROGRESS_STATUS
       : (progressStatuses[0] ?? ''),
-    // Task nova nunca tem evento ainda - fica ao critério do utilizador
-    // marcar a checkbox, não vem pré-marcada.
+    // A new task never has an event yet. It is up to the user
+    // to check the checkbox, it does not come prechecked.
     syncToCalendar: false,
     calendarTime: '',
     calendarDurationMinutes: '60',
@@ -112,7 +112,7 @@ export default function TaskForm({
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Modelo: aplica os campos guardados por cima (a data fica a escolhida).
+  // Template: applies the saved fields on top (the date stays the chosen one).
   const applyTemplate = (template: TaskTemplate) => {
     const fields = templateFieldsFor(template, new Set(areas.map((a) => a.id)));
     setFormData((prev) => ({ ...prev, ...fields }));
@@ -144,7 +144,7 @@ export default function TaskForm({
     setIsSubmitting(true);
 
     try {
-      // Processamento dos dados para o backend
+      // Data processing for the backend
       const payload = buildTaskPayload(formData);
       const subtasks = checklistText
         .split('\n')

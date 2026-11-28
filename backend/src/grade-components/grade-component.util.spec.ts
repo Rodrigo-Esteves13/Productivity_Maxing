@@ -4,41 +4,41 @@ import {
 } from './grade-component.util';
 
 describe('computeComponentGrade', () => {
-  it('sem entradas devolve null', () => {
+  it('returns null with no entries', () => {
     expect(computeComponentGrade([], 'AVERAGE')).toBeNull();
   });
 
-  it('AVERAGE faz a media de todas', () => {
+  it('AVERAGE averages all of them', () => {
     expect(computeComponentGrade([10, 14, 18], 'AVERAGE')).toBe(14);
   });
 
-  it('BEST_OF conta so as N melhores', () => {
+  it('BEST_OF counts only the N best', () => {
     expect(computeComponentGrade([8, 12, 16, 18], 'BEST_OF', 2)).toBe(17);
   });
 
-  it('BEST_OF com N maior que as entradas usa todas', () => {
+  it('BEST_OF with N greater than the entries uses all of them', () => {
     expect(computeComponentGrade([10, 20], 'BEST_OF', 5)).toBe(15);
   });
 
-  it('BEST_OF sem N usa todas', () => {
+  it('BEST_OF without N uses all of them', () => {
     expect(computeComponentGrade([10, 20], 'BEST_OF', null)).toBe(15);
   });
 
-  it('DROP_LOWEST ignora a pior', () => {
+  it('DROP_LOWEST ignores the worst', () => {
     expect(computeComponentGrade([4, 14, 16], 'DROP_LOWEST')).toBe(15);
   });
 
-  it('DROP_LOWEST com uma so entrada mantem-na', () => {
+  it('DROP_LOWEST with a single entry keeps it', () => {
     expect(computeComponentGrade([12], 'DROP_LOWEST')).toBe(12);
   });
 
-  it('ignora valores nao finitos', () => {
+  it('ignores non-finite values', () => {
     expect(computeComponentGrade([10, Number.NaN, 20], 'AVERAGE')).toBe(15);
   });
 });
 
 describe('componentsToGradedItems', () => {
-  it('converte e salta componentes sem notas', () => {
+  it('converts and skips components without grades', () => {
     const items = componentsToGradedItems([
       {
         areaId: 'a1',

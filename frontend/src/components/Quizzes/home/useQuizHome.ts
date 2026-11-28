@@ -27,8 +27,8 @@ interface UseQuizHomeOptions {
   onSaveGenerators: (next: GeneratorKind[]) => void;
 }
 
-// Escolhas do inicio de um quiz. Vive acima dos separadores para as
-// escolhas sobreviverem a troca.
+// Choices of a quiz start. Lives above the tabs so the
+// choices survive switching.
 export function useQuizHome({ quiz, session, generators, onSaveGenerators }: UseQuizHomeOptions) {
   const { t } = useI18n();
   const [tab, setTab] = useState<HomeTab>('modes');
@@ -38,7 +38,7 @@ export function useQuizHome({ quiz, session, generators, onSaveGenerators }: Use
   const [practiceSize, setPracticeSize] = useState<number>(PRACTICE_SIZES[0]);
   const [search, setSearch] = useState('');
   const [weakFirst, setWeakFirst] = useState(false);
-  // De onde o exame e a pratica escolhem: todas, nunca vistas, erradas ou as duas.
+  // Where exam and practice pick from: all, never seen, wrong ones or both.
   const [pool, setPool] = useState<QuestionPool>('all');
   const poolCounts = useMemo(
     () => Object.fromEntries(QUESTION_POOLS.map((p) => [p, poolQuestions(quiz, quiz.stats, p).length])) as Record<QuestionPool, number>,

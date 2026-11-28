@@ -4,11 +4,11 @@ package blocker
 
 import "os/exec"
 
-// IsElevated diz se o processo atual está a correr com privilégios de
-// administrador. Usa o truque clássico "net session": este comando só
-// tem sucesso (exit code 0) quando corrido como admin, falha com "Acesso
-// negado" caso contrário. É mais leve do que trazer
-// golang.org/x/sys/windows só para chamar OpenProcessToken.
+// IsElevated says whether the current process is running with administrator
+// privileges. Uses the classic "net session" trick: this command only
+// succeeds (exit code 0) when run as admin, and fails with "Access
+// denied" otherwise. It is lighter than pulling in
+// golang.org/x/sys/windows just to call OpenProcessToken.
 func IsElevated() bool {
 	cmd := exec.Command("net", "session")
 	cmd.SysProcAttr = hideWindow

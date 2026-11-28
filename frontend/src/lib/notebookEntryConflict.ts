@@ -1,13 +1,13 @@
 import { HTTP_CONFLICT, getApiCode, getHttpStatus } from './httpError';
 import type { NotebookEntry } from '../types/models';
 
-// Mesmo codigo que NOTEBOOK_ENTRY_CONFLICT_CODE no backend (notebook.service.ts).
+// Same code as NOTEBOOK_ENTRY_CONFLICT_CODE in the backend (notebook.service.ts).
 export const NOTEBOOK_ENTRY_CONFLICT_CODE = 'NOTEBOOK_ENTRY_CONFLICT';
 
 /**
- * Gravar sobre uma versao antiga: alguem (co-owner, outro separador) gravou
- * a entrada depois de ela ser aberta aqui. Leva a versao atual do servidor
- * para o utilizador escolher entre a dele e a outra.
+ * Saving on top of an old version: someone (co-owner, another tab) saved
+ * the entry after it was opened here. Carries the current server version
+ * so the user chooses between theirs and the other one.
  */
 export class EntryConflictError extends Error {
   readonly current: NotebookEntry;
@@ -19,7 +19,7 @@ export class EntryConflictError extends Error {
   }
 }
 
-/** A versao atual que o backend pos no corpo do 409, ou null se nao for esse 409. */
+/** The current version the backend put in the 409 body, or null if not that 409. */
 export function parseEntryConflict<T = NotebookEntry>(error: unknown): T | null {
   if (getHttpStatus(error) !== HTTP_CONFLICT || getApiCode(error) !== NOTEBOOK_ENTRY_CONFLICT_CODE) return null;
   const current = (error as { response?: { data?: { current?: unknown } } }).response?.data?.current;

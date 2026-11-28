@@ -5,7 +5,7 @@ export interface BlockerOption {
   title: string;
 }
 
-/** Tasks que podem ser escolhidas como bloqueador: abertas e sem a propria task. */
+/** Tasks that can be chosen as blocker: open ones, excluding the task itself. */
 export function openBlockerOptions(tasks: readonly Task[], excludeId?: string): BlockerOption[] {
   return tasks
     .filter((task) => task.id !== excludeId && task.progressStatus !== 'COMPLETED')

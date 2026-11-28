@@ -39,8 +39,8 @@ function toView(row: {
   return { ...row, date: toDateKey(row.date) };
 }
 
-// Registo diario do estado mental. Um registo por dia (upsert), sempre
-// filtrado pelo dono.
+// Daily record of mental state. One record per day (upsert), always
+// filtered by owner.
 @Injectable()
 export class MoodService {
   constructor(private readonly prisma: PrismaService) {}
@@ -67,7 +67,7 @@ export class MoodService {
     dateKey: string,
     dto: UpsertMoodDto,
   ): Promise<MoodLogView> {
-    // Nao se regista humor de um dia que ainda nao aconteceu.
+    // Mood is not recorded for a day that has not happened yet.
     const todayKey = toLisbonDateKey(new Date());
     if (dateKey > todayKey) {
       throw new BadRequestException('Mood cannot be logged for a future day.');

@@ -115,7 +115,7 @@ describe('FriendLinksService', () => {
       { status: 'SENT' },
     );
     expect(social.requestToUser).toHaveBeenCalledWith('me', 'other');
-    // Procura sem distinguir maiusculas e so quem aceita pedidos por email.
+    // Case-insensitive search, and only those who accept requests by email.
     expect(prisma.user.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -140,7 +140,7 @@ describe('FriendLinksService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.user.findFirst).not.toHaveBeenCalled();
 
-    // Limite atingido entre a verificacao e o pedido: continua "enviado".
+    // Limit reached between the check and the request: still "sent".
     social.assertCanSendRequests.mockResolvedValue(undefined);
     prisma.user.findFirst.mockResolvedValue({ id: 'other' });
     social.requestToUser.mockRejectedValue(new BadRequestException());

@@ -1,12 +1,12 @@
 import type { GradeAggregation, GradeComponent, Task } from '../types/models';
 
-// Modo plano do Dashboard ("se tudo correr como planeado"). Mesmas regras do
-// backend (academic-programs/grade-scenario.ts), aplicadas as tasks e aos
-// componentes que alimentam os cartoes:
-// - avaliacao com peso e sem nota: fica com a nota-alvo; sem alvo, com a
-//   mediana das tuas notas nessa cadeira; sem nenhuma, com a do periodo;
-// - componentes: as entradas que faltam valem essa mesma mediana.
-// Nunca e gravado nada: so muda o que os cartoes mostram.
+// Dashboard plan mode ("if everything goes as planned"). Same rules as the
+// backend (academic-programs/grade-scenario.ts), applied to the tasks and
+// components that feed the cards:
+// - assessment with weight and no grade: gets the target grade; without a target, the
+//   median of your grades in that course; with none, the period one;
+// - components: the missing entries are worth that same median.
+// Nothing is ever saved: it only changes what the cards show.
 
 export function median(values: number[]): number | null {
   const valid = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
@@ -18,7 +18,7 @@ export function median(values: number[]): number | null {
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
-// Igual a computeComponentGrade (backend/grade-component.util.ts).
+// Same as computeComponentGrade (backend/grade-component.util.ts).
 const AGGREGATORS: Record<GradeAggregation, (sortedDesc: number[], bestOf: number | null) => number> = {
   AVERAGE: (sorted) => mean(sorted),
   BEST_OF: (sorted, bestOf) =>
@@ -35,7 +35,7 @@ const key = (areaId: string, periodId: string | null | undefined) => `${areaId}|
 
 export type PlanFill = (areaId: string, periodId: string | null | undefined) => number | null;
 
-/** Mediana usada para preencher: a da cadeira no periodo, senao a do periodo. */
+/** Median used for filling: the course one in the period, otherwise the period one. */
 export function buildPlanFill(tasks: Task[], components: GradeComponent[]): PlanFill {
   const byArea = new Map<string, number[]>();
   const byPeriod = new Map<string, number[]>();

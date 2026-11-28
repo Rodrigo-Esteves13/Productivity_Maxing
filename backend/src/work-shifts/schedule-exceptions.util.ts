@@ -1,6 +1,6 @@
-// Como um turno semanal fica num dia concreto depois das excecoes
-// (ScheduleException) e dos feriados. Puro, usado pelo expandRange e pelos
-// testes.
+// How a weekly shift ends up on a concrete day after the exceptions
+// (ScheduleException) and holidays. Pure, used by expandRange and by the
+// tests.
 
 export interface ExceptionRule {
   id: string;
@@ -19,7 +19,7 @@ export interface RecurringShift {
   commitmentId: string | null;
   startMinutes: number;
   endMinutes: number;
-  /** Do local; turnos soltos (sem local) mantem sempre o horario. */
+  /** From the location; standalone shifts (no location) always keep the schedule. */
   worksOnHolidays: boolean;
 }
 
@@ -27,14 +27,14 @@ export type SkipReason = 'OFF' | 'HOLIDAY';
 
 export interface DayResolution {
   skipped: SkipReason | null;
-  /** Excecao que decidiu este dia (para a desfazer na grelha). */
+  /** Exception that decided this day (to undo it in the grid). */
   exceptionId: string | null;
   retimed: boolean;
   startMinutes: number;
   endMinutes: number;
 }
 
-/** Uma excecao apanha o turno: o proprio, todo o local, ou tudo. */
+/** An exception catches the shift: the shift itself, the whole location, or all. */
 function targets(rule: ExceptionRule, shift: RecurringShift): boolean {
   if (rule.shiftId !== null) return rule.shiftId === shift.id;
   if (rule.commitmentId !== null)
@@ -43,9 +43,9 @@ function targets(rule: ExceptionRule, shift: RecurringShift): boolean {
 }
 
 /**
- * `rules` vem da mais recente para a mais antiga: em sobreposicao ganha a
- * ultima que a pessoa criou. Uma excecao explicita ganha ao feriado (dizer
- * "nesse dia entro as 10h" e escolher trabalhar no feriado).
+ * `rules` comes from newest to oldest: on overlap the last one the person
+ * created wins. An explicit exception beats the holiday (saying
+ * "that day I start at 10h" is choosing to work on the holiday).
  */
 export function resolveRecurringDay(
   shift: RecurringShift,

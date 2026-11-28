@@ -1,25 +1,25 @@
 import { DEFAULT_ABSENCE_LIMIT_PCT } from '../schedule/absence-limit.util';
 
-// Limite de faltas: preferencia so do cliente (useAbsenceLimitPref), por isso
-// o cliente envia-o como ?absenceLimitPct. Sem ele vale o valor por omissao
-// (o mesmo do aviso semanal de faltas).
+// Absence limit: a client only preference (useAbsenceLimitPref), so
+// the client sends it as ?absenceLimitPct. Without it the default value applies
+// (the same as the weekly absence warning).
 export const ABSENCE_LIMIT_PCT_MIN = 1;
 export const ABSENCE_LIMIT_PCT_MAX = 100;
 export const COURSE_RISK_DEFAULT_ABSENCE_LIMIT_PCT = DEFAULT_ABSENCE_LIMIT_PCT;
 
-// Peso minimo (em %) ja avaliado para a cadeira ter veredicto de risco. Com
-// menos, uma nota isolada nao diz nada sobre passar ou chumbar (so as regras
-// duras, como uma nota abaixo do minimo de componente, furam este minimo).
+// Minimum weight (in %) already graded for the course to get a risk verdict. With
+// less, an isolated grade says nothing about passing or failing (only the hard
+// rules, such as a grade below the component minimum, break through this minimum).
 export const MIN_GRADED_WEIGHT_PCT = 10;
 
-// Confianca da estimativa pelo peso ja avaliado (%): abaixo de MEDIUM_FROM e
-// low, abaixo de HIGH_FROM e medium, a partir dai high.
+// Confidence of the estimate by the already graded weight (%): below MEDIUM_FROM it is
+// low, below HIGH_FROM it is medium, from there on high.
 export const CONFIDENCE_MEDIUM_FROM_PCT = 30;
 export const CONFIDENCE_HIGH_FROM_PCT = 60;
 
-// Teto de seguranca de tasks lidas por pedido (uma conta normal tem
-// centenas, este teto so protege contra contas gigantes).
+// Safety cap on tasks read per request (a normal account has
+// hundreds, this cap only protects against giant accounts).
 export const MAX_TASKS_SCANNED = 5000;
 
-// Pedidos por minuto (calculo agrega varias tabelas).
+// Requests per minute (the calculation aggregates several tables).
 export const COURSE_RISK_REQUESTS_PER_MINUTE = 30;

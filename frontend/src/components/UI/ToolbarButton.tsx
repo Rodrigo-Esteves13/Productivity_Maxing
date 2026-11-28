@@ -5,10 +5,10 @@ type ToolbarButtonSize = 'sm' | 'md';
 
 interface ToolbarButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-pressed'> {
   tone?: ToolbarButtonTone;
-  // 'sm': barras compactas (canvas do Notebook); 'md': acoes no topo de uma
-  // pagina (Import, CSV, Print... no Dashboard).
+  // 'sm': compact bars (Notebook canvas); 'md': actions at the top of a
+  // page (Import, CSV, Print... on the Dashboard).
   size?: ToolbarButtonSize;
-  // Quando definido, o botao e um interruptor (aria-pressed) e fica violeta ligado.
+  // When set, the button is a switch (aria-pressed) and turns violet when on.
   pressed?: boolean;
   children: ReactNode;
 }
@@ -24,14 +24,14 @@ const SIZE_CLASS: Record<ToolbarButtonSize, string> = {
   md: 'gap-1.5 px-2.5 py-1.5 text-sm pointer-coarse:min-h-11',
 };
 
-// Ligado: solido nas barras compactas, discreto nas acoes de pagina.
+// On: solid in compact bars, discreet in page actions.
 const PRESSED_CLASS: Record<ToolbarButtonSize, string> = {
   sm: 'bg-violet-600 text-white',
   md: 'bg-violet-500/15 text-violet-200',
 };
 
-// Botao de barra de ferramentas (icone + texto). Repetia-se em dez sitios
-// do canvas do Notebook e nas acoes do Dashboard com a mesma lista de classes.
+// Toolbar button (icon + text). It was repeated in ten places in the
+// Notebook canvas and in the Dashboard actions with the same class list.
 export default function ToolbarButton({
   tone = 'neutral',
   size = 'sm',

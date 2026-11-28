@@ -1,6 +1,6 @@
-// Copia local do que nao chegou a ser gravado ao sair de uma entrada do
-// caderno (rede em baixo, 5xx, conflito). Fica em sessionStorage (so este
-// separador, apaga-se ao fechar) e a entrada oferece repor ao ser reaberta.
+// Local copy of what failed to save when leaving a notebook entry
+// (network down, 5xx, conflict). Kept in sessionStorage (this tab
+// only, erased on close) and the entry offers to restore it when reopened.
 const KEY_PREFIX = 'pmaxing:notebook-unsaved:';
 
 function keyFor(entryId: string): string {
@@ -12,7 +12,7 @@ export function saveUnsavedEntryDraft<T>(entryId: string, payload: T): boolean {
     sessionStorage.setItem(keyFor(entryId), JSON.stringify(payload));
     return true;
   } catch {
-    // Sem storage (modo privado, quota): so resta o aviso.
+    // Without storage (private mode, quota): only the warning remains.
     return false;
   }
 }

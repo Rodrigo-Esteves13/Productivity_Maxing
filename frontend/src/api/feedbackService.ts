@@ -11,20 +11,21 @@ export async function sendFeedback(input: {
   await api.post('/feedback', input);
 }
 
-// O que o proprio enviou, com as respostas do admin.
+// What the user sent, with the admin replies.
 export async function getMyFeedback(): Promise<MyFeedbackItem[]> {
   const response = await api.get<MyFeedbackItem[]>('/feedback/mine');
   return response.data;
 }
 
 // Admin
-// Igual a FEEDBACK_REPLY_MAX_LENGTH no backend (moderate-feedback.dto.ts).
+// Equal to FEEDBACK_REPLY_MAX_LENGTH in the backend (moderate-feedback.dto.ts).
 export const FEEDBACK_REPLY_MAX_LENGTH = 2000;
-// Itens por pagina e tamanho maximo da pesquisa (feedback.constants.ts).
+// Items per page and maximum search size (feedback.constants.ts).
 export const FEEDBACK_PAGE_SIZE = 25;
 export const FEEDBACK_SEARCH_MAX_LENGTH = 100;
 
-export type FeedbackFilter = 'open' | 'closed' | 'all';
+// 'answered': the author replied to the admin reply.
+export type FeedbackFilter = 'open' | 'closed' | 'answered' | 'all';
 
 export interface FeedbackPageQuery {
   status: FeedbackFilter;
@@ -38,13 +39,13 @@ export interface FeedbackPageQuery {
 export interface FeedbackPage {
   total: number;
   items: FeedbackItem[];
-  // Por estado, ja com a pesquisa, categoria e lingua aplicadas.
+  // By status, already with search, category and language applied.
   counts: Record<FeedbackFilter, number>;
-  // Todas as linguas com feedback.
+  // All languages with feedback.
   languages: string[];
 }
 
-// Filtros e paginacao no servidor.
+// Server-side filters and pagination.
 export async function getFeedbackPage(query: FeedbackPageQuery, signal?: AbortSignal): Promise<FeedbackPage> {
   const response = await api.get<FeedbackPage>('/feedback', { params: query, signal });
   return response.data;
@@ -55,7 +56,7 @@ export async function setFeedbackResolved(id: string, isResolved: boolean): Prom
   return response.data;
 }
 
-// Resposta que o autor ve em /my-feedback (e recebe aviso push).
+// Reply the author sees on /my-feedback (and gets a push notice).
 export async function replyToFeedback(
   id: string,
   input: { message: string; resolve: boolean },
@@ -64,27 +65,32 @@ export async function replyToFeedback(
   return response.data;
 }
 
-// Fecha como recusado; o motivo (opcional) chega ao autor.
+// Closes as declined; the reason (optional) reaches the author.
 export async function rejectFeedback(id: string, reason?: string): Promise<FeedbackItem> {
   const response = await api.post<FeedbackItem>(`/feedback/${id}/reject`, { reason });
   return response.data;
 }
 
-// Bloqueia (ou volta a permitir) um user de enviar feedback, sem banir a conta.
+// Blocks (or allows again) a user from sending feedback, without banning the account.
 export async function setFeedbackMuted(userId: string, muted: boolean): Promise<void> {
   await api.patch(`/feedback/users/${userId}/muted`, { muted });
 }
 
-// Limites do texto, iguais aos do backend (create-feedback.dto.ts).
+// Text limits, equal to the backend ones (create-feedback.dto.ts).
 export const FEEDBACK_MESSAGE_MIN_LENGTH = 3;
 export const FEEDBACK_MESSAGE_MAX_LENGTH = 2000;
 
-// O autor corrige o texto enquanto esta aberto e sem resposta.
+// The author fixes the text while it is open and without a reply.
 export async function updateMyFeedback(id: string, message: string): Promise<void> {
   await api.patch(`/feedback/mine/${encodeURIComponent(id)}`, { message });
 }
 
-// Apaga um feedback do proprio autor (o backend recusa os de outros).
+// The author answers the admin reply (sending again edits the answer).
+export async function replyToAdminReply(id: string, message: string): Promise<void> {
+  await api.patch(`/feedback/mine/${encodeURIComponent(id)}/reply`, { message });
+}
+
+// Deletes a feedback of its own author (the backend refuses others').
 export async function deleteMyFeedback(id: string): Promise<void> {
   await api.delete(`/feedback/mine/${id}`);
 }

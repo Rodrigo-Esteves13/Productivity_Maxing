@@ -1,5 +1,5 @@
-// B-42 (lock por user a volta de peso + sortOrder + insert), B-36 (peso do
-// import com groupBy) e B-43 (posse na escrita). Prisma mockado: sem BD.
+// B-42 (per-user lock around weight + sortOrder + insert), B-36 (import
+// weight with groupBy) and B-43 (ownership on write). Mocked Prisma: no DB.
 import {
   BadRequestException,
   InternalServerErrorException,
@@ -55,8 +55,8 @@ function taskRow(overrides: Record<string, unknown> = {}) {
 }
 
 /**
- * `log` guarda a ordem das operacoes: o lock tem de vir antes da leitura do
- * peso, que vem antes do sortOrder, que vem antes do insert.
+ * `log` keeps the order of operations: the lock must come before the weight
+ * read, which comes before sortOrder, which comes before the insert.
  */
 function setup() {
   const log: string[] = [];
@@ -121,7 +121,7 @@ function setup() {
     }),
     $transaction: jest.fn(),
   };
-  // Transacao interativa: corre o callback com o proprio mock como tx.
+  // Interactive transaction: runs the callback with the mock itself as tx.
   prisma.$transaction.mockImplementation((arg: unknown) => {
     if (typeof arg === 'function') {
       log.push('transaction');
@@ -168,7 +168,7 @@ describe('TasksService.create (B-42)', () => {
       ...unknown[],
     ];
     expect(strings.join('?')).toContain('pg_advisory_xact_lock(hashtext(');
-    // userId vai como parametro, nunca no texto do SQL.
+    // userId goes as a parameter, never in the SQL text.
     expect(values).toEqual(['u1']);
     expect(before(log, 'transaction', 'lock')).toBe(true);
     expect(before(log, 'lock', 'task.findMany')).toBe(true);
@@ -298,7 +298,7 @@ describe('TasksService.importTasks (B-36, B-42)', () => {
 
   it('loads the used weight with groupBy once per period, inside the lock', async () => {
     const { prisma, service, log } = setup();
-    // 60% ja usado na cadeira: uma tarefa normal + uma serie recorrente.
+    // 60% already used in the course: one normal task + one recurring series.
     const grouped = (rows: unknown[]) => () => {
       log.push('task.groupBy');
       return Promise.resolve(rows);
@@ -315,7 +315,7 @@ describe('TasksService.importTasks (B-36, B-42)', () => {
 
     const result = await service.importTasks('u1', sheet([30, 20]));
 
-    // 3 groupBy (tasks normais, series, componentes), nunca um por cadeira.
+    // 3 groupBy (normal tasks, series, components), never one per course.
     expect(prisma.task.groupBy).toHaveBeenCalledTimes(2);
     expect(prisma.gradeComponent.groupBy).toHaveBeenCalledTimes(1);
     expect(prisma.task.findMany).not.toHaveBeenCalled();
@@ -328,7 +328,7 @@ describe('TasksService.importTasks (B-36, B-42)', () => {
     expect(before(log, 'task.aggregate', 'task.createManyAndReturn')).toBe(
       true,
     );
-    // 40% livres: a 1.a linha (30) entra, a 2.a (20) ja nao cabe.
+    // 40% free: the 1st row (30) goes in, the 2nd (20) no longer fits.
     expect(result.created).toBe(1);
     expect(result.results[1]).toMatchObject({ row: 2, success: false });
     const inserted = (

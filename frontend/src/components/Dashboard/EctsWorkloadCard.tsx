@@ -19,9 +19,9 @@ import LinesSkeleton from '../UI/LinesSkeleton';
 import PrefetchLink from '../UI/PrefetchLink';
 import { useI18n } from '../../i18n/useI18n';
 
-// Horas reais (aulas dadas + sessoes de foco) por cadeira contra as horas
-// esperadas ate hoje (creditos x horas por credito, escalado pela fracao
-// decorrida do periodo). E uma estimativa de referencia, nao uma nota.
+// Real hours (classes given + focus sessions) per course against the hours
+// expected up to today (credits x hours per credit, scaled by the elapsed
+// fraction of the period). It is a reference estimate, not a grade.
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
@@ -32,7 +32,7 @@ const STATUS_LABEL_KEY: Record<WorkloadStatus, string> = {
   early: 'ectsWorkload.statusEarly',
 };
 
-// Sem verde: abaixo = ambar, dentro = neutro, acima = violeta, cedo = discreto.
+// No green: below = amber, within = neutral, above = violet, too early = muted.
 const STATUS_CLASS: Record<WorkloadStatus, string> = {
   below: 'text-amber-400',
   onTrack: 'text-neutral-200',
@@ -40,7 +40,7 @@ const STATUS_CLASS: Record<WorkloadStatus, string> = {
   early: 'text-neutral-400',
 };
 
-// Slider com area de toque grande: largura total no telemovel, thumb de 20px.
+// Slider with a large touch area: full width on phones, 20px thumb.
 const SLIDER_CLASS = [
   'h-8 pointer-coarse:h-11 w-full sm:w-28 cursor-pointer appearance-none bg-transparent',
   'focus-visible:outline-2 focus-visible:outline-violet-500',
@@ -59,8 +59,8 @@ interface WorkloadLine {
 }
 
 function WorkloadBar({ line, label }: { line: WorkloadLine; label: string }) {
-  // Escala por linha: o maior entre real e esperado enche a barra. Os segmentos
-  // sao relativos a barra inteira (nao ao total real), sem escalar duas vezes.
+  // Scale per row: the larger of real and expected fills the bar. The segments
+  // are relative to the whole bar (not the real total), without scaling twice.
   const { classPct, studyPct, expectedPct } = barSegments(line.classHours, line.studyHours, line.expectedSoFarHours);
   return (
     <div role="img" aria-label={label} className="relative h-2 rounded-full bg-neutral-800 overflow-hidden">
@@ -190,8 +190,8 @@ function EctsWorkloadBody() {
       </CardShell>
     );
   }
-  // Sem cadeiras com creditos nem disciplinas por associar: nada a mostrar
-  // (como o cartao de creditos acumulados), em vez de um CTA permanente.
+  // No courses with credits and no subjects left to link: nothing to show
+  // (like the accumulated credits card), instead of a permanent CTA.
   if (result.rows.length === 0 && data.unlinkedSubjects.length === 0) return null;
   if (result.rows.length === 0) {
     return (
@@ -278,8 +278,8 @@ function EctsWorkloadBody() {
   );
 }
 
-// Sem periodo concreto (vista "todos os periodos/programas") nao ha
-// escala temporal nem pedido: o cartao nao aparece.
+// With no concrete period ("all periods/programs" view) there is no
+// time scale and no request: the card does not appear.
 export default function EctsWorkloadCard() {
   const { activePeriod, isViewingAllPeriods, isViewingAllPrograms } = useAcademic();
   if (isViewingAllPeriods || isViewingAllPrograms || !activePeriod) return null;

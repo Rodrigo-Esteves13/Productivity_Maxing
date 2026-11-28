@@ -20,10 +20,10 @@ interface ReadinessFieldsProps {
   onAvailableFromChange: (value: string) => void;
 }
 
-// Tres coisas que a dificuldade e a data sozinhas nao dizem: quanto trabalho
-// a task da (facil mas exaustiva), se a data ja esta mesmo marcada, e se ja
-// da para comecar. As tres mexem no plano de estudo e nos atrasos (ver
-// Effort/DateCertainty/isBlocked no schema.prisma).
+// Three things that difficulty and date alone do not say: how much work
+// the task takes (easy but exhausting), whether the date is really set,
+// and whether it can already be started. All three affect the study plan
+// and the delays (see Effort/DateCertainty/isBlocked in schema.prisma).
 export default function ReadinessFields({
   idPrefix,
   effort,

@@ -14,10 +14,10 @@ import type { Commitment, CommuteMode, ContractType } from '../../../types/model
 const MAX_NAME_LENGTH = 80;
 const MAX_COMMUTE_MINUTES = 240;
 const DEFAULT_COMMUTE = '20';
-// Tem de haver pelo menos um dia de trabalho possivel (igual ao backend).
+// There must be at least one possible work day (same as the backend).
 const MAX_DAYS_OFF = 6;
 
-// '' = nao e um trabalho (ou nao interessa dizer).
+// '' = not a job (or not worth saying).
 const CONTRACT_OPTIONS: ('' | ContractType)[] = ['', 'PERMANENT', 'FIXED_TERM', 'INTERNSHIP'];
 const CONTRACT_LABEL_KEYS = {
   '': 'commitment.contract.none',
@@ -26,11 +26,11 @@ const CONTRACT_LABEL_KEYS = {
   INTERNSHIP: 'commitment.contract.internship',
 } as const;
 
-// Tudo o que o formulario devolve, no formato que a API aceita.
+// Everything the form returns, in the format the API accepts.
 export type CommitmentFormValues = Required<CommitmentInput>;
 
 interface CommitmentFormProps {
-  /** Local existente a editar; sem isto o formulario abre em branco. */
+  /** Existing place to edit; without this the form opens blank. */
   initial?: Pick<
     Commitment,
     'name' | 'commuteMinutes' | 'daysOff' | 'address' | 'commuteMode' | 'contractType' | 'endsOn' | 'worksOnHolidays'
@@ -54,7 +54,7 @@ export default function CommitmentForm({ initial, submitLabel, isSaving, onSubmi
   const [endsOn, setEndsOn] = useState(initial?.endsOn?.slice(0, 10) ?? '');
   const [worksOnHolidays, setWorksOnHolidays] = useState(initial?.worksOnHolidays ?? true);
   const [formError, setFormError] = useState('');
-  // Contrato a prazo e estagio acabam num dia: a data final e obrigatoria.
+  // Fixed term contract and internship end on a day: the end date is required.
   const needsEndDate = contract === 'FIXED_TERM' || contract === 'INTERNSHIP';
 
   const toggleDayOff = (value: number) =>

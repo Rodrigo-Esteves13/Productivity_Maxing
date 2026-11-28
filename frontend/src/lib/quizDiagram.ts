@@ -1,19 +1,19 @@
-// Diagramas dos quizzes como DADOS, nunca markup. A IA descreve nos, ligacoes,
-// etiquetas e areas com valores de listas fechadas; a app desenha tudo com os
-// seus proprios componentes (components/Quizzes/QuizDiagram.tsx). Nao existe
-// nenhum caminho por onde SVG, HTML, CSS ou URLs vindos do JSON cheguem ao ecra.
-// Copia em backend/src/quizzes/quiz-diagram.ts: manter as duas iguais.
+// Quiz diagrams as DATA, never markup. The AI describes nodes, links,
+// labels and areas with values from closed lists; the app draws everything with its
+// own components (components/Quizzes/QuizDiagram.tsx). There is no
+// path by which SVG, HTML, CSS or URLs coming from the JSON reach the screen.
+// Copy in backend/src/quizzes/quiz-diagram.ts: keep both identical.
 //
-// CONTRATO (partilhado por validador, renderer, prompt e conversor):
+// CONTRACT (shared by validator, renderer, prompt and converter):
 //   QuizDiagram = { w, h, nodes, links, labels, areas }
-//   - w, h: inteiros, DIAGRAM_MIN_W..DIAGRAM_MAX_W e DIAGRAM_MIN_H..DIAGRAM_MAX_H.
-//   - coordenadas: numeros finitos dentro de [0, w] x [0, h], arredondados a 1 casa.
-//   - ids: DIAGRAM_ID (letras, digitos, _ e -), unicos dentro do diagrama.
-//   - links.from / links.to: ids de nodes existentes e diferentes.
-//   - textos: texto simples (sem markdown nem HTML), limpo e cortado ao maximo.
-//   - enums: so os valores das listas abaixo; outro valor = elemento recusado.
-//   - chaves desconhecidas sao ignoradas; a saida canonica so tem as chaves abaixo,
-//     por esta ordem, e os opcionais em falta ficam com o valor por omissao.
+//   - w, h: integers, DIAGRAM_MIN_W..DIAGRAM_MAX_W and DIAGRAM_MIN_H..DIAGRAM_MAX_H.
+//   - coordinates: finite numbers within [0, w] x [0, h], rounded to 1 decimal.
+//   - ids: DIAGRAM_ID (letters, digits, _ and -), unique within the diagram.
+//   - links.from / links.to: ids of existing and different nodes.
+//   - texts: plain text (no markdown or HTML), cleaned and cut to the maximum.
+//   - enums: only the values of the lists below; another value = element refused.
+//   - unknown keys are ignored; the canonical output only has the keys below,
+//     in this order, and missing optional ones take the default value.
 
 import { cleanQuizText } from './quizText';
 
@@ -28,7 +28,7 @@ export const DIAGRAM_MAX_AREAS = 12;
 export const DIAGRAM_LABEL_MAX = 60;
 export const DIAGRAM_TEXT_MAX = 120;
 export const DIAGRAM_ID = /^[A-Za-z0-9_-]{1,24}$/;
-// Curvatura de uma ligacao: deslocamento do ponto de controlo em px (0 = reta).
+// Curvature of a link: offset of the control point in px (0 = straight).
 export const DIAGRAM_MAX_BEND = 400;
 
 export const DIAGRAM_NODE_KINDS = [
@@ -60,31 +60,31 @@ export type DiagramTextSize = (typeof DIAGRAM_TEXT_SIZES)[number];
 export type DiagramAnchor = (typeof DIAGRAM_ANCHORS)[number];
 export type DiagramArrow = (typeof DIAGRAM_ARROWS)[number];
 
-// Canonico: todas as chaves presentes, por esta ordem.
+// Canonical: all keys present, in this order.
 export interface DiagramNode {
   id: string;
   kind: DiagramNodeKind;
   x: number;
   y: number;
-  // Texto por baixo (dispositivos) ou dentro (box, pill, circle). '' = sem texto.
+  // Text below (devices) or inside (box, pill, circle). '' = no text.
   label: string;
-  // Segunda linha, mais pequena (ex.: "RID 1.1.1.1"). '' = sem texto.
+  // Second line, smaller (e.g. "RID 1.1.1.1"). '' = no text.
   sub: string;
   tone: DiagramTone;
-  // Destaque (contorno mais forte), ex.: o estado escondido numa sequencia.
+  // Highlight (stronger outline), e.g. the hidden state in a sequence.
   highlight: boolean;
 }
 
 export interface DiagramLink {
   from: string;
   to: string;
-  // Etiqueta no meio da ligacao (ex.: rede, custo). '' = sem etiqueta.
+  // Label in the middle of the link (e.g. network, cost). '' = no label.
   label: string;
   style: DiagramLineStyle;
   weight: DiagramWeight;
   tone: DiagramTone;
   arrow: DiagramArrow;
-  // Ver DIAGRAM_MAX_BEND. Positivo curva para a esquerda do sentido from -> to.
+  // See DIAGRAM_MAX_BEND. Positive curves to the left of the from -> to direction.
   bend: number;
 }
 
@@ -98,7 +98,7 @@ export interface DiagramLabel {
   mono: boolean;
 }
 
-// Retangulo a tracejado para agrupar (area OSPF, VLAN, LAN...).
+// Dashed rectangle for grouping (OSPF area, VLAN, LAN...).
 export interface DiagramArea {
   x: number;
   y: number;
@@ -119,18 +119,18 @@ export interface QuizDiagram {
 
 export interface QuizDiagramResult {
   diagram: QuizDiagram | null;
-  // Elementos recusados (enum invalido, fora dos limites, ligacao orfa...).
+  // Refused elements (invalid enum, out of bounds, orphan link...).
   removed: number;
 }
 
-// ---------------------------------------------------------------------------
-// Validacao: qualquer valor (JSON de uma IA) -> diagrama canonico ou null.
-// Estrito: numeros so como numeros finitos (nunca "12"), enums exatos, textos
-// so como strings; um campo invalido recusa o elemento inteiro (conta em
-// removed). Textos com HTML perigoso ficam limpos e tambem contam em removed.
-// Idempotente: sanitizeQuizDiagram(saida) devolve a mesma saida e removed 0.
+// -------------------------------------------------------------------------
+// Validation: any value (JSON from an AI) -> canonical diagram or null.
+// Strict: numbers only as finite numbers (never "12"), exact enums, texts
+// only as strings; an invalid field refuses the whole element (counts in
+// removed). Texts with dangerous HTML are cleaned and also count in removed.
+// Idempotent: sanitizeQuizDiagram(output) returns the same output and removed 0.
 
-// Chaves que nunca podem aparecer (poluicao de prototipos), nem como ids.
+// Keys that can never appear (prototype pollution), not even as ids.
 const DIAGRAM_FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 // Coordenadas arredondadas a 1 casa decimal.
 const DIAGRAM_DECIMAL_SCALE = 10;
@@ -142,26 +142,26 @@ interface DiagramTally {
 }
 
 const isDiagramObject = (v: unknown): v is DiagramJson => typeof v === 'object' && v !== null && !Array.isArray(v);
-// So propriedades proprias: um Object.prototype poluido nunca entra no diagrama.
+// Own properties only: a polluted Object.prototype never gets into the diagram.
 const own = (obj: DiagramJson, key: string): unknown => (Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
 const hasForbiddenKey = (obj: DiagramJson) => Object.keys(obj).some((k) => DIAGRAM_FORBIDDEN_KEYS.has(k));
 const isMissing = (v: unknown) => v === undefined || v === null;
 
 const toTenths = (v: number) => Math.round(v * DIAGRAM_DECIMAL_SCALE);
-// Arredonda a 1 casa; -0 passa a 0 (JSON escreve os dois como 0).
+// Rounds to 1 decimal; -0 becomes 0 (JSON writes both as 0).
 function roundTenth(v: number): number {
   const rounded = toTenths(v) / DIAGRAM_DECIMAL_SCALE;
   return rounded === 0 ? 0 : rounded;
 }
 
-// Numero finito, arredondado, dentro de [min, max]; undefined se invalido.
+// Finite number, rounded, within [min, max]; undefined if invalid.
 function readNumber(v: unknown, min: number, max: number): number | undefined {
   if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
   const rounded = roundTenth(v);
   return rounded >= min && rounded <= max ? rounded : undefined;
 }
 
-// Valor da lista; em falta = fallback (sem fallback e obrigatorio).
+// Value from the list; missing = fallback (without a fallback it is required).
 function readEnum<T extends string>(list: readonly T[], v: unknown, fallback?: T): T | undefined {
   if (isMissing(v)) return fallback;
   return typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : undefined;
@@ -225,7 +225,7 @@ function readLabel(raw: unknown, w: number, h: number, tally: DiagramTally): Dia
   const size = readEnum(DIAGRAM_TEXT_SIZES, own(raw, 'size'), 'md');
   const anchor = readEnum(DIAGRAM_ANCHORS, own(raw, 'anchor'), 'middle');
   const mono = readBool(own(raw, 'mono'));
-  // Uma etiqueta sem texto nao desenha nada.
+  // A label without text draws nothing.
   if (x === undefined || y === undefined || !text || tone === undefined) return null;
   if (size === undefined || anchor === undefined || mono === undefined) return null;
   return { x, y, text, tone, size, anchor, mono };
@@ -241,13 +241,13 @@ function readArea(raw: unknown, w: number, h: number, tally: DiagramTally): Diag
   const tone = readEnum(DIAGRAM_TONES, own(raw, 'tone'), 'default');
   if (x === undefined || y === undefined || areaW === undefined || areaH === undefined) return null;
   if (label === undefined || tone === undefined || areaW <= 0 || areaH <= 0) return null;
-  // Tem de caber no desenho; contas em decimas (inteiros), sem erros de virgula flutuante.
+  // Must fit in the drawing; math in tenths (integers), without floating point errors.
   const scale = DIAGRAM_DECIMAL_SCALE;
   if (toTenths(x) + toTenths(areaW) > w * scale || toTenths(y) + toTenths(areaH) > h * scale) return null;
   return { x, y, w: areaW, h: areaH, label, tone };
 }
 
-// Le uma lista: invalidos e os que passam do limite saem e contam em removed.
+// Reads a list: invalid ones and those over the limit are dropped and count in removed.
 function readList<T>(raw: unknown, cap: number, read: (item: unknown, tally: DiagramTally) => T | null, result: QuizDiagramResult): T[] {
   if (isMissing(raw)) return [];
   if (!Array.isArray(raw)) {
@@ -274,7 +274,7 @@ function readList<T>(raw: unknown, cap: number, read: (item: unknown, tally: Dia
 
 const isSize = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
-// Diagrama de uma IA -> diagrama canonico (todas as chaves, ordem do contrato).
+// Diagram from an AI -> canonical diagram (all keys, contract order).
 export function sanitizeQuizDiagram(raw: unknown): QuizDiagramResult {
   const result: QuizDiagramResult = { diagram: null, removed: 0 };
   if (!isDiagramObject(raw) || hasForbiddenKey(raw)) return result;
@@ -288,7 +288,7 @@ export function sanitizeQuizDiagram(raw: unknown): QuizDiagramResult {
   const links = readList(own(raw, 'links'), DIAGRAM_MAX_LINKS, (item, tally) => readLink(item, nodeIds, tally), result);
   const labels = readList(own(raw, 'labels'), DIAGRAM_MAX_LABELS, (item, tally) => readLabel(item, w, h, tally), result);
   const areas = readList(own(raw, 'areas'), DIAGRAM_MAX_AREAS, (item, tally) => readArea(item, w, h, tally), result);
-  // Sem nos, etiquetas nem areas nao ha nada para desenhar (ligacoes precisam de nos).
+  // Without nodes, labels or areas there is nothing to draw (links need nodes).
   if (nodes.length === 0 && labels.length === 0 && areas.length === 0) return result;
   result.diagram = { w, h, nodes, links, labels, areas };
   return result;

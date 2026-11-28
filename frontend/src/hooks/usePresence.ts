@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 export type PresenceState = 'open' | 'closed';
 
-// Iguais a --duration-quick / --duration-medium em index.css.
+// Same as --duration-quick / --duration-medium in index.css.
 export const MODAL_EXIT_MS = 150;
 export const TOAST_EXIT_MS = 350;
 
@@ -14,9 +14,9 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-// Mantem um elemento montado durante a animacao de saida: com `open` a false
-// devolve state="closed" (o CSS anima para fora) e so desmonta passados
-// `exitMs`. Com Menos movimento desmonta logo.
+// Keeps an element mounted during the exit animation: with `open` false
+// returns state="closed" (CSS animates out) and only unmounts after `exitMs`.
+// With reduced motion it unmounts right away.
 export function usePresence(open: boolean, exitMs: number): { mounted: boolean; state: PresenceState } {
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);

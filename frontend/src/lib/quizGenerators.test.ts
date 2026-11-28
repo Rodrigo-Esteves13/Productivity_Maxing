@@ -29,7 +29,7 @@ import {
   type Translate,
 } from './quizGenerators';
 
-// Tradutor de teste: chave em falta rebenta (todas as chaves usadas existem em ingles).
+// Test translator: a missing key blows up (all keys used exist in English).
 const t: Translate = (key, params) => {
   if (!Object.hasOwn(quizGenerators, key)) throw new Error(`missing key ${key}`);
   return quizGenerators[key].replace(/\{(\w+)\}/g, (_, name: string) => {

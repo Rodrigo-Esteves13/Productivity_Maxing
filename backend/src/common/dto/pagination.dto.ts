@@ -2,9 +2,9 @@ import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
-// Base comum para qualquer listagem paginada por skip/take (ver
-// QuerySecurityLogsDto e QueryAppealsDto). Extraído quando apareceu o
-// segundo consumidor - com um único uso não valia a pena a abstração.
+// Common base for any listing paginated by skip/take (see
+// QuerySecurityLogsDto and QueryAppealsDto). Extracted when the second
+// consumer appeared: with a single use the abstraction was not worth it.
 export class PaginationDto {
   @ApiPropertyOptional({
     example: 0,

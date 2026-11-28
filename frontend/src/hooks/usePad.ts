@@ -18,8 +18,8 @@ export interface PadMeta {
 
 const toMeta = ({ locked, lockedByMe, maxLength }: PadView): PadMeta => ({ locked, lockedByMe, maxLength });
 
-// Texto de um pad, com gravacao automatica e as alteracoes dos outros, mais
-// o estado de tranca e o limite de tamanho de quem esta a ver.
+// Text of a pad, with auto save and others' changes, plus the lock state and
+// the size limit of whoever is viewing.
 export function usePad(slug: string) {
   const [meta, setMeta] = useState<PadMeta | null>(null);
 
@@ -36,8 +36,8 @@ export function usePad(slug: string) {
     },
     [slug],
   );
-  // Trancado por outra conta enquanto se escrevia: recarrega a tranca para o
-  // editor ficar so leitura (o texto escrito fica visivel para copiar).
+  // Locked by another account while typing: reloads the lock so the editor
+  // becomes read only (the typed text stays visible to copy).
   const refreshMeta = useCallback(() => {
     getPad(slug)
       .then((pad) => setMeta(toMeta(pad)))

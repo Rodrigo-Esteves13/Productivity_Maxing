@@ -1,4 +1,4 @@
-// CONFIGURAÇÃO DO CLIENTE E BASE DE DADOS
+// CLIENT AND DATABASE CONFIGURATION
 generator client {
   provider = "prisma-client-js"
 }
@@ -6,19 +6,19 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  // Usado só pelo `prisma migrate` (precisa de ligação "de sessão longa").
-  // O runtime (app a correr) usa sempre DATABASE_URL: ligacao em modo
-  // "session" (porta 5432). O modo "transaction" (porta 6543) foi abandonado
-  // porque partia os prepared statements do Prisma. Ver DIRECT_URL no .env.
+  // Used only by `prisma migrate` (needs a "long session" connection).
+  // The runtime (running app) always uses DATABASE_URL: connection in
+  // "session" mode (port 5432). "transaction" mode (port 6543) was abandoned
+  // because it broke Prisma prepared statements. See DIRECT_URL in .env.
   directUrl = env("DIRECT_URL")
 }
 
-// ENUMS (TIPOS ESTRUTURADOS)
-// Ficam enum porque estão presos a código (strategies OAuth, guards de role),
-// adicionar um valor novo implica sempre escrever código novo, por isso não
-// faz sentido serem "editáveis" pelo admin.
+// ENUMS (STRUCTURED TYPES)
+// They remain enums because they are tied to code (OAuth strategies, role guards):
+// adding a new value always implies writing new code, so it
+// makes no sense for them to be "editable" by the admin.
 
-// Provedores de Autenticação OAuth suportados.
+// Supported OAuth authentication providers.
 enum Provider {
   GOOGLE
   DISCORD
@@ -31,20 +31,20 @@ enum Role {
   ADMIN
 }
 
-/// Estado do pedido para uma Area privada passar a oficial.
-/// NONE = nunca pedida (ou retirada); PENDING = à espera do admin;
-/// REJECTED = o admin recusou (a Area continua privada do dono, que pode
-/// voltar a propor depois de a corrigir).
+/// State of the request for a private Area to become official.
+/// NONE = never requested (or withdrawn); PENDING = waiting for the admin;
+/// REJECTED = the admin declined (the Area stays private to its owner, who can
+/// propose it again after fixing it).
 enum AreaProposalStatus {
   NONE
   PENDING
   REJECTED
 }
 
-// ACTIVE: normal. SUSPENDED: temporário, sempre com suspendedUntil
-// definido (auto-reativa sozinho quando essa data passa - ver
-// JwtStrategy.validate() e UsersService.isBlocked()). BANNED:
-// permanente, sem suspendedUntil.
+// ACTIVE: normal. SUSPENDED: temporary, always with suspendedUntil
+// set (reactivates itself automatically once that date passes, see
+// JwtStrategy.validate() and UsersService.isBlocked()). BANNED:
+// permanent, without suspendedUntil.
 enum UserStatus {
   ACTIVE
   SUSPENDED
@@ -68,43 +68,43 @@ enum ApiKeyScope {
   ADMIN
 }
 
-// Tipos de evento de segurança registados. Por agora só há um gatilho (o
-// ThrottlerGuard a bloquear um IP), mas fica como enum já para permitir
-// adicionar outros tipos de deteção no futuro (ex: falhas de login
-// repetidas) sem migrar a coluna de String para enum mais tarde.
+// Types of recorded security events. For now there is only one trigger (the
+// ThrottlerGuard blocking an IP), but it is already an enum so that
+// other detection types can be added in the future (e.g. repeated
+// failed logins) without migrating the column from String to enum later.
 enum SecurityEventType {
   RATE_LIMIT_EXCEEDED
-  // Um admin apagou um pad (moderacao, ver PadsService.removeAsAdmin).
+  // An admin deleted a pad (moderation, see PadsService.removeAsAdmin).
   ADMIN_PAD_DELETED
-  // Um admin bloqueou uma origem sem conta de escrever em pads.
+  // An admin blocked an origin without an account from writing to pads.
   ADMIN_PAD_SOURCE_BLOCKED
-  // Um refresh token ja rodado voltou a ser usado (provavel roubo do
-  // cookie): a sessao inteira desse dispositivo foi revogada. Ver
+  // An already rotated refresh token was used again (probable cookie
+  // theft): the entire session of that device was revoked. See
   // UserSessionsService.rotate.
   REFRESH_TOKEN_REUSE
 }
 
-// Porque e que uma sessao (UserSession) deixou de valer. So informativo
-// (lista de dispositivos, auditoria): qualquer valor nao nulo em revokedAt
-// ja chega para a sessao ficar morta.
+// Why a session (UserSession) stopped being valid. Informational only
+// (device list, auditing): any non-null value in revokedAt
+// is already enough for the session to be dead.
 enum SessionRevokeReason {
-  // O proprio dispositivo terminou sessao (POST /auth/logout).
+  // The device itself signed out (POST /auth/logout).
   LOGOUT
-  // Revogada a partir de outro dispositivo (DELETE /auth/sessions/:id).
+  // Revoked from another device (DELETE /auth/sessions/:id).
   REVOKED_BY_USER
-  // "Terminar sessao nos outros dispositivos".
+  // "Sign out of other devices".
   SIGNED_OUT_OTHERS
-  // Interruptor global: tokenVersion subiu (troca/reset de password, merge
-  // OAuth).
+  // Global switch: tokenVersion was bumped (password change/reset, OAuth
+  // merge).
   GLOBAL_SIGNOUT
-  // Reutilizacao de um refresh token ja rodado.
+  // Reuse of an already rotated refresh token.
   TOKEN_REUSE
 }
 
-// Estado de progresso aplicável a qualquer tarefa ou projeto.
+// Progress state applicable to any task or project.
 enum ProgressStatus {
-  // Task ainda nao comecada (ex.: bloqueada). Valor novo no fim do fluxo
-  // de leitura; nao e escolhido pelo plano, so mostrado.
+  // Task not started yet (e.g. blocked). New value at the end of the reading
+  // flow; not chosen by the plan, only displayed.
   NOT_STARTED
   AHEAD
   ON_TRACK
@@ -113,9 +113,9 @@ enum ProgressStatus {
   COMPLETED
 }
 
-// Quanto trabalho a task da, independente de quao dificil e: uma task pode
-// ser facil e ao mesmo tempo exaustiva (muitas paginas, muitos exercicios).
-// Multiplica a estimativa de tempo de estudo (ver EFFORT_MULTIPLIER em
+// How much work the task involves, independent of how hard it is: a task can
+// be easy and at the same time exhausting (many pages, many exercises).
+// Multiplies the study time estimate (see EFFORT_MULTIPLIER in
 // study-plan.constants.ts). null = MODERATE.
 enum Effort {
   LIGHT
@@ -124,13 +124,13 @@ enum Effort {
   EXHAUSTIVE
 }
 
-// Quao certa e a data da task. A coluna `date` continua obrigatoria (e a
-// melhor estimativa), isto so diz como a tratar:
-// - EXACT: prazo real.
-// - APPROXIMATE: "por volta de", conta como prazo mas mostra-se com "~".
-// - UNKNOWN: ainda nao foi marcada. Nunca fica em atraso nem aparece em "Hoje".
-// - SURPRISE: pode calhar em qualquer dia (mini-teste surpresa). Nunca fica
-//   em atraso; o plano de estudo tenta ter-te pronto cedo.
+// How certain the task date is. The `date` column remains mandatory (it is the
+// best estimate), this only says how to treat it:
+// - EXACT: real deadline.
+// - APPROXIMATE: "around", counts as a deadline but is shown with "~".
+// - UNKNOWN: not scheduled yet. Never becomes overdue nor shows up in "Today".
+// - SURPRISE: can happen on any day (surprise quiz). Never becomes
+//   overdue; the study plan tries to have you ready early.
 enum DateCertainty {
   EXACT
   APPROXIMATE
@@ -138,7 +138,7 @@ enum DateCertainty {
   SURPRISE
 }
 
-// Escala de dificuldade percebida para a tarefa.
+// Perceived difficulty scale for the task.
 enum Difficulty {
   VERY_EASY
   EASY
@@ -147,15 +147,15 @@ enum Difficulty {
   VERY_HARD
 }
 
-// Como o user chega ao campus - nem todo o estudante tem carro (a pé +
-// metro é tão válido como conduzir). Usado por
-// ScheduleService.estimateCommute() para escolher o `mode` certo no
-// pedido à Google Distance Matrix API (os valores batem certo com os
-// aceites pela própria API: driving/walking/bicycling/transit). Também
-// guardado mesmo quando o commute é definido manualmente (sem chamar a
-// API), só para o CommuteSettingsCard lembrar a escolha da próxima vez
-// que o user abrir a página - não afeta em nada o StudyPlanService, que
-// só olha para commuteMinutes, seja qual for o modo por trás do número.
+// How the user gets to campus. Not every student has a car (walking +
+// metro is as valid as driving). Used by
+// ScheduleService.estimateCommute() to pick the right `mode` in the
+// request to the Google Distance Matrix API (the values match those
+// accepted by the API itself: driving/walking/bicycling/transit). Also
+// stored even when the commute is set manually (without calling the
+// API), only so that CommuteSettingsCard remembers the choice the next time
+// the user opens the page. It does not affect StudyPlanService at all, which
+// only looks at commuteMinutes, whatever mode is behind the number.
 enum CommuteMode {
   DRIVING
   WALKING
@@ -163,34 +163,34 @@ enum CommuteMode {
   TRANSIT
 }
 
-// Priority deixou de ser um enum fixo (ver TaskType/AcademicTaskType logo
-// abaixo, mesma decisão já tomada para eles) - passou a ser um catálogo
-// editável pelo admin em runtime, sem precisar de deploy para
-// adicionar/renomear/reordenar níveis de prioridade. Ver model Priority.
+// Priority is no longer a fixed enum (see TaskType/AcademicTaskType just
+// below, the same decision already taken for them). It became a catalog
+// editable by the admin at runtime, without needing a deploy to
+// add/rename/reorder priority levels. See model Priority.
 
-// Como as regras dentro de AgentConfig se combinam: ANY (basta uma regra
-// ativa dar true) ou ALL (todas as regras ativas têm de dar true).
+// How the rules inside AgentConfig are combined: ANY (one active rule
+// returning true is enough) or ALL (all active rules must return true).
 enum AgentTriggerMode {
   ANY
   ALL
 }
 
-// O que o agente local faz quando não consegue contactar a API para
-// buscar a configuração/tasks atualizadas.
+// What the local agent does when it cannot reach the API to
+// fetch the updated configuration/tasks.
 enum AgentFailMode {
   CLOSED
   OPEN
 }
 
-// TABELAS DE CONFIGURAÇÃO (SUBSTITUEM OS ANTIGOS ENUMS TaskType/AcademicTaskType)
-// Estas deixaram de ser enum porque queremos que o ADMIN as edite (label, cor,
-// ordem, ativo/inativo) sem precisar de deploy nem migration.
+// CONFIGURATION TABLES (REPLACE THE OLD TaskType/AcademicTaskType ENUMS)
+// These are no longer enums because we want the ADMIN to edit them (label, color,
+// order, active/inactive) without needing a deploy or a migration.
 //
-// `key` = identificador estável usado pelo código (ex: comparações "=== 'ACADEMICO'").
-//         Nunca deve ser editado depois de criado.
-// `label` = texto mostrado na UI. Este sim é o que o admin edita livremente.
+// `key` = stable identifier used by the code (e.g. "=== 'ACADEMICO'" comparisons).
+//         Must never be edited after creation.
+// `label` = text shown in the UI. This is what the admin edits freely.
 
-/// Categoria principal da Tarefa (Abstração de alto nível).
+/// Main category of the Task (high-level abstraction).
 model TaskType {
   id       String  @id @default(uuid())
   key      String  @unique
@@ -201,12 +201,12 @@ model TaskType {
 
   academicTaskTypes AcademicTaskType[]
   tasks             Task[]
-  // Areas que usam este TaskType como valor por omissão (ex: "CDR" -> Académico).
+  // Areas that use this TaskType as their default (e.g. "CDR" -> Académico).
   areasWithDefault  Area[]             @relation("AreaDefaultTaskType")
 }
 
-/// Subcategoria estritamente focada na vida académica.
-/// Só é relevante quando o TaskType pai tiver key = "ACADEMICO".
+/// Subcategory strictly focused on academic life.
+/// Only relevant when the parent TaskType has key = "ACADEMICO".
 model AcademicTaskType {
   id       String  @id @default(uuid())
   key      String  @unique
@@ -214,9 +214,9 @@ model AcademicTaskType {
   order    Int     @default(0)
   isActive Boolean @default(true)
 
-  /// Tipo de data fixa (teste, exame, apresentação): a "data" é o momento do
-  /// evento, não um prazo de entrega. Marcar como feito depois do dia NUNCA
-  /// conta como atraso, e a pergunta "isto já está feito?" não aparece.
+  /// Fixed-date type (test, exam, presentation): the "date" is the moment of the
+  /// event, not a submission deadline. Marking it done after that day NEVER
+  /// counts as late, and the "is this already done?" question does not appear.
   isEvent Boolean @default(false)
 
   taskTypeId String
@@ -225,11 +225,11 @@ model AcademicTaskType {
   tasks Task[]
 }
 
-/// Urgência manual da task, independente da Difficulty (uma task pode ser
-/// "fácil" e "urgente" ao mesmo tempo, ex: um email rápido que tem de sair
-/// hoje). Mesmo padrão do TaskType: catálogo editável pelo admin em
-/// runtime (label/colorHex/order), não um enum preso ao código - deixa de
-/// ser preciso um deploy para renomear/reordenar/adicionar níveis.
+/// Manual urgency of the task, independent of Difficulty (a task can be
+/// "easy" and "urgent" at the same time, e.g. a quick email that has to go out
+/// today). Same pattern as TaskType: catalog editable by the admin at
+/// runtime (label/colorHex/order), not an enum tied to the code. A deploy is
+/// no longer needed to rename/reorder/add levels.
 model Priority {
   id       String  @id @default(uuid())
   key      String  @unique
@@ -241,25 +241,26 @@ model Priority {
   tasks Task[]
 }
 
-// MODELOS (TABELAS DA BASE DE DADOS)
+// MODELS (DATABASE TABLES)
 
-/// Representa um utilizador da plataforma.
+/// Represents a platform user.
 model User {
   id                       String                    @id @default(uuid())
-  // Areas privadas criadas por este user (ver Area.ownerId).
+  // Private areas created by this user (see Area.ownerId).
   ownedAreas               Area[]                    @relation("UserOwnedAreas")
-  // Areas oficiais que este user desligou (ver AreaHidden).
+  // Official areas that this user turned off (see AreaHidden).
   hiddenAreas              AreaHidden[]
   pushSubscriptions        PushSubscription[]
   shareVisits              ShareVisit[]
   feedbackEntries          Feedback[]
   taskPacks                TaskPack[]
   taskPackUpdates          TaskPackUpdate[]
-  // Social: codigo de amigo aleatorio (criado a pedido), amizades e bloqueios.
+  taskTemplates            TaskTemplate[]
+  // Social: random friend code (created on demand), friendships and blocks.
   friendCode               String?                   @unique
-  // Quem sabe o email desta pessoa pode enviar-lhe um pedido de amizade
-  // (sem codigo). A resposta ao remetente e sempre a mesma, exista a conta
-  // ou nao. false = so por codigo, link ou turma.
+  // Anyone who knows this person's email can send them a friend request
+  // (without a code). The response to the sender is always the same, whether or
+  // not the account exists. false = only by code, link or class group.
   allowEmailFriendRequests Boolean                   @default(true)
   friendCodeRequests       FriendCodeChangeRequest[]
   friendshipsSent          Friendship[]              @relation("FriendshipRequester")
@@ -273,12 +274,14 @@ model User {
   name                     String?
   avatarUrl                String?
   createdAt                DateTime                  @default(now())
+  // UI language, used for emails sent without a session. null = unknown.
+  language                 String?                   @db.VarChar(10)
 
-  // Ban/suspend - efeito imediato mesmo com um JWT ainda válido (ver
-  // JwtStrategy.validate(), que consulta isto por request). SUSPENDED
-  // sempre com suspendedUntil definido; passada essa data, tratado como
-  // ACTIVE automaticamente (sem cron - ver UsersService.isBlocked/
-  // reactivateIfExpired). BANNED nunca tem suspendedUntil (indefinido).
+  // Ban/suspend: takes effect immediately even with a still valid JWT (see
+  // JwtStrategy.validate(), which checks this per request). SUSPENDED
+  // always has suspendedUntil set; after that date, it is treated as
+  // ACTIVE automatically (no cron, see UsersService.isBlocked/
+  // reactivateIfExpired). BANNED never has suspendedUntil (indefinite).
   status                     UserStatus               @default(ACTIVE)
   suspendedUntil             DateTime?
   statusReason               String?
@@ -286,8 +289,8 @@ model User {
   statusUpdatedByUserId      String?
   statusUpdatedBy            User?                    @relation("UserStatusChangedBy", fields: [statusUpdatedByUserId], references: [id], onDelete: SetNull)
   statusChangesMade          User[]                   @relation("UserStatusChangedBy")
-  // Silenciado so no feedback (spam/insultos) sem banir a conta. Com valor,
-  // POST /feedback recusa. null = pode enviar.
+  // Muted only in feedback (spam/insults) without banning the account. When set,
+  // POST /feedback refuses. null = can send.
   feedbackMutedAt            DateTime?
   classGroupInvitesReceived  ClassGroupInvite[]       @relation("ClassGroupInvitesReceived")
   classGroupInvitesSent      ClassGroupInvite[]       @relation("ClassGroupInvitesSent")
@@ -302,126 +305,126 @@ model User {
   financeGoals               FinanceGoal[]
   financeAccounts            FinanceAccount[]
   financeHoldings            FinanceHolding[]
-  // Marcadores dos avisos periodicos ja enviados (ver SentNotification).
+  // Markers of the periodic notifications already sent (see SentNotification).
   sentNotifications          SentNotification[]
-  // Dias de descanso da streak de estudo pedidos pelo user (ver StreakFreeze).
+  // Study streak rest days requested by the user (see StreakFreeze).
   streakFreezes              StreakFreeze[]
 
-  // Pedidos de recurso contra a própria suspensão/ban (AccountBlockedPage
-  // no frontend) - ver o modelo UserAppeal. appealsResolved é o lado do
-  // ADMIN que decidiu (approve/deny), nunca a mesma pessoa que "appeals".
+  // Appeals against one's own suspension/ban (AccountBlockedPage
+  // in the frontend), see the UserAppeal model. appealsResolved is the side of the
+  // ADMIN who decided (approve/deny), never the same person as in "appeals".
   appeals         UserAppeal[] @relation("UserAppeals")
   appealsResolved UserAppeal[] @relation("UserAppealResolutions")
 
-  // Id do utilizador no Supabase Auth (auth.users), só existe para contas
-  // email+password. Precisamos disto para apagar a credencial real no
-  // deleteAccount - sem isto, apagar o User "espelho" não apaga o login,
-  // e a conta "ressuscita" sozinha na próxima vez que a pessoa fizer login.
+  // User id in Supabase Auth (auth.users), only exists for
+  // email+password accounts. We need it to delete the real credential in
+  // deleteAccount: without it, deleting the "mirror" User does not delete the login,
+  // and the account "resurrects" itself the next time the person logs in.
   supabaseAuthId String? @unique
 
-  // Versao das sessoes do utilizador: o JWT leva este numero (claim `tv`) e
-  // deixa de valer assim que for incrementado (terminar sessao em todos os
-  // dispositivos, troca de password, merge OAuth). Ver SessionStateService.
+  // Version of the user's sessions: the JWT carries this number (claim `tv`) and
+  // stops being valid as soon as it is incremented (sign out on all
+  // devices, password change, OAuth merge). See SessionStateService.
   tokenVersion Int           @default(0)
-  // Uma por dispositivo/browser com sessao iniciada (refresh token rodado a
-  // cada uso). Ver UserSession.
+  // One per device/browser with an active login (refresh token rotated on
+  // each use). See UserSession.
   sessions     UserSession[]
 
-  // Dashboard ativo (Programa + Período selecionados) - guardado aqui em vez
-  // de só em localStorage para persistir entre sessões/dispositivos (ver
-  // PeriodsService.resolveActivePeriod). SetNull porque um Program/Period
-  // nunca é hard-deleted (só arquivado), mas fica cá por segurança - se
-  // algum dia passar a existir um delete real, o user não fica com uma FK
-  // pendurada.
+  // Active dashboard (selected Program + Period), stored here instead of
+  // only in localStorage so it persists across sessions/devices (see
+  // PeriodsService.resolveActivePeriod). SetNull because a Program/Period
+  // is never hard-deleted (only archived), but it stays here for safety: if
+  // a real delete ever exists, the user is not left with a dangling
+  // FK.
   activeProgramId String?
   activeProgram   AcademicProgram? @relation("UserActiveProgram", fields: [activeProgramId], references: [id], onDelete: SetNull)
   activePeriodId  String?
   activePeriod    AcademicPeriod?  @relation("UserActivePeriod", fields: [activePeriodId], references: [id], onDelete: SetNull)
 
-  // Horário/plano de estudo (Fase 6) - tudo opcional, null = feature nunca
-  // configurada por este user, não "configurada com valor zero".
+  // Schedule/study plan (Phase 6). All optional, null = feature never
+  // configured by this user, not "configured with value zero".
   //
-  // commuteMinutes: buffer de viagem (minutos, um sentido) aplicado antes/
-  // depois de blocos de aulas presenciais no cálculo de tempo livre do
-  // StudyPlanService. Pode ser escrito à mão OU calculado a partir de
+  // commuteMinutes: travel buffer (minutes, one way) applied before/
+  // after in-person class blocks in the StudyPlanService free time
+  // calculation. Can be typed by hand OR calculated from
   // homeAddress/campusAddress via POST /schedule/commute/estimate (Google
-  // Maps Distance Matrix, só corre com GOOGLE_MAPS_API_KEY configurada) -
-  // de qualquer forma o resultado fica sempre neste único campo, o
-  // gerador de plano nunca precisa de saber qual dos dois caminhos foi
-  // usado.
+  // Maps Distance Matrix, only runs with GOOGLE_MAPS_API_KEY configured).
+  // Either way the result always ends up in this single field; the
+  // plan generator never needs to know which of the two paths was
+  // used.
   commuteMinutes Int?
   homeAddress    String?
   campusAddress  String?
-  // Tem default (ao contrário dos outros campos desta secção) porque não
-  // faz sentido ficar "por definir" - o dropdown no frontend precisa
-  // sempre de um valor selecionado, e TRANSIT é a opção mais segura para
-  // quem ainda não configurou nada (não assume que toda a gente tem
-  // carro).
+  // Has a default (unlike the other fields in this section) because it
+  // makes no sense to leave it "undefined": the dropdown in the frontend
+  // always needs a selected value, and TRANSIT is the safest option for
+  // those who have not configured anything yet (does not assume everyone has a
+  // car).
   commuteMode    CommuteMode @default(TRANSIT)
 
-  // Janela de sono/indisponibilidade, em minutos desde a meia-noite (hora
-  // de Lisboa). Suporta virar a meia-noite (ex: 23:00-07:00 ->
-  // start=1380, end=420) - ver isWithinQuietHours() em
-  // study-plan.service.ts. Os dois só contam quando ambos estão
-  // definidos; um sozinho é tratado como "nunca configurado" (evita gerar
-  // uma janela de 0 minutos ou o dia inteiro por engano a partir de um
-  // valor a meio).
+  // Sleep/unavailability window, in minutes since midnight (Lisbon
+  // time). Supports crossing midnight (e.g. 23:00-07:00 ->
+  // start=1380, end=420), see isWithinQuietHours() in
+  // study-plan.service.ts. The two only count when both are
+  // set; one alone is treated as "never configured" (avoids generating
+  // a 0-minute or whole-day window by mistake from a
+  // half-entered value).
   quietHoursStart Int?
   quietHoursEnd   Int?
 
-  // Limite de estudo por dia usado pelo plano (minutos). null = default do
-  // servidor (DEFAULT_DAILY_STUDY_LIMIT_MINUTES em study-plan.constants.ts).
-  // Estudo planeado acima disto conta como overtime.
+  // Daily study limit used by the plan (minutes). null = server
+  // default (DEFAULT_DAILY_STUDY_LIMIT_MINUTES in study-plan.constants.ts).
+  // Planned study above this counts as overtime.
   dailyStudyLimitMinutes Int?
 
-  // Verificação de email (Supabase Auth + email enviado pelo nosso MailService).
-  // `@default(now())` é DELIBERADO: ao correr `prisma migrate dev`, todas as
-  // contas que já existem ficam logo marcadas como verificadas (o Postgres
-  // preenche a coluna nova com o default) - ligar a verificação mais tarde
-  // nunca bloqueia utilizadores atuais. Quem se regista por email+password
-  // nasce com `emailVerifiedAt: null` explícito (ver PasswordAuthService),
-  // contas OAuth ficam com o default (o provider já verificou o email).
-  // Só é EXIGIDO quando REQUIRE_EMAIL_VERIFICATION=true no backend; com a
-  // flag a false isto é só informação e ninguém é bloqueado.
+  // Email verification (Supabase Auth + email sent by our MailService).
+  // `@default(now())` is DELIBERATE: when running `prisma migrate dev`, all
+  // existing accounts are immediately marked as verified (Postgres
+  // fills the new column with the default), so turning verification on later
+  // never blocks current users. Whoever registers with email+password
+  // is created with an explicit `emailVerifiedAt: null` (see PasswordAuthService),
+  // OAuth accounts get the default (the provider already verified the email).
+  // It is only ENFORCED when REQUIRE_EMAIL_VERIFICATION=true in the backend; with the
+  // flag set to false this is informational only and nobody is blocked.
   emailVerifiedAt DateTime? @default(now())
 
-  // Preferências (Profile > Preferences). Ambas DESLIGADAS por omissão.
-  // Email 24h antes do prazo das tasks pendentes (ver RemindersService).
+  // Preferences (Profile > Preferences). Both OFF by default.
+  // Email 24h before the deadline of pending tasks (see RemindersService).
   deadlineEmailReminders Boolean  @default(false)
-  // Push (nos dispositivos com notificacoes ligadas) com o mesmo calendario
-  // do email acima. Desligado por omissao.
+  // Push (on devices with notifications enabled) with the same calendar
+  // as the email above. Off by default.
   deadlinePushReminders  Boolean  @default(false)
-  // Tipos de aviso push que o user desligou (chaves de MUTABLE_PUSH_KEYS em
-  // push/push-messages.ts). Vazio = recebe todos.
+  // Push notification types the user turned off (keys of MUTABLE_PUSH_KEYS in
+  // push/push-messages.ts). Empty = receives all.
   mutedPushKinds         String[] @default([])
-  // Ao concluir uma task académica (não evento), cria 3 tasks leves de
-  // revisão a +1/+3/+7 dias (ver TasksService.spawnFollowUps).
+  // On completing an academic task (not an event), creates 3 light review
+  // tasks at +1/+3/+7 days (see TasksService.spawnFollowUps).
   spacedReviewsEnabled   Boolean  @default(false)
-  // Entradas novas do Notebook nascem escondidas dos amigos com acesso as
-  // notas (NotebookEntry.privateFromFriends). Desligado = tudo visivel.
+  // New Notebook entries are created hidden from friends with access to the
+  // notes (NotebookEntry.privateFromFriends). Off = everything visible.
   notesPrivateByDefault  Boolean  @default(false)
 
-  // 2FA (TOTP, RFC 6238). Só tem efeito com TWO_FACTOR_ENABLED=true no
-  // backend; com a flag desligada nada disto é usado nem exposto.
-  // - twoFactorSecret: base32 CIFRADO (encryptToken). Preenchido no setup;
-  //   o 2FA só conta como ativo quando twoFactorEnabledAt != null (o user
-  //   provou que a app autenticadora gera códigos válidos).
-  // - twoFactorRecoveryHashes: SHA-256 dos códigos de recuperação (nunca em
-  //   claro); cada um gasta-se uma vez.
-  // - twoFactorLastStep: último intervalo de 30s aceite - impede reutilizar
-  //   o mesmo código (replay).
+  // 2FA (TOTP, RFC 6238). Only takes effect with TWO_FACTOR_ENABLED=true in the
+  // backend; with the flag off none of this is used or exposed.
+  // - twoFactorSecret: ENCRYPTED base32 (encryptToken). Filled in during setup;
+  //   2FA only counts as active when twoFactorEnabledAt != null (the user
+  //   proved that the authenticator app generates valid codes).
+  // - twoFactorRecoveryHashes: SHA-256 of the recovery codes (never in
+  //   cleartext); each one can be used once.
+  // - twoFactorLastStep: last accepted 30s interval. Prevents reusing
+  //   the same code (replay).
   twoFactorSecret         String?
   twoFactorEnabledAt      DateTime?
   twoFactorRecoveryHashes String[]
   twoFactorLastStep       Int?
 
-  // Segredo do feed .ics subscrivível (GET /feed/:token.ics). null = feed
-  // desligado. Quem tiver este token lê o horário/tasks (só leitura), por
-  // isso é gerado com 32 bytes aleatórios e pode ser rodado/revogado a
-  // qualquer momento (POST/DELETE /schedule/feed).
+  // Secret of the subscribable .ics feed (GET /feed/:token.ics). null = feed
+  // off. Anyone with this token reads the schedule/tasks (read-only), so
+  // it is generated with 32 random bytes and can be rotated/revoked at
+  // any time (POST/DELETE /schedule/feed).
   calendarFeedToken String? @unique
 
-  // Relações
+  // Relations
   identities                     Identity[]
   tasks                          Task[]
   apiKeys                        ApiKey[]
@@ -432,16 +435,16 @@ model User {
   classOccurrences               ClassOccurrence[]
   workShifts                     WorkShift[]
   scheduleExceptions             ScheduleException[]
-  // Bem-estar (Fase 7): registo diario do estado mental e medicacao.
+  // Wellbeing (Phase 7): daily record of mental state and medication.
   moodLogs                       MoodLog[]
   medications                    Medication[]
   medicationDoses                MedicationDose[]
   medicationIntakes              MedicationIntake[]
-  // Aviso legal da medicacao aceite (versao e quando). Sem aceitar a versao
-  // atual nao se pode adicionar medicamentos nem registar tomas.
+  // Medication legal notice accepted (version and when). Without accepting the
+  // current version, medications cannot be added and doses cannot be recorded.
   medicationDisclaimerVersion    Int?
   medicationDisclaimerAcceptedAt DateTime?
-  // Lingua em que o aviso foi mostrado quando foi aceite (prova do texto lido).
+  // Language in which the notice was shown when accepted (proof of the text read).
   medicationDisclaimerLocale     String?                      @db.VarChar(10)
   taskAttachments                TaskAttachment[]
   // Pads (bloco estilo dontpad) e turmas (Fase 7).
@@ -473,32 +476,32 @@ model User {
   flashcards                     Flashcard[]
   quizzes                        Quiz[]                       @relation("QuizOwner")
   quizAttempts                   QuizAttempt[]
-  // Copias de quizzes que outras pessoas receberam deste user (Quiz.sharedById).
+  // Quiz copies that other people received from this user (Quiz.sharedById).
   quizzesSharedOut               Quiz[]                       @relation("QuizSharedBy")
   quizShareRecipients            QuizShareRecipient[]
 }
 
-/// Recurso submetido pelo próprio utilizador contra a sua suspensão/ban
-/// (ver AccountBlockedPage no frontend e AppealsService no backend).
-/// Alcançável mesmo sem sessão normal - ver JwtBlockedAwareStrategy sobre
-/// como um utilizador BANNED/SUSPENDED consegue autenticar-se só para
-/// isto, sem desbloquear mais nenhuma rota da app.
+/// Appeal submitted by the user against their own suspension/ban
+/// (see AccountBlockedPage in the frontend and AppealsService in the backend).
+/// Reachable even without a normal session. See JwtBlockedAwareStrategy on
+/// how a BANNED/SUSPENDED user can authenticate only for
+/// this, without unlocking any other route of the app.
 model UserAppeal {
   id     String @id @default(uuid())
   userId String
   user   User   @relation("UserAppeals", fields: [userId], references: [id], onDelete: Cascade)
 
-  // Snapshot do status/motivo no momento da submissão - para o pedido
-  // continuar a fazer sentido a um admin mesmo que statusReason mude
-  // entretanto (ex: segunda ofensa antes de este appeal ser revisto).
+  // Snapshot of the status/reason at submission time, so the appeal
+  // still makes sense to an admin even if statusReason changes
+  // in the meantime (e.g. second offense before this appeal is reviewed).
   statusAtSubmission UserStatus
   reasonAtSubmission String?
   message            String     @db.Text
 
   createdAt DateTime @default(now())
 
-  // Tudo null enquanto pendente - AppealsService.create() recusa uma
-  // segunda submissão enquanto existir uma com resolvedAt null.
+  // All null while pending. AppealsService.create() rejects a
+  // second submission while there is one with resolvedAt null.
   resolution       AppealResolution?
   resolutionNote   String?
   resolvedAt       DateTime?
@@ -509,14 +512,14 @@ model UserAppeal {
   @@index([resolvedAt])
 }
 
-/// Um "dashboard" académico do user (ex: "Secundário", "Licenciatura em
-/// Engenharia Informática"). Cada user pode ter vários, para não misturar
-/// níveis de ensino/percursos diferentes no mesmo ecrã.
+/// An academic "dashboard" of the user (e.g. "Secundário", "Licenciatura em
+/// Engenharia Informática"). Each user can have several, so as not to mix
+/// different education levels/paths on the same screen.
 ///
-/// NOTA: Area continua GLOBAL (catálogo partilhado gerido por admin, ver
-/// migrations `make_areas_global` / `remove_user_id_from_areas`) - por
-/// isso o scoping por período fica no Task (que já é per-user), e não na
-/// Area como uma primeira leitura do modelo "User -> Area -> Task" sugeria.
+/// NOTE: Area remains GLOBAL (shared catalog managed by admin, see
+/// migrations `make_areas_global` / `remove_user_id_from_areas`), so
+/// period scoping lives on Task (which is already per-user), and not on
+/// Area as a first reading of the "User -> Area -> Task" model would suggest.
 model AcademicProgram {
   id                 String   @id @default(uuid())
   userId             String
@@ -531,28 +534,28 @@ model AcademicProgram {
   // AcademicPeriod.roundFinalGrade can override this per period; null
   // there means "inherit this default".
   roundFinalGrade    Boolean  @default(true)
-  // true = cada nota intercalar (teste, componente) e arredondada ao inteiro
-  // antes das medias (15.5 conta como 16). false = notas como foram dadas.
+  // true = each interim grade (test, component) is rounded to an integer
+  // before the averages (15.5 counts as 16). false = grades as given.
   roundInterimGrades Boolean  @default(false)
 
   user             User              @relation("UserPrograms", fields: [userId], references: [id], onDelete: Cascade)
   periods          AcademicPeriod[]
-  // Users que têm este programa como dashboard ativo agora - na prática
-  // nunca mais do que 1 (o próprio dono), mas o Prisma exige o lado inverso
-  // da relação declarado.
+  // Users that currently have this program as active dashboard. In practice
+  // never more than 1 (the owner), but Prisma requires the inverse side
+  // of the relation to be declared.
   activeForUsers   User[]            @relation("UserActiveProgram")
-  // Regras de aprovacao do programa (N46), no maximo uma por user.
+  // Program passing rules (N46), at most one per user.
   approvalRuleSets ApprovalRuleSet[]
 
-  // userId: ProgramsService.findAllForUser() filtra sempre por dono - é a
-  // query mais frequente deste modelo.
+  // userId: ProgramsService.findAllForUser() always filters by owner. It is the
+  // most frequent query of this model.
   @@index([userId])
 }
 
-/// Um período (semestre/ano letivo) dentro de um AcademicProgram. As Tasks
-/// passam a apontar para aqui (Task.periodId), nunca para o Program
-/// diretamente - o Program é só o agrupador para o seletor no topo do
-/// dashboard.
+/// A period (semester/school year) inside an AcademicProgram. Tasks
+/// now point here (Task.periodId), never to the Program
+/// directly. The Program is only the grouping for the selector at the top of
+/// the dashboard.
 model AcademicPeriod {
   id              String    @id @default(uuid())
   programId       String
@@ -598,95 +601,95 @@ model ApiKey {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // userId nunca é indexado automaticamente só por ser FK - exportUserData()
-  // (users.service.ts) faz findMany({ where: { userId } }) para listar as
-  // keys de uma pessoa, sem isto seria sempre um scan à tabela toda.
+  // userId is never indexed automatically just for being an FK. exportUserData()
+  // (users.service.ts) does findMany({ where: { userId } }) to list a
+  // person's keys; without this it would always be a full table scan.
   @@index([userId])
 }
 
-/// Sessao de um dispositivo (browser) com login feito. Cada linha e uma
-/// "familia" de refresh tokens: o token roda a cada POST /auth/refresh (a
-/// linha guarda so o hash SHA-256 do token atual) e o formato do token liga-o
-/// a esta linha com um HMAC do servidor, por isso um token antigo da mesma
-/// familia e reconhecido como reutilizacao sem guardar o historico todo (ver
-/// UserSessionsService). O JWT de acesso leva o id da linha (claim `sid`):
-/// revogar a linha corta tambem o acesso, em segundos (cache de 30s no
+/// Session of a logged-in device (browser). Each row is a
+/// refresh token "family": the token rotates on each POST /auth/refresh (the
+/// row stores only the SHA-256 hash of the current token) and the token format ties it
+/// to this row with a server HMAC, so an old token of the same
+/// family is recognized as reuse without storing the whole history (see
+/// UserSessionsService). The access JWT carries the row id (claim `sid`):
+/// revoking the row also cuts access, within seconds (30s cache in
 /// SessionStateService).
 model UserSession {
   id               String               @id @default(uuid())
   userId           String
-  // SHA-256 (hex) do refresh token atual. Nunca o token em claro.
+  // SHA-256 (hex) of the current refresh token. Never the token in cleartext.
   refreshTokenHash String               @unique
-  // User.tokenVersion quando a sessao foi criada (ou confirmada por uma
-  // troca de password neste dispositivo). Se o do User subir, o refresh
-  // recusa: o interruptor global continua a cortar tudo.
+  // User.tokenVersion when the session was created (or confirmed by a
+  // password change on this device). If the User's goes up, refresh
+  // refuses: the global switch still cuts everything.
   tokenVersion     Int
-  // User-Agent do browser, truncado (so para mostrar "Chrome em Windows").
+  // Browser User-Agent, truncated (only to show "Chrome em Windows").
   userAgent        String?              @db.VarChar(255)
-  // IP com o fim mascarado (IPv4 /24, IPv6 /48). Nunca o IP completo.
+  // IP with the end masked (IPv4 /24, IPv6 /48). Never the full IP.
   ipMasked         String?              @db.VarChar(64)
   createdAt        DateTime             @default(now())
-  // Ultimo refresh (o JWT de acesso dura minutos, por isso e uma boa
-  // aproximacao de "ultima atividade" sem escrever na BD a cada pedido).
+  // Last refresh (the access JWT lasts minutes, so it is a good
+  // approximation of "last activity" without writing to the DB on every request).
   lastSeenAt       DateTime             @default(now())
-  // Fim da validade do refresh token atual (deslizante: cada refresh adia).
+  // End of validity of the current refresh token (sliding: each refresh pushes it back).
   expiresAt        DateTime
   revokedAt        DateTime?
   revokedReason    SessionRevokeReason?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Lista de dispositivos: sessoes ativas de um user.
+  // Device list: active sessions of a user.
   @@index([userId, revokedAt])
   // Limpeza periodica (RemindersService): linhas expiradas.
   @@index([expiresAt])
 }
 
-/// Configuração do pmaxing-agent (Fase 5) - uma por user. O agente local
-/// vai buscar isto a GET /agent/config a cada ciclo de polling, autenticado
-/// com a mesma API key de sempre, para poder ser editado dinamicamente na
-/// app sem precisar de tocar em nenhum ficheiro na máquina de quem o corre.
+/// pmaxing-agent configuration (Phase 5), one per user. The local agent
+/// fetches this from GET /agent/config on every polling cycle, authenticated
+/// with the usual API key, so it can be edited dynamically in the
+/// app without having to touch any file on the machine of whoever runs it.
 model AgentConfig {
   id     String @id @default(uuid())
   userId String @unique
 
-  // Ver AgentTriggerMode acima.
+  // See AgentTriggerMode above.
   triggerMode AgentTriggerMode @default(ANY)
 
-  // Ativa se existir qualquer task com data anterior a hoje e
-  // progressStatus != COMPLETED - ignora lastOverdueCheckAt de propósito,
-  // para não depender de teres respondido ao popup de check-in.
+  // Triggers if there is any task dated before today with
+  // progressStatus != COMPLETED. Ignores lastOverdueCheckAt on purpose,
+  // so as not to depend on you having answered the check-in popup.
   hasOverdueTasks Boolean @default(true)
 
-  // Ativa se GET /tasks/overdue-checkins devolver alguma task por
-  // confirmar hoje (semântica "uma vez por dia", ver o service).
+  // Triggers if GET /tasks/overdue-checkins returns any task to
+  // confirm today ("once a day" semantics, see the service).
   hasOverdueCheckins Boolean @default(false)
 
-  // Se definido, ativa quando existir uma task hoje com esta dificuldade
-  // ou mais. Null desativa esta regra.
+  // If set, triggers when there is a task today with this difficulty
+  // or higher. Null disables this rule.
   minDifficultyToday Difficulty?
 
-  // Ativa sempre que houver qualquer task pendente hoje.
+  // Triggers whenever there is any pending task today.
   anyTaskToday Boolean @default(false)
 
-  // Ativa enquanto houver uma sessao de Focus a decorrer (StudySession sem
-  // endedAt): o agente bloqueia as distracoes so durante o estudo. O agente
-  // consulta GET /agent/config/focus quando isto esta ligado.
+  // Triggers while a Focus session is running (StudySession without
+  // endedAt): the agent blocks distractions only during study. The agent
+  // queries GET /agent/config/focus when this is enabled.
   blockDuringFocus Boolean @default(false)
 
-  // Se definido, ativa quando existir qualquer task não-completada com
-  // progressStatus igual ou pior do que este (BEHIND < VERY_BEHIND).
-  // Null desativa esta regra.
+  // If set, triggers when there is any non-completed task with
+  // progressStatus equal to or worse than this one (BEHIND < VERY_BEHIND).
+  // Null disables this rule.
   minProgressStatus ProgressStatus?
 
-  // O que bloquear quando as regras acima decidirem que deve bloquear.
+  // What to block when the rules above decide that it should block.
   blockedProcesses String[] @default([])
   blockedDomains   String[] @default([])
 
-  // O que o agente faz se não conseguir contactar a API.
+  // What the agent does if it cannot reach the API.
   failMode AgentFailMode @default(CLOSED)
 
-  // Cada quantos segundos o agente deve voltar a consultar a API.
+  // How often, in seconds, the agent should query the API again.
   pollIntervalSeconds Int @default(60)
 
   createdAt DateTime @default(now())
@@ -706,30 +709,30 @@ model Identity {
   scope             String?
   createdAt         DateTime @default(now())
 
-  // Relações
+  // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Garante que o mesmo providerAccount não é associado duas vezes
+  // Ensures the same providerAccount is not linked twice
   @@unique([provider, providerAccountId])
-  // userId sozinho (sem o provider) é usado em getProviders(),
-  // getDecryptedProviderTokens() e no cascade delete de User - o
-  // @@unique acima não serve para essas queries porque começa por
-  // "provider", não por "userId".
+  // userId alone (without the provider) is used in getProviders(),
+  // getDecryptedProviderTokens() and in the User cascade delete. The
+  // @@unique above does not serve those queries because it starts with
+  // "provider", not with "userId".
   @@index([userId])
 }
 
-/// Abstração que representa um "Balde" ou "Área de Vida".
+/// Abstraction representing a "Bucket" or "Life Area".
 model Area {
-  // Cadeiras que membros publicaram numa turma (ver TurmaLinkedArea).
+  // Courses that members published in a class group (see ClassGroupLinkedArea).
   classGroupLinks ClassGroupLinkedArea[]
   id              String                 @id @default(uuid())
   name            String
   colorHex        String                 @default("#808080")
 
-  // Opcional: liga esta Area a um TaskType por omissão (ex: "CDR" -> Académico,
-  // "Natação" fica null). Quando definido, o frontend pré-seleciona e tranca o
-  // Type ao criar uma task nesta Area, e esconde os campos só-académicos
-  // (nota, peso) para Areas sem tipo associado.
+  // Optional: links this Area to a default TaskType (e.g. "CDR" -> Académico,
+  // "Natação" stays null). When set, the frontend preselects and locks the
+  // Type when creating a task in this Area, and hides the academic-only fields
+  // (grade, weight) for Areas without an associated type.
   defaultTaskTypeId String?
   defaultTaskType   TaskType? @relation("AreaDefaultTaskType", fields: [defaultTaskTypeId], references: [id])
 
@@ -744,45 +747,45 @@ model Area {
   // note on AcademicProgram above).
   credits Int?
 
-  // Oficial vs privada. ownerId = null -> Area OFICIAL (catálogo global,
-  // gerido só por admins, visível a todos). ownerId != null -> Area PRIVADA
-  // desse user: só ele a vê, usa e edita. Uma privada pode ser proposta
-  // (proposalStatus) e, se um admin aprovar, passa a ownerId = null.
-  // onDelete: Cascade - apagar a conta apaga as Areas privadas (as tasks
-  // do user são apagadas antes, ver AuthService.deleteAccount, porque
-  // Task.area é Restrict).
+  // Official vs private. ownerId = null -> OFFICIAL Area (global catalog,
+  // managed only by admins, visible to everyone). ownerId != null -> PRIVATE Area
+  // of that user: only they see, use and edit it. A private one can be proposed
+  // (proposalStatus) and, if an admin approves, becomes ownerId = null.
+  // onDelete: Cascade. Deleting the account deletes the private Areas (the user's
+  // tasks are deleted first, see AuthService.deleteAccount, because
+  // Task.area is Restrict).
   ownerId String?
   owner   User?   @relation("UserOwnedAreas", fields: [ownerId], references: [id], onDelete: Cascade)
 
   proposalStatus     AreaProposalStatus @default(NONE)
   proposedAt         DateTime?
-  // Motivo da recusa, escrito pelo admin e visível só ao dono.
+  // Rejection reason, written by the admin and visible only to the owner.
   proposalReviewNote String?
 
   hiddenBy AreaHidden[]
 
-  // Relações
+  // Relations
   tasks            Task[]
   studySessions    StudySession[]
-  // Ligação por user a um texto de disciplina do horário (ver
-  // AreaScheduleLink) e as entradas do caderno desta cadeira.
+  // Per-user link to a subject text from the timetable (see
+  // AreaScheduleLink) and the notebook entries of this course.
   scheduleLinks    AreaScheduleLink[]
   interests        AreaInterest[]
   teacherNotes     AreaTeacherNote[]
   ratings          AreaRating[]
   notebookEntries  NotebookEntry[]
   gradeComponents  GradeComponent[]
-  // Override das regras de aprovacao desta cadeira, por user (N46).
+  // Per-user override of the passing rules of this course (N46).
   approvalRuleSets ApprovalRuleSet[]
   flashcards       Flashcard[]
-  // Quizzes do user ligados a esta cadeira (Quiz.areaId, SetNull).
+  // The user's quizzes linked to this course (Quiz.areaId, SetNull).
   quizzes          Quiz[]
 
   @@index([ownerId])
   @@index([proposalStatus])
 }
 
-/// Representa uma ação executável dentro de uma Área (Area).
+/// Represents an actionable item inside an Area (Area).
 model Task {
   id     String   @id @default(uuid())
   userId String
@@ -796,188 +799,193 @@ model Task {
   // difficulty, for whatever the user is actively keeping an eye on.
   isPinned Boolean @default(false)
 
-  // Ordem manual (drag-and-drop no TaskGrid) - menor primeiro. Uma task
-  // nova entra sempre no fim (ver TasksService.create: max atual + 1),
-  // nunca a 0, para não saltar para o topo da lista de alguém sem ter
-  // sido arrastada para lá. findAll() ordena por isto antes de `date`;
-  // PATCH /tasks/reorder é o único sítio que muda isto (ver
+  // Manual order (drag-and-drop in TaskGrid), lowest first. A new
+  // task always goes to the end (see TasksService.create: current max + 1),
+  // never to 0, so it does not jump to the top of someone's list without having
+  // been dragged there. findAll() sorts by this before `date`;
+  // PATCH /tasks/reorder is the only place that changes it (see
   // TasksService.reorder).
   sortOrder Int @default(0)
 
-  // Tipologia e Categorização
+  // Typology and Categorization
   taskTypeId     String
   taskType       TaskType          @relation(fields: [taskTypeId], references: [id])
   academicTypeId String?
   academicType   AcademicTaskType? @relation(fields: [academicTypeId], references: [id])
   topics         String?
 
-  // Etiquetas livres do user (minusculas, max 10, ver tasks/task-tags.ts).
+  // Free-form user tags (lowercase, max 10, see tasks/task-tags.ts).
   tags String[] @default([])
 
-  // Notas livres/journaling sobre a task - reflexão pós-conclusão, o que
-  // correu bem/mal num exame, contexto que não cabe no título nem nos
-  // topics. Sem limite de tamanho a nível de schema (@db.Text em vez do
-  // varchar por omissão) porque isto é, por natureza, para escrever à
-  // vontade - o limite prático fica só no DTO (ver CreateTaskDto), não
-  // aqui.
+  // Free notes/journaling about the task: post-completion reflection, what
+  // went well/badly in an exam, context that does not fit in the title or in
+  // topics. No size limit at schema level (@db.Text instead of the
+  // default varchar) because this is, by nature, for writing
+  // freely. The practical limit lives only in the DTO (see CreateTaskDto), not
+  // here.
   notes String? @db.Text
 
-  // A que período (semestre/ano letivo, dentro de um AcademicProgram) esta
-  // task pertence. Obrigatório - toda a task nova tem sempre um período
-  // (a app resolve o período ativo do user como default quando o
-  // frontend/cliente da API não o envia explicitamente, ver
-  // TasksService.create). Nunca aponta diretamente para Area porque essa
-  // continua global/partilhada entre users.
+  // Which period (semester/school year, inside an AcademicProgram) this
+  // task belongs to. Mandatory: every new task always has a period
+  // (the app resolves the user's active period as default when the
+  // frontend/API client does not send it explicitly, see
+  // TasksService.create). Never points directly to Area because that one
+  // remains global/shared between users.
   periodId String?
   period   AcademicPeriod? @relation(fields: [periodId], references: [id])
 
-  // Metadados de Execução
+  // Execution Metadata
   weightPercentage Float?
   difficulty       Difficulty
-  // Opcional (como academicTypeId, não como taskTypeId) de propósito: uma
-  // migração que tornasse isto obrigatório exigiria dar um valor a toda a
-  // task já existente na BD antes de aplicar a constraint NOT NULL - mais
-  // uma migração distinta, teria de correr depois do seed de Priority
-  // (prisma/scripts/seed-priorities.ts) já ter inserido pelo menos uma
-  // linha para apontar. Ficar opcional evita essa dependência de ordem;
-  // pode-se apertar para obrigatório mais tarde, já com o catálogo
-  // semeado e todas as tasks com um valor real.
+  // Optional (like academicTypeId, unlike taskTypeId) on purpose: a
+  // migration making this mandatory would require giving a value to every
+  // task already in the DB before applying the NOT NULL constraint. Being one
+  // more separate migration, it would have to run after the Priority seed
+  // (prisma/scripts/seed-priorities.ts) had already inserted at least one
+  // row to point to. Keeping it optional avoids that ordering dependency;
+  // it can be tightened to mandatory later, with the catalog already
+  // seeded and all tasks having a real value.
   priorityId       String?
   priority         Priority?      @relation(fields: [priorityId], references: [id])
-  // Incrementado no backend (tasks.service.ts update()) sempre que a data
-  // muda para um valor MAIS TARDE que a anterior - conta qualquer forma de
-  // adiar (o botão rápido "+1 Day" e uma edição manual da data no form),
-  // não só um caminho específico. Nunca decresce, mesmo que a task seja
-  // adiantada de novo - é uma contagem histórica de "quantas vezes isto já
-  // foi empurrado", não um estado atual.
+  // Incremented in the backend (tasks.service.ts update()) whenever the date
+  // changes to a value LATER than the previous one. Counts any form of
+  // postponing (the "+1 Day" quick button and a manual date edit in the form),
+  // not just one specific path. Never decreases, even if the task is
+  // moved earlier again: it is a historical count of "how many times this has
+  // been pushed back", not a current state.
   postponedCount   Int            @default(0)
   progressStatus   ProgressStatus @default(ON_TRACK)
   referenceLink    String?
 
-  // Ver enums Effort e DateCertainty acima.
+  // See the Effort and DateCertainty enums above.
   effort        Effort?
   dateCertainty DateCertainty @default(EXACT)
 
-  // Task que ainda nao da para comecar (o enunciado ainda nao saiu, a
-  // materia ainda nao foi dada). availableFrom = dia em que abre; isBlocked
-  // sem data = bloqueada ate o user a desbloquear. Enquanto bloqueada fica
-  // fora do plano de estudo, dos atrasos e das regras do agente.
+  // Task that cannot be started yet (the assignment brief is not out yet, the
+  // material has not been taught). availableFrom = day it opens; isBlocked
+  // without a date = blocked until the user unblocks it. While blocked it stays
+  // out of the study plan, the overdue items and the agent rules.
   isBlocked     Boolean   @default(false)
   availableFrom DateTime?
 
-  // Dependencia: so da para comecar quando OUTRA task do mesmo user estiver
-  // concluida (ver tasks/task-blocker.ts). Apagar a outra task limpa isto.
+  // Dependency: can only be started when ANOTHER task of the same user is
+  // completed (see tasks/task-blocker.ts). Deleting the other task clears this.
   blockedByTaskId String?
   blockedByTask   Task?   @relation("TaskDependency", fields: [blockedByTaskId], references: [id], onDelete: SetNull)
   dependents      Task[]  @relation("TaskDependency")
 
-  // Task importada de um pacote (ver TaskPack): de que item veio e que
-  // versao desse item ja tem aplicada. Quando o dono do pacote o atualiza,
-  // nasce um TaskPackUpdate por task importada, que o user aceita ou recusa;
-  // nunca se muda a task sem autorizacao.
+  // Task imported from a pack (see TaskPack): which item it came from and which
+  // version of that item it already has applied. When the pack owner updates it,
+  // a TaskPackUpdate is created per imported task, which the user accepts or rejects;
+  // the task is never changed without authorization.
   packItemId        String?
   packItem          TaskPackItem?    @relation("ImportedFromPackItem", fields: [packItemId], references: [id], onDelete: SetNull)
   packItemVersion   Int?
-  // Itens de pacotes criados a partir desta task (lado do dono).
+  // Pack items created from this task (owner side).
   sourceOfPackItems TaskPackItem[]   @relation("PackItemSource")
   packUpdates       TaskPackUpdate[]
-  // Quizzes ligados a esta task, ex: um exame (Quiz.taskId, SetNull).
+  // Quizzes linked to this task, e.g. an exam (Quiz.taskId, SetNull).
   quizzes           Quiz[]
 
-  // Duração esperada em minutos, escrita manualmente pelo user ao criar/
-  // editar a task. Distinto de calendarDurationMinutes (esse só serve o
-  // bloco do evento no Google Calendar); este é o "quanto tempo acho que
-  // isto vai levar" que alimenta a feature de previsão de duração - é o
-  // par (estimativa manual, tempo real via StudySession.taskId) usado
-  // como dados de treino em PredictionService. Null para tasks antigas
-  // criadas antes deste campo existir.
+  // Expected duration in minutes, typed manually by the user when creating/
+  // editing the task. Distinct from calendarDurationMinutes (that one only serves the
+  // Google Calendar event block); this is the "how long I think
+  // this will take" that feeds the duration prediction feature. It is the
+  // pair (manual estimate, real time via StudySession.taskId) used
+  // as training data in PredictionService. Null for old tasks
+  // created before this field existed.
   estimatedMinutes Int?
 
-  // Tempo de estudo APROXIMADO, escrito de memória, para avaliações antigas
-  // feitas antes de haver sessões registadas. So conta quando a task nao
-  // tem nenhuma sessao terminada (as sessoes reais ganham sempre). Existe
-  // para as previsoes (duracao, calibracao, projecao de notas) poderem
-  // aprender com o historico que ja tens em vez de esperarem por meses de
-  // sessoes novas.
+  // APPROXIMATE study time, typed from memory, for old assessments
+  // done before there were recorded sessions. Only counts when the task has
+  // no finished session (real sessions always win). Exists
+  // so that predictions (duration, calibration, grade projection) can
+  // learn from the history you already have instead of waiting for months of
+  // new sessions.
   recalledStudyMinutes Int?
 
-  // Avaliação (Relevante para contexto Académico/Trabalho)
+  // Assessment (relevant for Academic/Work context)
   targetGrade Float?
   realGrade   Float?
 
   completedAt DateTime?
 
-  // Trabalho em duas fases: entrega neste dia e apresentacao em `date`
-  // (ex: entregar 2 dias antes e apresentar na aula). null = uma so fase.
+  // Soft delete: set when the user deletes the task, so "Undo" restores it with
+  // attachments, history and links. Every read ignores rows with a value
+  // (see prisma/soft-delete.ts). Purged after SOFT_DELETE_RETENTION_MS.
+  deletedAt DateTime?
+
+  // Two-phase assignment: submission on this day and presentation on `date`
+  // (e.g. submit 2 days earlier and present in class). null = single phase.
   submissionDate   DateTime?
-  // Resposta do proprio a "acabaste a tempo?" ao concluir fora do prazo.
-  // Ganha ao calculo por completedAt (quem apresenta e so marca depois
-  // nao fica como atrasado). null = nao respondeu, vale o calculo.
+  // The user's own answer to "did you finish on time?" when completing past the deadline.
+  // Wins over the calculation by completedAt (someone who presents and only marks it
+  // afterwards is not shown as late). null = no answer, the calculation applies.
   onTime           Boolean?
-  // O mesmo para a entrega de um trabalho em duas fases.
+  // Same for the submission of a two-phase assignment.
   submissionOnTime Boolean?
 
-  // Última vez que perguntámos ao user se esta task (já fora de prazo) está
-  // feita ou não (feature de "overdue check-in", ver tasks.service.ts).
-  // Serve só para não repetir a pergunta várias vezes no mesmo dia - a
-  // pergunta volta a aparecer no dia seguinte enquanto a task não passar a
-  // COMPLETED. Não precisa de índice: é sempre lido junto com o filtro por
-  // userId + date, que já cobre a query.
+  // Last time we asked the user whether this task (already past deadline) is
+  // done or not ("overdue check-in" feature, see tasks.service.ts).
+  // Only serves to avoid repeating the question several times on the same day. The
+  // question appears again the next day while the task does not become
+  // COMPLETED. No index needed: it is always read together with the filter on
+  // userId + date, which already covers the query.
   lastOverdueCheckAt DateTime?
 
-  // Integrações
+  // Integrations
   googleCalendarEventId   String?
-  // Duração em minutos do evento no Google Calendar, só relevante quando a
-  // Task tem hora definida (evento "dia inteiro" ignora isto). Null =
-  // continua a usar o default de 60min no CalendarService, para tasks
-  // antigas criadas antes deste campo existir.
+  // Duration in minutes of the Google Calendar event, only relevant when the
+  // Task has a time set ("all day" events ignore this). Null =
+  // keeps using the 60min default in CalendarService, for old
+  // tasks created before this field existed.
   calendarDurationMinutes Int?
   createdAt               DateTime @default(now())
-  // Gerido automaticamente pelo Prisma (@updatedAt - toca em qualquer
-  // update(), não só os campos "visíveis"). Alimenta o StaleTasksCard
-  // no frontend ("esta task está pendente há muito tempo sem ninguém
-  // lhe tocar") - sem isto não havia sinal nenhum de "última atividade"
-  // numa task, só "quando foi criada" (createdAt), que não é a mesma
-  // pergunta.
+  // Managed automatically by Prisma (@updatedAt, touched on any
+  // update(), not only the "visible" fields). Feeds StaleTasksCard
+  // in the frontend ("this task has been pending for a long time without anyone
+  // touching it"). Without it there was no "last activity" signal at all
+  // on a task, only "when it was created" (createdAt), which is not the same
+  // question.
   updatedAt               DateTime @updatedAt
 
-  // Relações
+  // Relations
   user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   area                Area                 @relation(fields: [areaId], references: [id])
   studySessions       StudySession[]
-  // Recorrência: ao CONCLUIR esta task cria-se a próxima ocorrência
-  // (TasksService.spawnFollowUps). null = não repete.
+  // Recurrence: on COMPLETING this task the next occurrence is created
+  // (TasksService.spawnFollowUps). null = does not repeat.
   recurrenceFrequency RecurrenceFrequency?
-  // A cada N dias/semanas/meses (>= 1).
+  // Every N days/weeks/months (>= 1).
   recurrenceInterval  Int                  @default(1)
-  // Última data (inclusive) em que ainda se cria ocorrência; null = sem fim.
+  // Last date (inclusive) on which an occurrence is still created; null = no end.
   recurrenceUntil     DateTime?
 
-  // Se esta task é uma revisão espaçada, id da task que a originou. Nunca
-  // gera novas revisões (evita cadeias) e serve de chave para não duplicar.
+  // If this task is a spaced review, id of the task that originated it. Never
+  // generates new reviews (avoids chains) and serves as a key against duplicates.
   spacedReviewOfTaskId String?
 
-  // Checklist leve da task (ver model Subtask) - sem peso, sem nota, não
-  // entra em nenhuma média nem previsão.
+  // Light task checklist (see model Subtask): no weight, no grade, not
+  // included in any average or prediction.
   subtasks               Subtask[]
   sentReminders          SentReminder[]
   classGroupDeadlineLink ClassGroupDeadlineTask?
-  // Ficheiros da task (enunciado em PDF, etc.), ver model TaskAttachment.
+  // Task files (assignment brief in PDF, etc.), see model TaskAttachment.
   attachments            TaskAttachment[]
-  // Historico de alteracoes (ver model TaskChange).
+  // Change history (see model TaskChange).
   changes                TaskChange[]
 
-  // Nenhuma destas é indexada automaticamente só por ser FK no Postgres:
-  // - userId: TasksService.findAll/findOne/update/remove filtram sempre
-  //   por ele (where: { userId, ... }) - é a query mais frequente de
-  //   toda a app, sem índice degrada para scan completo à tabela Task
-  //   à medida que ela cresce.
-  // - areaId / taskTypeId / academicTypeId: sem índice, apagar uma Area
-  //   ou um TaskType obriga o Postgres a percorrer a tabela Task inteira
-  //   só para verificar se a FK constraint permite o apagar.
-  // - periodId: dashboard filtra tasks por período ativo constantemente
-  //   (?periodId= nos endpoints existentes, fase 2) - mesma lógica dos
-  //   índices acima, sem isto degrada para scan à medida que a tabela cresce.
+  // None of these is indexed automatically just for being an FK in Postgres:
+  // - userId: TasksService.findAll/findOne/update/remove always filter
+  //   by it (where: { userId, ... }). It is the most frequent query of
+  //   the whole app; without an index it degrades to a full scan of the Task table
+  //   as it grows.
+  // - areaId / taskTypeId / academicTypeId: without an index, deleting an Area
+  //   or a TaskType forces Postgres to walk the entire Task table
+  //   just to check whether the FK constraint allows the delete.
+  // - periodId: the dashboard constantly filters tasks by active period
+  //   (?periodId= on existing endpoints, phase 2). Same logic as the
+  //   indexes above; without it, it degrades to a scan as the table grows.
   @@index([blockedByTaskId])
   @@index([packItemId])
   @@index([spacedReviewOfTaskId])
@@ -985,20 +993,21 @@ model Task {
   @@index([taskTypeId])
   @@index([academicTypeId])
   @@index([periodId])
-  // findAll() ordena por [sortOrder, date] dentro de userId+periodId - sem
-  // isto, o mesmo raciocínio dos índices acima aplica-se ao ORDER BY.
+  // findAll() sorts by [sortOrder, date] within userId+periodId. Without
+  // this, the same reasoning as the indexes above applies to the ORDER BY.
   @@index([userId, sortOrder])
-  // Listagem paginada (cursor) ordena por sortOrder, date dentro de userId+periodId.
+  // Paginated listing (cursor) sorts by sortOrder, date within userId+periodId.
   @@index([userId, periodId, sortOrder, date])
-  // "Hoje", Dashboard e atrasadas filtram userId + intervalo de date.
+  // "Today", Dashboard and overdue filter by userId + date range.
   @@index([userId, date])
-  // O cron de lembretes (RemindersService) procura por intervalo de date em
-  // todos os users.
+  // The reminders cron (RemindersService) searches by date range across
+  // all users.
   @@index([date])
-  // Cron de lembretes: OR [date, submissionDate] precisa de indice nos dois (BitmapOr).
+  // Reminders cron: OR [date, submissionDate] needs an index on both (BitmapOr).
   @@index([submissionDate])
   // Revisao semanal e agregados filtram userId + completedAt.
   @@index([userId, completedAt])
+  @@index([userId, deletedAt])
 }
 
 enum RecurrenceFrequency {
@@ -1007,13 +1016,13 @@ enum RecurrenceFrequency {
   MONTHLY
 }
 
-/// Lembrete por email já enviado: uma linha por (task, data-limite). Se a
-/// data da task mudar, a chave muda e o lembrete pode voltar a sair; se o
-/// cron correr duas vezes, o unique impede o email duplicado.
+/// Email reminder already sent: one row per (task, deadline). If the
+/// task date changes, the key changes and the reminder can go out again; if the
+/// cron runs twice, the unique prevents the duplicate email.
 model SentReminder {
   id       String   @id @default(uuid())
   taskId   String
-  // Prazo da task no momento do envio.
+  // Task deadline at the moment of sending.
   taskDate DateTime
   sentAt   DateTime @default(now())
 
@@ -1022,10 +1031,10 @@ model SentReminder {
   @@unique([taskId, taskDate])
 }
 
-/// Dia de descanso pedido explicitamente pelo user para a streak de estudo:
-/// esse dia nao conta para o comprimento mas tambem nao parte a sequencia.
-/// `dateKey` e o dia de Lisboa (YYYY-MM-DD). Limite semanal e janela
-/// permitida (hoje/ontem) validados no StreakFreezesService.
+/// Rest day explicitly requested by the user for the study streak: that
+/// day does not count towards the length but does not break the sequence either.
+/// `dateKey` is the Lisbon day (YYYY-MM-DD). Weekly limit and allowed
+/// window (today/yesterday) validated in StreakFreezesService.
 model StreakFreeze {
   id        String   @id @default(uuid())
   userId    String
@@ -1038,12 +1047,12 @@ model StreakFreeze {
   @@index([userId, createdAt])
 }
 
-/// Dedupe duravel dos avisos periodicos por user (resumo do dia, streak em
-/// risco, dinheiro, orcamento, limite de faltas, resumo mensal). Uma linha por
-/// [user, tipo, periodo]: sobrevive a restarts/deploys, ao contrario de um Map
-/// em memoria. `kind` vem de SENT_NOTIFICATION_KIND e `periodKey` e o dia
-/// (YYYY-MM-DD), a semana ISO ou o mes (YYYY-MM) do aviso. Linhas antigas sao
-/// apagadas na limpeza do RemindersService.run.
+/// Durable dedupe of the periodic per-user notifications (daily summary, streak at
+/// risk, money, budget, absence limit, monthly summary). One row per
+/// [user, type, period]: survives restarts/deploys, unlike an in-memory
+/// Map. `kind` comes from SENT_NOTIFICATION_KIND and `periodKey` is the day
+/// (YYYY-MM-DD), ISO week or month (YYYY-MM) of the notification. Old rows are
+/// deleted during the cleanup in RemindersService.run.
 model SentNotification {
   id        String   @id @default(uuid())
   userId    String
@@ -1057,18 +1066,18 @@ model SentNotification {
   @@index([createdAt])
 }
 
-/// Item de checklist dentro de uma Task. Propositadamente MUITO mais simples
-/// que uma Task: só título + feito/não feito. Sem peso, sem nota, sem
-/// dificuldade, sem data - por isso não conta para médias, previsões nem
-/// plano de estudo. Serve para os passos pequenos que não justificam uma
-/// Task própria (nem entram bem num Area "secundária" sem peso).
-/// Apagar a Task apaga as subtasks (cascade).
+/// Checklist item inside a Task. Deliberately MUCH simpler
+/// than a Task: only title + done/not done. No weight, no grade, no
+/// difficulty, no date, so it does not count towards averages, predictions or
+/// the study plan. Meant for small steps that do not justify a
+/// Task of their own (nor fit well in a "secondary" Area without weight).
+/// Deleting the Task deletes the subtasks (cascade).
 model Subtask {
   id          String    @id @default(uuid())
   taskId      String
   title       String
   isDone      Boolean   @default(false)
-  // Ordem manual dentro da task (menor primeiro); novas entram no fim.
+  // Manual order within the task (lowest first); new ones go to the end.
   sortOrder   Int       @default(0)
   completedAt DateTime?
 
@@ -1077,21 +1086,21 @@ model Subtask {
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
-  // Toda a leitura é "as subtasks desta task, por ordem".
+  // Every read is "the subtasks of this task, in order".
   @@index([taskId, sortOrder])
 }
 
-/// Registo persistente de eventos de segurança - hoje só bloqueios do
-/// ThrottlerGuard (candidatos a tentativa de DoS/força bruta), escrito por
-/// LoggingThrottlerGuard sempre que um IP excede o limite de pedidos.
-/// Distinto do RequestUserLoggerInterceptor (esse só imprime no terminal,
-/// não fica gravado - some com o restart do dyno do Render).
-/// Ficheiro anexado a uma task (ex: enunciado em PDF). Mesmo bucket privado
-/// e mesma validacao dos anexos do Notebook (attachment-validation.util.ts),
-/// numa pasta propria (tasks/<userId>/). userId repetido aqui (e nao so via
-/// a task) para todas as queries filtrarem pelo dono diretamente.
-/// Apagar a task apaga as linhas (cascade); o ficheiro no storage e apagado
-/// antes pelo TaskAttachmentsService.
+/// Persistent record of security events. Today only ThrottlerGuard
+/// blocks (candidate DoS/brute force attempts), written by
+/// LoggingThrottlerGuard whenever an IP exceeds the request limit.
+/// Distinct from RequestUserLoggerInterceptor (that one only prints to the terminal,
+/// nothing is persisted, it disappears with the Render dyno restart).
+/// File attached to a task (e.g. assignment brief in PDF). Same private bucket
+/// and same validation as the Notebook attachments (attachment-validation.util.ts),
+/// in its own folder (tasks/<userId>/). userId repeated here (and not only via
+/// the task) so that all queries filter by owner directly.
+/// Deleting the task deletes the rows (cascade); the file in storage is deleted
+/// beforehand by TaskAttachmentsService.
 model TaskAttachment {
   id               String @id @default(uuid())
   taskId           String
@@ -1117,130 +1126,138 @@ model SecurityLog {
   method    String
   path      String
   userAgent String?
-  count     Int               @default(1) // quantos bloqueios agregados nesta linha (ver LoggingThrottlerGuard)
+  count     Int               @default(1) // how many blocks are aggregated in this row (see LoggingThrottlerGuard)
   createdAt DateTime          @default(now())
   updatedAt DateTime          @default(now()) @updatedAt
 
-  // A maioria dos bloqueios acontece SEM sessão (é precisamente o padrão
-  // de um ataque), por isso opcional. Se o attacker tiver sessão válida
-  // (ex: script autenticado a martelar um endpoint), guardamos quem é -
-  // mas nunca apagamos o log só porque a conta foi apagada depois.
+  // Most blocks happen WITHOUT a session (that is precisely the pattern
+  // of an attack), hence optional. If the attacker has a valid session
+  // (e.g. authenticated script hammering an endpoint), we store who it is,
+  // but we never delete the log just because the account was deleted afterwards.
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  // ip: a query mais comum do admin é "o que fez este IP" / agrupar por IP
-  // para o ranking de piores ofensores.
-  // createdAt: listagem é sempre ordenada e filtrada por período recente -
-  // sem índice degrada para scan completo à medida que a tabela cresce.
+  // ip: the admin's most common query is "what did this IP do" / group by IP
+  // for the worst offenders ranking.
+  // createdAt: the listing is always sorted and filtered by recent period.
+  // Without an index it degrades to a full scan as the table grows.
   @@index([ip])
   @@index([createdAt])
   @@index([userId])
 }
 
-/// IP banido manualmente por um admin (ver /admin/banned-ips e
-/// BannedIpGuard). Separado de SecurityLog de propósito: SecurityLog é só
-/// telemetria (o que aconteceu), isto é a decisão em si (o que fazer a
-/// partir de agora) - um IP pode ter zero SecurityLogs e ainda assim ser
-/// banido preventivamente, e um ban não apaga o histórico de logs que já
-/// existia.
+/// IP manually banned by an admin (see /admin/banned-ips and
+/// BannedIpGuard). Separated from SecurityLog on purpose: SecurityLog is only
+/// telemetry (what happened), this is the decision itself (what to do from
+/// now on). An IP can have zero SecurityLogs and still be
+/// banned preventively, and a ban does not delete the log history that already
+/// existed.
 model BannedIp {
-  id        String   @id @default(uuid())
-  ip        String   @unique
+  id        String    @id @default(uuid())
+  ip        String    @unique
   reason    String?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  // null = permanent. A ban past this moment no longer blocks.
+  expiresAt DateTime?
 
-  // Quem baniu - opcional pelo mesmo motivo do SecurityLog.userId: nunca
-  // se apaga o ban só porque a conta do admin que o criou foi apagada
-  // depois.
+  // Who banned. Optional for the same reason as SecurityLog.userId: the ban
+  // is never deleted just because the account of the admin who created it was deleted
+  // afterwards.
   bannedByUserId String?
   bannedBy       User?   @relation(fields: [bannedByUserId], references: [id], onDelete: SetNull)
-  // Sem @@index([ip]): o @unique ja cria esse indice (um segundo so pesava
-  // nas escritas).
+  // No @@index([ip]): the @unique already creates that index (a second one would only
+  // slow down writes).
 }
 
-/// Uma sessão de estudo/foco: início, fim (null enquanto está a decorrer),
-/// opcionalmente ligada a uma Task ou Area, com nota livre. Usada pela
-/// página Focus para: (1) o widget de sessão ativa, (2) o heatmap de
-/// melhores horas para estudar, (3) histórico.
+/// A study/focus session: start, end (null while running),
+/// optionally linked to a Task or Area, with a free note. Used by the
+/// Focus page for: (1) the active session widget, (2) the heatmap of
+/// best hours to study, (3) history.
 model StudySession {
-  id              String    @id @default(uuid())
-  userId          String
-  startedAt       DateTime  @default(now())
-  // null enquanto a sessão está a decorrer - é o que StudySessionsService
-  // usa para saber se há uma sessão "ativa" (no máximo 1 por utilizador).
-  endedAt         DateTime?
-  // Atualizado periodicamente pelo frontend enquanto a sessão está ativa
-  // (ver StudySessionProvider.tsx, POST /study-sessions/:id/heartbeat) -
-  // é o sinal que StudySessionsService.autoCloseIfStale usa para saber
-  // se uma sessão "ativa" ainda está mesmo a decorrer, ou se ficou
-  // esquecida (separador fechado sem o pagehide disparar, portátil foi
-  // a baixo, etc.) e deve ser fechada sozinha em vez de continuar a
-  // contar horas fantasma até o utilizador reparar. null até ao
-  // primeiro heartbeat (mesmo instante do start(), na prática).
-  lastHeartbeatAt DateTime?
-  note            String?
+  id                   String    @id @default(uuid())
+  userId               String
+  startedAt            DateTime  @default(now())
+  // null while the session is running. This is what StudySessionsService
+  // uses to know whether there is an "active" session (at most 1 per user).
+  endedAt              DateTime?
+  // Updated periodically by the frontend while the session is active
+  // (see StudySessionProvider.tsx, POST /study-sessions/:id/heartbeat).
+  // It is the signal StudySessionsService.autoCloseIfStale uses to know
+  // whether an "active" session is really still running, or was
+  // forgotten (tab closed without pagehide firing, laptop
+  // died, etc.) and should be closed automatically instead of continuing to
+  // count phantom hours until the user notices. null until the
+  // first heartbeat (same instant as start(), in practice).
+  lastHeartbeatAt      DateTime?
+  // When the running countdown block ends (null for a stopwatch), and when the
+  // push for that end was sent.
+  plannedEndAt         DateTime?
+  plannedEndNotifiedAt DateTime?
+  note                 String?
 
-  // Concentracao percebida, 1 (dispersa) a 5 (totalmente focada), dada ao
-  // parar. Opcional: quem nao responder nao perde nada.
+  // Perceived concentration, 1 (scattered) to 5 (fully focused), given when
+  // stopping. Optional: whoever does not answer loses nothing.
   focusRating Int?
 
-  // True quando a sessao foi escrita depois (esqueci-me de a ligar), em vez
-  // de cronometrada. Serve para a mostrar como tal no historico.
+  // True when the session was written afterwards (forgot to start it), instead
+  // of timed. Used to show it as such in the history.
   isManual Boolean @default(false)
 
-  // Quantas vezes o user carregou em "Got distracted" durante a sessao.
-  // Notar a distracao (em vez de lhe obedecer) ajuda a voltar ao trabalho,
-  // e o total por sessao mostra quando/onde te distrais mais.
+  // How many times the user pressed "Got distracted" during the session.
+  // Noting the distraction (instead of obeying it) helps getting back to work,
+  // and the per-session total shows when/where you get distracted the most.
   distractionCount Int @default(0)
 
   createdAt DateTime @default(now())
 
-  // Opcionais e independentes um do outro: dá para começar uma sessão sem
-  // apontar a task/area nenhuma ("estudo genérico"), só a uma Area (ex:
-  // "Networking" em geral), só a uma Task, ou às duas.
+  // Optional and independent of each other: a session can be started without
+  // pointing to any task/area ("generic study"), only to an Area (e.g.
+  // "Networking" in general), only to a Task, or to both.
   taskId String?
   areaId String?
 
   user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // onDelete: SetNull - apagar uma Task/Area não deve apagar o histórico
-  // de sessões de estudo já registadas, só desassociar.
+  // onDelete: SetNull. Deleting a Task/Area must not delete the history
+  // of already recorded study sessions, only unlink it.
   task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
   area Area? @relation(fields: [areaId], references: [id], onDelete: SetNull)
 
-  // userId: toda a gente das queries (ativa, heatmap, histórico) filtra
-  // sempre por dono - é a query mais frequente deste modelo.
-  // [userId, startedAt]: o heatmap e o histórico ordenam/filtram sempre
-  // por período dentro do próprio utilizador.
+  // userId: all the queries (active, heatmap, history) always filter
+  // by owner. It is the most frequent query of this model.
+  // [userId, startedAt]: the heatmap and the history always sort/filter
+  // by period within the user.
   @@index([userId, startedAt])
-  // Tempo de estudo somado por task do proprio user (previsao e plano de estudo).
+  // Study time summed per task of the user (prediction and study plan).
   @@index([userId, taskId])
   @@index([taskId])
   @@index([areaId])
+  // Sweep for block-end pushes.
+  @@index([endedAt, plannedEndAt])
 }
 
-/// Uma aula concreta, numa data concreta - importada do .ics do horário
-/// publicado pela faculdade (ver ScheduleService.importOccurrences).
+/// A concrete class, on a concrete date, imported from the timetable .ics
+/// published by the faculty (see ScheduleService.importOccurrences).
 ///
-/// DELIBERADAMENTE não existe um "modelo recorrente com exceções"
-/// (weekday + RRULE + EXDATE): o .ics real da Maiêutica não usa RRULE nem
-/// EXDATE nenhum, é uma lista plana de um VEVENT por aula por semana, numa
-/// janela curta (~2-3 semanas de cada vez, não o semestre todo). Tentar
-/// inferir "isto mudou só esta semana" vs "isto mudou para sempre" a partir
-/// disto seria adivinhar - em vez disso, isto reflete exatamente o que o
-/// ficheiro diz em cada reimportação. A vista semanal e o cálculo de tempo
-/// livre do StudyPlanService leem sempre as ocorrências reais mais
-/// recentes, nunca um "molde" semanal guardado à parte - se a faculdade
-/// mudar uma aula (pontual ou definitivamente), a próxima reimportação já
-/// reflete isso sem precisar de nenhuma migração de dados.
+/// There is DELIBERATELY no "recurring model with exceptions"
+/// (weekday + RRULE + EXDATE): the real Maiêutica .ics uses no RRULE nor
+/// EXDATE at all, it is a flat list of one VEVENT per class per week, in a
+/// short window (~2-3 weeks at a time, not the whole semester). Trying to
+/// infer "this changed only this week" vs "this changed forever" from
+/// that would be guessing. Instead, this reflects exactly what the
+/// file says on each reimport. The weekly view and the StudyPlanService free
+/// time calculation always read the most recent real occurrences,
+/// never a weekly "template" stored separately: if the faculty
+/// changes a class (one-off or permanently), the next reimport already
+/// reflects it without needing any data migration.
 model ClassOccurrence {
   id     String @id @default(uuid())
   userId String
 
-  // Dia da aula (meia-noite UTC desse dia, hora de Lisboa) - startMinutes/
-  // endMinutes é que guardam a hora exata, não isto. Sempre calculado a
-  // partir do DTSTART do .ics já convertido para hora local de Lisboa
-  // (ver toLisbonWallClock() em schedule.service.ts) - nunca a data UTC
-  // crua, que podia cair no dia errado perto da meia-noite.
+  // Day of the class (midnight UTC of that day, Lisbon time). startMinutes/
+  // endMinutes are what store the exact time, not this. Always calculated
+  // from the .ics DTSTART already converted to Lisbon local time
+  // (see toLisbonWallClock() in schedule.service.ts), never the raw UTC
+  // date, which could fall on the wrong day near midnight.
   date         DateTime
   startMinutes Int
   endMinutes   Int
@@ -1249,52 +1266,52 @@ model ClassOccurrence {
   location  String?
   professor String?
 
-  // Chave natural do VEVENT original (campo UID do .ics). Garante que
-  // reimportar o mesmo ficheiro, ou uma janela nova que sobrepõe a
-  // anterior, faz upsert em vez de duplicar linhas - ver
-  // ScheduleService.importOccurrences (upsert por [userId, externalUid]).
+  // Natural key of the original VEVENT (UID field of the .ics). Ensures that
+  // reimporting the same file, or a new window overlapping the
+  // previous one, upserts instead of duplicating rows. See
+  // ScheduleService.importOccurrences (upsert by [userId, externalUid]).
   externalUid String
 
-  // Presença: null = por marcar, true = fui, false = faltei. Marcada à mão
-  // na vista semanal do Schedule, ou sozinha (true) quando se cria uma
-  // entrada do caderno a partir desta aula. Reimportar o .ics não lhe toca
-  // (o update do upsert em importOccurrences não inclui este campo).
+  // Attendance: null = not marked, true = attended, false = missed. Marked by hand
+  // in the Schedule weekly view, or automatically (true) when a
+  // notebook entry is created from this class. Reimporting the .ics does not touch it
+  // (the upsert update in importOccurrences does not include this field).
   attended  Boolean?
-  // Aula que nao houve (professor faltou, aula desmarcada). Fica no
-  // horario riscada, mas nao conta para presencas nem ocupa tempo no plano
-  // de estudo ou no Google Calendar. Reimportar o .ics nao lhe toca, tal
-  // como a presenca.
+  // Class that did not take place (teacher absent, class cancelled). Stays on the
+  // timetable struck through, but does not count for attendance nor take up time in the
+  // study plan or Google Calendar. Reimporting the .ics does not touch it, just
+  // like attendance.
   cancelled Boolean  @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Entradas do caderno criadas a partir desta aula específica (ver
-  // NotebookEntry.classOccurrenceId) - SetNull lá, não Cascade: apagar a
-  // ocorrência (ex: reimport que já não a inclui) nunca deve apagar o
-  // apontamento que o utilizador escreveu durante essa aula.
+  // Notebook entries created from this specific class (see
+  // NotebookEntry.classOccurrenceId). SetNull there, not Cascade: deleting the
+  // occurrence (e.g. a reimport that no longer includes it) must never delete the
+  // note the user wrote during that class.
   notebookEntries NotebookEntry[]
 
-  // userId: toda a query (vista semanal, cálculo de slots livres do plano
-  // de estudo) filtra sempre por dono - mesma lógica de indexação do
-  // resto do schema.
-  // [userId, date]: a vista semanal e o StudyPlanService filtram sempre
-  // por intervalo de datas dentro do próprio user.
-  // [userId, externalUid]: chave de upsert do import - tem de ser única
-  // para o upsert nunca duplicar uma ocorrência já importada antes.
+  // userId: every query (weekly view, study plan free slot
+  // calculation) always filters by owner, same indexing logic as the
+  // rest of the schema.
+  // [userId, date]: the weekly view and StudyPlanService always filter
+  // by date range within the user.
+  // [userId, externalUid]: import upsert key. It has to be unique
+  // so the upsert never duplicates an occurrence imported before.
   @@unique([userId, externalUid])
   @@index([userId, date])
 }
 
-/// Liga, por user, um texto literal de disciplina tal como aparece no
-/// .ics importado (ex: "PC", "Prog. Computadores") a uma Area (cadeira)
-/// do catálogo global. Necessário porque Area é global/partilhada (ver
-/// nota em AcademicProgram) mas o texto do horário varia por
-/// user/faculdade/semestre - sem esta tabela não há como saber que "PC"
-/// no teu horário é a mesma cadeira que a tua Area "Programação e
-/// Computadores". Usada só pelo NotebookService para sugerir
-/// automaticamente o título de uma entrada nova quando há aula agora.
+/// Links, per user, a literal subject text as it appears in the
+/// imported .ics (e.g. "PC", "Prog. Computadores") to an Area (course)
+/// of the global catalog. Needed because Area is global/shared (see
+/// note in AcademicProgram) but the timetable text varies by
+/// user/faculty/semester. Without this table there is no way to know that "PC"
+/// in your timetable is the same course as your Area "Programação e
+/// Computadores". Used only by NotebookService to suggest
+/// automatically the title of a new entry when there is a class right now.
 model AreaScheduleLink {
   id              String @id @default(uuid())
   userId          String
@@ -1307,18 +1324,18 @@ model AreaScheduleLink {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   area Area @relation(fields: [areaId], references: [id], onDelete: Cascade)
 
-  // Um mesmo texto de disciplina do horário só pode apontar para UMA Area
-  // por user (evita ambiguidade no match "aula agora"). Uma Area pode ter
-  // vários scheduleSubject diferentes ligados (ex: "PC" e "Prog. Comp."
-  // em semestres diferentes, mesma cadeira).
+  // A given timetable subject text can only point to ONE Area
+  // per user (avoids ambiguity in the "class now" match). An Area can have
+  // several different scheduleSubject values linked (e.g. "PC" and "Prog. Comp."
+  // in different semesters, same course).
   @@unique([userId, scheduleSubject])
   @@index([userId, areaId])
 }
 
-/// Quanto interesse o user tem numa cadeira (1 a 5). Por user e nao uma
-/// coluna em Area porque Area e global/partilhada: o interesse e pessoal.
-/// Usado so para medir, nos dados da propria pessoa, quanto o (des)interesse
-/// pesa na nota (ver FocusEffectService).
+/// How much interest the user has in a course (1 to 5). Per user and not a
+/// column on Area because Area is global/shared: interest is personal.
+/// Used only to measure, on the person's own data, how much (dis)interest
+/// weighs on the grade (see FocusEffectService).
 model AreaInterest {
   id     String @id @default(uuid())
   userId String
@@ -1331,21 +1348,21 @@ model AreaInterest {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   area Area @relation(fields: [areaId], references: [id], onDelete: Cascade)
 
-  // Um interesse por cadeira por user.
+  // One interest per course per user.
   @@unique([userId, areaId])
   @@index([areaId])
 }
 
-/// Nota PRIVADA do aluno: nome do docente de uma cadeira (N45). Vive por user
-/// e nao em Area porque as Areas oficiais sao catalogo partilhado: o docente
-/// de um aluno nao pode aparecer a todos. Nunca exposta a outros users.
+/// Student's PRIVATE note: name of the teacher of a course (N45). Lives per user
+/// and not on Area because official Areas are a shared catalog: one
+/// student's teacher must not appear to everyone. Never exposed to other users.
 model AreaTeacherNote {
   id               String   @id @default(uuid())
   userId           String
   areaId           String
   teacherName      String
-  // true = preenchido sozinho a partir do professor do horario (ClassOccurrence).
-  // Editar ou gravar a mao poe a false e nunca mais e sobrescrito.
+  // true = filled in automatically from the timetable teacher (ClassOccurrence).
+  // Editing or saving by hand sets it to false and it is never overwritten again.
   autoFromSchedule Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -1357,14 +1374,14 @@ model AreaTeacherNote {
   @@index([areaId])
 }
 
-/// Avaliacao PRIVADA do aluno (N48): nota 1-5 ao docente e quanto gostou da
-/// cadeira. Por user (Area e catalogo partilhado), nunca exposta a outros.
-/// Usada so para estatistica sobre os dados da propria pessoa.
+/// Student's PRIVATE rating (N48): 1-5 score for the teacher and how much they liked the
+/// course. Per user (Area is a shared catalog), never exposed to others.
+/// Used only for statistics on the person's own data.
 model AreaRating {
   id            String   @id @default(uuid())
   userId        String
   areaId        String
-  // 1-5, null = sem avaliacao. Uma linha com os dois a null e apagada.
+  // 1-5, null = no rating. A row with both null is deleted.
   teacherRating Int?
   courseLiking  Int?
   createdAt     DateTime @default(now())
@@ -1377,13 +1394,13 @@ model AreaRating {
   @@index([areaId])
 }
 
-/// Uma entrada do "caderno" de uma cadeira: texto, desenho à mão
-/// (drawingStrokes, vetorial - ver NotebookService/NotebookCanvas no
-/// frontend) e fotos (NotebookPhoto), tudo na mesma página, como um
-/// caderno físico real. classOccurrenceId liga a entrada à aula
-/// detetada automaticamente (ver AreaScheduleLink) quando existe match
-/// na hora de criação; fica null quando o utilizador cria a entrada sem
-/// estar dentro do horário de nenhuma aula dessa cadeira.
+/// An entry of a course "notebook": text, freehand drawing
+/// (drawingStrokes, vector, see NotebookService/NotebookCanvas in the
+/// frontend) and photos (NotebookPhoto), all on the same page, like a
+/// real physical notebook. classOccurrenceId links the entry to the class
+/// detected automatically (see AreaScheduleLink) when there is a match
+/// at creation time; stays null when the user creates the entry outside
+/// the timetable of any class of that course.
 model NotebookEntry {
   id                String  @id @default(uuid())
   userId            String
@@ -1393,74 +1410,76 @@ model NotebookEntry {
   title       String
   textContent String?
 
-  // Preso a código de propósito (mesma lógica do AuthProvider mais acima):
-  // só CLASS liga à sugestão automática de classNumber incremental, não
-  // faz sentido ser um catálogo editável pelo admin.
+  // Tied to code on purpose (same logic as AuthProvider above):
+  // only CLASS connects to the automatic incremental classNumber suggestion, it
+  // makes no sense as a catalog editable by the admin.
   entryType   NotebookEntryType @default(NOTE)
-  // Só relevante quando entryType = CLASS. Guardado como campo próprio
-  // (não extraído do título por regex) precisamente para a sugestão de
-  // "próxima aula" ser robusta - ver NotebookEntry no frontend
-  // (nextClassNumber = maior classNumber já usado nesta Area + 1). Duas
-  // entradas CLASS podem ter o mesmo número de propósito (ex: a mesma
-  // aula deu para duas cadeiras diferentes e o utilizador quis duas
-  // entradas separadas) - por isso não há unique constraint aqui.
+  // Only relevant when entryType = CLASS. Stored as its own field
+  // (not extracted from the title by regex) precisely so that the
+  // "next class" suggestion is robust, see NotebookEntry in the frontend
+  // (nextClassNumber = highest classNumber already used in this Area + 1). Two
+  // CLASS entries can have the same number on purpose (e.g. the same
+  // class covered two different courses and the user wanted two
+  // separate entries), so there is no unique constraint here.
   classNumber Int?
 
-  // Traços vetoriais do desenho à mão, não um PNG rasterizado - permite
-  // reabrir a entrada e continuar a desenhar/apagar um traço específico.
-  // Formato: [{ points: [{x,y,pressure?}], color, width }].
+  // Vector strokes of the freehand drawing, not a rasterized PNG. Allows
+  // reopening the entry and continuing to draw/erase a specific stroke.
+  // Format: [{ points: [{x,y,pressure?}], color, width }].
   drawingStrokes Json?
 
-  // Tabelas estruturadas (linhas x colunas de texto), separadas de
-  // textContent de propósito - um <table> real editável na UI em vez de
-  // pipes Markdown escritos à mão dentro do textarea (ilegível a olho
-  // nu). Formato: [{ id, rows: string[][] }]. Ver upsert-notebook-entry.dto.ts
-  // para os limites de tamanho (NotebookTableDto/NotebookTableRowDto).
+  // Structured tables (rows x columns of text), separated from
+  // textContent on purpose: a real <table> editable in the UI instead of
+  // Markdown pipes typed by hand inside the textarea (unreadable to the naked
+  // eye). Format: [{ id, rows: string[][] }]. See upsert-notebook-entry.dto.ts
+  // for the size limits (NotebookTableDto/NotebookTableRowDto).
   tables Json?
 
-  // Ícones posicionáveis no canvas (router/switch/firewall/...) - ao
-  // contrário de drawingStrokes (traço à mão, imutável), isto guarda
-  // posição/tamanho próprios que o frontend deixa arrastar/redimensionar
-  // depois de colocados. Formato: [{ id, type, x, y, width, height, label }].
-  // Ver CanvasShapeDto em upsert-notebook-entry.dto.ts.
+  // Positionable icons on the canvas (router/switch/firewall/...). Unlike
+  // drawingStrokes (freehand stroke, immutable), this stores its own
+  // position/size that the frontend lets you drag/resize
+  // after placing. Format: [{ id, type, x, y, width, height, label }].
+  // See CanvasShapeDto in upsert-notebook-entry.dto.ts.
   canvasShapes Json?
 
-  // Ligações entre duas formas de canvasShapes (por id) - sem coordenadas
-  // próprias, o frontend recalcula o traço da linha a partir da posição
-  // atual das duas formas a cada render, por isso "segue" quando uma
-  // forma é arrastada. Formato: [{ id, fromShapeId, toShapeId, label }].
-  // Ver CanvasLinkDto em upsert-notebook-entry.dto.ts.
+  // Connections between two canvasShapes (by id). No coordinates
+  // of their own: the frontend recalculates the line from the current
+  // position of the two shapes on each render, so it "follows" when a
+  // shape is dragged. Format: [{ id, fromShapeId, toShapeId, label }].
+  // See CanvasLinkDto in upsert-notebook-entry.dto.ts.
   canvasLinks Json?
 
-  // Etiquetas de texto soltas no canvas (não presas a uma forma) - texto
-  // livre escrito com o teclado por cima do desenho. Formato:
-  // [{ id, x, y, text }]. Ver CanvasTextDto em upsert-notebook-entry.dto.ts.
+  // Loose text labels on the canvas (not attached to a shape): free
+  // text typed with the keyboard on top of the drawing. Format:
+  // [{ id, x, y, text }]. See CanvasTextDto in upsert-notebook-entry.dto.ts.
   canvasTexts Json?
 
-  // Links úteis por entrada (não um campo de notas de texto livre) -
-  // para não os ter de meter no meio do textContent. Formato:
-  // [{ id, label, url }]. Ver UsefulLinkDto em upsert-notebook-entry.dto.ts.
+  // Useful links per entry (not a free-text notes field), so they
+  // do not have to be put in the middle of textContent. Format:
+  // [{ id, label, url }]. See UsefulLinkDto in upsert-notebook-entry.dto.ts.
   usefulLinks Json?
 
-  // Altura do viewBox do whiteboard (largura fica sempre fixa em 800) -
-  // null = usa o default do frontend. Extensível pelo botão "Add more
-  // space" no NotebookCanvas, para quem fica sem espaço no desenho sem
-  // ter de criar uma segunda entrada só para continuar a aula.
+  // Height of the whiteboard viewBox (width is always fixed at 800).
+  // null = uses the frontend default. Extensible with the "Add more
+  // space" button in NotebookCanvas, for those who run out of drawing space without
+  // having to create a second entry just to continue the class.
   canvasHeight Int?
 
-  // Escondida dos amigos com acesso as notas desta cadeira (NotebookViewGrant).
-  // Nao mexe nos links de partilha nem nos convites: esses sao por entrada e
-  // o dono escolhe-os de proposito. Valor inicial vem de
+  // Hidden from friends with access to the notes of this course (NotebookViewGrant).
+  // Does not affect share links or invites: those are per entry and
+  // the owner chooses them on purpose. Initial value comes from
   // User.notesPrivateByDefault.
   privateFromFriends Boolean @default(false)
 
-  // Editável pelo utilizador (não é createdAt) - de propósito, para
-  // conseguir meter apontamentos antigos no sítio certo da ordem
-  // cronológica em vez de tudo cair na data em que foi digitalizado.
+  // Editable by the user (it is not createdAt), on purpose, to
+  // be able to put old notes in the right place of the chronological
+  // order instead of everything landing on the date it was digitized.
   date DateTime
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Soft delete, same rules as Task.deletedAt.
+  deletedAt DateTime?
 
   user            User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   area            Area                     @relation(fields: [areaId], references: [id], onDelete: Cascade)
@@ -1471,30 +1490,31 @@ model NotebookEntry {
   changeProposals NotebookChangeProposal[]
 
   @@index([userId, areaId, date])
-  // FKs: apagar uma Area (Cascade) e reimportar o horario (SetNull em classOccurrenceId).
+  // FKs: deleting an Area (Cascade) and reimporting the timetable (SetNull on classOccurrenceId).
   @@index([areaId])
   @@index([classOccurrenceId])
+  @@index([userId, deletedAt])
 }
 
-// Link de partilha "só de leitura" para uma lesson (NotebookEntry) - uma
-// linha por entrada (@unique em notebookEntryId), criada a pedido do
-// dono via POST /notebook/entries/:id/share e removida via DELETE no
-// mesmo endpoint (deixar de partilhar = apagar a linha, não um soft
-// revoke - simples e sem estado extra para gerir). O token é o único
-// "segredo": GET /notebook/shared/:token não passa por JwtAuthGuard
-// nenhum, é a única credencial de quem recebe o link.
+// "Read-only" share link for a lesson (NotebookEntry). One
+// row per entry (@unique on notebookEntryId), created at the
+// owner's request via POST /notebook/entries/:id/share and removed via DELETE on the
+// same endpoint (stop sharing = delete the row, not a soft
+// revoke: simple and with no extra state to manage). The token is the only
+// "secret": GET /notebook/shared/:token does not go through any
+// JwtAuthGuard, it is the only credential of whoever receives the link.
 model NotebookShare {
   id              String                  @id @default(uuid())
   notebookEntryId String                  @unique
   token           String                  @unique @default(uuid())
   createdByUserId String
   createdAt       DateTime                @default(now())
-  // PUBLIC (default, comportamento original: o token sozinho já chega) ou
-  // AUTHORIZED - nesse caso quem abre o link tem de ter sessão E um
-  // NotebookShareAccessRequest com status APPROVED. Campo no share, não
-  // na entry: é sobre COMO o link se comporta, não sobre o conteúdo em
-  // si, e um dia a mesma entry pode voltar a ser partilhada de outra
-  // forma sem isto arrastar histórico antigo.
+  // PUBLIC (default, original behavior: the token alone is enough) or
+  // AUTHORIZED, in which case whoever opens the link must have a session AND a
+  // NotebookShareAccessRequest with status APPROVED. Field on the share, not
+  // on the entry: it is about HOW the link behaves, not about the content
+  // itself, and one day the same entry may be shared again in another
+  // way without this dragging along old history.
   visibility      NotebookShareVisibility @default(PUBLIC)
 
   notebookEntry  NotebookEntry                @relation(fields: [notebookEntryId], references: [id], onDelete: Cascade)
@@ -1502,8 +1522,8 @@ model NotebookShare {
   accessRequests NotebookShareAccessRequest[]
   visits         ShareVisit[]
 
-  // Sem @@index([token]): o @unique de token ja e o indice.
-  // "As minhas partilhas" e "Partilhado comigo" filtram pelo dono.
+  // No @@index([token]): the token @unique is already the index.
+  // "My shares" and "Shared with me" filter by owner.
   @@index([createdByUserId])
 }
 
@@ -1512,26 +1532,26 @@ enum NotebookShareVisibility {
   AUTHORIZED
 }
 
-// Um pedido de acesso de uma pessoa autenticada a um NotebookShare
-// AUTHORIZED. Uma linha por (share, requestingUser) - @@unique abaixo -
-// para pedir de novo ser um upsert idempotente (ver
-// NotebookService.requestAccess) em vez de acumular pedidos duplicados
-// de quem carrega no botão mais do que uma vez.
+// An access request from an authenticated person to an AUTHORIZED
+// NotebookShare. One row per (share, requestingUser), @@unique below,
+// so that asking again is an idempotent upsert (see
+// NotebookService.requestAccess) instead of accumulating duplicate requests
+// from someone pressing the button more than once.
 model NotebookShareAccessRequest {
   id               String                   @id @default(uuid())
   notebookShareId  String
   requestingUserId String
   status           ShareAccessRequestStatus @default(PENDING)
-  // Papel dado quando o dono aprova: VIEWER so le, EDITOR propoe alteracoes
-  // que o dono aprova/recusa, CO_OWNER edita direto. So faz sentido em
-  // partilhas AUTHORIZED (e preciso saber QUEM e a pessoa).
+  // Role given when the owner approves: VIEWER only reads, EDITOR proposes changes
+  // that the owner approves/rejects, CO_OWNER edits directly. Only makes sense in
+  // AUTHORIZED shares (it is necessary to know WHO the person is).
   accessRole       ShareAccessRole          @default(VIEWER)
-  // true = convite do DONO a um amigo (PENDING = a espera de o convidado
-  // aceitar, nao de o dono decidir). Estes acessos sao re-verificados a cada
-  // leitura: se deixarem de ser amigos, o acesso corta logo.
+  // true = invite from the OWNER to a friend (PENDING = waiting for the invitee to
+  // accept, not for the owner to decide). These accesses are rechecked on each
+  // read: if they stop being friends, access is cut immediately.
   invitedByOwner   Boolean                  @default(false)
   createdAt        DateTime                 @default(now())
-  // Preenchido quando o dono aprova/nega - fica null enquanto PENDING.
+  // Filled in when the owner approves/denies. Stays null while PENDING.
   decidedAt        DateTime?
 
   notebookShare  NotebookShare @relation(fields: [notebookShareId], references: [id], onDelete: Cascade)
@@ -1539,7 +1559,7 @@ model NotebookShareAccessRequest {
 
   @@unique([notebookShareId, requestingUserId])
   @@index([notebookShareId, status])
-  // "Partilhado comigo" e o contador do Social procuram por quem pediu.
+  // "Shared with me" and the Social counter search by requester.
   @@index([requestingUserId, status])
 }
 
@@ -1555,10 +1575,10 @@ enum NotebookEntryType {
   CLASS
 }
 
-/// Uma foto anexada a uma NotebookEntry. Guarda só o caminho no bucket
-/// privado do Supabase Storage (nunca base64 na base de dados, nunca um
-/// URL público - são apontamentos pessoais, não avatares) - o backend
-/// gera um signed URL de curta duração sempre que a entrada é lida (ver
+/// A photo attached to a NotebookEntry. Stores only the path in the private
+/// Supabase Storage bucket (never base64 in the database, never a
+/// public URL, these are personal notes, not avatars). The backend
+/// generates a short-lived signed URL whenever the entry is read (see
 /// NotebookService.attachSignedUrls).
 model NotebookPhoto {
   id              String @id @default(uuid())
@@ -1573,12 +1593,12 @@ model NotebookPhoto {
   @@index([notebookEntryId])
 }
 
-// Ficheiros gerais anexados a uma entrada (PDF, DOCX/PPTX/XLSX, ZIP,
-// código/texto: PY/TXT/MD/JSON/CSV) - bucket próprio, separado das fotos
-// (nunca público, sempre via signed URL forçado a download - ver
-// ATTACHMENT_BUCKET/addAttachment em notebook.service.ts). originalFileName
-// é só para mostrar/descarregar; storagePath é sempre um UUID gerado no
-// servidor, nunca derivado do nome que o utilizador mandou.
+// General files attached to an entry (PDF, DOCX/PPTX/XLSX, ZIP,
+// code/text: PY/TXT/MD/JSON/CSV). Own bucket, separate from the photos
+// (never public, always via signed URL forced to download, see
+// ATTACHMENT_BUCKET/addAttachment in notebook.service.ts). originalFileName
+// is only for display/download; storagePath is always a UUID generated on the
+// server, never derived from the name the user sent.
 model NotebookAttachment {
   id               String @id @default(uuid())
   notebookEntryId  String
@@ -1594,36 +1614,36 @@ model NotebookAttachment {
   @@index([notebookEntryId])
 }
 
-/// Turno de trabalho / compromisso fixo (trabalho, ginásio, extra) inserido
-/// manualmente. Ou é semanal (dayOfWeek preenchido, date null) ou pontual
-/// (date preenchido, dayOfWeek null) - exatamente um dos dois, validado em
-/// WorkShiftsService.assertValidShift porque o Prisma não expressa isto.
-/// Tempo ocupado no cálculo de tempo livre do plano de estudo, com
-/// bufferMinutes de viagem/preparação de cada lado.
+/// Work shift / fixed commitment (work, gym, extra) entered
+/// manually. It is either weekly (dayOfWeek set, date null) or one-off
+/// (date set, dayOfWeek null), exactly one of the two, validated in
+/// WorkShiftsService.assertValidShift because Prisma cannot express this.
+/// Busy time in the study plan free time calculation, with
+/// bufferMinutes of travel/preparation on each side.
 model WorkShift {
   id     String @id @default(uuid())
   userId String
 
-  // Local/compromisso a que o turno pertence (ex: "McDonald's"). Nome e
-  // tempo de deslocação vêm daí. null = turno solto, criado antes de
-  // existirem Commitments: continua a funcionar com label/bufferMinutes.
+  // Place/commitment the shift belongs to (e.g. "McDonald's"). Name and
+  // travel time come from there. null = standalone shift, created before
+  // Commitments existed: keeps working with label/bufferMinutes.
   commitmentId String?
 
-  // 0=Domingo..6=Sábado (mesma convenção de getUTCDay()).
+  // 0=Sunday..6=Saturday (same convention as getUTCDay()).
   dayOfWeek Int?
-  // Meia-noite UTC desse dia (hora de Lisboa), como ClassOccurrence.date.
+  // Midnight UTC of that day (Lisbon time), like ClassOccurrence.date.
   date      DateTime?
-  // So turnos semanais: primeiro dia em que o turno conta (ex.: comecar o
-  // trabalho daqui a duas semanas). null = desde sempre (turnos antigos).
+  // Weekly shifts only: first day on which the shift counts (e.g. starting the
+  // job two weeks from now). null = since forever (old shifts).
   startsOn  DateTime?
 
   startMinutes  Int
   endMinutes    Int
   bufferMinutes Int          @default(0)
   label         String?
-  // Morada e meio de transporte de um evento pontual (sem local). Servem
-  // para calcular a viagem casa-evento e entre o evento e o resto do dia
-  // (ItineraryService). Turnos de um local usam a morada do local.
+  // Address and means of transport of a one-off event (without a place). Used
+  // to calculate the home-event trip and between the event and the rest of the day
+  // (ItineraryService). Shifts of a place use the place address.
   address       String?      @db.VarChar(300)
   commuteMode   CommuteMode?
 
@@ -1634,16 +1654,16 @@ model WorkShift {
   commitment Commitment?         @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
   exceptions ScheduleException[]
 
-  // Toda a query filtra por dono; [userId, date] serve os turnos pontuais
-  // dentro de um intervalo.
+  // Every query filters by owner; [userId, date] serves the one-off shifts
+  // within a range.
   @@index([userId, date])
   @@index([commitmentId])
 }
 
-/// Evento que ESTA app criou no Google Calendar (aulas, turnos, viagens,
-/// blocos de estudo). Só estes são atualizados/apagados num sync, nunca os
-/// eventos pessoais. sourceKey é a identidade estável (ex: "class:<id>"),
-/// contentHash deteta se o conteúdo mudou desde o último envio.
+/// Event that THIS app created in Google Calendar (classes, shifts, trips,
+/// study blocks). Only these are updated/deleted in a sync, never
+/// personal events. sourceKey is the stable identity (e.g. "class:<id>"),
+/// contentHash detects whether the content changed since the last push.
 model CalendarSyncedEvent {
   id            String @id @default(uuid())
   userId        String
@@ -1651,13 +1671,13 @@ model CalendarSyncedEvent {
   googleEventId String
   contentHash   String
 
-  // Dia (meia-noite UTC, hora de Lisboa) e minuto de fim do evento: servem
-  // para limitar o sync à janela pedida e para nunca apagar o que já passou.
+  // Day (midnight UTC, Lisbon time) and end minute of the event: used
+  // to limit the sync to the requested window and to never delete what is already past.
   windowDate   DateTime
   startMinutes Int      @default(0)
   endMinutes   Int
-  // Título enviado à Google: o modal de confirmação precisa dele para
-  // mostrar o que vai ser removido (a linha é tudo o que sabemos).
+  // Title sent to Google: the confirmation modal needs it to
+  // show what will be removed (the row is all we know).
   title        String   @default("")
 
   createdAt DateTime @default(now())
@@ -1669,34 +1689,34 @@ model CalendarSyncedEvent {
   @@index([userId, windowDate])
 }
 
-/// Local ou compromisso recorrente (ex: um trabalho, o ginásio) com o seu
-/// próprio tempo de deslocação. Os turnos agrupam-se aqui; mudar o nome ou
-/// a deslocação atualiza todos os turnos (e o plano de estudo) de uma vez.
+/// Recurring place or commitment (e.g. a job, the gym) with its
+/// own travel time. Shifts are grouped here; changing the name or
+/// the travel time updates all shifts (and the study plan) at once.
 model Commitment {
   id              String        @id @default(uuid())
   userId          String
   name            String
-  // Minutos de viagem de cada lado de cada turno deste local.
+  // Travel minutes on each side of every shift at this place.
   commuteMinutes  Int           @default(0)
-  // Morada do local (trabalho, evento, ginasio...) e meio de transporte
-  // usados para CALCULAR commuteMinutes a partir de User.homeAddress via
-  // Distance Matrix. Opcionais: o valor manual continua a ser o caminho
-  // principal; a morada so existe para lembrar de onde veio o numero.
+  // Address of the place (work, event, gym...) and means of transport
+  // used to CALCULATE commuteMinutes from User.homeAddress via
+  // Distance Matrix. Optional: the manual value remains the main
+  // path; the address only exists to remember where the number came from.
   address         String?
   commuteMode     CommuteMode   @default(TRANSIT)
-  // Folgas fixas: dias da semana (0=Domingo..6=Sábado) em que NUNCA se
-  // trabalha aqui. Turnos semanais nesses dias não se criam nem se expandem;
-  // turnos pontuais (troca de folga) continuam a valer. Validado em
-  // CreateCommitmentDto/UpdateCommitmentDto (valores únicos, máx. 6).
+  // Fixed days off: weekdays (0=Sunday..6=Saturday) on which one NEVER
+  // works here. Weekly shifts on those days are neither created nor expanded;
+  // one-off shifts (swapped day off) still apply. Validated in
+  // CreateCommitmentDto/UpdateCommitmentDto (unique values, max 6).
   daysOff         Int[]         @default([])
-  // Tipo de contrato de um trabalho (null = nao e um trabalho ou nao foi
-  // dito) e ultimo dia de trabalho. Depois de endsOn (meia-noite UTC do
-  // dia, hora de Lisboa) os turnos semanais deixam de contar.
+  // Contract type of a job (null = not a job or not
+  // stated) and last working day. After endsOn (midnight UTC of the
+  // day, Lisbon time) the weekly shifts stop counting.
   contractType    ContractType?
   endsOn          DateTime?
-  // false = nos feriados nacionais nao se trabalha aqui: os turnos semanais
-  // desses dias desaparecem sozinhos. true (por omissao) = o horario normal
-  // mantem-se, como ate aqui.
+  // false = one does not work here on national holidays: the weekly shifts
+  // on those days disappear automatically. true (default) = the normal schedule
+  // stays, as before.
   worksOnHolidays Boolean       @default(true)
 
   createdAt DateTime @default(now())
@@ -1709,33 +1729,33 @@ model Commitment {
   @@unique([userId, name])
 }
 
-/// Contrato de um trabalho (Commitment.contractType).
-/// OFF = nao ha turno nesses dias (folga pontual, ferias). RETIME = o turno
-/// acontece a outra hora nesses dias.
+/// Contract of a job (Commitment.contractType).
+/// OFF = there is no shift on those days (one-off day off, vacation). RETIME = the shift
+/// happens at a different time on those days.
 enum ScheduleExceptionKind {
   OFF
   RETIME
 }
 
-/// Excecao ao horario semanal entre dois dias (inclusive): "na proxima
-/// semana entro as 10h", "dia 3 nao trabalho", "ferias de 1 a 15 de agosto".
-/// So mexe nos turnos semanais (os pontuais editam-se diretamente). Alvo:
-///   - shiftId: um turno semanal;
-///   - commitmentId: todos os turnos semanais de um local (ferias la, ou
-///     "na proxima semana entro as 10h");
-///   - nenhum: todos os turnos semanais (ferias de tudo). So OFF.
-/// Aplicada em WorkShiftsService.expandRange, por isso a grelha, o plano de
-/// estudo e o Google Calendar veem o mesmo.
+/// Exception to the weekly schedule between two days (inclusive): "next
+/// week I start at 10h", "on the 3rd I do not work", "vacation from 1 to 15 August".
+/// Only affects weekly shifts (one-off ones are edited directly). Target:
+///   - shiftId: one weekly shift;
+///   - commitmentId: all weekly shifts of a place (vacation there, or
+///     "next week I start at 10h");
+///   - none: all weekly shifts (vacation from everything). OFF only.
+/// Applied in WorkShiftsService.expandRange, so the grid, the study
+/// plan and Google Calendar see the same.
 model ScheduleException {
   id           String                @id @default(uuid())
   userId       String
   shiftId      String?
   commitmentId String?
   kind         ScheduleExceptionKind
-  // Meia-noite UTC do dia (hora de Lisboa), como WorkShift.date.
+  // Midnight UTC of the day (Lisbon time), like WorkShift.date.
   startsOn     DateTime
   endsOn       DateTime
-  // So RETIME: a nova hora do turno nesses dias.
+  // RETIME only: the new shift time on those days.
   startMinutes Int?
   endMinutes   Int?
   note         String?               @db.VarChar(120)
@@ -1746,7 +1766,7 @@ model ScheduleException {
   shift      WorkShift?  @relation(fields: [shiftId], references: [id], onDelete: Cascade)
   commitment Commitment? @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
 
-  // expandRange le as excecoes do dono que tocam o intervalo pedido.
+  // expandRange reads the owner's exceptions that touch the requested range.
   @@index([userId, endsOn])
   @@index([shiftId])
   @@index([commitmentId])
@@ -1758,20 +1778,20 @@ enum ContractType {
   INTERNSHIP
 }
 
-/// Como as entradas de um componente de nota se juntam numa so nota.
+/// How the entries of a grade component are combined into a single grade.
 enum GradeAggregation {
   AVERAGE
   BEST_OF
   DROP_LOWEST
 }
 
-/// Parte da nota de uma cadeira que NAO e uma task: seminarios semanais
-/// (mini-avaliacoes), participacao, comportamento, trabalho de aula...
-/// Existe por user + cadeira + periodo. Ter isto fora das Tasks e de
-/// proposito: um seminario por semana criaria dezenas de tasks que
-/// poluiriam a lista e o dashboard. A nota do componente (agregada das
-/// entradas) entra nas medias como se fosse uma task com realGrade e
-/// weightPercentage (ver grade-component-items.ts).
+/// Part of a course grade that is NOT a task: weekly seminars
+/// (mini assessments), participation, behavior, class work...
+/// Exists per user + course + period. Keeping this outside Tasks is on
+/// purpose: one seminar per week would create dozens of tasks that
+/// would clutter the list and the dashboard. The component grade (aggregated from the
+/// entries) enters the averages as if it were a task with realGrade and
+/// weightPercentage (see grade-component-items.ts).
 model GradeComponent {
   id       String @id @default(uuid())
   userId   String
@@ -1779,12 +1799,12 @@ model GradeComponent {
   periodId String
 
   name             String
-  /// Peso na nota final da cadeira, em % (mesma unidade que Task.weightPercentage).
+  /// Weight in the final course grade, in % (same unit as Task.weightPercentage).
   weightPercentage Float
   aggregation      GradeAggregation @default(AVERAGE)
-  /// So usado com BEST_OF: quantas das melhores notas contam.
+  /// Only used with BEST_OF: how many of the best grades count.
   bestOfCount      Int?
-  /// Quantas entradas se esperam no total (ex: 12 seminarios). So informativo.
+  /// How many entries are expected in total (e.g. 12 seminars). Informational only.
   expectedEntries  Int?
 
   createdAt DateTime @default(now())
@@ -1800,7 +1820,7 @@ model GradeComponent {
   @@index([areaId])
 }
 
-/// Uma nota dentro de um GradeComponent (ex: o seminario da semana 3).
+/// A grade inside a GradeComponent (e.g. the week 3 seminar).
 model GradeEntry {
   id          String    @id @default(uuid())
   componentId String
@@ -1814,17 +1834,17 @@ model GradeEntry {
   @@index([componentId])
 }
 
-/// Arredondamento da nota final antes de comparar com a nota de passagem.
+/// Rounding of the final grade before comparing with the passing grade.
 enum ApprovalRounding {
   NONE
   UP_TO_INTEGER_AT_HALF
 }
 
-/// Regras de aprovacao (N46) de um user, ou para um programa inteiro ou como
-/// override de uma cadeira. Exatamente um de programId/areaId esta preenchido
-/// (garantido no ApprovalRulesService, um CHECK precisaria de SQL a mao).
-/// Resolucao: override da cadeira > regras do programa > preset generico.
-/// Os valores ficam sempre gravados (presetKey e so a origem, para a UI).
+/// A user's passing rules (N46), either for a whole program or as a
+/// course override. Exactly one of programId/areaId is set
+/// (guaranteed in ApprovalRulesService, a CHECK would need hand-written SQL).
+/// Resolution: course override > program rules > generic preset.
+/// The values are always stored (presetKey is only the origin, for the UI).
 model ApprovalRuleSet {
   id        String  @id @default(uuid())
   userId    String
@@ -1841,8 +1861,8 @@ model ApprovalRuleSet {
   maxBelowSecondThreshold Int?
   hasExamTrack            Boolean          @default(false)
   hasResitTrack           Boolean          @default(false)
-  // Regras extra do user, somadas as duas fixas (nota minima e quota). Lista
-  // validada no DTO e no servico (ver custom-rules.ts). null = nenhuma.
+  // Extra user rules, added to the two fixed ones (minimum grade and quota). List
+  // validated in the DTO and in the service (see custom-rules.ts). null = none.
   customRules             Json?
 
   createdAt DateTime @default(now())
@@ -1852,15 +1872,15 @@ model ApprovalRuleSet {
   program AcademicProgram? @relation(fields: [programId], references: [id], onDelete: Cascade)
   area    Area?            @relation(fields: [areaId], references: [id], onDelete: Cascade)
 
-  // NULLs sao distintos no Postgres: as linhas de cadeira nao colidem no
-  // unique do programa e vice-versa.
+  // NULLs are distinct in Postgres: course rows do not collide in the
+  // program unique and vice versa.
   @@unique([userId, programId])
   @@unique([userId, areaId])
   @@index([programId])
   @@index([areaId])
 }
 
-/// Papel de quem tem acesso aprovado a uma partilha AUTHORIZED.
+/// Role of whoever has approved access to an AUTHORIZED share.
 enum ShareAccessRole {
   VIEWER
   EDITOR
@@ -1873,10 +1893,10 @@ enum ChangeProposalStatus {
   REJECTED
 }
 
-/// Alteracao proposta por um EDITOR a uma entrada partilhada. Fica em
-/// PENDING ate o dono aprovar (aplica `payload` a entrada) ou recusar. Um
-/// editor so tem uma proposta PENDING por entrada: propor de novo substitui
-/// a anterior, para o dono nao ficar com uma fila de rascunhos.
+/// Change proposed by an EDITOR to a shared entry. Stays
+/// PENDING until the owner approves (applies `payload` to the entry) or rejects. An
+/// editor has only one PENDING proposal per entry: proposing again replaces
+/// the previous one, so the owner does not end up with a queue of drafts.
 model NotebookChangeProposal {
   id               String               @id @default(uuid())
   notebookEntryId  String
@@ -1884,7 +1904,7 @@ model NotebookChangeProposal {
   status           ChangeProposalStatus @default(PENDING)
   /// Campos propostos: { title?, textContent?, usefulLinks? }.
   payload          Json
-  /// Mensagem opcional do editor para o dono.
+  /// Optional message from the editor to the owner.
   note             String?
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
@@ -1897,10 +1917,10 @@ model NotebookChangeProposal {
   @@index([proposedByUserId])
 }
 
-/// Area oficial que um user desligou: deixa de aparecer nos seletores dele
-/// (dropdown de tasks, caderno, paleta). Não apaga nada - as tasks/notas que
-/// já usam a Area continuam a funcionar e a Area continua visível na página
-/// Áreas (com o interruptor) para a poder voltar a ligar.
+/// Official area that a user turned off: it no longer appears in their selectors
+/// (task dropdown, notebook, palette). Deletes nothing: the tasks/notes that
+/// already use the Area keep working and the Area remains visible on the
+/// Areas page (with the toggle) so it can be turned back on.
 model AreaHidden {
   userId    String
   areaId    String
@@ -1913,10 +1933,10 @@ model AreaHidden {
   @@index([areaId])
 }
 
-/// Subscrição Web Push de UM browser/dispositivo de um user (avisos de
-/// pedidos de acesso/propostas no caderno partilhado). `endpoint` é único:
-/// o mesmo browser nunca fica duplicado. `lang` é a língua da app nesse
-/// dispositivo, para o servidor escrever o aviso na língua certa.
+/// Web Push subscription of ONE browser/device of a user (notifications of
+/// access requests/proposals in the shared notebook). `endpoint` is unique:
+/// the same browser is never duplicated. `lang` is the app language on that
+/// device, so the server writes the notification in the right language.
 model PushSubscription {
   id        String   @id @default(uuid())
   userId    String
@@ -1931,11 +1951,11 @@ model PushSubscription {
   @@index([userId])
 }
 
-/// Contador de visitas a um link de partilha, UMA linha por visitante.
-/// viewerKey = "u:<userId>" (com sessão) ou "a:<hash>" (anónimo: HMAC do
-/// IP + user-agent com um segredo do servidor - nunca o IP em claro).
-/// O dono da entrada vê só: quem (nome, se tiver conta), quantas vezes e
-/// a última vez. As visitas do próprio dono não contam.
+/// Visit counter of a share link, ONE row per visitor.
+/// viewerKey = "u:<userId>" (with session) or "a:<hash>" (anonymous: HMAC of
+/// IP + user-agent with a server secret, never the IP in cleartext).
+/// The entry owner sees only: who (name, if they have an account), how many times and
+/// the last time. The owner's own visits do not count.
 model ShareVisit {
   id              String   @id @default(uuid())
   notebookShareId String
@@ -1952,8 +1972,8 @@ model ShareVisit {
   @@index([notebookShareId, lastVisitAt])
 }
 
-// Como um feedback fechado acabou: tratado ou recusado (nao se vai fazer).
-// null enquanto aberto.
+// How a closed feedback ended: addressed or declined (will not be done).
+// null while open.
 enum FeedbackResolution {
   DONE
   REJECTED
@@ -1967,22 +1987,25 @@ enum FeedbackCategory {
   OTHER
 }
 
-/// Feedback escrito pelos users (qualquer língua). `language` = língua da
-/// app quando foi enviado, para o admin saber o que está a ler/traduzir.
+/// Feedback written by users (any language). `language` = app language
+/// when it was sent, so the admin knows what they are reading/translating.
 model Feedback {
-  id         String              @id @default(uuid())
-  userId     String?
-  category   FeedbackCategory    @default(OTHER)
-  rating     Int?
-  message    String
-  language   String              @default("en")
-  page       String?
-  createdAt  DateTime            @default(now())
-  isResolved Boolean             @default(false)
-  resolution FeedbackResolution?
-  // Resposta do admin, visivel ao autor em /my-feedback (texto simples).
-  adminReply String?
-  repliedAt  DateTime?
+  id            String              @id @default(uuid())
+  userId        String?
+  category      FeedbackCategory    @default(OTHER)
+  rating        Int?
+  message       String
+  language      String              @default("en")
+  page          String?
+  createdAt     DateTime            @default(now())
+  isResolved    Boolean             @default(false)
+  resolution    FeedbackResolution?
+  // Admin reply, visible to the author at /my-feedback (plain text).
+  adminReply    String?
+  repliedAt     DateTime?
+  // The author's answer to the admin reply (one, can be edited).
+  userReply     String?
+  userRepliedAt DateTime?
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -1992,10 +2015,10 @@ model Feedback {
   @@index([userId])
 }
 
-/// Conjunto de tarefas pre-definidas que um aluno partilha com colegas de turma
-/// (ex.: as entregas e testes de uma cadeira). Cada colega IMPORTA o pacote e
-/// recebe as tarefas na sua conta, com data, peso e cadeira iguais para todos.
-/// O acesso e por `code` (aleatorio, nao adivinhavel); apagar o pacote revoga-o.
+/// Set of predefined tasks that a student shares with classmates
+/// (e.g. the assignments and tests of a course). Each classmate IMPORTS the pack and
+/// receives the tasks in their account, with the same date, weight and course for everyone.
+/// Access is by `code` (random, not guessable); deleting the pack revokes it.
 model TaskPack {
   id          String   @id @default(uuid())
   ownerId     String
@@ -2011,35 +2034,38 @@ model TaskPack {
   @@index([ownerId])
 }
 
-/// Uma tarefa dentro de um pacote. Guarda so os parametros que sao iguais para
-/// toda a turma: titulo, data, peso, cadeira e tipo. `areaId` so e preenchido
-/// para Areas OFICIAIS (iguais para todos); numa Area pessoal fica null e quem
-/// importa escolhe a sua (areaName serve de sugestao).
+/// A task inside a pack. Stores only the parameters that are the same for
+/// the whole class: title, date, weight, course and type. `areaId` is only set
+/// for OFFICIAL Areas (the same for everyone); for a personal Area it stays null and
+/// whoever imports chooses their own (areaName serves as a suggestion).
 model TaskPackItem {
-  id               String        @id @default(uuid())
-  packId           String
-  position         Int
-  title            String
-  dueDate          DateTime
-  weightPercentage Float?
-  areaId           String?
-  areaName         String
-  taskType         String
-  academicType     String?
-  effort           Effort?
-  dateCertainty    DateCertainty @default(EXACT)
-  availableFrom    DateTime?
-  // Task do dono de onde o item foi copiado: "Push updates" volta a ler
-  // dela. null = a task do dono foi apagada (o item fica como estava).
-  sourceTaskId     String?
-  // Sobe sempre que o dono publica uma alteracao ao item.
-  version          Int           @default(1)
-  // "Ainda nao da para comecar" (o enunciado ainda nao saiu): igual para a
-  // turma, por isso tambem vai no pacote e nas atualizacoes.
-  isBlocked        Boolean       @default(false)
-  // Trabalho em duas fases: dia de entrega antes da apresentacao (dueDate).
-  // Igual para a turma; null = uma so fase.
-  submissionDate   DateTime?
+  id                  String        @id @default(uuid())
+  packId              String
+  position            Int
+  title               String
+  dueDate             DateTime
+  weightPercentage    Float?
+  areaId              String?
+  areaName            String
+  taskType            String
+  academicType        String?
+  effort              Effort?
+  dateCertainty       DateCertainty @default(EXACT)
+  availableFrom       DateTime?
+  // Owner's task the item was copied from: "Push updates" reads from
+  // it again. null = the owner's task was deleted (the item stays as it was).
+  sourceTaskId        String?
+  // Goes up whenever the owner publishes a change to the item.
+  version             Int           @default(1)
+  // "Cannot be started yet" (the assignment brief is not out yet): the same for the
+  // class, so it also travels in the pack and in the updates.
+  isBlocked           Boolean       @default(false)
+  // Two-phase assignment: submission day before the presentation (dueDate).
+  // Same for the class; null = single phase.
+  submissionDate      DateTime?
+  // When the one-off search for the source task of an old item ran, so it is
+  // not repeated (see TaskPackSyncService.linkLegacyItems).
+  legacyLinkCheckedAt DateTime?
 
   pack          TaskPack         @relation(fields: [packId], references: [id], onDelete: Cascade)
   sourceTask    Task?            @relation("PackItemSource", fields: [sourceTaskId], references: [id], onDelete: SetNull)
@@ -2056,11 +2082,11 @@ enum TaskPackUpdateStatus {
   REJECTED
 }
 
-/// Alteracao de um item de pacote proposta a quem o importou. `changes` so
-/// tem os campos partilhados que mudaram (title, date, weightPercentage,
-/// effort, dateCertainty, availableFrom) com o valor novo, gerados pelo
-/// servidor. No maximo um PENDING por task: uma alteracao nova junta-se a
-/// que ainda nao foi respondida.
+/// Change to a pack item proposed to whoever imported it. `changes` only
+/// holds the shared fields that changed (title, date, weightPercentage,
+/// effort, dateCertainty, availableFrom) with the new value, generated by the
+/// server. At most one PENDING per task: a new change is merged into the
+/// one not yet answered.
 model TaskPackUpdate {
   id         String               @id @default(uuid())
   userId     String
@@ -2086,9 +2112,9 @@ enum FriendshipStatus {
   ACCEPTED
 }
 
-// Amizade entre duas pessoas. Uma linha por par (o service impede a direcao
-// inversa duplicada). So PENDING/ACCEPTED: recusar/cancelar/remover apaga a
-// linha. Amizade NAO da acesso a nada por si so - ver pedidos de acesso.
+// Friendship between two people. One row per pair (the service prevents the
+// duplicated reverse direction). Only PENDING/ACCEPTED: rejecting/canceling/removing deletes the
+// row. Friendship does NOT give access to anything by itself, see access requests.
 model Friendship {
   id          String           @id @default(uuid())
   requesterId String
@@ -2105,7 +2131,7 @@ model Friendship {
   @@index([requesterId, status])
 }
 
-// Bloqueio: quem bloqueia deixa de ser encontrado/contactado pelo bloqueado.
+// Block: whoever blocks can no longer be found/contacted by the blocked person.
 model UserBlock {
   id        String   @id @default(uuid())
   blockerId String
@@ -2119,10 +2145,10 @@ model UserBlock {
   @@index([blockedId])
 }
 
-// Pedido/permissao de LEITURA das notas de uma pessoa a outra (so entre amigos).
-// Uma linha por par. O dono escolhe, ao aprovar, QUAIS cadeiras (areaIds) a
-// pessoa pode ler - nunca "tudo" por omissao. Editor/co-owner nao passam por
-// aqui: so existem por item (NotebookShareAccessRequest).
+// Request/permission to READ one person's notes, given to another (friends only).
+// One row per pair. On approval the owner chooses WHICH courses (areaIds) the
+// person can read, never "everything" by default. Editor/co-owner do not go through
+// here: they only exist per item (NotebookShareAccessRequest).
 model NotebookViewGrant {
   id        String                   @id @default(uuid())
   ownerId   String
@@ -2146,8 +2172,8 @@ enum FriendCodeChangeStatus {
   REJECTED
 }
 
-// Pedido para trocar o codigo de amigo. O utilizador nao troca sozinho: pede ao
-// admin com um motivo, e so a aprovacao gera o codigo novo.
+// Request to change the friend code. The user does not change it alone: they ask the
+// admin with a reason, and only approval generates the new code.
 model FriendCodeChangeRequest {
   id          String                 @id @default(uuid())
   userId      String
@@ -2164,10 +2190,10 @@ model FriendCodeChangeRequest {
   @@index([userId, createdAt])
 }
 
-/// Cache de tempos de viagem entre duas moradas (Distance Matrix), por
-/// utilizador e meio de transporte. Evita repetir pedidos pagos à Google
-/// sempre que o itinerário do dia é calculado (sync, feed, plano de estudo).
-/// origin/destination guardados normalizados (trim, espaços, minúsculas).
+/// Cache of travel times between two addresses (Distance Matrix), per
+/// user and means of transport. Avoids repeating paid requests to Google
+/// every time the day itinerary is calculated (sync, feed, study plan).
+/// origin/destination stored normalized (trim, spaces, lowercase).
 model TravelTime {
   id          String      @id @default(uuid())
   userId      String
@@ -2182,13 +2208,13 @@ model TravelTime {
   @@unique([userId, origin, destination, mode])
 }
 
-// Registo diario do estado mental (um por dia). Escalas 1 a 5. Serve para
-// cruzar humor com o foco das sessoes de estudo e o tempo estudado
-// (WellbeingInsightsService). Dados de saude: so o proprio utilizador os ve.
+// Daily record of mental state (one per day). Scales 1 to 5. Used to
+// cross mood with study session focus and time studied
+// (WellbeingInsightsService). Health data: only the user themselves sees it.
 model MoodLog {
   id     String   @id @default(uuid())
   userId String
-  // Meia-noite UTC do dia (hora de Lisboa), como WorkShift.date.
+  // Midnight UTC of the day (Lisbon time), like WorkShift.date.
   date   DateTime
   mood   Int
   energy Int?
@@ -2203,26 +2229,26 @@ model MoodLog {
   @@unique([userId, date])
 }
 
-// DAILY = horas fixas com lembrete; AS_NEEDED = "se necessario", registado
-// por toma (MedicationIntake), sem horas nem lembretes.
+// DAILY = fixed times with reminder; AS_NEEDED = "if needed", recorded
+// per dose (MedicationIntake), with no times or reminders.
 enum MedicationSchedule {
   DAILY
   AS_NEEDED
 }
 
-// Medicamento com lembrete diario as horas escolhidas, ou "se necessario".
-// Nao e conselho medico: so um lembrete e um registo de tomas. De proposito
-// nao guarda classes nem avalia doses ou combinacoes.
+// Medication with a daily reminder at the chosen times, or "if needed".
+// This is not medical advice: only a reminder and a dose log. On purpose it
+// does not store classes nor evaluate doses or combinations.
 model Medication {
   id               String             @id @default(uuid())
   userId           String
   name             String             @db.VarChar(100)
   dosage           String?            @db.VarChar(60)
   schedule         MedicationSchedule @default(DAILY)
-  // Minutos desde a meia-noite (Lisboa) de cada toma diaria, ordenados.
-  // Vazio quando schedule = AS_NEEDED.
+  // Minutes since midnight (Lisbon) of each daily dose, sorted.
+  // Empty when schedule = AS_NEEDED.
   times            Int[]
-  // Desligar o lembrete sem apagar o medicamento nem o historico.
+  // Turn off the reminder without deleting the medication or the history.
   remindersEnabled Boolean            @default(true)
   active           Boolean            @default(true)
 
@@ -2236,7 +2262,7 @@ model Medication {
   @@index([userId])
 }
 
-// Uma toma "se necessario", registada pelo utilizador.
+// An "if needed" dose, recorded by the user.
 model MedicationIntake {
   id           String   @id @default(uuid())
   userId       String
@@ -2254,9 +2280,9 @@ model MedicationIntake {
   @@index([medicationId])
 }
 
-// Uma toma num dia e hora concretos. Criada quando o lembrete sai
-// (remindedAt) ou quando o utilizador marca como tomada (takenAt), o que
-// vier primeiro. O unique impede lembretes repetidos para a mesma toma.
+// A dose on a concrete day and time. Created when the reminder goes out
+// (remindedAt) or when the user marks it as taken (takenAt), whichever
+// comes first. The unique prevents repeated reminders for the same dose.
 model MedicationDose {
   id                 String    @id @default(uuid())
   userId             String
@@ -2265,8 +2291,8 @@ model MedicationDose {
   slotMinutes        Int
   takenAt            DateTime?
   remindedAt         DateTime?
-  // Segundo aviso (MEDICATION_FOLLOW_UP_DELAY_MINUTES depois do primeiro),
-  // reclamado antes de enviar como o remindedAt. No maximo um por toma.
+  // Second notification (MEDICATION_FOLLOW_UP_DELAY_MINUTES after the first),
+  // claimed before sending, like remindedAt. At most one per dose.
   followUpRemindedAt DateTime?
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -2276,8 +2302,8 @@ model MedicationDose {
   @@index([userId, date])
 }
 
-// Nota pessoal solta (fora do Notebook, que e por cadeira). Com remindAt,
-// o cron dos lembretes manda um push a propria pessoa a essa hora.
+// Loose personal note (outside the Notebook, which is per course). With remindAt,
+// the reminders cron sends a push to the person at that time.
 model PersonalNote {
   id         String    @id @default(uuid())
   userId     String
@@ -2303,8 +2329,8 @@ enum BloodDonationType {
   PLATELETS
 }
 
-// Registo de dadivas de sangue (dado de saude, so do proprio). Serve para
-// ver o historico e quando volta a poder doar.
+// Blood donation record (health data, own only). Used to
+// see the history and when they can donate again.
 model BloodDonation {
   id       String            @id @default(uuid())
   userId   String
@@ -2320,10 +2346,10 @@ model BloodDonation {
   @@index([userId, date])
 }
 
-// Bloco de texto partilhado por nome, a ideia do dontpad: /pad/<slug> abre o
-// mesmo texto para qualquer pessoa, com ou sem conta. Nao pertence a
-// ninguem; updatedById so diz que conta escreveu por ultimo (null = sem
-// conta). version serve de controlo de concorrencia otimista (ver
+// Text block shared by name, the dontpad idea: /pad/<slug> opens the
+// same text for anyone, with or without an account. Belongs to
+// nobody; updatedById only says which account wrote last (null = no
+// account). version serves as optimistic concurrency control (see
 // PadsService.save).
 model Pad {
   id              String    @id @default(uuid())
@@ -2331,11 +2357,11 @@ model Pad {
   content         String    @default("")
   version         Int       @default(0)
   updatedById     String?
-  // Gravacao sem conta: HMAC do IP (nunca o IP), so para a moderacao ver
-  // que a mesma origem encheu varios pads de lixo.
+  // Save without an account: HMAC of the IP (never the IP), only so moderation can see
+  // that the same origin filled several pads with junk.
   updatedByIpHash String?   @db.VarChar(64)
-  // Conta que trancou o pad: todos leem, so ela edita. Apagar a conta
-  // destranca (SetNull). Pads trancados nao expiram.
+  // Account that locked the pad: everyone reads, only it edits. Deleting the account
+  // unlocks (SetNull). Locked pads do not expire.
   lockedById      String?
   lockedAt        DateTime?
 
@@ -2345,16 +2371,16 @@ model Pad {
   updatedBy User? @relation("PadUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   lockedBy  User? @relation("PadLockedBy", fields: [lockedById], references: [id], onDelete: SetNull)
 
-  // Expiracao: pads sem edicoes ha 90 dias (ver PadsService.deleteExpired).
+  // Expiry: pads with no edits for 90 days (see PadsService.deleteExpired).
   @@index([updatedAt])
   @@index([updatedByIpHash])
-  // FKs SetNull ao apagar conta; updatedById tambem no export RGPD.
+  // FKs SetNull on account deletion; updatedById also in the GDPR export.
   @@index([updatedById])
   @@index([lockedById])
 }
 
-// Origem sem conta (hash do IP, ver Pad.updatedByIpHash) que um admin
-// impediu de gravar pads. So bloqueia gravacoes sem conta; ler continua.
+// Origin without an account (IP hash, see Pad.updatedByIpHash) that an admin
+// blocked from saving pads. Only blocks saves without an account; reading continues.
 model PadBlockedSource {
   ipHash      String  @id @db.VarChar(64)
   blockedById String?
@@ -2371,14 +2397,14 @@ enum ClassGroupRole {
   @@map("TurmaRole")
 }
 
-// Turma: grupo de colegas com notas, ficheiros e avisos em comum. Entra-se
-// com o inviteCode; o DELEGADO gere a turma (ver TurmasService).
+// Class group: group of classmates with notes, files and announcements in common. One joins
+// with the inviteCode; the class representative (DELEGADO) manages the group (see ClassGroupsService).
 model ClassGroup {
   id                  String  @id @default(uuid())
   name                String  @db.VarChar(80)
   description         String? @db.VarChar(500)
   inviteCode          String  @unique @db.VarChar(16)
-  // Desligado = so o delegado cria e edita notas da turma.
+  // Off = only the class representative creates and edits class group notes.
   membersCanEditNotes Boolean @default(true)
   createdById         String?
 
@@ -2399,9 +2425,9 @@ model ClassGroup {
   @@map("Turma")
 }
 
-// Convite direto para uma turma (um membro convida um amigo; um admin
-// convida qualquer conta). Fica pendente ate a pessoa aceitar ou recusar,
-// por isso chega mesmo a quem nao tem push.
+// Direct invite to a class group (a member invites a friend; an admin
+// invites any account). Stays pending until the person accepts or declines,
+// so it reaches even those without push.
 model ClassGroupInvite {
   id           String  @id @default(uuid())
   classGroupId String  @map("turmaId")
@@ -2424,8 +2450,8 @@ model ClassGroupMember {
   classGroupId  String         @map("turmaId")
   userId        String
   role          ClassGroupRole @default(MEMBER)
-  // Partilha o proprio horario de aulas com a turma. Desligado por
-  // defeito: nem toda a gente tem as mesmas cadeiras.
+  // Shares one's own class timetable with the class group. Off by
+  // default: not everyone has the same courses.
   shareSchedule Boolean        @default(false)
 
   joinedAt DateTime @default(now())
@@ -2438,8 +2464,8 @@ model ClassGroupMember {
   @@map("TurmaMember")
 }
 
-// Nota da turma (nao de uma pessoa). version: concorrencia otimista, igual
-// ao Pad.
+// Class group note (not a person's). version: optimistic concurrency, same
+// as Pad.
 model ClassGroupNote {
   id           String  @id @default(uuid())
   classGroupId String  @map("turmaId")
@@ -2457,14 +2483,14 @@ model ClassGroupNote {
   updatedBy  User?      @relation("ClassGroupNoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([classGroupId, updatedAt])
-  // FKs SetNull ao apagar conta; createdById tambem no export RGPD.
+  // FKs SetNull on account deletion; createdById also in the GDPR export.
   @@index([createdById])
   @@index([updatedById])
   @@map("TurmaNote")
 }
 
-// Ficheiro da turma. Mesmo bucket privado e mesma validacao dos anexos do
-// Notebook (ver attachment-validation.util), caminho turmas/<turmaId>/...
+// Class group file. Same private bucket and same validation as the Notebook
+// attachments (see attachment-validation.util), path turmas/<turmaId>/...
 model ClassGroupFile {
   id               String  @id @default(uuid())
   classGroupId     String  @map("turmaId")
@@ -2484,7 +2510,7 @@ model ClassGroupFile {
   @@map("TurmaFile")
 }
 
-// Aviso do delegado (teste, prazo, mudanca de horario).
+// Announcement from the class representative (test, deadline, schedule change).
 model ClassGroupAnnouncement {
   id           String  @id @default(uuid())
   classGroupId String  @map("turmaId")
@@ -2502,10 +2528,10 @@ model ClassGroupAnnouncement {
   @@map("TurmaAnnouncement")
 }
 
-// Cadeira do caderno de um membro publicada na turma: os outros membros leem
-// as entradas dessa cadeira (menos as privadas, privateFromFriends).
-// Pacote de tasks que um membro (dono do pacote) partilhou com a turma. Os
-// outros membros veem-no na turma e importam pelo fluxo normal (/packs/:code).
+// Course from a member's notebook published in the class group: the other members read
+// the entries of that course (except the private ones, privateFromFriends).
+// Task pack that a member (pack owner) shared with the class group. The
+// other members see it in the group and import it via the normal flow (/packs/:code).
 model ClassGroupPack {
   id           String @id @default(uuid())
   classGroupId String @map("turmaId")
@@ -2537,23 +2563,23 @@ model ClassGroupLinkedArea {
   area       Area       @relation(fields: [areaId], references: [id], onDelete: Cascade)
 
   @@unique([classGroupId, userId, areaId])
-  // So havia indice a comecar por turmaId; apagar conta/Area e o export RGPD filtram por estas.
+  // There was only an index starting with turmaId; account/Area deletion and the GDPR export filter by these.
   @@index([userId])
   @@index([areaId])
   @@map("TurmaLinkedArea")
 }
 
-/// Financas pessoais (separador Finance). Valores em centimos (Int) para
-/// nao haver erros de arredondamento. A app so regista e soma: nao da
-/// conselhos financeiros (aviso no proprio separador).
+/// Personal finances (Finance tab). Values in cents (Int) so there
+/// are no rounding errors. The app only records and adds up: it gives no
+/// financial advice (notice on the tab itself).
 model FinanceSettings {
   userId             String   @id
   currency           String   @default("EUR") @db.VarChar(3)
-  // Saldo antigo (antes das contas). Legado: no primeiro GET /finance sem
-  // contas passa para uma conta BANK e fica a 0; se voltar a ter valor e
-  // mostrado como balde "sem conta". Nao apagar sem migrar os dados.
+  // Old balance (before accounts). Legacy: on the first GET /finance without
+  // accounts it moves to a BANK account and becomes 0; if it gets a value again it is
+  // shown as a "no account" bucket. Do not delete without migrating the data.
   balanceCents       Int      @default(0)
-  // Limite de gastos por mes e, dentro dele, para lazer. null = sem limite.
+  // Spending limit per month and, within it, for leisure. null = no limit.
   monthlyBudgetCents Int?
   leisureBudgetCents Int?
   updatedAt          DateTime @updatedAt
@@ -2566,14 +2592,14 @@ enum FinanceEntryKind {
   EXPENSE
 }
 
-/// Frequencia de uma entrada que se repete. null = acontece uma vez.
+/// Frequency of a repeating entry. null = happens once.
 enum FinanceFrequency {
   WEEKLY
   MONTHLY
   YEARLY
 }
 
-/// Em que dia do mes cai uma entrada MONTHLY. null = mesmo dia de `date`.
+/// Which day of the month a MONTHLY entry falls on. null = same day as `date`.
 enum FinancePayDayRule {
   FIXED_DAY
   FIRST_BUSINESS_DAY
@@ -2582,17 +2608,17 @@ enum FinancePayDayRule {
   LAST_FRIDAY
 }
 
-/// Como cresce o dinheiro que alguem deve (FinanceEntry.isOwed).
+/// How money that someone owes grows (FinanceEntry.isOwed).
 enum FinanceInterestKind {
   NONE
   SIMPLE
   MONTHLY_COMPOUND
 }
 
-/// Uma entrada ou saida de dinheiro num dia, ou uma regra que se repete
-/// (renda, salario, subscricao) a partir de `date` ate `endDate`.
-/// `recurring` e legado: true sem `frequency` = MONTHLY no dia de `date`
-/// (resolvido no codigo, ver finance-schedule.util.ts).
+/// Money coming in or going out on a day, or a repeating rule
+/// (rent, salary, subscription) from `date` until `endDate`.
+/// `recurring` is legacy: true without `frequency` = MONTHLY on the day of `date`
+/// (resolved in code, see finance-schedule.util.ts).
 model FinanceEntry {
   id                   String               @id @default(uuid())
   userId               String
@@ -2600,38 +2626,38 @@ model FinanceEntry {
   amountCents          Int
   category             String               @db.VarChar(20)
   note                 String?              @db.VarChar(120)
-  // Meia-noite UTC do dia (hora de Lisboa). Primeira ocorrencia possivel.
+  // Midnight UTC of the day (Lisbon time). First possible occurrence.
   date                 DateTime
   recurring            Boolean              @default(false)
   frequency            FinanceFrequency?
   payDayRule           FinancePayDayRule?
-  // So para FIXED_DAY (1-31, cortado ao fim do mes). null = dia de `date`.
+  // Only for FIXED_DAY (1-31, capped at the end of the month). null = day of `date`.
   payDay               Int?
-  // Ultimo dia (inclusive) em que ainda ha ocorrencias. null = sem fim.
+  // Last day (inclusive) on which there are still occurrences. null = no end.
   endDate              DateTime?
-  // So etiqueta: nao mexe no saldo da conta (o saldo e escrito a mao).
+  // Label only: does not touch the account balance (the balance is typed by hand).
   accountId            String?
-  // As primeiras N ocorrencias da regra nao contam (ex.: o salario deste mes
-  // ja foi recebido antes de usar a app). `date` continua a ser a ancora.
+  // The first N occurrences of the rule do not count (e.g. this month's salary
+  // was already received before using the app). `date` remains the anchor.
   skipFirstOccurrences Int                  @default(0)
-  // So MONTHLY: o mes M (ancora) paga no mes M+N. endDate filtra a ancora.
+  // MONTHLY only: month M (anchor) pays in month M+N. endDate filters the anchor.
   paidInArrearsMonths  Int                  @default(0)
-  // So INCOME que se repete: o empregador retem isto na primeira ocorrencia
-  // e devolve-o numa ocorrencia extra em endDate. Sem endDate fica retido.
+  // Repeating INCOME only: the employer withholds this on the first occurrence
+  // and returns it in an extra occurrence at endDate. Without endDate it stays withheld.
   withheldCents        Int?
-  // Chave de idempotencia do cliente (uuid). O mesmo pedido repetido (duplo
-  // clique, retry) devolve a linha ja criada em vez de uma nova.
+  // Client idempotency key (uuid). The same repeated request (double
+  // click, retry) returns the already created row instead of a new one.
   clientRequestId      String?              @db.Uuid
-  // "Devem-me dinheiro" (so INCOME de uma vez). Nao conta em nada ate
-  // receivedAt; ao receber, `date` passa a ser receivedAt (entrada normal).
-  // Enquanto em divida, `date` e o dia em que o dinheiro foi emprestado
-  // (inicio dos juros) e expectedDate o prazo.
+  // "Someone owes me money" (one-off INCOME only). Counts for nothing until
+  // receivedAt; on receipt, `date` becomes receivedAt (normal entry).
+  // While owed, `date` is the day the money was lent
+  // (start of interest) and expectedDate the deadline.
   isOwed               Boolean              @default(false)
   debtorName           String?              @db.VarChar(80)
   expectedDate         DateTime?
-  // Estimativa da propria pessoa (0-100) de NAO ser pago a tempo.
+  // The person's own estimate (0-100) of NOT being paid on time.
   latePaymentRiskPct   Int?
-  // Taxa anual em percentagem (ex.: 4.500).
+  // Annual rate as a percentage (e.g. 4.500).
   interestRatePct      Decimal?             @db.Decimal(6, 3)
   interestKind         FinanceInterestKind?
   receivedAt           DateTime?
@@ -2640,7 +2666,7 @@ model FinanceEntry {
   user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   account           FinanceAccount?      @relation(fields: [accountId], references: [id], onDelete: SetNull)
   owedPayments      FinanceOwedPayment[] @relation("OwedPaymentDebt")
-  // Pagamento parcial que criou esta entrada INCOME (se houver).
+  // Partial payment that created this INCOME entry (if any).
   owedPaymentIncome FinanceOwedPayment?  @relation("OwedPaymentIncome")
 
   @@unique([userId, clientRequestId])
@@ -2649,10 +2675,10 @@ model FinanceEntry {
   @@index([accountId])
 }
 
-/// Pagamento parcial de uma divida a favor da pessoa (FinanceEntry.isOwed).
-/// Cada pagamento tambem cria uma entrada INCOME normal; o principal em
-/// divida desce. Quando chega a 0 a divida e apagada e o historico fica aqui
-/// (entryId passa a null, debtorName guarda o nome).
+/// Partial payment of a debt owed to the person (FinanceEntry.isOwed).
+/// Each payment also creates a normal INCOME entry; the outstanding
+/// principal goes down. When it reaches 0 the debt is deleted and the history stays here
+/// (entryId becomes null, debtorName keeps the name).
 model FinanceOwedPayment {
   id            String   @id @default(uuid())
   userId        String
@@ -2660,13 +2686,13 @@ model FinanceOwedPayment {
   debtorName    String?  @db.VarChar(80)
   amountCents   Int
   paidAt        DateTime
-  // Entrada INCOME criada por este pagamento (desfazer apaga-a). null nos
-  // pagamentos anteriores a esta coluna ou se a pessoa apagou a entrada
-  // (SetNull: o pagamento fica, o desfazer diz que a entrada nao existe).
+  // INCOME entry created by this payment (undo deletes it). null for
+  // payments older than this column or if the person deleted the entry
+  // (SetNull: the payment stays, undo says the entry does not exist).
   incomeEntryId String?  @unique
-  // So no pagamento que saldou a divida (a divida e apagada nesse momento):
-  // copia dos campos da divida e dos pagamentos anteriores para a repor ao
-  // desfazer. Formato em finance-owed-undo.util.ts.
+  // Only on the payment that settled the debt (the debt is deleted at that moment):
+  // copy of the debt fields and of the previous payments to restore it on
+  // undo. Format in finance-owed-undo.util.ts.
   settledDebt   Json?
   createdAt     DateTime @default(now())
 
@@ -2687,19 +2713,19 @@ enum FinanceAccountType {
   OTHER
 }
 
-/// Conta ou balde de dinheiro (banco, dinheiro do dia a dia, corretora,
-/// carteira cripto). balanceCents e o dinheiro parado na conta, escrito a
-/// mao; o valor das posicoes (FinanceHolding) soma-se a parte.
+/// Money account or bucket (bank, everyday cash, broker,
+/// crypto wallet). balanceCents is the idle money in the account, typed by
+/// hand; the value of the positions (FinanceHolding) is added separately.
 model FinanceAccount {
   id              String             @id @default(uuid())
   userId          String
   name            String             @db.VarChar(60)
   type            FinanceAccountType
   balanceCents    Int                @default(0)
-  // null = moeda das definicoes.
+  // null = currency from the settings.
   currency        String?            @db.VarChar(3)
-  // Chave de idempotencia do cliente (uuid). O mesmo pedido repetido (duplo
-  // clique, retry) devolve a linha ja criada em vez de uma nova.
+  // Client idempotency key (uuid). The same repeated request (double
+  // click, retry) returns the already created row instead of a new one.
   clientRequestId String?            @db.Uuid
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
@@ -2711,24 +2737,24 @@ model FinanceAccount {
   @@unique([userId, clientRequestId])
 }
 
-/// Posicao num ativo cotado (ETF, acao, cripto). Aceita fracoes de unidade.
-/// lastPriceCents vem do cron de hora a hora (cache do ultimo preco bom).
+/// Position in a quoted asset (ETF, stock, crypto). Accepts fractional units.
+/// lastPriceCents comes from the hourly cron (cache of the last good price).
 model FinanceHolding {
   id              String    @id @default(uuid())
   userId          String
   accountId       String?
-  // Simbolo do fornecedor de cotacoes (ex.: VWCE.DE, BTC-EUR).
+  // Symbol at the quote provider (e.g. VWCE.DE, BTC-EUR).
   symbol          String    @db.VarChar(20)
   name            String    @db.VarChar(80)
   quantity        Decimal   @db.Decimal(18, 6)
-  // Preco de uma unidade inteira, em centimos de priceCurrency.
+  // Price of one whole unit, in cents of priceCurrency.
   lastPriceCents  Int?
   priceCurrency   String?   @db.VarChar(3)
   priceUpdatedAt  DateTime?
-  // Quanto custou no total (opcional, para ganho/perda).
+  // How much it cost in total (optional, for gain/loss).
   costBasisCents  Int?
-  // Chave de idempotencia do cliente (uuid). O mesmo pedido repetido (duplo
-  // clique, retry) devolve a linha ja criada em vez de uma nova.
+  // Client idempotency key (uuid). The same repeated request (double
+  // click, retry) returns the already created row instead of a new one.
   clientRequestId String?   @db.Uuid
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -2747,8 +2773,8 @@ enum FinanceGoalKind {
   LONG_TERM
 }
 
-/// Objetivo com valor alvo: poupanca, investimento, lista de desejos ou
-/// plano a longo prazo. savedCents e atualizado a mao.
+/// Goal with a target value: savings, investment, wishlist or
+/// long-term plan. savedCents is updated by hand.
 model FinanceGoal {
   id               String          @id @default(uuid())
   userId           String
@@ -2757,11 +2783,11 @@ model FinanceGoal {
   targetCents      Int
   savedCents       Int             @default(0)
   deadline         DateTime?
-  // Quanto a pessoa planeia por de lado por mes (null = sem plano proprio;
-  // o plano usa a sugestao calculada, ver finance-goal-plan.util.ts).
+  // How much the person plans to set aside per month (null = no plan of their own;
+  // the plan uses the calculated suggestion, see finance-goal-plan.util.ts).
   monthlyPlanCents Int?
-  // Chave de idempotencia do cliente (uuid). O mesmo pedido repetido (duplo
-  // clique, retry) devolve a linha ja criada em vez de uma nova.
+  // Client idempotency key (uuid). The same repeated request (double
+  // click, retry) returns the already created row instead of a new one.
   clientRequestId  String?         @db.Uuid
   createdAt        DateTime        @default(now())
 
@@ -2770,10 +2796,10 @@ model FinanceGoal {
   @@unique([userId, clientRequestId])
 }
 
-/// Licenciatura partilhada com a turma: copia (snapshot) da estrutura no
-/// momento da partilha, sem notas. Semestres com datas, cadeiras com
-/// creditos e componentes de avaliacao com pesos. Cada membro pode importar
-/// a copia para o seu proprio Grades, que fica independente.
+/// Degree shared with the class group: copy (snapshot) of the structure at the
+/// moment of sharing, without grades. Semesters with dates, courses with
+/// credits and assessment components with weights. Each member can import
+/// the copy into their own Grades, which stays independent.
 model ClassGroupProgram {
   id           String   @id @default(uuid())
   classGroupId String   @map("turmaId")
@@ -2792,10 +2818,10 @@ model ClassGroupProgram {
   @@map("TurmaProgram")
 }
 
-// Prazo da turma (frequencia, trabalho): alguem da turma regista uma vez e
-// cada membro junta-o as suas tasks com um clique. Mudar a data aqui muda
-// a task de toda a gente que a juntou (e o lembrete da vespera volta a
-// sair, porque o SentReminder e por data).
+// Class group deadline (midterm test, assignment): someone in the group records it once and
+// each member adds it to their tasks with one click. Changing the date here changes
+// the task of everyone who added it (and the day-before reminder goes
+// out again, because SentReminder is per date).
 model ClassGroupDeadline {
   id               String   @id @default(uuid())
   classGroupId     String   @map("turmaId")
@@ -2804,7 +2830,7 @@ model ClassGroupDeadline {
   subject          String   @db.VarChar(120)
   dueAt            DateTime
   weightPercentage Float?
-  // Chave de AcademicTaskType (FREQUENCIA, TRABALHO_PRATICO, ...).
+  // AcademicTaskType key (FREQUENCIA, TRABALHO_PRATICO, ...).
   kind             String   @db.VarChar(40)
 
   createdAt DateTime @default(now())
@@ -2818,8 +2844,8 @@ model ClassGroupDeadline {
   @@map("TurmaDeadline")
 }
 
-// Task de um membro criada a partir de um prazo da turma. Apagar a task
-// apaga a ligacao; apagar o prazo deixa a task (e do membro).
+// A member's task created from a class group deadline. Deleting the task
+// deletes the link; deleting the deadline keeps the task (it belongs to the member).
 model ClassGroupDeadlineTask {
   id         String @id @default(uuid())
   deadlineId String
@@ -2843,9 +2869,9 @@ enum QuizAttemptMode {
   WRONG
 }
 
-/// Quiz carregado pelo utilizador (JSON gerado fora da app com o prompt do
-/// pmaxing). O servidor volta a verificar e limpar tudo antes de gravar (ver
-/// quizzes/quiz-check.ts); as perguntas ficam em JSON ja normalizado.
+/// Quiz uploaded by the user (JSON generated outside the app with the
+/// pmaxing prompt). The server checks and cleans everything again before saving (see
+/// quizzes/quiz-check.ts); the questions are stored as already normalized JSON.
 model Quiz {
   id                 String   @id @default(uuid())
   userId             String
@@ -2855,18 +2881,18 @@ model Quiz {
   secondsPerQuestion Int
   topics             String[] @default([])
   questions          Json
-  // Diagramas canonicos (so dados, ver quiz-diagram.ts): { [id]: diagrama }, partilhados entre perguntas.
+  // Canonical diagrams (data only, see quiz-diagram.ts): { [id]: diagram }, shared between questions.
   figures            Json     @default("{}")
-  // Tipos de geradores de calculo ligados (lista fechada, ver quiz-generators.ts).
+  // Types of calculation generators enabled (closed list, see quiz-generators.ts).
   generators         String[] @default([])
   questionCount      Int
-  // Por pergunta: { [id]: { seen, correct, last } } (modo erradas e dominio).
+  // Per question: { [id]: { seen, correct, last } } (wrong-answers mode and mastery).
   stats              Json     @default("{}")
   lastScorePct       Int?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  // Ligacao opcional a cadeira e a task (ex: exame) para iniciar uma sessao de estudo.
+  // Optional link to the course and the task (e.g. exam) to start a study session.
   areaId String?
   area   Area?   @relation(fields: [areaId], references: [id], onDelete: SetNull)
   taskId String?
@@ -2874,13 +2900,13 @@ model Quiz {
 
   attempts QuizAttempt[]
 
-  // Copia recebida por partilha: quem a partilhou (SetNull se a conta sair) e
-  // o quiz de origem. sourceQuizId sem FK de proposito: a copia continua a
-  // saber de onde veio mesmo depois de o original ser apagado.
+  // Copy received via share: who shared it (SetNull if the account leaves) and
+  // the source quiz. sourceQuizId without an FK on purpose: the copy still
+  // knows where it came from even after the original is deleted.
   sharedById   String?
   sharedBy     User?      @relation("QuizSharedBy", fields: [sharedById], references: [id], onDelete: SetNull)
   sourceQuizId String?
-  // Partilha ativa deste quiz (so o autor partilha; copias nunca).
+  // Active share of this quiz (only the author shares; copies never).
   share        QuizShare?
 
   @@index([userId, createdAt])
@@ -2890,27 +2916,27 @@ model Quiz {
   @@index([sharedById])
 }
 
-/// Partilha de um quiz dentro da app (nunca exporta perguntas). Quem abre o
-/// link com sessao recebe uma COPIA no proprio perfil (ver QuizShareService).
+/// Sharing of a quiz inside the app (never exports questions). Whoever opens the
+/// link with a session receives a COPY in their own profile (see QuizShareService).
 model QuizShare {
   id         String               @id @default(uuid())
   quizId     String               @unique
   quiz       Quiz                 @relation(fields: [quizId], references: [id], onDelete: Cascade)
   token      String               @unique @default(uuid())
-  // Quantas copias ja foram criadas a partir desta partilha.
+  // How many copies have already been created from this share.
   copyCount  Int                  @default(0)
   createdAt  DateTime             @default(now())
   recipients QuizShareRecipient[]
 }
 
-/// Amigo a quem o dono mandou o quiz (aparece em "Partilhados comigo").
+/// Friend the owner sent the quiz to (appears in "Shared with me").
 model QuizShareRecipient {
   id        String    @id @default(uuid())
   shareId   String
   share     QuizShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Quando o amigo criou a copia; null = ainda nao a adicionou.
+  // When the friend created the copy; null = not added yet.
   addedAt   DateTime?
   createdAt DateTime  @default(now())
 
@@ -2928,7 +2954,7 @@ model QuizAttempt {
   total      Int
   correct    Int
   durationMs Int
-  /// Perguntas da tentativa; maior que total = tentativa parcial.
+  /// Questions in the attempt; greater than total = partial attempt.
   planned    Int             @default(0)
   finishedAt DateTime        @default(now())
 
@@ -2936,12 +2962,12 @@ model QuizAttempt {
   @@index([userId])
 }
 
-/// Flashcard de revisao espacada (SM-2 simplificado, ver flashcards/flashcard-schedule.ts).
+/// Spaced repetition flashcard (simplified SM-2, see flashcards/flashcard-schedule.ts).
 model Flashcard {
   id           String   @id @default(uuid())
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Opcional: ligar o cartao a uma cadeira. SetNull se a Area desaparecer.
+  // Optional: link the card to a course. SetNull if the Area disappears.
   areaId       String?
   area         Area?    @relation(fields: [areaId], references: [id], onDelete: SetNull)
   front        String
@@ -2958,8 +2984,8 @@ model Flashcard {
   @@index([userId, areaId])
 }
 
-/// Uma alteracao a um campo de uma task (historico mostrado no detalhe).
-/// Valores guardados como texto ja normalizado (ver tasks/task-change-diff.ts).
+/// A change to a field of a task (history shown in the detail view).
+/// Values stored as already normalized text (see tasks/task-change-diff.ts).
 model TaskChange {
   id        String   @id @default(uuid())
   taskId    String
@@ -2970,6 +2996,20 @@ model TaskChange {
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
-  /// Leitura: "as alteracoes desta task, mais recentes primeiro".
+  /// Read: "the changes of this task, newest first".
   @@index([taskId, createdAt])
+}
+
+// Reusable "new task" form values saved by the user (see TaskTemplatesService).
+model TaskTemplate {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String   @db.VarChar(60)
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
 }

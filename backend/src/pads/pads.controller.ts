@@ -38,10 +38,10 @@ import {
   PAD_WRITES_PER_MINUTE,
 } from './pads.constants';
 
-// O ThrottlerGuard global corre antes do guard de auth desta rota, por isso
-// decide pelo cookie de sessao (presenca), nao pelo utilizador validado. Um
-// cookie falso so sobe o limite de pedidos; o limite de tamanho sem conta
-// e aplicado no servico com o utilizador ja validado.
+// The global ThrottlerGuard runs before the auth guard of this route, so it
+// decides by the session cookie (presence), not by the validated user. A
+// fake cookie only raises the request limit; the size limit without account
+// is applied in the service with the already validated user.
 function writesPerMinute(context: ExecutionContext): number {
   const req = context.switchToHttp().getRequest<Request>();
   const cookies = req.cookies as Record<string, string | undefined>;
@@ -56,15 +56,15 @@ function viewerOf(user: AuthenticatedUser | null, req: Request): PadViewer {
     : { userId: null, ipHash: hashPadIp(req.ip) };
 }
 
-// Pads sao publicos (como o dontpad): ler e escrever sem conta. A sessao,
-// quando existe, so da mais espaco, mais gravacoes por minuto e trancar.
+// Pads are public (like dontpad): read and write without an account. The session,
+// when present, only gives more space, more saves per minute and locking.
 @ApiTags('Pads')
 @UseGuards(OptionalJwtAuthGuard)
 @Controller('pads')
 export class PadsController {
   constructor(private readonly pads: PadsService) {}
 
-  // Rota literal antes de :slug.
+  // Literal route before :slug.
   @Get('admin/recent')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
@@ -151,8 +151,8 @@ export class PadsController {
     return this.pads.save(viewerOf(user, req), params.slug, dto);
   }
 
-  // So admin: um pad e de toda a gente (como o dontpad); um user normal a
-  // trancar tirava o pad aos outros. Quem ja tinha trancado ainda destranca.
+  // Admin only: a pad belongs to everyone (like dontpad); a normal user
+  // locking it would take the pad away from others. Whoever had already locked can still unlock.
   @Post(':slug/lock')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)

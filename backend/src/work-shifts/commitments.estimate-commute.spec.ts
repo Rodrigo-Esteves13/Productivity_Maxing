@@ -24,7 +24,7 @@ function setup(opts: { homeAddress: string | null; minutes?: number }) {
 describe('CommitmentsService.estimateCommute', () => {
   const dto = { address: 'Rua X 1, Porto', mode: 'TRANSIT' as const };
 
-  it('exige a morada de casa no perfil e nao chama a Google Maps sem ela', async () => {
+  it('requires the home address in the profile and does not call Google Maps without it', async () => {
     const { service, maps } = setup({ homeAddress: null });
     await expect(service.estimateCommute('u1', dto)).rejects.toBeInstanceOf(
       BadRequestException,
@@ -32,7 +32,7 @@ describe('CommitmentsService.estimateCommute', () => {
     expect(maps.getTravelMinutes).not.toHaveBeenCalled();
   });
 
-  it('usa SEMPRE a homeAddress do perfil como origem', async () => {
+  it('ALWAYS uses the profile homeAddress as origin', async () => {
     const { service, maps } = setup({ homeAddress: 'Casa', minutes: 25 });
     await expect(service.estimateCommute('u1', dto)).resolves.toEqual({
       commuteMinutes: 25,
@@ -44,7 +44,7 @@ describe('CommitmentsService.estimateCommute', () => {
     );
   });
 
-  it('limita o resultado ao maximo aceite pelo resto do sistema', async () => {
+  it('limits the result to the maximum accepted by the rest of the system', async () => {
     const { service } = setup({ homeAddress: 'Casa', minutes: 999 });
     await expect(service.estimateCommute('u1', dto)).resolves.toEqual({
       commuteMinutes: 240,

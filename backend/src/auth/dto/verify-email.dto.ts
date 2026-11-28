@@ -2,7 +2,7 @@ import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { NormalizeEmail } from '../email.util';
 import { EMAIL_MAX_LENGTH } from './auth-limits';
 
-// POST /auth/verify-email - o token vem do link enviado por email.
+// POST /auth/verify-email - the token comes from the link sent by email.
 export class VerifyEmailDto {
   @IsString()
   @IsNotEmpty()
@@ -10,8 +10,8 @@ export class VerifyEmailDto {
   token: string;
 }
 
-// POST /auth/resend-verification - só o email; a resposta é sempre genérica
-// (nunca confirma se o email tem conta).
+// POST /auth/resend-verification - only the email; the response is always generic
+// (never confirms whether the email has an account).
 export class ResendVerificationDto {
   @NormalizeEmail()
   @IsEmail()

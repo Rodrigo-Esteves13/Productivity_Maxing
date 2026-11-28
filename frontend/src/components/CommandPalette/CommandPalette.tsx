@@ -19,14 +19,14 @@ interface CommandPaletteProps {
   setIsOpen: Dispatch<SetStateAction<boolean>>;
 }
 
-// Carregado a pedido pelo CommandPaletteHost (que tem o Ctrl+K e o evento
-// do botao de pesquisa): este ficheiro e pesado e nao precisa de ir no JS
-// que abre a app.
+// Loaded on demand by CommandPaletteHost (which has Ctrl+K and the search
+// button event): this file is heavy and does not need to be in the JS
+// that opens the app.
 export default function CommandPalette({ isOpen, setIsOpen }: CommandPaletteProps) {
   const { isAuthenticated, user } = useAuth();
   const { t } = useI18n();
   const { enabled: shortcutsEnabled } = usePaletteShortcutsPref();
-  // Fica montada durante a animacao de saida (data-state="closed").
+  // Stays mounted during the exit animation (data-state="closed").
   const { mounted, state } = usePresence(isOpen, MODAL_EXIT_MS);
 
   const [query, setQuery] = useState('');
@@ -45,7 +45,7 @@ export default function CommandPalette({ isOpen, setIsOpen }: CommandPaletteProp
     setRecents,
   });
 
-  // O Ctrl+K e o evento do botao da Navbar vivem no CommandPaletteHost.
+  // Ctrl+K and the Navbar button event live in CommandPaletteHost.
 
   useEffect(() => {
     if (!isOpen) return;
@@ -58,8 +58,8 @@ export default function CommandPalette({ isOpen, setIsOpen }: CommandPaletteProp
     return () => window.clearTimeout(id);
   }, [isOpen, setCreateError]);
 
-  // Na pilha de modais: com a paleta por cima de um formulario, o Escape fecha
-  // so a paleta.
+  // In the modal stack: with the palette on top of a form, Escape closes
+  // only the palette.
   useEscapeLayer(isOpen, () => setIsOpen(false));
 
   const items = useMemo(

@@ -42,7 +42,7 @@ describe('daySeed / pickVariantIndex', () => {
 });
 
 describe('computeProgressSignals', () => {
-  // Domingo 2026-11-08: a semana comeca na segunda 2026-11-02.
+  // Sunday 2026-11-08: the week starts on Monday 2026-11-02.
   const now = new Date(2026, 10, 8, 12, 0, 0);
   const done = (date: Date) => ({ progressStatus: 'COMPLETED', completedAt: date.toISOString() });
   it('splits this week and last week', () => {

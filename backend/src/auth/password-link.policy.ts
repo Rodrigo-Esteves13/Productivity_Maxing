@@ -1,18 +1,21 @@
 /**
- * SCR-002: pode uma credencial de password do Supabase Auth abrir esta conta
- * local? E o inverso do SCR-001 (oauth-merge.policy.ts): ali uma conta por
- * password recebe um login OAuth; aqui uma conta que ja existe (muitas vezes
- * so-OAuth) recebe um login por password.
+ * SCR-002: can a Supabase Auth password credential open this local account? It is
+ * the inverse of SCR-001 (oauth-merge.policy.ts): there a password account
+ * receives an OAuth login; here an account that already exists (often
+ * OAuth-only) receives a password login.
  *
- * O Supabase Auth aceita registos de qualquer pessoa (inclusive diretamente
- * com a anon key publica do frontend) e o login por password nao prova que
- * quem a criou e dono do email. Por isso:
- * - conta com supabaseAuthId: so a credencial ligada a ela abre a conta;
- * - conta sem supabaseAuthId mas com logins OAuth: nunca teve password nesta
- *   app. O dono adiciona uma em Profile (PATCH /auth/me/password, com sessao
- *   valida), que liga a credencial certa;
- * - conta sem supabaseAuthId e sem OAuth: conta por password antiga, anterior
- *   ao campo supabaseAuthId. Continua a entrar e o campo e preenchido.
+ * Supabase Auth accepts signups from anyone (including directly with the public
+ * anon key of the frontend) and password login does not prove that whoever
+ * created it owns the email. Therefore:
+ * - account with supabaseAuthId: only the credential linked to it opens the
+ *   account;
+ * - account without supabaseAuthId but with OAuth logins: it never had a
+ *   password in this app. The owner adds one in Profile
+ *   (PATCH /auth/me/password, with a valid session), which links the right
+ *   credential;
+ * - account without supabaseAuthId and without OAuth: old password account, from
+ *   before the supabaseAuthId field. It keeps signing in and the field is
+ *   filled.
  */
 export function canPasswordCredentialOpenAccount(
   account: { supabaseAuthId: string | null },

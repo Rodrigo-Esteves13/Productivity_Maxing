@@ -1,5 +1,5 @@
-// F-24, F-26, F-37: comportamento do useTasksPage. Escrito antes de o dividir
-// (useTaskCrud, useTaskReplan, ...); a API publica tem de ficar igual.
+// F-24, F-26, F-37: behavior of useTasksPage. Written before splitting it
+// (useTaskCrud, useTaskReplan, ...); the public API must stay the same.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '../test/hookHarness';
 import type { Task } from '../types/models';

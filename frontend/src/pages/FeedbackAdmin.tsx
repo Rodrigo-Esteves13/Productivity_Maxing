@@ -23,6 +23,7 @@ import { useI18n } from '../i18n/useI18n';
 const FILTERS: { value: FeedbackFilter; labelKey: string }[] = [
   { value: 'open', labelKey: 'feedback.admin.filterOpen' },
   { value: 'closed', labelKey: 'feedback.admin.filterClosed' },
+  { value: 'answered', labelKey: 'f8admin.feedback.userReplied' },
   { value: 'all', labelKey: 'feedback.admin.filterAll' },
 ];
 
@@ -31,9 +32,9 @@ const ACCOUNT_ACTION_TITLE: Record<AccountAction, string> = {
   suspend: 'ui.suspendAccount',
 };
 
-// Admin: feedback enviado pelos users, em qualquer língua. A coluna da
-// língua diz o que estás a ler (para traduzires se for preciso). Daqui
-// responde-se ao autor, recusa-se, resolve-se e modera-se o autor.
+// Admin: feedback sent by users, in any language. The language column
+// says what you are reading (so you can translate if needed). From here
+// you reply to the author, reject, resolve and moderate the author.
 export default function FeedbackAdmin() {
   const { t, lang } = useI18n();
   useDocumentTitle(t('nav.admin.feedback'));

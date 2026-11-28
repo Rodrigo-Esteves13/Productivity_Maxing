@@ -23,19 +23,19 @@ const preset = {
 } as unknown as ApprovalRulesPreset;
 
 describe('patchDraft', () => {
-  it('editar um valor deixa de ser o preset', () => {
+  it('editing a value stops being the preset', () => {
     expect(patchDraft(draft, { passMark: '12' })).toMatchObject({ passMark: '12', presetKey: null });
   });
-  it('respeita um presetKey explicito', () => {
+  it('respects an explicit presetKey', () => {
     expect(patchDraft(draft, { presetKey: 'x' }).presetKey).toBe('x');
   });
 });
 
 describe('applyPreset', () => {
-  it('preenche tudo com o preset', () => {
+  it('fills everything with the preset', () => {
     expect(applyPreset(draft, preset)).toMatchObject({ presetKey: 'other', scaleMax: '10', customRules: [] });
   });
-  it('mantem as regras extra e fica sem preset', () => {
+  it('keeps the extra rules and ends up with no preset', () => {
     const rule = emptyCustomRuleDraft();
     const next = applyPreset({ ...draft, customRules: [rule] }, preset);
     expect(next.presetKey).toBeNull();
@@ -52,7 +52,7 @@ describe('regras extra', () => {
     expect(patchCustomRule(added, key, { threshold: '8' }).customRules[0].threshold).toBe('8');
     expect(removeCustomRule(added, key).customRules).toEqual([]);
   });
-  it('nao passa do limite', () => {
+  it('does not go past the limit', () => {
     const full = { ...draft, customRules: Array.from({ length: CUSTOM_RULES_MAX }, () => emptyCustomRuleDraft()) };
     expect(addCustomRule(full)).toBe(full);
   });

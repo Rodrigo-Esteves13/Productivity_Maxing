@@ -89,7 +89,7 @@ describe('PersonalNotesService', () => {
       { id: 'n3', userId: 'u1', title: 'c' },
     ];
     const { service, prisma, push } = setup({ due });
-    // Ordem de envio: n1, n3 (u1) e n2 (u2). n3 nao chega a nenhum dispositivo.
+    // Send order: n1, n3 (u1) and n2 (u2). n3 reaches no device.
     push.notifyUser
       .mockResolvedValueOnce(1)
       .mockResolvedValueOnce(0)

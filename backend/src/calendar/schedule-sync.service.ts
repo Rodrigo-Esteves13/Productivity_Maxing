@@ -40,9 +40,9 @@ import type {
 import { HTTP_GONE, HTTP_NOT_FOUND } from './http-codes';
 import { googleFetch } from './google-fetch.util';
 
-// Calendario da app para o sync em curso. E mutavel de proposito: se a pessoa
-// apagou o calendario, a primeira criacao a falhar com 404 substitui-o e os
-// restantes pedidos paralelos passam a usar o novo.
+// App calendar for the current sync. Mutable on purpose: if the person
+// deleted the calendar, the first creation to fail with 404 replaces it and the
+// remaining parallel requests start using the new one.
 interface CalendarContext {
   accessToken: string;
   calendarId: string;
@@ -56,8 +56,8 @@ interface SyncPlan {
 @Injectable()
 export class ScheduleSyncService {
   private readonly logger = new Logger(ScheduleSyncService.name);
-  // Um sync de cada vez por utilizador: dois em paralelo criariam eventos
-  // duplicados na Google antes de qualquer um gravar a sua linha.
+  // One sync at a time per user: two in parallel would create duplicate
+  // events in Google before either one saved its row.
   private readonly running = new Set<string>();
 
   constructor(
@@ -69,7 +69,7 @@ export class ScheduleSyncService {
     private readonly itineraryService: ItineraryService,
   ) {}
 
-  /** O que um sync faria, sem escrever NADA (nem na Google nem na BD). */
+  /** What a sync would do, without writing ANYTHING (neither Google nor DB). */
   async preview(userId: string, days: number): Promise<SyncPreview> {
     const { diff } = await this.computePlan(userId, days);
     return this.toPreview(diff, days);
@@ -134,9 +134,9 @@ export class ScheduleSyncService {
   }
 
   /**
-   * Remove do Google Calendar TODOS os eventos que esta app criou (nunca os
-   * teus). Processa até MAX_REMOVE_ALL_PER_REQUEST por pedido; se sobrarem,
-   * `remaining` > 0 e basta repetir.
+   * Removes from Google Calendar ALL the events this app created (never
+   * yours). Processes up to MAX_REMOVE_ALL_PER_REQUEST per request; if some
+   * are left, `remaining` > 0 and it is enough to repeat.
    */
   async removeAll(
     userId: string,
@@ -218,10 +218,10 @@ export class ScheduleSyncService {
       }),
     ]);
 
-    // Turnos que acontecem vs. dias de feriado sem trabalho (so esses ficam
-    // de fora do itinerario e passam a evento "No work").
+    // Shifts that happen vs. holiday days without work (only these are left
+    // out of the itinerary and become a "No work" event).
     const shifts = allShifts.filter((s) => !s.skipped);
-    // Um evento por local e dia, mesmo com varios turnos nesse dia.
+    // One event per place and day, even with several shifts that day.
     const holidayByKey = new Map(
       allShifts
         .filter((s) => s.skipped === 'HOLIDAY')
@@ -350,9 +350,9 @@ export class ScheduleSyncService {
       this.toGoogleEvent(desired),
     );
 
-    // 404 na criacao: a pessoa apagou o calendario "Productivity Maxing".
-    // Recria-o (ou reaproveita o que outro pedido paralelo ja recriou) e
-    // tenta uma unica vez.
+    // 404 on creation: the person deleted the "Productivity Maxing" calendar.
+    // Recreates it (or reuses the one another parallel request already
+    // recreated) and tries a single time.
     if (res.status === HTTP_NOT_FOUND) {
       ctx.calendarId = await this.calendarService.replaceCalendar(
         userId,
@@ -369,8 +369,8 @@ export class ScheduleSyncService {
     if (!res.ok) throw new Error(`Google create failed: ${await res.text()}`);
 
     const { id } = (await res.json()) as { id: string };
-    // Grava a linha logo a seguir a cada criação: se o processo morrer a
-    // meio, o evento não fica órfão na Google sem registo nosso.
+    // Saves the row right after each creation: if the process dies
+    // midway, the event is not left orphaned in Google without our record.
     await this.prisma.calendarSyncedEvent.upsert({
       where: { userId_sourceKey: { userId, sourceKey: desired.sourceKey } },
       create: this.rowData(userId, desired, id),
@@ -384,9 +384,9 @@ export class ScheduleSyncService {
     desired: DesiredEvent,
     existing: ExistingSyncedEvent,
   ): Promise<void> {
-    // Dia inteiro: PUT substitui o evento todo. Um PATCH juntaria o `date`
-    // novo ao `dateTime` antigo (feriados criados como bloco 00:00-24:00) e
-    // a Google rejeitava a mistura.
+    // All-day: PUT replaces the whole event. A PATCH would merge the new `date`
+    // with the old `dateTime` (holidays created as a 00:00-24:00 block) and
+    // Google would reject the mix.
     const res = await this.googleRequest(
       ctx,
       isAllDayEvent(desired) ? 'PUT' : 'PATCH',
@@ -394,9 +394,9 @@ export class ScheduleSyncService {
       this.toGoogleEvent(desired),
     );
 
-    // 404/410: apagaste-o à mão no Google Calendar, ou o evento vive no
-    // calendário primário (scope antigo) e já não lhe conseguimos tocar.
-    // Volta a criar no calendário da app.
+    // 404/410: you deleted it by hand in Google Calendar, or the event lives in
+    // the primary calendar (old scope) and we can no longer touch it.
+    // Creates it again in the app calendar.
     if (res.status === HTTP_NOT_FOUND || res.status === HTTP_GONE) {
       await this.createEvent(userId, ctx, desired);
       return;
@@ -431,7 +431,7 @@ export class ScheduleSyncService {
     googleEventId: string,
   ): Promise<void> {
     const res = await this.googleRequest(ctx, 'DELETE', googleEventId);
-    // 404/410 = já não existe do lado da Google: é o resultado que queríamos.
+    // 404/410 = no longer exists on the Google side: it is the result we wanted.
     if (!res.ok && res.status !== HTTP_NOT_FOUND && res.status !== HTTP_GONE) {
       throw new Error(`Google delete failed: ${await res.text()}`);
     }
@@ -455,8 +455,8 @@ export class ScheduleSyncService {
   }
 
   /**
-   * Corre as tarefas com um máximo de GOOGLE_CONCURRENCY em simultâneo.
-   * Uma falha não aborta as restantes: é contada e o sync continua.
+   * Runs the tasks with at most GOOGLE_CONCURRENCY at the same time.
+   * A failure does not abort the others: it is counted and the sync continues.
    */
   private async runWithConcurrency(
     tasks: (() => Promise<void>)[],

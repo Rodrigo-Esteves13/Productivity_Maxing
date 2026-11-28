@@ -1,15 +1,15 @@
-// Modo privacidade do dinheiro: esconde valores NO ECRA (nao protege dados).
+// Money privacy mode: hides values ON SCREEN (does not protect data).
 export const PRIVACY_STORAGE_KEY = 'pmaxing.finance.privacy';
 export const PRIVACY_REVEAL_MS = 5_000;
 export const PRIVACY_IDLE_MS = 120_000;
 export const PRIVACY_MASK = '••••';
-/** Eventos que contam como atividade (reiniciam o relogio de inatividade). */
+/** Events that count as activity (restart the inactivity clock). */
 export const PRIVACY_ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'] as const;
 
 export interface PrivacyPref {
   /** Valores escondidos agora. */
   enabled: boolean;
-  /** A pessoa ja ligou o modo: volta a ligar sozinho ao esconder a tab ou ficar parado. */
+  /** The person already turned the mode on: it turns itself back on when the tab hides or goes idle. */
   armed: boolean;
 }
 
@@ -24,7 +24,7 @@ export function parsePrivacyPref(raw: string | null): PrivacyPref {
       return { enabled: enabled === true, armed: armed === true };
     }
   } catch {
-    // JSON invalido: volta ao valor por omissao.
+    // Invalid JSON: back to the default value.
   }
   return DEFAULT_PRIVACY_PREF;
 }
@@ -41,11 +41,11 @@ export function writePrivacyPref(pref: PrivacyPref): void {
   try {
     localStorage.setItem(PRIVACY_STORAGE_KEY, JSON.stringify(pref));
   } catch {
-    // Armazenamento bloqueado: o modo funciona so nesta sessao.
+    // Storage blocked: the mode works only in this session.
   }
 }
 
-/** Texto de um valor: o real, ou a mascara quando escondido. */
+/** Text of a value: the real one, or the mask when hidden. */
 export function maskText(text: string, hidden: boolean): string {
   return hidden ? PRIVACY_MASK : text;
 }
@@ -55,7 +55,7 @@ export function togglePrivacyPref(pref: PrivacyPref): PrivacyPref {
   return { enabled: !pref.enabled, armed: pref.armed || !pref.enabled };
 }
 
-/** Re-bloqueio (tab escondida ou inatividade): so se a pessoa ja usou o modo. */
+/** Re-lock (tab hidden or inactivity): only if the person has already used the mode. */
 export function relockPrivacyPref(pref: PrivacyPref): PrivacyPref {
   return pref.armed && !pref.enabled ? { ...pref, enabled: true } : pref;
 }

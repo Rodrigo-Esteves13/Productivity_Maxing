@@ -18,8 +18,8 @@ interface ClassTimeSuggestionHintProps {
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-// Sugestao dispensavel no formulario de uma task-evento: "Use class time".
-// So pede o horario desse dia quando pode haver sugestao; nunca aplica sozinha.
+// Dismissable suggestion in an event task form: "Use class time".
+// Only requests that day's schedule when there may be a suggestion; never applies on its own.
 export default function ClassTimeSuggestionHint({
   isEventType,
   date,
@@ -31,7 +31,7 @@ export default function ClassTimeSuggestionHint({
 }: ClassTimeSuggestionHintProps) {
   const { t } = useI18n();
   const [classes, setClasses] = useState<ClassOccurrence[]>([]);
-  // Dispensada para esta combinacao dia + cadeira; mudar um deles volta a mostrar.
+  // Dismissed for this day + course combination; changing one of them shows it again.
   const [dismissedKey, setDismissedKey] = useState('');
   const contextKey = `${date}|${areaId}`;
   const shouldFetch = isEventType && timeFieldVisible && !!areaId && DAY_KEY.test(date) && !calendarTime;
@@ -43,7 +43,7 @@ export default function ClassTimeSuggestionHint({
       .then(setClasses)
       .catch((caught: unknown) => {
         if (isRequestCanceled(caught)) return;
-        // Sugestao e um extra: falhar a carregar nao deve incomodar.
+        // The suggestion is an extra: failing to load must not bother.
         setClasses([]);
       });
     return () => controller.abort();

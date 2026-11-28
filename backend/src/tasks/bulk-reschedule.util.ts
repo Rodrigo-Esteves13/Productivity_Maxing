@@ -6,12 +6,12 @@ type TaskDelegateClient = Pick<PrismaClient, '$transaction'> & {
 };
 
 /**
- * Move varias tasks do mesmo user para a mesma data (BulkRescheduleDto).
- * Mesma regra do update() para o contador "adiada Nx": so conta quando a
- * data nova e MAIS TARDE que a antiga, por isso sao dois updateMany (as
- * que avancam incrementam postponedCount, as que recuam nao). Tasks ja
- * concluidas ficam onde estao - reagendar so faz sentido para o que falta.
- * where tem sempre userId: ids de outro user simplesmente nao batem.
+ * Moves several tasks of the same user to the same date (BulkRescheduleDto).
+ * Same rule as update() for the "postponed Nx" counter: it only counts when the
+ * new date is LATER than the old one, hence two updateMany (those moving
+ * forward increment postponedCount, those moving back do not). Already completed
+ * tasks stay where they are: rescheduling only makes sense for what is left.
+ * where always has userId: ids of another user simply do not match.
  */
 export async function bulkRescheduleTasks(
   prisma: TaskDelegateClient,
@@ -24,11 +24,11 @@ export async function bulkRescheduleTasks(
     userId,
     progressStatus: { not: 'COMPLETED' as const },
   };
-  // So adiar um prazo real conta como adiamento: mexer no palpite de uma
-  // data por marcar/surpresa nao (mesma regra de TasksService.update).
+  // Only postponing a real deadline counts as a postponement: changing the guess of an
+  // unscheduled/surprise date does not (same rule as TasksService.update).
   const [, postponed, movedEarlier] = await prisma.$transaction([
-    // Duas fases: a entrega nunca fica depois da apresentacao (mesma regra
-    // do update()). Corre antes, enquanto a data antiga ainda esta la.
+    // Two phases: the submission is never after the presentation (same rule
+    // as update()). Runs first, while the old date is still there.
     prisma.task.updateMany({
       where: { ...scope, submissionDate: { gt: date } },
       data: { submissionDate: date },

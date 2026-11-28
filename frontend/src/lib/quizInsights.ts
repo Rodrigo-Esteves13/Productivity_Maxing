@@ -1,23 +1,23 @@
-// Estatisticas de um quiz: resultado de uma tentativa (tempo, por tipo, a mais
-// demorada), visao geral do quiz, areas a melhorar e perguntas mais lentas.
-// Tudo puro: so le o quiz, as estatisticas do servidor e as tentativas.
+// Quiz statistics: result of an attempt (time, per type, the slowest
+// question), quiz overview, areas to improve and slowest questions.
+// All pure: only reads the quiz, the server statistics and the attempts.
 import type { Quiz, QuizKind, QuizQuestion } from './quizFormat';
 import { isAnswered, MS_PER_SECOND, statOf, timesWrong, type QuizStats, type SessionScore } from './quizSession';
 import { formatElapsed } from './formatDuration';
 import { generatorStatKey, type GeneratorKind } from './quizGenerators';
 
-// Nota de referencia (como no quiz de exemplo): a partir daqui "passaste".
+// Reference score (as in the example quiz): from here on you "passed".
 export const QUIZ_PASS_PERCENT = 75;
-// A meio caminho: barras ambar entre isto e a nota de referencia.
+// Halfway: amber bars between this and the reference score.
 export const QUIZ_HALF_PERCENT = 50;
 export const PERCENT = 100;
-// Media recente: as ultimas N tentativas de exame.
+// Recent average: the last N exam attempts.
 export const RECENT_EXAMS = 5;
-// Grafico de evolucao: ultimas N tentativas.
+// Progress chart: last N attempts.
 export const EVOLUTION_POINTS = 30;
-// Quantas areas e perguntas mostrar nas listas de estatisticas.
+// How many areas and questions to show in the statistics lists.
 export const INSIGHT_TOP = 5;
-// Uma area so entra no ranking depois de N respostas (evita 0/1 = 0%).
+// An area only enters the ranking after N answers (avoids 0/1 = 0%).
 export const MIN_ANSWERS_FOR_RANK = 2;
 
 export const percentOf = (part: number, total: number): number => (total === 0 ? 0 : Math.round((part / total) * PERCENT));
@@ -25,14 +25,14 @@ export const percentOf = (part: number, total: number): number => (total === 0 ?
 export type ScoreBand = 'good' | 'mid' | 'bad';
 export const scoreBand = (percent: number): ScoreBand => (percent >= QUIZ_PASS_PERCENT ? 'good' : percent >= QUIZ_HALF_PERCENT ? 'mid' : 'bad');
 
-// Cor das barras por faixa (sem verde: a app usa violeta para o que esta bem).
+// Bar colours by band (no green: the app uses violet for what is fine).
 export const BAND_FILL: Record<ScoreBand, string> = {
   good: 'bg-violet-500',
   mid: 'bg-amber-500',
   bad: 'bg-red-500',
 };
 
-// O mesmo para texto (percentagens no historico).
+// The same for text (percentages in the history).
 export const BAND_TEXT: Record<ScoreBand, string> = {
   good: 'text-violet-300',
   mid: 'text-amber-300',
@@ -41,7 +41,7 @@ export const BAND_TEXT: Record<ScoreBand, string> = {
 
 export const formatMs = (ms: number | null): string => (ms === null ? '-' : formatElapsed(Math.round(ms / MS_PER_SECOND)));
 
-// --- Uma tentativa -----------------------------------------------------------
+// - One attempt -------------------------------------------------------------
 
 export type ReviewVerdict = 'right' | 'wrong' | 'blank';
 
@@ -51,7 +51,7 @@ export const reviewVerdict = (question: QuizQuestion, response: SessionScore['re
 export interface AttemptTiming {
   totalMs: number;
   avgMs: number;
-  // Posicao (0-based) e tempo da pergunta mais demorada; null sem tempos.
+  // Position (0-based) and time of the slowest question; null without times.
   slowest: { index: number; ms: number } | null;
 }
 
@@ -83,13 +83,13 @@ function groupScore<K extends string>(score: SessionScore, keyOf: (q: QuizQuesti
   return [...map.values()];
 }
 
-// Por topico, o pior primeiro.
+// By topic, the worst first.
 export const scoreByTopicWorstFirst = (score: SessionScore): GroupScore[] =>
   groupScore(score, (q) => q.topic).sort((a, b) => a.correct / a.total - b.correct / b.total);
 
 export const scoreByKind = (score: SessionScore): GroupScore<QuizKind>[] => groupScore(score, (q) => q.kind);
 
-// --- Visao geral do quiz ------------------------------------------------------
+// - Quiz overview ------------------------------------------------------------
 
 export interface AttemptLike {
   mode: string;
@@ -112,7 +112,7 @@ export interface QuizOverview {
   avgMsPerQuestion: number | null;
 }
 
-// generators: tipos ligados; as respostas geradas contam no acerto e no tempo.
+// generators: enabled types; generated answers count towards accuracy and time.
 export function quizOverview(
   quiz: Quiz,
   stats: QuizStats,
@@ -142,7 +142,7 @@ export function quizOverview(
     timeMs += s.timeMs ?? 0;
     timed += s.timed ?? 0;
   });
-  // As tentativas chegam da mais recente para a mais antiga.
+  // Attempts arrive from newest to oldest.
   const exams = attempts.filter((a) => a.mode === EXAM_MODE && a.total > 0).map((a) => percentOf(a.correct, a.total));
   const recent = exams.slice(0, RECENT_EXAMS);
   return {
@@ -161,7 +161,7 @@ export function quizOverview(
 
 export interface TopicInsight {
   topic: string;
-  // Area de um gerador de calculo (pratica-se gerando perguntas desse tipo).
+  // Area of a calculation generator (practised by generating questions of that type).
   generator?: GeneratorKind;
   total: number;
   seen: number;
@@ -170,11 +170,11 @@ export interface TopicInsight {
   accuracy: number | null;
   wrongNow: number;
   avgMs: number | null;
-  // Maior = mais precisa de trabalho.
+  // Higher = needs more work.
   need: number;
 }
 
-// Peso das respostas falhadas da ultima vez e das perguntas por ver.
+// Weight of the answers missed last time and of the unseen questions.
 const NEED_WRONG_NOW = 0.5;
 const NEED_UNSEEN = 0.25;
 
@@ -205,8 +205,8 @@ export function topicInsights(quiz: Quiz, stats: QuizStats): TopicInsight[] {
   });
 }
 
-// Geradores ligados como areas: as respostas de cada tipo somam numa chave
-// (gen-<tipo>), por isso cada gerador conta como um topico de uma pergunta.
+// Enabled generators as areas: the answers of each type add up under one key
+// (gen-<type>), so each generator counts as a one-question topic.
 export function generatorInsights(stats: QuizStats, kinds: readonly GeneratorKind[], nameOf: (kind: GeneratorKind) => string): TopicInsight[] {
   return kinds.map((kind) => {
     const s = statOf(stats, generatorStatKey(kind));
@@ -230,7 +230,7 @@ export function generatorInsights(stats: QuizStats, kinds: readonly GeneratorKin
   });
 }
 
-// So areas com respostas suficientes, a que mais precisa primeiro.
+// Only areas with enough answers, the one needing most work first.
 export const weakestTopics = (insights: readonly TopicInsight[], top: number = INSIGHT_TOP): TopicInsight[] =>
   insights
     .filter((t) => t.answers >= MIN_ANSWERS_FOR_RANK)

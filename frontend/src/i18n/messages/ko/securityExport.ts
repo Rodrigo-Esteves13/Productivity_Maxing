@@ -1,4 +1,4 @@
-// Export "Download my security activity" (pagina Devices).
+// "Download my security activity" export (Devices page).
 export const securityExport: Record<string, string> = {
   'securityExport.title': "보안 활동",
   'securityExport.description': "로그인, 종료된 세션, 보안 이벤트를 스프레드시트로 다운로드합니다. 내 계정만 포함되며 비밀번호나 토큰은 포함되지 않습니다.",

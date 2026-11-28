@@ -1,12 +1,12 @@
 import type { NotebookEntry, NotebookEntrySummary, NotebookEntryType } from '../types/models';
 
 const MS_PER_DAY = 86_400_000;
-// Acima disto o "numero da aula" ja nao parece uma sequencia real (ex.: 2026).
+// Above this the "class number" no longer looks like a real sequence (e.g. 2026).
 const MAX_CLASS_SEQUENCE = 60;
 
 /**
- * Primeira parte do texto de uma entrada, sem marcas de Markdown/tabela,
- * para a lista e o resumo. Vazio quando nao ha texto.
+ * First part of the text of an entry, without Markdown/table marks,
+ * for the list and the summary. Empty when there is no text.
  */
 export function entryPreview(text: string | null | undefined, max = 120): string {
   if (!text) return '';
@@ -21,8 +21,8 @@ export function entryPreview(text: string | null | undefined, max = 120): string
 }
 
 /**
- * Aulas em falta na sequencia 1..maior numero usado (ex.: tens #1, #2, #4 ->
- * falta a #3). So entradas de aula com numero contam.
+ * Missing classes in the sequence 1..highest number used (e.g. you have #1, #2, #4 ->
+ * #3 is missing). Only class entries with a number count.
  */
 export function missingClassNumbers(entries: Pick<NotebookEntry, 'entryType' | 'classNumber'>[]): number[] {
   const used = new Set(
@@ -44,17 +44,17 @@ export function countByType(entries: Pick<NotebookEntry, 'entryType'>[]): Record
   return counts;
 }
 
-/** "hoje", "ontem", "ha 5 dias" na lingua da app (por dias de calendario). */
+/** "today", "yesterday", "5 days ago" in the app language (by calendar days). */
 export function relativeDay(iso: string, locale: string, now = new Date()): string {
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOfDay(new Date(iso)) - startOfDay(now)) / MS_PER_DAY);
   return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
 }
 
-// Igual ao backend (listSummariesForArea): o resumo leva o inicio do texto.
+// Same as the backend (listSummariesForArea): the summary carries the start of the text.
 const SUMMARY_PREVIEW_CHARS = 400;
 
-/** A linha da lista a partir de uma entrada completa (depois de criar/gravar). */
+/** The list row from a full entry (after create/save). */
 export function toEntrySummary(entry: NotebookEntry): NotebookEntrySummary {
   return {
     id: entry.id,

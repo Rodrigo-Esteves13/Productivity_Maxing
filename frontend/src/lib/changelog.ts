@@ -1,4 +1,4 @@
-// Novidades mostradas em /changelog. Mais recente primeiro. Editar aqui.
+// News shown on /changelog. Most recent first. Edit here.
 export interface ChangelogEntry {
   date: string; // YYYY-MM-DD
   title: string;

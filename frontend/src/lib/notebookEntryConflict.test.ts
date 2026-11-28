@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NOTEBOOK_ENTRY_CONFLICT_CODE, parseEntryConflict } from './notebookEntryConflict';
 
-// C-01: gravar sobre uma versao antiga devolve 409 com a versao atual.
+// C-01: saving on top of an old version returns 409 with the current version.
 describe('parseEntryConflict', () => {
   const conflict = (data: unknown, status = 409) => ({ response: { status, data } });
 

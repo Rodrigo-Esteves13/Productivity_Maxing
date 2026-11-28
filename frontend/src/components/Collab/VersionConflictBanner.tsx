@@ -6,8 +6,8 @@ interface VersionConflictBannerProps {
   onKeepMine: () => void;
 }
 
-// Alguem gravou enquanto este utilizador escrevia: ficar com a versao dos
-// outros (perde o que escreveu desde a ultima gravacao) ou gravar por cima.
+// Someone saved while this user was writing: keep the others'
+// version (loses what was written since the last save) or save over it.
 export default function VersionConflictBanner({ onTakeRemote, onKeepMine }: VersionConflictBannerProps) {
   const { t } = useI18n();
   return (

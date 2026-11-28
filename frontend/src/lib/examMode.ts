@@ -2,22 +2,22 @@ import type { Task } from '../types/models';
 import type { DashboardWidgetKey } from '../hooks/useDashboardWidgetPrefs';
 import { hasFirmDate } from './taskReadiness';
 
-// Modo "semana de exames" do Dashboard: so testes e exames na tabela, a
-// contagem decrescente no topo e o resto dos cartoes escondido.
+// Dashboard "exam week" mode: only tests and exams in the table, the
+// countdown at the top and the rest of the cards hidden.
 
 const COMPLETED_STATUS: Task['progressStatus'] = 'COMPLETED';
 
-// Cartao que continua visivel em modo exame (se a pessoa nao o escondeu):
-// o dia de hoje continua a interessar no meio dos exames.
-// A folga entre testes e o que mais interessa na epoca de exames.
+// Card that stays visible in exam mode (if the person did not hide it):
+// today still matters in the middle of exams.
+// The gap between tests is what matters most in exam season.
 const KEPT_IN_EXAM_MODE: DashboardWidgetKey[] = ['today', 'testGaps'];
 
-/** Teste ou exame: o tipo academico e um evento de data fixa (mesmo sinal do Schedule). */
+/** Test or exam: the academic type is a fixed date event (same signal as Schedule). */
 export function isExamTask(task: Task): boolean {
   return task.academicTypeIsEvent === true;
 }
 
-/** Testes e exames por fazer de hoje em diante, do mais proximo para o mais distante. */
+/** Pending tests and exams from today onwards, from closest to farthest. */
 export function upcomingExams(tasks: Task[], todayKey: string): Task[] {
   return tasks
     .filter((task) => isExamTask(task) && task.progressStatus !== COMPLETED_STATUS)
@@ -25,7 +25,7 @@ export function upcomingExams(tasks: Task[], todayKey: string): Task[] {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Visibilidade dos cartoes em modo exame: tudo escondido menos KEPT_IN_EXAM_MODE. */
+/** Card visibility in exam mode: everything hidden except KEPT_IN_EXAM_MODE. */
 export function examModeVisibility(
   visibility: Record<DashboardWidgetKey, boolean>,
 ): Record<DashboardWidgetKey, boolean> {

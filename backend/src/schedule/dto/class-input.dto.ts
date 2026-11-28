@@ -18,11 +18,11 @@ import {
   CLASS_SUBJECT_MAX,
 } from '../schedule.constants';
 
-// Corta espacos antes de validar: "   " nao passa no @IsNotEmpty.
+// Trims spaces before validating: "   " does not pass @IsNotEmpty.
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-// POST /schedule/class: uma aula criada a mao (sem .ics).
+// POST /schedule/class: a class created by hand (no .ics).
 export class CreateClassDto {
   @ApiProperty({ example: '2026-09-14', description: 'Day, YYYY-MM-DD.' })
   @IsRealDateKey()
@@ -40,7 +40,7 @@ export class CreateClassDto {
   @Max(CLASS_MAX_END_MINUTES)
   endMinutes!: number;
 
-  @ApiProperty({ example: 'Computação Móvel' })
+  @ApiProperty({ example: 'Mobile Computing' })
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
@@ -60,8 +60,8 @@ export class CreateClassDto {
   professor?: string;
 }
 
-// PATCH /schedule/:id: so os campos enviados mudam. location/professor
-// vazios limpam o campo.
+// PATCH /schedule/:id: only the sent fields change. Empty location/professor
+// clear the field.
 export class UpdateClassDto {
   @ApiPropertyOptional({ example: '2026-09-14' })
   @IsOptional()

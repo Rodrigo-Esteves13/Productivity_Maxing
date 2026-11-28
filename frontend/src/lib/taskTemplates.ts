@@ -1,13 +1,13 @@
-// Modelos de task guardados so neste browser (localStorage, ver
-// useTaskTemplates). Guardam o que se repete de task para task (Area, tipo,
-// dificuldade, esforco, peso, checklist, repeticao), nunca a data nem a nota.
+// Task templates stored only in this browser (localStorage, see
+// useTaskTemplates). They keep what repeats from task to task (Area, type,
+// difficulty, effort, weight, checklist, repetition), never the date or the grade.
 export const MAX_TASK_TEMPLATES = 30;
 export const MAX_TEMPLATE_NAME_LENGTH = 60;
-// Mesmo limite da checklist do formulario (TaskForm corta em 100 passos).
+// Same limit as the form checklist (TaskForm cuts at 100 steps).
 const MAX_CHECKLIST_LENGTH = 100 * 201;
 
-// Campos do formulario que um modelo pode trazer. Lista fechada: o que vier
-// do localStorage fora disto e ignorado.
+// Form fields a template can carry. Closed list: whatever comes
+// from localStorage outside it is ignored.
 export const TEMPLATE_FIELDS = [
   'title',
   'type',
@@ -59,8 +59,8 @@ function sanitizeTemplate(raw: unknown): TaskTemplate | null {
   };
 }
 
-// Le e valida o que esta guardado (pode ter sido mexido a mao ou vir de uma
-// versao antiga): entradas invalidas saem, o resto fica.
+// Reads and validates what is stored (it may have been edited by hand or come from an
+// old version): invalid entries are dropped, the rest stays.
 export function parseStoredTemplates(raw: string | null): TaskTemplate[] {
   if (!raw) return [];
   try {
@@ -75,7 +75,7 @@ export function parseStoredTemplates(raw: string | null): TaskTemplate[] {
   }
 }
 
-// So os campos do modelo, a partir dos valores atuais do formulario.
+// Only the template fields, from the current form values.
 export function pickTemplateFields(values: Record<string, unknown>): TaskTemplate['fields'] {
   const fields: TaskTemplate['fields'] = {};
   for (const key of TEMPLATE_FIELDS) {
@@ -85,8 +85,8 @@ export function pickTemplateFields(values: Record<string, unknown>): TaskTemplat
   return fields;
 }
 
-// Campos a aplicar ao formulario. Uma Area que ja nao existe (apagada ou
-// escondida) nao e aplicada, para o formulario nao ficar com um id fantasma.
+// Fields to apply to the form. An Area that no longer exists (deleted or
+// hidden) is not applied, so the form does not end up with a ghost id.
 export function templateFieldsFor(template: TaskTemplate, validAreaIds: Set<string>): TaskTemplate['fields'] {
   const { areaId, ...rest } = template.fields;
   return areaId && validAreaIds.has(areaId) ? { ...rest, areaId } : rest;

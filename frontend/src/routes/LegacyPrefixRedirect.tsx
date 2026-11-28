@@ -5,9 +5,9 @@ interface Props {
   to: string;
 }
 
-// Troca o prefixo de um caminho antigo pelo novo, mantendo o resto, a query
-// (?code=...) e o hash. Para URLs renomeadas que ja circulam (convites,
-// notificacoes, favoritos).
+// Swaps the prefix of an old path for the new one, keeping the rest, the query
+// (?code=...) and the hash. For renamed URLs already in circulation (invites,
+// notifications, bookmarks).
 export default function LegacyPrefixRedirect({ from, to }: Props) {
   const { pathname, search, hash } = useLocation();
   const rest = pathname.startsWith(from) ? pathname.slice(from.length) : '';

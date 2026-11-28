@@ -9,7 +9,7 @@ const USER_ID = 'user-1';
 const PERIOD_ID = '11111111-1111-4111-8111-111111111111';
 const PAST_FROM = '2020-01-01';
 const PAST_TO = '2020-01-31';
-// 2026-07-15 12:00 Lisboa (UTC+1 no verao) = 11:00 UTC; nowMinutes = 720.
+// 2026-07-15 12:00 Lisbon (UTC+1 in summer) = 11:00 UTC; nowMinutes = 720.
 const NOW = new Date('2026-07-15T11:00:00Z');
 const NOW_MINUTES = 720;
 const TODAY_DATE = new Date('2026-07-15T00:00:00.000Z');
@@ -18,7 +18,7 @@ interface FindArgs {
   where: Record<string, unknown> & { date: { lte: Date; gte: Date } };
 }
 
-/** `where` da primeira chamada de um mock do Prisma, sem `any`. */
+/** `where` of the first call of a Prisma mock, without `any`. */
 const firstWhere = (fn: jest.Mock): FindArgs['where'] =>
   (fn.mock.calls as FindArgs[][])[0][0].where;
 
@@ -113,7 +113,7 @@ describe('ScheduleService.ectsWorkload', () => {
   });
 
   it('accepts a range of exactly the cap', async () => {
-    // 2020-01-01 + 399 dias = 2021-02-03 (inclusivo: 400 dias).
+    // 2020-01-01 + 399 days = 2021-02-03 (inclusive: 400 days).
     expect(ECTS_MAX_RANGE_DAYS).toBe(400);
     await expect(
       service.ectsWorkload(USER_ID, '2020-01-01', '2021-02-03'),
@@ -137,11 +137,11 @@ describe('ScheduleService.ectsWorkload', () => {
     ]);
     prisma.area.findMany.mockResolvedValue([area('a', 'Algebra')]);
     prisma.classOccurrence.findMany.mockResolvedValue([
-      // ontem, acabou depois da hora atual: conta (e outro dia)
+      // yesterday, ended after the current time: counts (it is another day)
       row('2026-07-14', 'ALG', 900, 960),
-      // hoje, ja acabou (11:00-12:00, agora 12:00): conta
+      // today, already ended (11:00-12:00, now 12:00): counts
       row('2026-07-15', 'ALG', 660, NOW_MINUTES),
-      // hoje, ainda a decorrer / futura: nao conta
+      // today, still in progress / future: does not count
       row('2026-07-15', 'ALG', 700, 780),
       row('2026-07-15', 'ALG', 900, 1020),
     ]);

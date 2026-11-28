@@ -21,7 +21,7 @@ interface GpaTrendChartProps {
   cumulativeAverage?: number | null;
 }
 
-// Camadas do halo da linha (largura em px e opacidade de cada traco).
+// Layers of the line halo (width in px and opacity of each stroke).
 const GLOW_STROKES = [
   { width: 13, opacity: 0.06 },
   { width: 8, opacity: 0.14 },
@@ -78,7 +78,7 @@ function CustomTooltip({
 
 // Custom dot: hollow ring for archived periods, glowing solid violet for
 // the current (last, non-archived) one so it reads as "you are here".
-// O que o recharts entrega a cada ponto do grafico (so os campos que usamos).
+// What recharts passes to each chart point (only the fields we use).
 interface TrendDotRenderProps {
   cx?: number;
   cy?: number;
@@ -94,9 +94,9 @@ function TrendDot(props: TrendDotRenderProps & { isLast?: boolean }) {
   if (isLast && !archived) {
     return (
       <g>
-        {/* Pulsacao em CSS (escala + opacidade) em vez de SMIL: o SMIL nao
-            respeita o "reduzir movimento" e animava o atributo r, o que
-            obrigava a repintar o SVG inteiro a cada frame. */}
+        {/* Pulse in CSS (scale + opacity) instead of SMIL: SMIL does not
+            respect "reduce motion" and animated the r attribute, which
+            forced repainting the whole SVG on every frame. */}
         <circle
           cx={cx}
           cy={cy}
@@ -127,10 +127,10 @@ function TrendDot(props: TrendDotRenderProps & { isLast?: boolean }) {
 // near-flat line, a soft violet halo under the stroke, a dashed reference
 // line at the program's cumulative average, and a pulsing "you are here" dot
 // on the latest non-archived period.
-// Sem filtros (nem SVG nem CSS blur): o halo e um traco largo e translucido
-// por baixo da linha e o brilho de fundo e um gradiente radial. Os filtros
-// (feDropShadow aplicado pelo recharts tambem a area de preenchimento toda,
-// e um blur de 64px) davam lag no scroll do Dashboard no Firefox.
+// No filters (neither SVG nor CSS blur): the halo is a wide translucent stroke
+// under the line and the background glow is a radial gradient. The filters
+// (feDropShadow applied by recharts also to the whole fill area,
+// and a 64px blur) caused lag when scrolling the Dashboard in Firefox.
 // Periods are already ordered by startDate asc (see
 // ProgramsService.getPeriodsComparison on the backend); periods without a
 // graded task yet (average === null) are dropped, a line can't be drawn
@@ -225,9 +225,9 @@ export default function GpaTrendChart({ entries, scale, cumulativeAverage }: Gpa
             cursor={{ stroke: CHART_COLORS.accent, strokeWidth: 1, strokeOpacity: 0.4 }}
           />
 
-          {/* Halo: a mesma curva com tracos largos e translucidos por baixo
-              da linha (fora do tooltip), do mais largo e tenue ao mais
-              estreito, para o brilho esbater como uma sombra. */}
+          {/* Halo: the same curve with wide translucent strokes under
+              the line (outside the tooltip), from the widest and faintest to the
+              narrowest, so the glow fades like a shadow. */}
           {GLOW_STROKES.map(({ width, opacity }) => (
             <Area
               key={width}

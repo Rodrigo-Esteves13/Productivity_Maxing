@@ -8,7 +8,7 @@ import { ClockIcon } from '../UI/Icons';
 interface AreaOverviewBadgesProps {
   item: AreaOverviewItem | undefined;
   isLoading: boolean;
-  // Alguma fonte falhou: sem dados nao se afirma "sem tarefas".
+  // Some source failed: without data one does not claim "no tasks".
   failed: boolean;
 }
 
@@ -16,8 +16,8 @@ const CHIP_CLASS = 'inline-flex items-center rounded-full border px-2 py-0.5 tex
 const NEUTRAL_CHIP = 'border-neutral-700 bg-neutral-800/60 text-neutral-300';
 const OVERDUE_CHIP = 'border-red-800 bg-red-900/20 text-red-300';
 
-// Selos do resumo de uma cadeira: risco, em atraso, abertas e proximo prazo.
-// Cores do risco iguais as da pagina /risk (sem verde; baixo fica neutro).
+// Badges of a course summary: risk, overdue, open and next deadline.
+// Risk colors same as the /risk page (no green; low stays neutral).
 export default function AreaOverviewBadges({ item, isLoading, failed }: AreaOverviewBadgesProps) {
   const { t, lang } = useI18n();
 

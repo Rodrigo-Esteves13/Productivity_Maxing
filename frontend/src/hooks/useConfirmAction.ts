@@ -9,9 +9,9 @@ export interface PendingConfirm {
   run: () => Promise<void>;
 }
 
-// Uma acao a espera de confirmacao (ConfirmDialog): pedir, cancelar, confirmar.
-// Ao contrario de useConfirmDelete, o mesmo dialogo serve varias acoes e
-// mostra o erro do backend sem fechar.
+// An action awaiting confirmation (ConfirmDialog): request, cancel, confirm.
+// Unlike useConfirmDelete, the same dialog serves several actions and shows
+// the backend error without closing.
 export function useConfirmAction(fallbackError: string) {
   const [pending, setPending] = useState<PendingConfirm | null>(null);
   const [isBusy, setIsBusy] = useState(false);

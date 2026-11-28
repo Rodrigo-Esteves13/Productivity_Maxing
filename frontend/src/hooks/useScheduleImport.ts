@@ -17,10 +17,10 @@ export interface ScheduleImportOutcome {
   backendResult: ImportScheduleResult | null;
 }
 
-// Mesma orquestração de useTaskImport.ts, adaptada a .ics: ler o
-// ficheiro -> parseIcsSchedule (client-side, ver utils/parseIcsSchedule.ts)
-// -> POST /schedule/import -> juntar erros de parsing e de backend num só
-// sítio para o modal renderizar.
+// Same orchestration as useTaskImport.ts, adapted to .ics: read the file ->
+// parseIcsSchedule (client-side, see utils/parseIcsSchedule.ts) ->
+// POST /schedule/import -> gather parsing and backend errors in a single place
+// for the modal to render.
 function parseOptions(raw: string | null): IcsImportOptions {
   try {
     if (!raw) return DEFAULT_ICS_IMPORT_OPTIONS;
@@ -44,7 +44,7 @@ function parseOptions(raw: string | null): IcsImportOptions {
   }
 }
 
-// Guardadas por conta. Sem storage (modo privado) valem so nesta sessao.
+// Saved per account. Without storage (private mode) they only last this session.
 const OPTIONS_CODEC: PersistedCodec<IcsImportOptions> = {
   parse: parseOptions,
   serialize: (options) => JSON.stringify(options),

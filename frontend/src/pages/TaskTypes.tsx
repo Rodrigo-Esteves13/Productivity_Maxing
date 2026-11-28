@@ -20,7 +20,7 @@ import { useI18n } from '../i18n/useI18n';
 import { useConfirmAction } from '../hooks/useConfirmAction';
 import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 
-// Abaixo disto a pesquisa so atrapalha.
+// Below this the search only gets in the way.
 const TYPE_SEARCH_MIN = 8;
 
 export default function TaskTypes() {
@@ -55,11 +55,11 @@ export default function TaskTypes() {
   } = useTaskTypesPage();
   const typeSearch = useListSearch(taskTypes, (type) => [type.label]);
 
-  // Módulo próprio (usePrioritiesPage/prioritiesAdminService/PrioritiesModule
-  // no backend) - não faz parte do catálogo de TaskType, mas mora na mesma
-  // página de admin porque é o mesmo tipo de trabalho (gerir um catálogo
-  // pequeno editável em runtime) e evitou abrir uma rota/nav-link novos só
-  // para isto.
+  // Own module (usePrioritiesPage/prioritiesAdminService/PrioritiesModule
+  // in the backend). Not part of the TaskType catalogue, but it lives on the same
+  // admin page because it is the same kind of work (managing a small
+  // catalogue editable at runtime) and avoided opening a new route/nav link just
+  // for this.
   const {
     priorities,
     isLoading: isPrioritiesLoading,
@@ -74,7 +74,7 @@ export default function TaskTypes() {
     handleToggleActive: handleTogglePriorityActive,
   } = usePrioritiesPage();
 
-  // Junta ao aviso quantas tasks usam o tipo (quando o servidor o disse).
+  // Adds to the warning how many tasks use the type (when the server said so).
   const withTaskCount = (message: string, count: number | undefined) =>
     count === undefined ? message : `${message} ${t('f7admin.types.taskImpact', { count })}`;
 
@@ -112,7 +112,7 @@ export default function TaskTypes() {
               onMove={(type, direction) => void handleMoveTaskType(type, direction)}
               onEdit={setEditingTaskType}
               onToggleActive={(type) => {
-                // Reativar e inofensivo; desativar some dos formularios de todos.
+                // Reactivating is harmless; deactivating removes it from everyone's forms.
                 if (!type.isActive) {
                   void handleToggleTaskTypeActive(type);
                   return;

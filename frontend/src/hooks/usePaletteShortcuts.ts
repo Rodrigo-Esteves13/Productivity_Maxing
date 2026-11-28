@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { hasShortcutsOffZone, shouldIgnoreShortcut } from '../lib/shortcutGuards';
 import { advanceSequence, HELP_KEY, INITIAL_SEQUENCE, type SequenceState } from '../lib/shortcutSequence';
 
-// "?" abre a ajuda de atalhos; "g" + letra navega. Ignorado com modificadores,
-// a escrever num campo, com um modal aberto ou num ecra com teclado proprio
-// (data-shortcuts-off). Ouve na fase de captura: assim "g n" e consumido aqui
-// e os atalhos da pagina (ex: "n" na Tasks) nao disparam em simultaneo.
+// "?" opens the shortcut help; "g" + letter navigates. Ignored with
+// modifiers, while typing in a field, with a modal open or on a screen with
+// its own keyboard (data-shortcuts-off). Listens in the capture phase: so
+// "g n" is consumed here and the page shortcuts (e.g. "n" in Tasks) do not
+// fire at the same time.
 export function usePaletteShortcuts(enabled: boolean, onHelp: () => void) {
   const navigate = useNavigate();
   const helpRef = useRef(onHelp);

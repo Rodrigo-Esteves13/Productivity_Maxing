@@ -53,7 +53,7 @@ import {
   IDEMPOTENCY_HEADER,
 } from './finance.constants';
 
-// Header opcional dos POST: o mesmo uuid repetido devolve a linha ja criada.
+// Optional header of the POSTs: the same repeated uuid returns the already created row.
 const IdempotencyHeader = () =>
   ApiHeader({
     name: IDEMPOTENCY_HEADER,
@@ -61,7 +61,7 @@ const IdempotencyHeader = () =>
     description: 'UUID. Repeating it returns the row already created.',
   });
 
-// Contrato para o frontend: finance.contract.ts.
+// Contract for the frontend: finance.contract.ts.
 
 @ApiTags('Finance')
 @ApiBearerAuth()
@@ -85,7 +85,7 @@ export class FinanceController {
     return this.finance.summary(user.id, query.month);
   }
 
-  // Literal antes de qualquer rota :id.
+  // Literal before any :id route.
   @Get('export')
   @Throttle(perMinute(FINANCE_EXPORT_PER_MINUTE))
   @ApiOperation({
@@ -105,7 +105,7 @@ export class FinanceController {
     return this.finance.listOwedPayments(user.id);
   }
 
-  // Literal (owed-payments) antes das rotas entries/:id; 404 se nao for da pessoa.
+  // Literal (owed-payments) before the entries/:id routes; 404 if not the person's.
   @Delete('owed-payments/:paymentId')
   @Throttle(perMinute(FINANCE_WRITES_PER_MINUTE))
   @ApiOperation({
@@ -141,7 +141,7 @@ export class FinanceController {
     return this.finance.updateSettings(user.id, dto);
   }
 
-  // Literal: nenhuma rota POST :id a apanha, mas fica antes por regra.
+  // Literal: no POST :id route catches it, but it goes first by rule.
   @Post('import')
   @HttpCode(HttpStatus.OK)
   @IdempotencyHeader()
@@ -158,7 +158,7 @@ export class FinanceController {
     return this.finance.importEntries(user.id, dto, key);
   }
 
-  // Literais antes de qualquer rota entries/:id.
+  // Literals before any entries/:id route.
   @Post('entries/bulk-delete')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(FINANCE_WRITES_PER_MINUTE))
@@ -247,7 +247,7 @@ export class FinanceController {
     return this.finance.createAccount(user.id, dto, key);
   }
 
-  // Literal antes de qualquer rota accounts/:id.
+  // Literal before any accounts/:id route.
   @Post('accounts/restore')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(FINANCE_WRITES_PER_MINUTE))
@@ -282,7 +282,7 @@ export class FinanceController {
     return this.finance.removeAccount(user.id, id);
   }
 
-  // Literal antes de qualquer rota holdings/:id.
+  // Literal before any holdings/:id route.
   @Post('holdings/refresh')
   @Throttle(perMinute(FINANCE_REFRESH_PER_MINUTE))
   @ApiOperation({

@@ -26,7 +26,7 @@ export default function Input({ label, id, className = '', type, ...rest }: Inpu
   const [isRevealed, setIsRevealed] = useState(false);
   const resolvedType = isPasswordField ? (isRevealed ? 'text' : 'password') : type;
 
-  // Aviso de Caps Lock so em passwords: o estado vem do proprio evento de teclado.
+  // Caps Lock warning only on passwords: the state comes from the keyboard event itself.
   const [capsOn, setCapsOn] = useState(false);
   const { onKeyDown, onKeyUp, onBlur } = rest;
   const trackCaps = (e: KeyboardEvent<HTMLInputElement>) => isPasswordField && setCapsOn(e.getModifierState('CapsLock'));

@@ -1,4 +1,4 @@
-// Subconjunto de HTMLElement que interessa aqui (permite testar sem DOM).
+// Subset of HTMLElement that matters here (allows testing without a DOM).
 export interface TypingTarget {
   tagName?: string;
   type?: string;
@@ -7,7 +7,7 @@ export interface TypingTarget {
   closest?: (selector: string) => unknown;
 }
 
-// Inputs que nao recebem texto: uma tecla solta nao e escrita nelas.
+// Inputs that take no text: a lone key is not typed into them.
 const NON_TEXT_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'image', 'file', 'color']);
 const TEXT_ROLE_SELECTOR = '[role="textbox"], [role="combobox"], [role="searchbox"], [contenteditable=""], [contenteditable="true"]';
 

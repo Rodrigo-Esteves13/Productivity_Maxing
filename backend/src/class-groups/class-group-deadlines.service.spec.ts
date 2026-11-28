@@ -18,7 +18,9 @@ function setup(role: ClassGroupRole = ClassGroupRole.MEMBER) {
     task: { updateMany: jest.fn() },
   };
   const access = {
-    requireMember: jest.fn().mockResolvedValue({ role, classGroup: CLASS_GROUP }),
+    requireMember: jest
+      .fn()
+      .mockResolvedValue({ role, classGroup: CLASS_GROUP }),
   };
   const tasks = {
     create: jest.fn(),
@@ -37,7 +39,9 @@ function setup(role: ClassGroupRole = ClassGroupRole.MEMBER) {
 describe('ClassGroupDeadlinesService', () => {
   it('moving the date updates every linked task and warns the others', async () => {
     const { service, prisma, push, tasks } = setup();
-    prisma.classGroupDeadline.findFirst.mockResolvedValue({ createdById: 'u1' });
+    prisma.classGroupDeadline.findFirst.mockResolvedValue({
+      createdById: 'u1',
+    });
     prisma.classGroupDeadline.findUniqueOrThrow.mockResolvedValue({
       dueAt: new Date('2026-11-10T09:00:00Z'),
     });
@@ -55,7 +59,7 @@ describe('ClassGroupDeadlinesService', () => {
 
     await service.update('u1', 't1', 'd1', { dueAt: dueAt.toISOString() });
 
-    // Passa pelo TasksService (peso por cadeira, historico), nunca updateMany direto.
+    // Goes through TasksService (per course weight, history), never direct updateMany.
     expect(prisma.task.updateMany).not.toHaveBeenCalled();
     expect(tasks.applyLinkedDeadlineChange).toHaveBeenCalledWith(['k1', 'k2'], {
       title: 'Midterm',
@@ -71,7 +75,9 @@ describe('ClassGroupDeadlinesService', () => {
 
   it('only who added it or the rep can edit', async () => {
     const { service, prisma } = setup();
-    prisma.classGroupDeadline.findFirst.mockResolvedValue({ createdById: 'other' });
+    prisma.classGroupDeadline.findFirst.mockResolvedValue({
+      createdById: 'other',
+    });
     await expect(service.remove('u1', 't1', 'd1')).rejects.toBeInstanceOf(
       ForbiddenException,
     );

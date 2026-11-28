@@ -6,7 +6,7 @@ import type { Commitment, CreateWorkShiftInput, UpdateWorkShiftInput, WorkShift 
 import { useI18n } from '../../../i18n/useI18n';
 
 interface EventsSectionProps {
-  // Turnos sem local: eventos unicos e turnos antigos criados antes de haver locais.
+  // Shifts with no place: single events and old shifts created before places existed.
   shifts: WorkShift[];
   commitments: Commitment[];
   isSaving: boolean;

@@ -21,11 +21,11 @@ export function useStudySession() {
     stop,
   } = useActiveStudySession();
 
-  // TODAS as tasks pendentes (não só as de hoje) - estudar com antecedência
-  // para uma prova/entrega futura é o caso normal, não a exceção (ver
-  // pedido do Rodrigo: "eu não estudo para um teste no próprio dia"). O
-  // Today's Plan (useTodayPlan) continua a existir para o que É só de
-  // hoje; isto aqui é uma lista separada, deliberadamente mais larga.
+  // ALL pending tasks (not only today's). Studying ahead for a future
+  // test or deadline is the normal case, not the exception (see
+  // Rodrigo's request: "I don't study for a test on the day itself"). The
+  // Today's Plan (useTodayPlan) still exists for what IS only for
+  // today; this is a separate, deliberately broader list.
   const [areas, setAreas] = useState<Area[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
 
@@ -36,21 +36,21 @@ export function useStudySession() {
     try {
       setIsLoading(true);
       setError('');
-      // getUserTasks() sem periodId = período ativo do user (mesmo default
-      // do resto da app) - não faz sentido oferecer aqui tasks de
-      // semestres antigos já arquivados.
+      // getUserTasks() without periodId = the user's active period (same default
+      // as the rest of the app). It makes no sense to offer tasks here from
+      // old semesters that are already archived.
       const [areasData, tasksData] = await Promise.all([
         getUserAreas(),
         getUserTasks(),
       ]);
-      // Area é um catálogo global (schema.prisma: sem periodId nem
-      // programId - serve tanto para cadeiras como para "Natação",
-      // "Condução", etc.), por isso não há como filtrar "as cadeiras
-      // deste semestre" diretamente na tabela. O sinal que existe é
-      // indireto: que Areas têm pelo menos uma task no período ativo
-      // (tasksData já vem filtrado a esse período, ver getUserTasks()
-      // acima). Uma cadeira nova sem tasks ainda não aparece aqui - é a
-      // limitação real desta abordagem sem mexer no schema.
+      // Area is a global catalog (schema.prisma: no periodId and no
+      // programId, it serves both courses and "Natação",
+      // "Condução", etc.), so there is no way to filter "this semester's
+      // courses" directly on the table. The signal that exists is
+      // indirect: which Areas have at least one task in the active period
+      // (tasksData already comes filtered to that period, see getUserTasks()
+      // above). A new course with no tasks yet does not show up here. That is
+      // the real limitation of this approach without touching the schema.
       const areaIdsInPeriod = new Set(tasksData.map((t) => t.areaId));
       setAreas(areasData.filter((a) => areaIdsInPeriod.has(a.id)));
       setTasks(

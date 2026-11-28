@@ -2,7 +2,7 @@ import { PredictionService } from './prediction.service';
 import { PREDICTION_MODEL_CACHE_MAX_USERS } from './prediction.constants';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// Cache dos modelos treinados: LRU com teto (antes um Map sem limite).
+// Cache of trained models: LRU with a cap (before, an unbounded Map).
 type CacheAccess = {
   modelCache: Map<string, unknown>;
   readCachedModel(userId: string): unknown;
@@ -21,7 +21,7 @@ describe('PredictionService model cache', () => {
       cache.writeCachedModel(`u${i}`, { i });
     }
     expect(cache.modelCache.size).toBe(PREDICTION_MODEL_CACHE_MAX_USERS);
-    // O primeiro (menos usado) saiu; o ultimo ficou.
+    // The first (least used) left; the last one stayed.
     expect(cache.readCachedModel('u0')).toBeUndefined();
     expect(
       cache.readCachedModel(`u${PREDICTION_MODEL_CACHE_MAX_USERS}`),

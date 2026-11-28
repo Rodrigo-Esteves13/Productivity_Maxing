@@ -36,10 +36,10 @@ export interface QuestionStat {
   // Tempo ativo acumulado (ms) e quantas respostas trouxeram tempo.
   timeMs: number;
   timed: number;
-  // Relogio do servidor (epoch ms); 0 = nunca.
+  // Server clock (epoch ms); 0 = never.
   lastAt: number;
   wrongAt: number;
-  // Tirada da lista de erradas pelo utilizador (volta a false ao errar).
+  // Removed from the wrong list by the user (goes back to false on a wrong answer).
   dismissed: boolean;
 }
 export type QuizStats = Record<string, QuestionStat>;
@@ -55,7 +55,7 @@ const SUMMARY = {
   createdAt: true,
 } satisfies Prisma.QuizSelect;
 
-// Quem partilhou a copia (so o nome, nunca o email) e se o quiz tem partilha ativa.
+// Who shared the copy (only the name, never the email) and whether the quiz has an active share.
 const SHARE_INFO = {
   sharedBy: { select: { name: true } },
   share: { select: { id: true } },
@@ -87,15 +87,15 @@ const ATTEMPT = {
 
 const NOT_FOUND = 'Quiz not found.';
 const TASK_NOT_FOUND = `Task not found or you don't have access.`;
-// Mensagem unica para qualquer recusa do import: nao diz o que falhou.
+// Single message for any import rejection: does not say what failed.
 const IMPORT_REFUSED = 'This quiz did not pass the checks.';
-// Chaves que nunca passam para um objeto devolvido (poluicao de prototipos),
-// nem nomes herdados de Object.prototype ("toString", "valueOf"...).
+// Keys that never pass into a returned object (prototype pollution),
+// nor names inherited from Object.prototype ("toString", "valueOf"...).
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const isReservedKey = (key: string): boolean =>
   FORBIDDEN_KEYS.has(key) || key in Object.prototype;
 
-// Numero guardado lido sem confiar na BD: inteiro seguro >= 0, senao 0.
+// Stored number read without trusting the DB: safe integer >= 0, otherwise 0.
 const safeCount = (v: unknown): number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : 0;
 
@@ -110,8 +110,8 @@ const EMPTY_STAT: QuestionStat = {
   dismissed: false,
 };
 
-// Figuras guardadas, lidas sem confiar na BD: cada uma volta a passar pela
-// validacao dos diagramas; o que nao for um diagrama valido (ex.: SVG antigo) sai.
+// Stored figures, read without trusting the DB: each one goes through diagram
+// validation again; whatever is not a valid diagram (e.g. old SVG) is dropped.
 function readFigures(raw: Prisma.JsonValue): Record<string, QuizDiagram> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, QuizDiagram> = {};
@@ -122,9 +122,9 @@ function readFigures(raw: Prisma.JsonValue): Record<string, QuizDiagram> {
   return out;
 }
 
-// Le as estatisticas guardadas sem confiar na forma (Json da BD). Objeto sem
-// prototipo: um id antigo como "toString" e uma chave normal, nunca le uma
-// funcao herdada. Chaves proibidas ("__proto__"...) nunca sao ids validos.
+// Reads the stored statistics without trusting the shape (Json from the DB). Object without
+// prototype: an old id such as "toString" is a normal key, never reads an
+// inherited function. Forbidden keys ("__proto__"...) are never valid ids.
 function readStats(raw: Prisma.JsonValue): QuizStats {
   const out = Object.create(null) as QuizStats;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -151,7 +151,7 @@ function readStats(raw: Prisma.JsonValue): QuizStats {
   return out;
 }
 
-// O Json a gravar: estatisticas por pergunta e, se houver, o registo.
+// The Json to save: statistics per question and, if any, the log.
 function statsJson(
   stats: QuizStats,
   log: LoggedAttempt[],
@@ -176,10 +176,10 @@ function questionIds(raw: Prisma.JsonValue): Set<string> {
   );
 }
 
-// Le o texto do import e so o aceita se for exatamente o texto canonico que o
-// servidor gera para o quiz verificado agora. A comparacao byte a byte recusa
-// tudo o que o JSON.parse esconde: chaves repetidas, numeros escritos de outra
-// forma (72.0, 7.2e1), escapes \u, chaves "__proto__" e qualquer espaco a mais.
+// Reads the import text and only accepts it if it is exactly the canonical text the
+// server generates for the quiz verified now. The byte by byte comparison rejects
+// everything JSON.parse hides: repeated keys, numbers written differently
+// (72.0, 7.2e1), \u escapes, "__proto__" keys and any extra space.
 function readCanonicalQuiz(quizJson: string): Quiz {
   let payload: unknown;
   try {
@@ -234,7 +234,7 @@ export class QuizzesService {
         areaId: true,
         taskId: true,
         area: { select: { id: true, name: true } },
-        task: { select: { id: true, title: true } },
+        task: { select: { id: true, title: true, deletedAt: true } },
         attempts: {
           orderBy: { finishedAt: 'desc' },
           take: QUIZ_ATTEMPTS_KEPT,
@@ -249,25 +249,29 @@ export class QuizzesService {
       generators: normalizeGenerators(quiz.generators),
       stats: readStats(quiz.stats),
       areaId: quiz.areaId ?? null,
-      taskId: quiz.taskId ?? null,
+      // A deleted task shows as not linked (the link returns with "Undo").
+      taskId: quiz.task?.deletedAt ? null : (quiz.taskId ?? null),
       area: quiz.area ?? null,
-      task: quiz.task ?? null,
+      task:
+        quiz.task && !quiz.task.deletedAt
+          ? { id: quiz.task.id, title: quiz.task.title }
+          : null,
     };
   }
 
   /**
-   * Volta a verificar o quiz inteiro no servidor antes de gravar. Regra
-   * estrita: o cliente envia o texto canonico de checkQuizText e so passa se
-   * a verificacao do servidor der exatamente o mesmo texto, byte a byte, sem
-   * avisos nem perguntas saltadas. Grava sempre a saida do servidor, nunca o
-   * recebido.
+   * Verifies the whole quiz again on the server before saving. Strict
+   * rule: the client sends the canonical text of checkQuizText and it only passes if
+   * the server check yields exactly the same text, byte by byte, without
+   * warnings or skipped questions. Always saves the server output, never what
+   * was received.
    */
   async import(userId: string, dto: ImportQuizDto) {
     const quiz = readCanonicalQuiz(dto.quizJson);
     const created = await this.prisma.$transaction(async (tx) => {
-      // Tranca a linha do utilizador ate ao fim da transacao: imports em
-      // paralelo do mesmo utilizador esperam aqui, por isso a contagem e o
-      // create nunca passam do limite.
+      // Locks the user row until the end of the transaction: parallel imports
+      // of the same user wait here, so the count and the
+      // create never exceed the limit.
       await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
       const count = await tx.quiz.count({ where: { userId } });
       if (count >= MAX_QUIZZES_PER_USER) {
@@ -289,7 +293,7 @@ export class QuizzesService {
         select: SUMMARY,
       });
     });
-    // So entra um quiz sem perguntas saltadas (o cliente ja as tirou).
+    // Only a quiz without skipped questions gets in (the client already removed them).
     return { ...created, skipped: 0 };
   }
 
@@ -326,10 +330,10 @@ export class QuizzesService {
   }
 
   /**
-   * Valida e junta areaId/taskId ao update. Mesma regra das sessoes de estudo
-   * (StudySessionsService.start): Area oficial ou propria (assertAreaAccessible)
-   * e Task do proprio user; 404 se nao. Task sem areaId no pedido herda a Area
-   * da task; areaId null desliga tambem a task.
+   * Validates and adds areaId/taskId to the update. Same rule as study sessions
+   * (StudySessionsService.start): official or own Area (assertAreaAccessible)
+   * and a Task of the user; 404 otherwise. A task without areaId in the request inherits the
+   * Area of the task; areaId null also unlinks the task.
    */
   private async applyLinks(
     userId: string,
@@ -366,11 +370,11 @@ export class QuizzesService {
     if (count === 0) throw new NotFoundException(NOT_FOUND);
   }
 
-  /** Grava uma tentativa e atualiza o estado de cada pergunta (so do dono). */
+  /** Saves an attempt and updates the state of each question (owner only). */
   submitAttempt(userId: string, id: string, dto: SubmitAttemptDto) {
     return this.prisma.$transaction(async (tx) => {
-      // Tranca a linha do quiz ate ao fim: duas tentativas ao mesmo tempo
-      // leem e gravam as estatisticas uma depois da outra (nenhuma se perde).
+      // Locks the quiz row until the end: two simultaneous attempts
+      // read and save the statistics one after the other (none is lost).
       const locked = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "Quiz" WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`;
       if (locked.length === 0) throw new NotFoundException(NOT_FOUND);
@@ -381,7 +385,7 @@ export class QuizzesService {
       if (!quiz) throw new NotFoundException(NOT_FOUND);
 
       const known = questionIds(quiz.questions);
-      // Chaves gen-<tipo> dos geradores ligados: podem repetir (cada uma conta).
+      // gen-<type> keys of the enabled generators: may repeat (each one counts).
       const genKeys = new Set(
         normalizeGenerators(quiz.generators).map(genStatKey),
       );
@@ -415,7 +419,7 @@ export class QuizzesService {
       });
       const correct = results.filter((r) => r.correct).length;
       const lastScorePct = Math.round((correct / results.length) * PERCENT);
-      // Planeadas: nunca menos que as respondidas nem mais que as do quiz.
+      // Planned: never fewer than the answered ones nor more than those of the quiz.
       const planned = Math.min(
         Math.max(dto.planned ?? 0, results.length),
         Math.max(known.size, results.length),
@@ -464,8 +468,8 @@ export class QuizzesService {
   }
 
   /**
-   * Corre uma escrita com a linha do quiz trancada (so do dono): leituras e
-   * gravacoes das estatisticas ficam em serie, como em submitAttempt.
+   * Runs a write with the quiz row locked (owner only): statistics reads and
+   * writes are serialized, as in submitAttempt.
    */
   private lockedWrite(
     userId: string,
@@ -500,11 +504,11 @@ export class QuizzesService {
     });
   }
 
-  /** Apaga o historico de tentativas do quiz e a ultima nota. */
+  /** Deletes the attempt history of the quiz and the last score. */
   clearAttempts(userId: string, id: string) {
     return this.lockedWrite(userId, id, async (tx, quiz) => {
       await tx.quizAttempt.deleteMany({ where: { quizId: id, userId } });
-      // As estatisticas ficam; o registo por tentativa deixa de servir.
+      // Statistics remain; the per attempt log is no longer of use.
       const hasLog = readAttemptLog(quiz.stats).length > 0;
       await tx.quiz.update({
         where: { id },
@@ -517,9 +521,9 @@ export class QuizzesService {
   }
 
   /**
-   * Apaga uma tentativa; a ultima nota passa a ser a da mais recente que
-   * sobra. Se as respostas da tentativa estiverem no registo, sao descontadas
-   * das estatisticas por pergunta; tentativas antigas deixam-nas como estao.
+   * Deletes an attempt; the last score becomes that of the most recent one
+   * left. If the answers of the attempt are in the log, they are subtracted
+   * from the per question statistics; old attempts leave them as they are.
    */
   removeAttempt(userId: string, id: string, attemptId: string) {
     return this.lockedWrite(userId, id, async (tx, quiz) => {
@@ -554,14 +558,14 @@ export class QuizzesService {
     });
   }
 
-  /** Poe as estatisticas por pergunta a zero. */
+  /** Resets the per question statistics to zero. */
   clearStats(userId: string, id: string) {
     return this.lockedWrite(userId, id, async (tx) => {
       await this.saveStats(tx, id, Object.create(null) as QuizStats, []);
     });
   }
 
-  /** Tira da lista de erradas todas as perguntas (last === false). */
+  /** Removes all questions (last === false) from the wrong list. */
   dismissWrong(userId: string, id: string) {
     return this.lockedWrite(userId, id, async (tx, quiz) => {
       const stats = readStats(quiz.stats);
@@ -572,7 +576,7 @@ export class QuizzesService {
     });
   }
 
-  /** Tira uma pergunta da lista de erradas; id invalido = 400, desconhecido = 404. */
+  /** Removes a question from the wrong list; invalid id = 400, unknown = 404. */
   dismissWrongOne(userId: string, id: string, questionId: string) {
     if (!QUIZ_QUESTION_ID.test(questionId)) {
       throw new BadRequestException('Invalid question id.');

@@ -36,9 +36,9 @@ import {
 const GRADE_DECIMALS = { maxDecimalPlaces: 2 };
 
 /**
- * Campo opcional mas NAO anulavel: so salta a validacao se faltar (undefined).
- * Com @IsOptional() o null passava e ia dar um 500 do Prisma nas colunas
- * NOT NULL.
+ * Optional but NOT nullable field: validation is skipped only when it is missing
+ * (undefined). With @IsOptional() null would pass and cause a Prisma 500 on the
+ * NOT NULL columns.
  */
 const OptionalNotNull = () => ValidateIf((_, value) => value !== undefined);
 
@@ -47,13 +47,13 @@ interface ScaleFields {
   scaleMax?: number;
 }
 
-// So compara quando os dois lados vieram no body; o servico volta a validar
-// depois de juntar com o preset/regras atuais.
+// Compares only when both sides came in the body; the service validates again
+// after merging with the preset/current rules.
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-/** scaleMax tem de ser maior que scaleMin (se ambos vierem). */
+/** scaleMax must be greater than scaleMin (if both are present). */
 function IsAboveScaleMin(options?: ValidationOptions) {
   return (object: object, propertyName: string) => {
     registerDecorator({
@@ -75,7 +75,7 @@ function IsAboveScaleMin(options?: ValidationOptions) {
   };
 }
 
-/** O valor tem de ficar dentro de [scaleMin, scaleMax] (dos lados que vierem). */
+/** The value must stay within [scaleMin, scaleMax] (for whichever sides are present). */
 function IsWithinScale(options?: ValidationOptions) {
   return (object: object, propertyName: string) => {
     registerDecorator({
@@ -101,14 +101,14 @@ function IsWithinScale(options?: ValidationOptions) {
 
 const KIND_MAX_BELOW: CustomRuleKind = 'MAX_BELOW';
 
-/** Texto vazio (ou so espacos) passa a null; o resto vem sem espacos nas pontas. */
+/** Empty (or whitespace-only) text becomes null; the rest is returned trimmed. */
 const trimToNull = ({ value }: { value: unknown }): unknown => {
   if (typeof value !== 'string') return value;
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
 };
 
-/** Uma regra extra. maxBelow so existe (e e obrigatorio) em MAX_BELOW. */
+/** One extra rule. maxBelow only exists (and is required) in MAX_BELOW. */
 export class CustomRuleDto {
   @ApiPropertyOptional({ enum: CUSTOM_RULE_KINDS })
   @IsIn(CUSTOM_RULE_KINDS)
@@ -144,7 +144,7 @@ export class CustomRuleDto {
   labelContains?: string | null;
 }
 
-/** maxBelow so faz sentido em MAX_BELOW. */
+/** maxBelow only makes sense in MAX_BELOW. */
 function IsNullForGroupAvg(options?: ValidationOptions) {
   return (object: object, propertyName: string) => {
     registerDecorator({
@@ -166,11 +166,11 @@ function IsNullForGroupAvg(options?: ValidationOptions) {
 }
 
 /**
- * PUT das regras de um programa ou cadeira. Tudo opcional: o que faltar vem
- * do preset escolhido (presetKey) ou, sem preset, das regras ja gravadas e
- * por fim do preset generico. null desliga so as regras opcionais
- * (presetKey, componentMinGrade, secondThreshold, maxBelowSecondThreshold);
- * nos restantes campos null e rejeitado.
+ * PUT of the rules of a program or course. Everything is optional: what is
+ * missing comes from the chosen preset (presetKey) or, without a preset, from
+ * the already saved rules and finally from the generic preset. null turns off
+ * only the optional rules (presetKey, componentMinGrade, secondThreshold,
+ * maxBelowSecondThreshold); in the other fields null is rejected.
  */
 export class UpsertApprovalRulesDto {
   @ApiPropertyOptional({ enum: APPROVAL_PRESET_KEYS, nullable: true })

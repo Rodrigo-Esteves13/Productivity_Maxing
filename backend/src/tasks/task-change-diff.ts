@@ -1,8 +1,8 @@
-// Historico de alteracoes de uma task: compara a task antes e depois de um
-// PATCH e devolve uma linha por campo que mudou. Puro, sem BD.
+// Change history of a task: compares the task before and after a
+// PATCH and returns one row per changed field. Pure, no DB.
 
-// Campos acompanhados (os que o user reconhece como "mudei isto"). Nunca
-// renomear: o nome fica guardado em TaskChange.field e e traduzido no frontend.
+// Tracked fields (those the user recognizes as "I changed this"). Never
+// rename: the name is stored in TaskChange.field and translated in the frontend.
 export const TRACKED_TASK_FIELDS = [
   'title',
   'date',
@@ -29,8 +29,8 @@ export interface TaskChangeRow {
   toValue: string | null;
 }
 
-// Valores longos (titulos) ficam cortados: o historico e para ler, nao para
-// guardar o texto inteiro.
+// Long values (titles) are truncated: the history is for reading, not for
+// storing the whole text.
 export const CHANGE_VALUE_MAX = 200;
 
 export function stringifyChangeValue(

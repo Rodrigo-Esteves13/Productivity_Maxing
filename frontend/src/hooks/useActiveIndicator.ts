@@ -5,10 +5,10 @@ export interface IndicatorRect {
   width: number;
 }
 
-// Mede o item ativo (data-active="true") dentro do contentor para um
-// indicador absoluto deslizar ate ele. O contentor tem de ser `relative`.
-// O indicador so aparece depois da primeira medicao, por isso nao anima ao
-// carregar a pagina; dai em diante desliza entre itens.
+// Measures the active item (data-active="true") inside the container so
+// an absolute indicator slides to it. The container must be `relative`.
+// The indicator only appears after the first measurement, so it does not
+// animate on page load; from then on it slides between items.
 export function useActiveIndicator<T extends HTMLElement>(activeKey: string) {
   const containerRef = useRef<T>(null);
   const [rect, setRect] = useState<IndicatorRect | null>(null);

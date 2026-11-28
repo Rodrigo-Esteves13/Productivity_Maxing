@@ -1,7 +1,7 @@
 import { ACCOUNT_SCOPED_KEYS, accountStorageKey } from './storageKeys';
 
-// Alvo de media da calculadora "o que preciso", guardado por Area (ou pelo
-// periodo todo) so neste browser. Mapa { chave: texto do campo }.
+// Average target of the "what do I need" calculator, stored per Area (or for the
+// whole period) only in this browser. Map { key: field text }.
 export type GradeTargets = Record<string, string>;
 
 export function parseGradeTargets(raw: string | null): GradeTargets {
@@ -17,7 +17,7 @@ export function parseGradeTargets(raw: string | null): GradeTargets {
   }
 }
 
-// Valor vazio apaga a entrada, para o mapa nao crescer com chaves mortas.
+// An empty value deletes the entry, so the map does not grow with dead keys.
 export function withGradeTarget(targets: GradeTargets, key: string, value: string): GradeTargets {
   const { [key]: _dropped, ...rest } = targets;
   void _dropped;
@@ -36,6 +36,6 @@ export function saveGradeTargets(targets: GradeTargets): void {
   try {
     localStorage.setItem(accountStorageKey(ACCOUNT_SCOPED_KEYS.gradeTargets), JSON.stringify(targets));
   } catch {
-    // Sem armazenamento (modo privado): o alvo so dura nesta visita.
+    // No storage (private mode): the target only lasts for this visit.
   }
 }

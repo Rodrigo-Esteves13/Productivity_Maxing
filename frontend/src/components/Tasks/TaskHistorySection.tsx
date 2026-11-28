@@ -40,7 +40,7 @@ function HistoryList({ taskId }: TaskHistorySectionProps) {
   );
 }
 
-// Historico de alteracoes da task, so carregado quando o user o abre.
+// Change history of the task, only loaded when the user opens it.
 export default function TaskHistorySection({ taskId }: TaskHistorySectionProps) {
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);

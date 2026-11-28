@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// O valor so avanca depois de `delayMs` sem mudancas (pesquisas no servidor).
+// The value only advances after `delayMs` without changes (server searches).
 export function useDebouncedValue<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {

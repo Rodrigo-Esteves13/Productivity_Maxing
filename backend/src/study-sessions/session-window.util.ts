@@ -1,16 +1,16 @@
-// Regras para o intervalo [inicio, fim] de uma sessao escrita ou corrigida
-// a mao. Puras (sem BD) para se testarem a parte. Existem porque o tempo de
-// estudo alimenta as previsoes: um intervalo absurdo estraga-as.
+// Rules for the [start, end] interval of a session entered or corrected
+// by hand. Pure (no DB) so they can be tested separately. They exist because study
+// time feeds the predictions: an absurd interval ruins them.
 
 import { MS_PER_DAY, MS_PER_MINUTE } from '../common/time.constants';
 
 export const MAX_SESSION_MINUTES = 16 * 60;
-// Quanto para tras se pode registar uma sessao.
+// How far back a session can be logged.
 export const MAX_BACKDATE_DAYS = 400;
-// Tolerancia a relogios ligeiramente desfasados entre browser e servidor.
+// Tolerance for slightly skewed clocks between browser and server.
 const FUTURE_TOLERANCE_MS = 60_000;
 
-/** Mensagem de erro, ou null se o intervalo e aceitavel. */
+/** Error message, or null if the interval is acceptable. */
 export function validateSessionWindow(
   start: Date,
   end: Date,

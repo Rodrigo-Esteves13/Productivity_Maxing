@@ -23,7 +23,7 @@ import {
 } from './pads.constants';
 import { isUniqueViolation } from '../common/prisma-errors';
 
-// Quem fez o pedido de moderacao, para o security log.
+// Who made the moderation request, for the security log.
 export interface AdminRequestInfo {
   adminId: string;
   ip: string;
@@ -32,15 +32,15 @@ export interface AdminRequestInfo {
   userAgent?: string;
 }
 
-// Quem esta a ler/escrever: uma conta, ou ninguem (so o hash do IP).
+// Who is reading/writing: an account, or nobody (only the IP hash).
 export interface PadViewer {
   userId: string | null;
   ipHash: string | null;
 }
 
-// Sem nome de quem escreveu ou trancou: o pad e publico, mostrar quem
-// editou expunha nomes a desconhecidos. So se diz se esta trancado e se
-// foi quem pergunta que o trancou.
+// No name of who wrote or locked: the pad is public, showing who
+// edited would expose names to strangers. It only says whether it is locked and
+// whether the requester is the one who locked it.
 export interface PadView {
   slug: string;
   content: string;
@@ -48,7 +48,7 @@ export interface PadView {
   updatedAt: string | null;
   locked: boolean;
   lockedByMe: boolean;
-  // Limite de caracteres que ESTE visitante pode gravar.
+  // Character limit that THIS visitor can save.
   maxLength: number | null;
 }
 
@@ -92,8 +92,8 @@ export class PadsService {
     private readonly securityLogs: SecurityLogsService,
   ) {}
 
-  // Um pad que ainda nao existe le-se como vazio (versao 0); so passa a
-  // existir na primeira gravacao.
+  // A pad that does not exist yet reads as empty (version 0); it only comes to
+  // exist on the first save.
   async get(slug: string, viewer: PadViewer): Promise<PadView> {
     const pad = await this.prisma.pad.findUnique({
       where: { slug },
@@ -102,8 +102,8 @@ export class PadsService {
     return toView(slug, pad, viewer);
   }
 
-  // Concorrencia otimista: so grava se ninguem gravou desde baseVersion.
-  // Se alguem gravou, 409 com o pad atual para o cliente decidir.
+  // Optimistic concurrency: only saves if nobody saved since baseVersion.
+  // If someone saved, 409 with the current pad for the client to decide.
   async save(
     viewer: PadViewer,
     slug: string,
@@ -133,8 +133,8 @@ export class PadsService {
     });
   }
 
-  // Trancar: todos continuam a ler, so esta conta edita. Um pad que ainda
-  // nao existe passa a existir (vazio) ja trancado.
+  // Locking: everyone keeps reading, only this account edits. A pad that does not
+  // exist yet comes into existence (empty) already locked.
   async lock(userId: string, slug: string): Promise<PadView> {
     const viewer = { userId, ipHash: null };
     const { count } = await this.prisma.pad.updateMany({
@@ -159,7 +159,7 @@ export class PadsService {
           });
         } catch (err) {
           if (!isUniqueViolation(err)) throw err;
-          // Alguem criou-o entretanto: tenta trancar outra vez.
+          // Someone created it meanwhile: try to lock again.
           return this.lock(userId, slug);
         }
       }
@@ -167,7 +167,7 @@ export class PadsService {
     return this.get(slug, viewer);
   }
 
-  // Destrancar: quem trancou, ou um admin (moderacao).
+  // Unlock: whoever locked it, or an admin (moderation).
   async unlock(userId: string, slug: string, isAdmin: boolean) {
     const { count } = await this.prisma.pad.updateMany({
       where: { slug, ...(isAdmin ? {} : { lockedById: userId }) },
@@ -177,8 +177,8 @@ export class PadsService {
     return this.get(slug, { userId, ipHash: null });
   }
 
-  // Chamado pelo cron (RemindersService.run): apaga pads sem edicoes ha
-  // PAD_EXPIRY_DAYS. Os trancados ficam (tem dono com conta).
+  // Called by the cron (RemindersService.run): deletes pads without edits for
+  // PAD_EXPIRY_DAYS. Locked ones stay (they have an owner with an account).
   async deleteExpired(now = new Date()): Promise<number> {
     const { count } = await this.prisma.pad.deleteMany({
       where: {
@@ -211,8 +211,8 @@ export class PadsService {
     slug: string,
     dto: SavePadDto,
   ): Promise<PadView | null> {
-    // Trancado por outra conta = nao grava (0 linhas, como um conflito; o
-    // save distingue os dois casos a seguir).
+    // Locked by another account = does not save (0 rows, like a conflict; the
+    // save distinguishes the two cases next).
     const lockFilter = viewer.userId
       ? { OR: [{ lockedById: null }, { lockedById: viewer.userId }] }
       : { lockedById: null };
@@ -227,21 +227,21 @@ export class PadsService {
     return count === 0 ? null : this.get(slug, viewer);
   }
 
-  // Conta: guarda quem; sem conta: so o hash do IP.
+  // Account: stores who; without account: only the IP hash.
   private authorFields(viewer: PadViewer) {
     return viewer.userId
       ? { updatedById: viewer.userId, updatedByIpHash: null }
       : { updatedById: null, updatedByIpHash: viewer.ipHash };
   }
 
-  // Moderacao: pads alterados mais recentemente, com quem gravou por ultimo
-  // (conta ou hash do IP). So admins (o controller aplica o RolesGuard); os
-  // utilizadores nunca veem quem editou um pad.
+  // Moderation: most recently changed pads, with who saved last
+  // (account or IP hash). Admins only (the controller applies RolesGuard);
+  // users never see who edited a pad.
   listRecentForAdmin() {
     return this.findPadsForAdmin({ take: ADMIN_PADS_PAGE_SIZE });
   }
 
-  // Moderacao: todos os pads, com pesquisa por nome e paginacao.
+  // Moderation: all pads, with search by name and pagination.
   async searchForAdmin(query: QueryAdminPadsDto) {
     const where: Prisma.PadWhereInput = query.q
       ? { slug: { contains: query.q } }
@@ -257,8 +257,8 @@ export class PadsService {
     return { total, items };
   }
 
-  // Moderacao: todas as origens bloqueadas, mais recentes primeiro, com o
-  // numero de pads cuja ultima gravacao veio de cada uma.
+  // Moderation: all blocked origins, most recent first, with the
+  // number of pads whose last save came from each one.
   async listBlockedSourcesForAdmin(query: QueryBlockedSourcesDto) {
     const [total, rows] = await Promise.all([
       this.prisma.padBlockedSource.count(),
@@ -331,7 +331,7 @@ export class PadsService {
     }));
   }
 
-  // Moderacao: impede uma origem sem conta (hash do IP) de gravar pads.
+  // Moderation: prevents an origin without account (IP hash) from saving pads.
   async blockSourceAsAdmin(ipHash: string, request: AdminRequestInfo) {
     await this.prisma.padBlockedSource.upsert({
       where: { ipHash },

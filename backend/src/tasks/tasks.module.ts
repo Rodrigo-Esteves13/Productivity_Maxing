@@ -20,7 +20,7 @@ import { CommonModule } from '../common/common.module';
     WeeklyReviewService,
     TaskAttachmentsService,
   ],
-  // TaskPacksModule cria tasks pela mesma TasksService.create (regras iguais).
+  // TaskPacksModule creates tasks through the same TasksService.create (same rules).
   exports: [TasksService],
 })
 export class TasksModule {}

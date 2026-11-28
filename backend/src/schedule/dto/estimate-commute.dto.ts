@@ -2,10 +2,10 @@ import { IsString, IsNotEmpty, IsEnum, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { CommuteMode } from '@prisma/client';
 
-// Ambos obrigatórios: este endpoint grava logo homeAddress/campusAddress +
-// o commuteMinutes resultante no User (ver ScheduleService.estimateCommute)
-// - não é só um "preview", é o próprio fluxo de configurar automaticamente.
-// Para só editar o valor manual sem endereços, o caminho continua a ser
+// Both required: this endpoint immediately saves homeAddress/campusAddress +
+// the resulting commuteMinutes on the User (see ScheduleService.estimateCommute).
+// It is not just a "preview", it is the automatic setup flow itself.
+// To edit only the manual value without addresses, the path is still
 // PATCH /auth/me { commuteMinutes }.
 export class EstimateCommuteDto {
   @ApiProperty({ example: 'Rua Exemplo 123, Porto' })
@@ -20,11 +20,11 @@ export class EstimateCommuteDto {
   @MaxLength(300)
   campusAddress: string;
 
-  // Nem todo o estudante tem carro - mode escolhe que tipo de rota a
-  // Distance Matrix API calcula (os valores do enum batem certo com os
-  // aceites pela própria API). Obrigatório porque não há um "modo certo
-  // por omissão" que sirva para todos - o frontend tem sempre um
-  // dropdown selecionado, nunca fica por escolher.
+  // Not every student has a car: mode selects which kind of route the
+  // Distance Matrix API computes (the enum values match the ones
+  // accepted by the API itself). Required because there is no "right default
+  // mode" that fits everyone. The frontend always has a
+  // dropdown selected, it is never left unchosen.
   @ApiProperty({ enum: CommuteMode, example: CommuteMode.TRANSIT })
   @IsEnum(CommuteMode)
   mode: CommuteMode;

@@ -28,7 +28,7 @@ const component = (over: Partial<PlanComponentRow>): PlanComponentRow => ({
 });
 
 describe('applyPlanScenario', () => {
-  it('avaliacao por fazer usa o alvo; sem alvo, a mediana da cadeira', () => {
+  it('pending assessment uses the target; without a target, the course median', () => {
     const items = applyPlanScenario(
       [
         task({ title: 'A', realGrade: 10, weightPercentage: 25 }),
@@ -44,7 +44,7 @@ describe('applyPlanScenario', () => {
     expect(byTitle.get('E')).toBe(14);
   });
 
-  it('componente sem notas leva a mediana; periodo arquivado nunca e preenchido', () => {
+  it('component without grades takes the median; an archived period is never filled in', () => {
     const items = applyPlanScenario(
       [
         task({ realGrade: 12 }),
@@ -63,16 +63,16 @@ describe('applyPlanScenario', () => {
     ]);
   });
 
-  it('sem nota nenhuma em lado nenhum, o que nao tem alvo fica de fora', () => {
+  it('with no grade anywhere, items without a target are left out', () => {
     const items = applyPlanScenario([task({})], [component({})]);
     expect(items).toEqual([]);
   });
 
-  it('tasks sem peso e sem nota nao entram (como no cenario real)', () => {
+  it('tasks without weight and without grade are excluded (as in the real scenario)', () => {
     const items = applyPlanScenario(
       [
         task({ realGrade: 10 }),
-        task({ title: 'Sem peso', weightPercentage: null, targetGrade: 20 }),
+        task({ title: 'No weight', weightPercentage: null, targetGrade: 20 }),
       ],
       [],
     );
@@ -91,24 +91,24 @@ describe('applyPlanScenario', () => {
       ],
     });
 
-    it('arredonda so as notas reais lancadas quando ligado', () => {
+    it('rounds only entered real grades when on', () => {
       const { tasks, components } = rows();
       const items = applyPlanScenario(tasks, components, true);
       const byTitle = new Map(items.map((i) => [i.title, i.realGrade]));
       expect(byTitle.get('Real')).toBe(16);
-      // Alvo escrito pelo user (hipotetico): nunca arredondado.
+      // Target typed by the user (hypothetical): never rounded.
       expect(byTitle.get('Alvo')).toBe(12.5);
       const componentGrades = items
         .filter((i) => i.title === undefined)
         .map((i) => i.realGrade);
-      // 14.5 real -> 15; o segundo leva a mediana do plano (hipotetico), fica igual.
+      // 14.5 real -> 15; the second takes the plan median (hypothetical), stays the same.
       expect(componentGrades[0]).toBe(15);
-      // Mediana da cadeira [16, 14, 15, 14.5] = 14.75; media com 14.5 = 14.63
-      // (2 casas, computeComponentGrade). Sem arredondar ao inteiro.
+      // Course median [16, 14, 15, 14.5] = 14.75; average with 14.5 = 14.63
+      // (2 decimals, computeComponentGrade). Without rounding to an integer.
       expect(componentGrades[1]).toBe(14.63);
     });
 
-    it('nao mexe em nada quando desligado', () => {
+    it('changes nothing when off', () => {
       const { tasks, components } = rows();
       const items = applyPlanScenario(tasks, components, false);
       const byTitle = new Map(items.map((i) => [i.title, i.realGrade]));
@@ -150,12 +150,12 @@ describe('loadScenarioGradedItems (real)', () => {
       },
     }) as unknown as PrismaService;
 
-  it('arredonda cada nota intercalar quando ligado', async () => {
+  it('rounds each interim grade when on', async () => {
     const items = await loadScenarioGradedItems(prisma(), {}, {}, 'real', true);
     expect(items.map((i) => i.realGrade)).toEqual([16, 15]);
   });
 
-  it('devolve as notas como estao quando desligado', async () => {
+  it('returns grades as they are when off', async () => {
     const items = await loadScenarioGradedItems(prisma(), {}, {}, 'real');
     expect(items.map((i) => i.realGrade)).toEqual([15.5, 14.5]);
   });

@@ -46,7 +46,7 @@ export default function PrioritiesTable({ priorities, onEdit, onToggleActive }: 
 
   return (
     <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl overflow-hidden shadow-xl">
-      {/* Mobile: um cartao por prioridade, com as mesmas acoes da tabela */}
+      {/* Mobile: one card per priority, with the same actions as the table */}
       <ul className="divide-y divide-neutral-800 md:hidden">
         {priorities.map((p) => (
           <li key={p.id} className="space-y-2 p-4">

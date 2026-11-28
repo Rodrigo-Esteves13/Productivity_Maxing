@@ -32,11 +32,11 @@ interface ReceivedFormProps {
   item: FinanceOwedItem;
   onSubmit: (changes: ReceivedChanges, requestId: string) => Promise<boolean>;
   onCancel: () => void;
-  // Pagamento parcial: o valor e obrigatorio e a divida continua aberta.
+  // Partial payment: the amount is required and the debt stays open.
   partial?: boolean;
 }
 
-// "Marcar como recebido": dia (nao antes do emprestimo) e valor recebido opcional.
+// "Mark as received": day (not before the loan) and optional received amount.
 function ReceivedForm({ item, onSubmit, onCancel, partial = false }: ReceivedFormProps) {
   const { t } = useI18n();
   const { submit, isSubmitting } = useIdempotentSubmit();
@@ -51,7 +51,7 @@ function ReceivedForm({ item, onSubmit, onCancel, partial = false }: ReceivedFor
       setError(t('finance.owed.invalidReceived'));
       return;
     }
-    // Pagamento parcial so ate ao principal; o valor com juros vai por "Marcar como recebido".
+    // Partial payment only up to the principal; the amount with interest goes through "Mark as received".
     if (partial && cents !== null && cents > item.principalCents) {
       setError(t('financeFixes.owed.paymentAbovePrincipal'));
       return;
@@ -183,8 +183,8 @@ interface FinanceOwedProps {
   onUndoPayment: (paymentId: string) => Promise<void>;
 }
 
-// Desfazer um pagamento do historico: confirmacao, estado "a desfazer" e
-// erro dentro do proprio dialogo (fica aberto ate correr bem ou cancelar).
+// Undo a payment from the history: confirmation, "undoing" state and
+// error inside the dialog itself (stays open until it succeeds or is cancelled).
 function useUndoPayment(onUndoPayment: FinanceOwedProps['onUndoPayment']) {
   const { t } = useI18n();
   const [target, setTarget] = useState<FinanceOwedPaymentRow | null>(null);
@@ -215,8 +215,8 @@ function useUndoPayment(onUndoPayment: FinanceOwedProps['onUndoPayment']) {
   };
 }
 
-// Dinheiro que me devem (fora do saldo ate ser recebido) e dinheiro retido
-// pelo empregador (so informativo).
+// Money owed to me (outside the balance until received) and money held
+// by the employer (informational only).
 export default function FinanceOwed({ owed, held, payments, currency, onReceived, onPayment, onRemove, onUndoPayment }: FinanceOwedProps) {
   const { t, lang } = useI18n();
   const moneyText = useMoneyText();

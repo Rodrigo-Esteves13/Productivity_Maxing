@@ -3,15 +3,15 @@ import { SecurityEventType, SessionRevokeReason } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { isTwoFactorEnabled } from '../../config/app.config';
 
-// Tetos do export "Download my security activity" (pagina Devices). Uma
-// conta normal tem meia duzia de sessoes (as expiradas e as revogadas ha mais
-// de 7 dias sao apagadas pelo cron); isto so limita um caso patologico.
+// Ceilings of the "Download my security activity" export (Devices page). A normal
+// account has half a dozen sessions (the expired ones and those revoked more than 7
+// days ago are deleted by the cron); this only limits a pathological case.
 export const SECURITY_EXPORT_MAX_SESSIONS = 200;
 export const SECURITY_EXPORT_MAX_EVENTS = 200;
 
-// Que linhas do SecurityLog contam como atividade de seguranca do proprio
-// utilizador. Os tipos ADMIN_* ficam de fora: ai o userId e o do admin que
-// fez a moderacao, nao um evento sobre a conta.
+// Which SecurityLog rows count as security activity of the user themselves. The
+// ADMIN_* types are left out: there the userId is that of the admin who did the
+// moderation, not an event about the account.
 export const SECURITY_EXPORT_EVENT_TYPES: readonly SecurityEventType[] = [
   SecurityEventType.REFRESH_TOKEN_REUSE,
   SecurityEventType.RATE_LIMIT_EXCEEDED,
@@ -24,8 +24,8 @@ export interface SecurityActivitySession {
   revokedAt: Date | null;
   revokedReason: SessionRevokeReason | null;
   userAgent: string | null;
-  // Ja vem mascarado da BD (IPv4 /24, IPv6 /48), igual ao que a pagina
-  // Devices mostra. Nunca o IP completo.
+  // Already comes masked from the DB (IPv4 /24, IPv6 /48), the same as the Devices
+  // page shows. Never the full IP.
   ipMasked: string | null;
   current: boolean;
 }
@@ -40,7 +40,7 @@ export interface SecurityActivityEvent {
 export interface SecurityActivityExport {
   generatedAt: Date;
   accountCreatedAt: Date | null;
-  // null com o 2FA desligado no backend (TWO_FACTOR_ENABLED) ou nao ativo.
+  // null with 2FA turned off in the backend (TWO_FACTOR_ENABLED) or not active.
   twoFactorEnabledAt: Date | null;
   sessions: SecurityActivitySession[];
   events: SecurityActivityEvent[];
@@ -49,13 +49,13 @@ export interface SecurityActivityExport {
 }
 
 /**
- * Export pessoal do que a BD ja guarda sobre a seguranca da conta: sessoes
- * por dispositivo (incluindo revogadas ainda guardadas), eventos do
- * SecurityLog do proprio utilizador e a data de ativacao do 2FA.
+ * Personal export of what the DB already stores about account security:
+ * per-device sessions (including revoked ones still stored), SecurityLog events
+ * of the user themselves and the 2FA activation date.
  *
- * Regras: todas as queries filtram por userId; os select sao explicitos e
- * nunca leem hashes, tokens, segredos nem o IP completo do SecurityLog (a
- * pagina Devices nao o mostra, por isso o export tambem nao).
+ * Rules: all queries filter by userId; the selects are explicit and never read
+ * hashes, tokens, secrets or the full IP of the SecurityLog (the Devices page
+ * does not show it, so neither does the export).
  */
 @Injectable()
 export class SecurityActivityService {
@@ -84,7 +84,7 @@ export class SecurityActivityService {
           ipMasked: true,
         },
         orderBy: { createdAt: 'desc' },
-        // +1 so para saber se ficou alguma de fora.
+        // +1 only to know whether any was left out.
         take: SECURITY_EXPORT_MAX_SESSIONS + 1,
       }),
       this.prisma.securityLog.findMany({
@@ -100,8 +100,8 @@ export class SecurityActivityService {
       }),
     ]);
 
-    // Campos copiados um a um (e nao `...row`): mesmo que o select mude, uma
-    // coluna nova (hash, token) nunca passa para o export sem querer.
+    // Fields copied one by one (and not `...row`): even if the select changes, a new
+    // column (hash, token) never slips into the export by accident.
     const sessions = sessionRows
       .slice(0, SECURITY_EXPORT_MAX_SESSIONS)
       .map((row) => ({

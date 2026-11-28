@@ -13,7 +13,7 @@ interface FocusModeOverlayProps {
   onClose: () => void;
 }
 
-// Ecra limpo so com o tempo e a task, por cima de tudo. Esc sai.
+// Clean screen with only the time and the task, above everything. Esc exits.
 export default function FocusModeOverlay({ onClose }: FocusModeOverlayProps) {
   const { t } = useI18n();
   const { activeSession, isSubmitting, timerPlan } = useActiveStudySession();
@@ -37,9 +37,9 @@ export default function FocusModeOverlay({ onClose }: FocusModeOverlayProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Em ecra inteiro o browser consome o Esc para sair do fullscreen e o
-  // keydown nunca chega a pagina. Sair do fullscreen (Esc ou F11) passa a
-  // fechar tambem o modo foco.
+  // In fullscreen the browser consumes Esc to exit fullscreen and the
+  // keydown never reaches the page. Leaving fullscreen (Esc or F11) now
+  // also closes focus mode.
   useEffect(() => {
     const onFullscreenChange = () => {
       if (!document.fullscreenElement) onClose();
@@ -48,7 +48,7 @@ export default function FocusModeOverlay({ onClose }: FocusModeOverlayProps) {
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, [onClose]);
 
-  // Se a sessao acabar (parada aqui ou noutra tab), o modo foco fecha-se.
+  // If the session ends (stopped here or in another tab), focus mode closes.
   useEffect(() => {
     if (!activeSession) {
       exitFullscreen();

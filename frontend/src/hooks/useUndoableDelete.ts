@@ -3,17 +3,17 @@ import { useFeedback } from '../context/useFeedback';
 import { useI18n } from '../i18n/useI18n';
 
 export interface UndoableDeleteOptions<T = unknown> {
-  // Mensagem do toast, ja traduzida ("Tarefa apagada").
+  // Toast message, already translated ("Task deleted").
   message: string;
-  // Recria o registo apagado pelo endpoint de criacao habitual, com os mesmos dados.
+  // Recreates the deleted record through the usual create endpoint, with the same data.
   restore: () => Promise<T>;
-  // Corre depois de restaurar com sucesso (por norma, repor o estado local).
+  // Runs after a successful restore (normally, to restore the local state).
   onRestored?: (restored: T) => void;
 }
 
-// Toast com "Anular" depois de apagar. Padrao irmao de useCompleteWithUndo:
-// o apagar ja foi feito no servidor e anular recria o registo com os mesmos
-// dados (o id muda). Se a recriacao falhar, mostra um erro.
+// Toast with "Undo" after deleting. Sibling pattern of useCompleteWithUndo:
+// the delete was already done on the server and undo recreates the record with the same
+// data (the id changes). If the recreation fails, shows an error.
 export function useUndoableDelete() {
   const { notify } = useFeedback();
   const { t } = useI18n();

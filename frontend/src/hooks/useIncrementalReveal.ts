@@ -13,16 +13,16 @@ interface RevealState {
   count: number;
 }
 
-// Mostra uma lista grande aos bocados ("Show more") em vez de a despejar
-// toda no ecra. `resetKey` volta ao primeiro bloco quando muda (ex: o
-// intervalo de dias escolhido). O reset e derivado em render (sem useEffect)
-// para nao haver um render extra com a lista errada.
+// Shows a large list in chunks ("Show more") instead of dumping it all on
+// screen. `resetKey` goes back to the first block when it changes (e.g. the
+// chosen day range). The reset is derived during render (without useEffect)
+// so there is no extra render with the wrong list.
 export function useIncrementalReveal(
   total: number,
   pageSize: number,
   resetKey?: string | number,
-  // Linhas que tem de estar visiveis (ex: ate a linha escolhida). O que ja
-  // foi revelado por isto mantem-se quando o minimo volta a descer.
+  // Rows that must be visible (e.g. up to the chosen row). What has already
+  // been revealed by this stays when the minimum goes back down.
   minVisible = 0,
 ): UseIncrementalRevealReturn {
   const [state, setState] = useState<RevealState>({ key: resetKey, count: pageSize });

@@ -11,7 +11,7 @@ import type { Area } from '../../types/models';
 interface ImportCardsModalProps {
   areas: Area[];
   existingFronts: string[];
-  // Total de cartoes do user (limite global).
+  // Total of the user's cards (global limit).
   existingCount: number;
   defaultAreaId: string | null;
   onImport: (cards: { front: string; back: string }[], areaId: string | null) => Promise<boolean>;
@@ -20,8 +20,8 @@ interface ImportCardsModalProps {
 
 const PREVIEW_ROWS = 5;
 
-// Cola texto "frente<TAB>verso" (Quizlet, Anki, folha de calculo), ve o
-// resumo e importa de uma vez. O pai remonta (key) a cada abertura.
+// Paste "front<TAB>back" text (Quizlet, Anki, spreadsheet), see the
+// summary and import all at once. The parent remounts (key) on each opening.
 export default function ImportCardsModal({ areas, existingFronts, existingCount, defaultAreaId, onImport, onClose }: ImportCardsModalProps) {
   const { t } = useI18n();
   const [text, setText] = useState('');

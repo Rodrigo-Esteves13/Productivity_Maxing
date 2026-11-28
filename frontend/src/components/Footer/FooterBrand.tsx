@@ -5,8 +5,8 @@ import { REPO_URL, CONTACT_EMAIL } from '../../lib/constants';
 import { LANGUAGES, type LanguageCode } from '../../i18n/languages';
 import { useI18n } from '../../i18n/useI18n';
 
-// Data da ultima novidade. O changelog (muito texto) vem a pedido, para nao
-// pesar no bundle principal onde o footer vive.
+// Date of the latest news item. The changelog (lots of text) comes on demand, so it
+// does not weigh on the main bundle where the footer lives.
 function useLatestUpdateDate(): string | null {
   const [date, setDate] = useState<string | null>(null);
   useEffect(() => {
@@ -66,8 +66,8 @@ export default function FooterBrand() {
         </a>
       </div>
 
-      {/* Lingua tambem aqui: quem abre um link partilhado sem conta nao tem
-          o Perfil para a mudar. */}
+      {/* Language here too: whoever opens a shared link without an account does not have
+          the Profile to change it. */}
       <label className="mt-4 flex items-center gap-2 text-xs text-neutral-500">
         {t('footer.language')}
         <select

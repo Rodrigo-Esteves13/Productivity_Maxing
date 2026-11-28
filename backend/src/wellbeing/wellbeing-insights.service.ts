@@ -28,20 +28,20 @@ export interface WellbeingInsights {
   windowDays: number;
   loggedDays: number;
   averageMood: number | null;
-  // Humor do dia vs foco medio das sessoes desse dia.
+  // Mood of the day vs average focus of that day's sessions.
   moodVsFocus: CorrelationResult;
-  // Humor do dia vs minutos estudados nesse dia.
+  // Mood of the day vs minutes studied that day.
   moodVsStudyMinutes: CorrelationResult;
-  // Energia do dia vs foco medio (so dias com energia registada).
+  // Energy of the day vs average focus (only days with energy recorded).
   energyVsFocus: CorrelationResult;
-  // Stress do dia vs foco medio (so dias com stress registado).
+  // Stress of the day vs average focus (only days with stress recorded).
   stressVsFocus: CorrelationResult;
-  // Humor/energia a cair com a carga mantida ou o stress a subir.
+  // Mood/energy falling with load maintained or stress rising.
   burnout: BurnoutResult;
 }
 
-// Cruza o registo diario do humor com as sessoes de estudo dos ultimos
-// INSIGHTS_WINDOW_DAYS dias. Foco vs notas ja existe (FocusEffectService).
+// Crosses the daily mood record with the study sessions of the last
+// INSIGHTS_WINDOW_DAYS days. Focus vs grades already exists (FocusEffectService).
 @Injectable()
 export class WellbeingInsightsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -98,7 +98,7 @@ export class WellbeingInsightsService {
         return x !== null && y !== null ? [[x, y]] : [];
       });
 
-    // Minutos de estudo da ultima semana e das 3 antes (por dia de Lisboa).
+    // Study minutes of the last week and of the 3 before (by Lisbon day).
     let studyRecent = 0;
     let studyBaseline = 0;
     for (const [key, day] of studyByDay) {
@@ -130,7 +130,7 @@ export class WellbeingInsightsService {
       loggedDays: logs.length,
       averageMood,
       moodVsFocus: pearson(focusPairs((l) => l.mood)),
-      // Dia sem sessoes = 0 minutos: tambem conta (humor baixo, nao estudou).
+      // Day without sessions = 0 minutes: it also counts (low mood, did not study).
       moodVsStudyMinutes: pearson(
         logs.map((l): [number, number] => [
           l.mood,

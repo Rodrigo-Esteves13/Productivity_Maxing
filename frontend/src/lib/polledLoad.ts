@@ -1,4 +1,4 @@
-// Logica sem React dos cartoes que se atualizam sozinhos (ver
+// React free logic of the cards that update themselves (see
 // hooks/useLivePolled).
 
 export interface PolledLoadSink<T> {
@@ -8,8 +8,8 @@ export interface PolledLoadSink<T> {
 }
 
 /**
- * Uma leitura. `silent` (refresco em segundo plano) nao mostra "a carregar" e
- * uma falha mantem o que ja estava no ecra. Nunca lanca.
+ * One read. `silent` (background refresh) does not show "loading" and
+ * a failure keeps what was already on screen. Never throws.
  */
 export async function runPolledLoad<T>(
   fetcher: () => Promise<T>,
@@ -28,8 +28,8 @@ export async function runPolledLoad<T>(
 }
 
 /**
- * Uma escrita: se correr bem avisa os outros cartoes e volta a ler; se falhar
- * chama `onError`. Devolve se a escrita correu bem.
+ * One write: if it succeeds, notifies the other cards and reads again; if it fails,
+ * calls `onError`. Returns whether the write succeeded.
  */
 export async function runPolledAction(
   action: () => Promise<unknown>,

@@ -10,13 +10,13 @@ import { matchesQuery } from '../../lib/listFilter';
 import { useIncrementalReveal } from '../../hooks/useIncrementalReveal';
 import { minVisibleForIndex } from '../../lib/incrementalReveal';
 
-// Notas visiveis antes do "Mostrar mais": uma cadeira com muitas aulas nao
-// desenha a lista toda de uma vez.
+// Notes visible before "Show more": a course with many classes does not
+// draw the whole list at once.
 const ENTRIES_PER_PAGE = 30;
 
-/** Estado de partilha de uma nota (de "As minhas partilhas"). */
+/** Sharing state of a note (from "My shares"). */
 export interface EntryShareBadge {
-  // Pedidos de acesso + sugestoes de editores a espera de decisao.
+  // Access requests + editor suggestions awaiting a decision.
   waiting: number;
 }
 
@@ -24,7 +24,7 @@ interface NotebookEntryListProps {
   entries: NotebookEntrySummary[];
   selectedId: string | null;
   onSelect: (entry: NotebookEntrySummary) => void;
-  // Passar o rato por cima ja pede a entrada: o clique abre-a sem esperar.
+  // Hovering already requests the entry: the click opens it without waiting.
   onPrefetch?: (id: string) => void;
   shareByEntry?: Map<string, EntryShareBadge>;
 }
@@ -42,7 +42,7 @@ export default function NotebookEntryList({ entries, selectedId, onSelect, onPre
     ...typeOptions,
   ];
 
-  // Procura no titulo e no preview (como a pesquisa global procura no conteudo).
+  // Searches title and preview (like global search searches the content).
   const matching = useMemo(
     () =>
       entries.filter(
@@ -50,7 +50,7 @@ export default function NotebookEntryList({ entries, selectedId, onSelect, onPre
       ),
     [entries, typeFilter, query],
   );
-  // A nota aberta (link, pesquisa, anterior/seguinte) fica sempre na lista.
+  // The open note (link, search, previous/next) always stays in the list.
   const selectedPosition = matching.findIndex((e) => e.id === selectedId);
   const { visibleCount, hasMore, showMore } = useIncrementalReveal(
     matching.length,
@@ -59,7 +59,7 @@ export default function NotebookEntryList({ entries, selectedId, onSelect, onPre
     minVisibleForIndex(selectedPosition, ENTRIES_PER_PAGE),
   );
 
-  // Mantém a ordem vinda da API e agrupa por mês (secções contíguas).
+  // Keeps the order from the API and groups by month (contiguous sections).
   const groups = useMemo(() => {
     const result: { key: string; label: string; items: NotebookEntrySummary[] }[] = [];
     for (const entry of matching.slice(0, visibleCount)) {
@@ -75,8 +75,8 @@ export default function NotebookEntryList({ entries, selectedId, onSelect, onPre
     return result;
   }, [matching, visibleCount, lang]);
 
-  // Setas cima/baixo (e Home/End) andam pela lista visivel e abrem a nota,
-  // como num explorador de ficheiros.
+  // Up/down arrows (and Home/End) move through the visible list and open the note,
+  // like in a file explorer.
   const listRef = useRef<HTMLDivElement>(null);
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
@@ -84,7 +84,7 @@ export default function NotebookEntryList({ entries, selectedId, onSelect, onPre
     const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (current === -1 || buttons.length === 0) return;
     event.preventDefault();
-    // Descer a partir da ultima visivel revela o bloco seguinte.
+    // Moving down from the last visible one reveals the next block.
     if (event.key === 'ArrowDown' && current === buttons.length - 1 && hasMore) {
       showMore();
       return;

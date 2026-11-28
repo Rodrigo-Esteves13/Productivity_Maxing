@@ -1,7 +1,7 @@
-// Prompt pronto a colar em qualquer IA (Claude, ChatGPT, Gemini...). Leva
-// o formato JSON exato que o carregamento aceita e regras para perguntas
-// nao obvias e sem padroes. O texto do prompt fica em ingles de proposito
-// (as IAs seguem melhor); as perguntas saem na lingua escolhida.
+// Prompt ready to paste into any AI (Claude, ChatGPT, Gemini...). Carries
+// the exact JSON format the upload accepts and rules for non-obvious,
+// pattern-free questions. The prompt text is in English on purpose
+// (AIs follow it better); the questions come out in the chosen language.
 import { QUIZ_DEFAULT_SECONDS_PER_QUESTION, QUIZ_FORMAT_ID, QUIZ_FORMAT_VERSION, QUIZ_MAX_QUESTIONS, type QuizKind } from './quizFormat';
 import {
   DIAGRAM_ANCHORS,
@@ -36,7 +36,7 @@ export const QUIZ_NOTES_MAX = 20000;
 export const QUIZ_SUBJECT_MAX = 120;
 const DEFAULT_DIFFICULTY: QuizDifficulty = 'exam';
 
-// Linguas das perguntas (codigo BCP 47 e nome que a IA percebe).
+// Question languages (BCP 47 code and a name the AI understands).
 export const QUIZ_LANGUAGES: { code: string; name: string }[] = [
   { code: 'pt-PT', name: 'European Portuguese (pt-PT)' },
   { code: 'en', name: 'English' },
@@ -63,10 +63,10 @@ export interface QuizPromptInput {
 export const clampQuizCount = (count: number) =>
   Number.isFinite(count) ? Math.min(QUIZ_PROMPT_MAX_COUNT, Math.max(QUIZ_PROMPT_MIN_COUNT, Math.round(count))) : QUIZ_PROMPT_MIN_COUNT;
 
-// Diagramas pedidos a IA: so dados (ver quizDiagram.ts), nunca markup. A app desenha-os.
+// Diagrams requested from the AI: data only (see quizDiagram.ts), never markup. The app draws them.
 const FIGURE_SHARE_MIN_PERCENT = 15;
 const FIGURE_SHARE_MAX_PERCENT = 30;
-// Distancia minima sugerida entre dispositivos, para as etiquetas nao se sobreporem.
+// Suggested minimum distance between devices, so that labels do not overlap.
 const FIGURE_MIN_GAP = 120;
 const FIGURE_EXAMPLE_ID = 'topo1';
 const FIGURE_EXAMPLE = {
@@ -96,7 +96,7 @@ const DIFFICULTY_TEXT: Record<QuizDifficulty, string> = {
   hard: 'hard: multi-step reasoning, edge cases, common misconceptions and tricky but fair details',
 };
 
-// Uma dificuldade: linha unica. Varias: mistura repartida e intercalada.
+// One difficulty: single line. Several: distributed and interleaved mix.
 function difficultyText(selected: QuizDifficulty[]): string {
   const ordered = QUIZ_DIFFICULTIES.filter((d) => selected.includes(d));
   const levels = ordered.length > 0 ? ordered : [DEFAULT_DIFFICULTY];
@@ -116,7 +116,7 @@ const KIND_TEXT: Record<QuizKind, string> = {
 
 const FIGURE_PLACEHOLDER = '__FIGURE__';
 
-// A figura do exemplo vai numa so linha para o exemplo ficar curto.
+// The example figure goes on a single line so the example stays short.
 const example = (input: QuizPromptInput) =>
   JSON.stringify(
     {

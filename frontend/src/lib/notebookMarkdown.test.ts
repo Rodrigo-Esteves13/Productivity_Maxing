@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NotebookEntry } from '../types/models';
 import { courseToMarkdown, entryToMarkdown, markdownFileName } from './notebookMarkdown';
 
-// Devolve a chave e as variaveis, para o teste nao depender das traducoes.
+// Returns the key and variables, so the test does not depend on translations.
 const t = (key: string, vars?: Record<string, string | number>) =>
   vars ? `${key}(${Object.values(vars).join(',')})` : key;
 
@@ -52,7 +52,7 @@ describe('entryToMarkdown', () => {
     expect(md).toContain(
       '| Protocolo | Porta |\n| --- | --- |\n| HTTP \\| HTTPS | 80<br>443 |\n| DNS |  |',
     );
-    // A tabela vazia nao aparece.
+    // The empty table does not appear.
     expect(md.match(/\| --- \|/g)).toHaveLength(1);
   });
 

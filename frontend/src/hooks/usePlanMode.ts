@@ -5,14 +5,14 @@ import { OFF_BY_DEFAULT, usePersistedState } from './usePersistedState';
 
 const STORAGE_KEY = 'pm-plan-mode';
 
-// Preferencia local do modo plano (mesmo formato de useExamMode): desligado
-// por omissao, lembrado neste dispositivo.
+// Local preference of plan mode (same format as useExamMode): off by default,
+// remembered on this device.
 export function usePlanModePref() {
   const [isPlanMode, setIsPlanMode] = usePersistedState(STORAGE_KEY, OFF_BY_DEFAULT);
   return { isPlanMode, setIsPlanMode };
 }
 
-/** Le o modo plano do Dashboard (falso fora dele). */
+/** Reads the Dashboard plan mode (false outside it). */
 export function usePlanMode() {
   const value = useContext(PlanModeContext);
   const scenario: GradeScenario = value.isPlanMode ? 'plan' : 'real';

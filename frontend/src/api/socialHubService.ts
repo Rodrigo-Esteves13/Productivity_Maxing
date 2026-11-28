@@ -1,7 +1,7 @@
 import api from './client';
 
-// Espelha NotebookSocialHubService no backend: o que partilhas com cada
-// amigo (nos dois sentidos) e a lista das tuas notas partilhadas.
+// Mirrors NotebookSocialHubService in the backend: what you share with each
+// friend (both ways) and the list of your shared notes.
 export type HubShareRole = 'VIEWER' | 'EDITOR' | 'CO_OWNER';
 export type HubGrantStatus = 'NONE' | 'PENDING' | 'APPROVED';
 
@@ -35,10 +35,10 @@ export interface FriendHub {
   };
   sharedWithMe: HubSharedWithMe[];
   sharedByMe: HubSharedByMe[];
-  // grantId: so existe quando o servidor o envia (cancelar pedido / deixar de ver).
+  // grantId: only exists when the server sends it (cancel request / stop viewing).
   theirNotebook: { status: HubGrantStatus; areaCount: number; grantId?: string | null };
   myNotebook: { status: HubGrantStatus; areaCount: number; grantId: string | null };
-  /** ClassGroups onde estao os dois. */
+  /** ClassGroups where both are. */
   commonClassGroups: { id: string; name: string }[];
 }
 

@@ -10,7 +10,7 @@ const Component = () => null;
 describe('lazyWithPreload', () => {
   beforeEach(() => loadFullForActiveLanguage.mockReset());
 
-  it('so resolve depois de o dicionario inteiro chegar', async () => {
+  it('only resolves after the whole dictionary arrives', async () => {
     let finishDictionary!: () => void;
     loadFullForActiveLanguage.mockReturnValue(new Promise<void>((resolve) => (finishDictionary = resolve)));
     const factory = vi.fn(() => Promise.resolve({ default: Component }));
@@ -26,7 +26,7 @@ describe('lazyWithPreload', () => {
     expect(resolved).toBe(true);
   });
 
-  it('varias chamadas fazem um so pedido', async () => {
+  it('several calls make a single request', async () => {
     loadFullForActiveLanguage.mockResolvedValue(undefined);
     const factory = vi.fn(() => Promise.resolve({ default: Component }));
     const page = lazyWithPreload(factory);
@@ -35,7 +35,7 @@ describe('lazyWithPreload', () => {
     expect(factory).toHaveBeenCalledTimes(1);
   });
 
-  it('se o dicionario falhar, rejeita e a proxima tentativa volta a pedir', async () => {
+  it('if the dictionary fails, it rejects and the next attempt requests it again', async () => {
     loadFullForActiveLanguage.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
     const factory = vi.fn(() => Promise.resolve({ default: Component }));
     const page = lazyWithPreload(factory);

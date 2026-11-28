@@ -15,15 +15,15 @@ export interface RecordSecurityEventInput {
   path: string;
   userAgent?: string | null;
   userId?: string | null;
-  // Nº de bloqueios agregados nesta linha (ver LoggingThrottlerGuard: em
-  // vez de 1 escrita por pedido bloqueado, agrega em memória e faz flush
-  // periódico com a contagem real, para não esgotar o pool de ligações
-  // numa rajada).
+  // Number of blocks aggregated in this row (see LoggingThrottlerGuard: instead
+  // of 1 write per blocked request, it aggregates in memory and flushes
+  // periodically with the real count, so as not to exhaust the connection pool
+  // during a burst).
   count?: number;
 }
 
-// Desempate estavel (data e id): sem ele as paginas por skip/take podiam
-// repetir ou saltar linhas com o mesmo valor na coluna ordenada.
+// Stable tiebreaker (date and id): without it, skip/take pages could
+// repeat or skip rows with the same value in the sorted column.
 function logOrderBy(
   sortBy: SecurityLogSortField = 'createdAt',
   direction: SecurityLogSortDirection = 'desc',
@@ -49,7 +49,7 @@ const WINDOW_TO_MS: Record<
 };
 
 const DEFAULT_LOG_PAGE_SIZE = 25;
-// Quantos IPs aparecem no ranking das ultimas 24h.
+// How many IPs appear in the ranking of the last 24h.
 const TOP_IPS_LIMIT = 10;
 
 @Injectable()
@@ -59,10 +59,10 @@ export class SecurityLogsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Chamado pelo LoggingThrottlerGuard sempre que um pedido é bloqueado por
-   * excesso de rate limit. De propósito nunca lança - um problema a
-   * escrever o log de auditoria não pode impedir o 429 de ser devolvido
-   * (isso seria pior: mascarava o próprio ataque atrás de um erro 500).
+   * Called by LoggingThrottlerGuard whenever a request is blocked for
+   * exceeding the rate limit. Deliberately never throws: a problem
+   * writing the audit log must not prevent the 429 from being returned
+   * (that would be worse: it would hide the attack itself behind a 500 error).
    */
   async recordEvent(input: RecordSecurityEventInput): Promise<void> {
     try {
@@ -119,20 +119,20 @@ export class SecurityLogsService {
   }
 
   /**
-   * Visão agregada para o topo da página de admin: volume recente e quais
-   * IPs estão a martelar mais a API. groupBy em vez de puxar tudo para JS -
-   * a tabela pode crescer bastante em caso de ataque a sério.
+   * Aggregated view for the top of the admin page: recent volume and which
+   * IPs are hammering the API the most. groupBy instead of pulling everything into
+   * JS, since the table can grow a lot in case of a serious attack.
    */
   async getStats() {
     const now = Date.now();
     const last1h = new Date(now - WINDOW_TO_MS['1h']);
     const last24h = new Date(now - WINDOW_TO_MS['24h']);
 
-    // E-07/E-08: cada linha agrega `count` pedidos bloqueados (ver
-    // LoggingThrottlerGuard), por isso soma-se o count em vez de contar
-    // linhas; e só entram bloqueios de rate limit, não as ações de
-    // moderação de pads do próprio admin (que faziam o IP do admin
-    // aparecer como "top offender").
+    // E-07/E-08: each row aggregates `count` blocked requests (see
+    // LoggingThrottlerGuard), so the count is summed instead of counting
+    // rows; and only rate limit blocks are included, not the admin's own pad
+    // moderation actions (which made the admin IP
+    // show up as "top offender").
     const rateLimited = { type: SecurityEventType.RATE_LIMIT_EXCEEDED };
     const [lastHour, last24hSum, topOffenders] = await Promise.all([
       this.prisma.securityLog.aggregate({
@@ -163,8 +163,8 @@ export class SecurityLogsService {
   }
 
   /**
-   * Limpeza manual pelo admin. Sem cron/rotação automática por agora - o
-   * volume não justifica ainda, e um botão "Clear old logs" na UI chega.
+   * Manual cleanup by the admin. No cron/automatic rotation for now: the
+   * volume does not justify it yet, and a "Clear old logs" button in the UI is enough.
    */
   async purge(olderThanDays?: number): Promise<{ deleted: number }> {
     const where: Prisma.SecurityLogWhereInput = olderThanDays

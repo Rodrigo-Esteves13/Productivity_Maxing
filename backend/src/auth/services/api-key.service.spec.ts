@@ -7,7 +7,7 @@ import {
   API_KEY_LAST_USED_DEBOUNCE_MS,
 } from '../dto/auth-limits';
 
-// scrypt real, mas espiado: o cache hit nao o pode chamar.
+// Real scrypt, but spied on: the cache hit must not call it.
 jest.mock('crypto', () => {
   const actual = jest.requireActual<typeof import('crypto')>('crypto');
   return { ...actual, scrypt: jest.fn(actual.scrypt) };
@@ -28,9 +28,9 @@ function setup(lastUsed: Date | null = null) {
   } = { id: KEY_ID, scope: 'TASKS', lastUsed, user: USER };
   const prisma = {
     apiKey: {
-      // So a key "valida" existe: o mock compara o hash com o do token certo.
+      // Only the "valid" key exists: the mock compares the hash with that of the right token.
       findUnique: jest.fn(),
-      // Como a BD real: a proxima leitura ja ve o lastUsed escrito.
+      // Like the real DB: the next read already sees the written lastUsed.
       updateMany: jest
         .fn()
         .mockImplementation(({ data }: { data: { lastUsed: Date } }) => {
@@ -125,7 +125,7 @@ describe('ApiKeyService.validateApiKey cache (S-09)', () => {
       new Promise((resolve) => (release = resolve)),
     );
     const inFlight = s.service.validateApiKey(VALID_TOKEN);
-    // Espera o scrypt acabar e a leitura na BD ficar pendurada.
+    // Waits for the scrypt to finish and for the DB read to be left pending.
     await new Promise((resolve) => setImmediate(resolve));
     while (s.prisma.apiKey.findUnique.mock.calls.length === 0) {
       await new Promise((resolve) => setImmediate(resolve));
@@ -201,7 +201,7 @@ describe('ApiKeyService.validateApiKey cache (S-09)', () => {
 
     now.mockReturnValue(START + API_KEY_CACHE_TTL_MS);
     await service.validateApiKey('token-c');
-    // token-a e token-b expiraram e sairam sem ninguem os voltar a ler.
+    // token-a and token-b expired and left without anyone reading them again.
     expect(service.cachedKeys).toBe(1);
   });
 
@@ -229,7 +229,7 @@ describe('ApiKeyService.validateApiKey cache (S-09)', () => {
         await service.validateApiKey(`token-${i}`);
       }
       const reads = prisma.apiKey.findUnique.mock.calls.length;
-      // A ultima continua em cache; a primeira foi despejada.
+      // The last one is still cached; the first one was evicted.
       await service.validateApiKey(`token-${API_KEY_CACHE_MAX_ENTRIES}`);
       expect(prisma.apiKey.findUnique.mock.calls.length).toBe(reads);
       await service.validateApiKey('token-0');

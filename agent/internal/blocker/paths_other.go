@@ -2,9 +2,9 @@
 
 package blocker
 
-// HostsFilePath devolve o caminho do hosts file em sistemas Unix-like.
-// Isto existe só para o projeto compilar e correr em Linux/macOS durante
-// desenvolvimento/testes - a distribuição final é sempre para Windows.
+// HostsFilePath returns the hosts file path on Unix-like systems.
+// This exists only so the project compiles and runs on Linux/macOS during
+// development/testing. The final distribution is always for Windows.
 func HostsFilePath() string {
 	return "/etc/hosts"
 }

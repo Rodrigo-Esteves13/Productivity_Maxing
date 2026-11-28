@@ -4,8 +4,8 @@ import { foldText } from './textSearch';
 import { taskDayKey, todayKey } from './dateKey';
 import { MS_PER_DAY } from './timeConstants';
 
-// Pesquisa, filtro e ordenacao da pagina Areas. Funcoes puras: o resumo por
-// cadeira (useAreaOverview) e opcional, por isso tudo funciona sem ele.
+// Search, filter and sorting of the Areas page. Pure functions: the per course
+// summary (useAreaOverview) is optional, so everything works without it.
 
 export const AREA_FILTERS = ['all', 'on', 'off'] as const;
 export type AreaFilter = (typeof AREA_FILTERS)[number];
@@ -26,7 +26,7 @@ export function isAreaSort(value: unknown): value is AreaSort {
   return typeof value === 'string' && (AREA_SORTS as readonly string[]).includes(value);
 }
 
-// Ordem de gravidade (sem veredicto fica abaixo de "low").
+// Severity order (no verdict ranks below "low").
 const RISK_RANK: Record<RiskLevel, number> = { low: 1, medium: 2, high: 3, extreme: 4 };
 const NO_RISK_RANK = 0;
 
@@ -36,7 +36,7 @@ export function isAtRisk(level: RiskLevel | null | undefined): boolean {
   return !!level && AT_RISK_LEVELS.has(level);
 }
 
-/** Desligada = oficial que o utilizador escondeu. As pessoais estao sempre ligadas. */
+/** Off = official one the user hid. Personal ones are always on. */
 export function isAreaOn(area: Pick<Area, 'isHidden'>): boolean {
   return !area.isHidden;
 }
@@ -50,7 +50,7 @@ export function hasActiveListQuery({ search, filter }: AreaListQuery): boolean {
   return search.trim() !== '' || filter !== DEFAULT_AREA_FILTER;
 }
 
-/** Nome ou docente, sem diferenca de maiusculas e acentos. */
+/** Name or teacher, ignoring case and accents. */
 export function filterAreas<T extends Area>(areas: readonly T[], query: AreaListQuery, overview?: AreaOverviewLookup): T[] {
   const folded = foldText(query.search.trim());
   return areas.filter((area) => {
@@ -64,8 +64,8 @@ export function filterAreas<T extends Area>(areas: readonly T[], query: AreaList
 }
 
 /**
- * `areas` ja vem pela ordem manual (useAreaOrder); 'manual' devolve-a igual.
- * Empates nos outros modos ficam pela ordem manual (sort estavel).
+ * `areas` already comes in manual order (useAreaOrder); 'manual' returns it as is.
+ * Ties in the other modes keep the manual order (stable sort).
  */
 export function sortAreaList<T extends Area>(
   areas: readonly T[],
@@ -104,7 +104,7 @@ export interface AreaSummary {
   total: number;
   active: number;
   off: number;
-  // null = sem dados de tarefas/risco (a carregar ou falhou).
+  // null = no task/risk data (loading or failed).
   openTasks: number | null;
   atRisk: number | null;
 }
@@ -131,7 +131,7 @@ export function summarizeAreas(areas: readonly Area[], overview: AreaOverviewLoo
   };
 }
 
-/** Dias de calendario ate ao prazo (0 = hoje), com a mesma regra de dia das tasks. */
+/** Calendar days until the deadline (0 = today), with the same day rule as tasks. */
 export function daysUntil(iso: string, now: Date = new Date()): number {
   const toUtc = (key: string) => {
     const [year, month, day] = key.split('-').map(Number);
@@ -140,7 +140,7 @@ export function daysUntil(iso: string, now: Date = new Date()): number {
   return Math.round((toUtc(taskDayKey(new Date(iso))) - toUtc(todayKey(now))) / MS_PER_DAY);
 }
 
-/** "amanha", "daqui a 3 dias" na lingua da app. */
+/** "tomorrow", "in 3 days" in the app language. */
 export function formatDaysUntil(days: number, locale: string): string {
   return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
 }

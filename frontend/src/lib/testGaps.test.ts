@@ -20,7 +20,7 @@ const work = (id: string, day: string, overrides: Partial<Task> = {}): Task =>
 const TODAY = '2026-10-30';
 
 describe('buildDeadlineGaps', () => {
-  it('conta a folga de cada teste desde o anterior e desde hoje', () => {
+  it('counts the gap of each test since the previous one and since today', () => {
     const result = buildDeadlineGaps(
       [exam('c', '2026-11-30'), exam('a', '2026-11-04'), exam('b', '2026-11-17')],
       TODAY,
@@ -35,7 +35,7 @@ describe('buildDeadlineGaps', () => {
     expect(result.tightest?.task.id).toBe('b');
   });
 
-  it('ignora datas por marcar, concluidos, passados e revisoes', () => {
+  it('ignores unset dates, completed, past and revision items', () => {
     const result = buildDeadlineGaps(
       [
         exam('tbd', '2026-11-05', { dateCertainty: 'UNKNOWN' }),
@@ -52,7 +52,7 @@ describe('buildDeadlineGaps', () => {
     expect(result.averageGap).toBeNull();
   });
 
-  it('separa testes de trabalhos e junta-os na vista hibrida', () => {
+  it('separates tests from assignments and joins them in the hybrid view', () => {
     const tasks = [exam('t', '2026-11-04'), work('w', '2026-11-06')];
     expect(buildDeadlineGaps(tasks, TODAY, 'tests').stops.map((s) => s.kind)).toEqual(['test']);
     expect(buildDeadlineGaps(tasks, TODAY, 'work').stops.map((s) => s.kind)).toEqual(['due']);
@@ -64,7 +64,7 @@ describe('buildDeadlineGaps', () => {
     expect(all.tightest?.task.id).toBe('w');
   });
 
-  it('um trabalho em duas fases da a entrega e a apresentacao, sem contar como aperto', () => {
+  it('a two-phase assignment gives hand-in and presentation, without counting as a squeeze', () => {
     const result = buildDeadlineGaps(
       [work('p', '2026-11-10', { submissionDate: '2026-11-08T00:00:00.000Z' }), exam('t', '2026-11-20')],
       TODAY,
@@ -74,12 +74,12 @@ describe('buildDeadlineGaps', () => {
       ['presentation', 2, true],
       ['test', 10, false],
     ]);
-    // A apresentacao a 2 dias da propria entrega nao e o aperto da fila.
+    // The presentation 2 days after its own hand-in is not the squeeze of the queue.
     expect(result.tightest?.kind).toBe('test');
     expect(result.averageGap).toBe(10);
   });
 
-  it('tons: ate 2 dias apertado, ate 5 curto', () => {
+  it('tones: up to 2 days tight, up to 5 short', () => {
     expect([0, 2, 3, 5, 6].map(gapTone)).toEqual(['tight', 'tight', 'short', 'short', 'roomy']);
   });
 });

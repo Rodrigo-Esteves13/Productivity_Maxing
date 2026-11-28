@@ -1,5 +1,5 @@
-// Caminhos da app num so sitio (o backend tem o mesmo em
-// common/app-links.util.ts para os avisos push).
+// App paths in a single place (the backend has the same in
+// common/app-links.util.ts for push notifications).
 
 export type SocialTab = 'requests' | 'friends' | 'shared' | 'mine';
 
@@ -13,14 +13,14 @@ export const sharedNotePath = (token: string): string => `/shared/${encodeURICom
 
 export const quizPath = (quizId: string): string => `/quizzes/${encodeURIComponent(quizId)}`;
 
-/** Quiz partilhado: so abre com sessao iniciada e da uma copia na conta. */
+/** Shared quiz: only opens when signed in and puts a copy in the account. */
 export const sharedQuizPath = (token: string): string => `/quizzes/shared/${encodeURIComponent(token)}`;
 
-/** Abre a nota no teu caderno; com share, abre tambem o painel de partilha. */
+/** Opens the note in your notebook; with share, also opens the sharing panel. */
 export const notebookEntryPath = (entryId: string, { share = false } = {}): string =>
   `/notebook?entry=${encodeURIComponent(entryId)}${share ? '&share=1' : ''}`;
 
-/** Admin: perfil de uma conta (codigo de amigo e ligacoes). */
+/** Admin: profile of an account (friend code and connections). */
 export const adminUserPath = (userId: string): string => `/users/${encodeURIComponent(userId)}`;
 
 export const PADS_PATH = '/pad';
@@ -34,16 +34,16 @@ export const classGroupNotePath = (classGroupId: string, noteId: string): string
 export const classGroupLinkedEntryPath = (classGroupId: string, linkId: string, entryId: string): string =>
   `${classGroupPath(classGroupId)}/subjects/${encodeURIComponent(linkId)}/${encodeURIComponent(entryId)}`;
 
-/** Login que volta para `returnTo` depois de entrar (ver Login.tsx). */
+/** Login that returns to `returnTo` after signing in (see Login.tsx). */
 export const loginPathReturningTo = (returnTo: string): string => `/login?redirect=${encodeURIComponent(returnTo)}`;
 
-/** Caminhos de autenticacao: nunca servem de destino depois do login. */
+/** Authentication paths: never used as a destination after login. */
 const AUTH_PATH_PREFIXES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/set-password', '/auth'];
 
 /**
- * Login para onde mandar uma sessao que terminou a meio: guarda a pagina atual
- * (caminho + query) para o Login voltar a ela. Sem destino util (raiz ou
- * paginas de autenticacao) fica o /login simples.
+ * Login to send a session that ended midway to: keeps the current page
+ * (path + query) so Login can return to it. Without a useful destination (root or
+ * authentication pages) it stays the plain /login.
  */
 export const loginPathAfterSessionEnded = (pathname: string, search = ''): string => {
   const isAuthPath = AUTH_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

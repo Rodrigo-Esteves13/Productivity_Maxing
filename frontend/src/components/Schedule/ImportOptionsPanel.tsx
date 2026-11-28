@@ -17,9 +17,9 @@ const toList = (value: string): string[] =>
 const inputCls =
   'w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white disabled:opacity-50 pointer-coarse:min-h-11';
 
-// Ajustes para qualquer instituição: onde está o nome da disciplina, que
-// palavras indicam o docente, e filtros por palavra-chave. Ficam guardados
-// neste browser (ver useScheduleImport).
+// Adjustments for any institution: where the subject name is, which
+// words indicate the teacher, and keyword filters. Saved
+// in this browser (see useScheduleImport).
 export default function ImportOptionsPanel({ options, onChange, disabled }: ImportOptionsPanelProps) {
   const { t } = useI18n();
   const set = (patch: Partial<IcsImportOptions>) => onChange({ ...options, ...patch });

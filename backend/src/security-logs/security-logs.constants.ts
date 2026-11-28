@@ -1,7 +1,7 @@
-// Maximo de dias aceite ao purgar logs (10 anos).
+// Maximum number of days accepted when purging logs (10 years).
 export const SECURITY_LOGS_PURGE_MAX_DAYS = 3650;
 
-// Colunas por que GET /admin/security-logs aceita ordenar (lista fechada).
+// Columns GET /admin/security-logs accepts for sorting (closed list).
 export const SECURITY_LOG_SORT_FIELDS = [
   'createdAt',
   'ip',

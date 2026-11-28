@@ -16,9 +16,9 @@ const STYLES: Record<UserStatus, string> = {
 export default function UserStatusBadge({ status, suspendedUntil }: UserStatusBadgeProps) {
   const { t, lang } = useI18n();
   const enumLabel = useEnumLabel();
-  // status vem undefined em respostas que não passam por USER_ADMIN_SELECT
-  // (ex: /auth/me) - nunca deveria acontecer nesta tabela, mas por defeito
-  // não assumimos nada em vez de rebentar.
+  // status comes undefined in responses that do not go through
+  // USER_ADMIN_SELECT (e.g. /auth/me). It should never happen in this
+  // table, but by default we assume nothing instead of crashing.
   const resolved = status ?? 'ACTIVE';
 
   return (

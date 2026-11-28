@@ -24,7 +24,7 @@ const CREATED_DATE_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 
 type QuizDialog = null | 'prompt' | 'upload';
 
-// ?open=prompt / ?open=upload (paleta) abre logo o dialogo.
+// ?open=prompt / ?open=upload (palette) opens the dialog right away.
 const DIALOG_FROM_PARAM: Record<string, QuizDialog> = { prompt: 'prompt', upload: 'upload' };
 
 export default function Quizzes() {

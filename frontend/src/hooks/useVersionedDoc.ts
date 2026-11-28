@@ -4,9 +4,9 @@ import { HTTP_CONFLICT, getHttpStatus } from '../lib/httpError';
 const HTTP_FORBIDDEN = 403;
 import { useLiveRefresh } from './useLiveRefresh';
 
-// Texto editado por varias pessoas (Pad, nota da classGroup) com concorrencia
-// otimista: grava sobre a versao carregada; se alguem gravou antes, o
-// backend responde 409 com a versao atual e o utilizador escolhe.
+// Text edited by several people (Pad, class group note) with optimistic
+// concurrency: saves on top of the loaded version; if someone saved first, the
+// backend answers 409 with the current version and the user chooses.
 export type VersionedDocStatus = 'loading' | 'saved' | 'dirty' | 'saving' | 'conflict' | 'error';
 
 export interface VersionedSnapshot<D> {
@@ -15,16 +15,16 @@ export interface VersionedSnapshot<D> {
 }
 
 interface UseVersionedDocOptions<D> {
-  // Muda quando o documento aberto muda (ex: outro slug): recarrega tudo.
+  // Changes when the open document changes (e.g. another slug): reloads everything.
   key: string;
   load: () => Promise<VersionedSnapshot<D>>;
   save: (doc: D, baseVersion: number) => Promise<VersionedSnapshot<D>>;
-  // Extrai a versao atual do corpo de um 409.
+  // Extracts the current version from the body of a 409.
   parseConflict: (body: unknown) => VersionedSnapshot<D> | null;
   enabled?: boolean;
-  // 403 ao gravar: perdeu a permissao (pad trancado por outra conta, nota
-  // da classGroup fechada pelo representative). Quem chama recarrega as permissoes para
-  // o editor passar a so leitura em vez de "continua a escrever".
+  // 403 on save: lost the permission (pad locked by another account, class group
+  // note closed by the representative). The caller reloads the permissions so
+  // the editor switches to read only instead of "keep typing".
   onForbidden?: () => void;
 }
 
@@ -40,7 +40,7 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
   const [status, setStatus] = useState<VersionedDocStatus>('loading');
   const [remote, setRemote] = useState<VersionedSnapshot<D> | null>(null);
 
-  // Refs para os timers e respostas lerem sempre o estado mais recente.
+  // Refs so timers and responses always read the latest state.
   const docRef = useRef<D | null>(null);
   const versionRef = useRef(0);
   const statusRef = useRef<VersionedDocStatus>('loading');
@@ -48,7 +48,7 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
   const fns = useRef({ load, save, parseConflict });
   const onForbiddenRef = useRef(onForbidden);
   onForbiddenRef.current = onForbidden;
-  // Definido mais abaixo; em ref para o cleanup do load o poder chamar.
+  // Defined further below; in a ref so the load cleanup can call it.
   const flushOnLeaveRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     fns.current = { load, save, parseConflict };
@@ -85,9 +85,9 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
     return () => {
       cancelled = true;
       if (timerRef.current) clearTimeout(timerRef.current);
-      // Sair (ou trocar de documento) com texto por gravar: grava ja, sem
-      // esperar pelo debounce. Antes os ultimos 800 ms (ou um erro por
-      // repetir) perdiam-se sem aviso.
+      // Leaving (or switching document) with unsaved text: saves now, without
+      // waiting for the debounce. Before, the last 800 ms (or an error pending
+      // retry) were lost without warning.
       flushOnLeaveRef.current();
     };
   }, [key, enabled, apply, setStatusBoth]);
@@ -100,7 +100,7 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
       try {
         const saved = await fns.current.save(draft, baseVersion);
         versionRef.current = saved.version;
-        // Se o utilizador escreveu durante o pedido, fica por gravar.
+        // If the user typed during the request, it remains to be saved.
         if (docRef.current === draft) setStatusBoth('saved');
         else setStatusBoth('dirty');
       } catch (error) {
@@ -117,7 +117,7 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
     [setStatusBoth],
   );
 
-  // Grava depois de uma pausa na escrita; com conflito aberto nao grava nada.
+  // Saves after a pause in typing; with an open conflict it saves nothing.
   useEffect(() => {
     if (status !== 'dirty') return undefined;
     timerRef.current = setTimeout(() => void flush(), VERSIONED_SAVE_DEBOUNCE_MS);
@@ -130,24 +130,24 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
     (next: D) => {
       docRef.current = next;
       setDoc(next);
-      // Durante um pedido, o fim do flush ve que mudou e marca 'dirty'; marcar
-      // ja agendava um segundo pedido com a versao antiga (409 consigo mesmo).
+      // During a request, the end of the flush sees it changed and marks 'dirty'; marking
+      // now would schedule a second request with the old version (409 with itself).
       if (statusRef.current !== 'conflict' && statusRef.current !== 'saving') setStatusBoth('dirty');
     },
     [setStatusBoth],
   );
 
-  // Gravacao "dispara e esquece" ao sair: o componente pode ja nao existir,
-  // por isso nao mexe em estado. Conflito fica de fora (gravar seria por
-  // cima da versao dos outros sem o utilizador escolher).
+  // "Fire and forget" save on leaving: the component may no longer exist,
+  // so it does not touch state. Conflicts are left out (saving would
+  // overwrite the others' version without the user choosing).
   flushOnLeaveRef.current = () => {
     const draft = docRef.current;
     if (draft === null || (statusRef.current !== 'dirty' && statusRef.current !== 'error')) return;
     fns.current.save(draft, versionRef.current).catch(() => undefined);
   };
 
-  // Fechar o separador / app em segundo plano (pagehide cobre o iOS, onde o
-  // beforeunload nao corre): grava o pendente e avisa se ainda ha algo.
+  // Closing the tab / app in the background (pagehide covers iOS, where
+  // beforeunload does not run): saves what is pending and warns if anything remains.
   const hasUnsaved = status === 'dirty' || status === 'saving' || status === 'error' || status === 'conflict';
   useEffect(() => {
     if (!hasUnsaved) return undefined;
@@ -164,7 +164,7 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
     };
   }, [hasUnsaved]);
 
-  // Polling: so traz alteracoes de outros quando nao ha nada por gravar aqui.
+  // Polling: only brings in others' changes when there is nothing unsaved here.
   const refresh = useCallback(() => {
     if (statusRef.current !== 'saved') return;
     fns.current
@@ -176,7 +176,7 @@ export function useVersionedDoc<D>({ key, load, save, parseConflict, enabled = t
   }, [apply]);
   useLiveRefresh(refresh, { enabled: enabled && status === 'saved', intervalMs: VERSIONED_POLL_MS });
 
-  // Conflito: ficar com a versao dos outros, ou gravar a minha por cima.
+  // Conflict: keep the others' version, or save mine on top.
   const takeRemote = useCallback(() => {
     if (remote) apply(remote);
   }, [remote, apply]);

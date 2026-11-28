@@ -8,7 +8,7 @@ import { QuizShareService } from './quiz-share.service';
 
 @Module({
   imports: [PrismaModule, AuthModule],
-  // QuizShareController primeiro: as rotas /quizzes/shared/* ficam antes das de /quizzes/:id.
+  // QuizShareController first: the /quizzes/shared/* routes come before the /quizzes/:id ones.
   controllers: [QuizShareController, QuizzesController],
   providers: [QuizzesService, QuizShareService],
 })

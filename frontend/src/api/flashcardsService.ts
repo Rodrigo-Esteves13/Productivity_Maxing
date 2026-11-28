@@ -4,7 +4,7 @@ import type { Flashcard, FlashcardGrade } from '../types/models';
 export interface FlashcardInput {
   front: string;
   back: string;
-  // null desliga a cadeira.
+  // null unlinks the course.
   areaId: string | null;
 }
 
@@ -28,7 +28,7 @@ export const deleteFlashcard = async (id: string): Promise<void> => {
 export const reviewFlashcard = async (id: string, grade: FlashcardGrade): Promise<Flashcard> =>
   (await api.post<Flashcard>(`${url(id)}/review`, { grade })).data;
 
-// Estado de agenda de um cartao (o que uma classificacao altera).
+// Scheduling state of a card (what a rating changes).
 export type FlashcardSchedule = Pick<Flashcard, 'dueAt' | 'intervalDays' | 'ease' | 'reps' | 'lapses'>;
 
 // Repoe a agenda anterior (desfazer a ultima classificacao).
@@ -36,10 +36,10 @@ export const restoreFlashcard = async (id: string, schedule: FlashcardSchedule):
   (await api.post<Flashcard>(`${url(id)}/restore`, schedule)).data;
 
 export interface FlashcardForecastDay {
-  // 'YYYY-MM-DD', hoje primeiro; os atrasados entram no dia 0.
+  // 'YYYY-MM-DD', today first; overdue ones go into day 0.
   date: string;
   total: number;
-  // Chave = areaId, ou 'none' para cartoes sem cadeira.
+  // Key = areaId, or 'none' for cards without a course.
   byArea: Record<string, number>;
 }
 

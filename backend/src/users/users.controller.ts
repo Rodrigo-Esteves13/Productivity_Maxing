@@ -42,10 +42,10 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 
-// Só o próprio dono da conta ou um ADMIN pode ver o perfil detalhado /
-// as identidades OAuth de um utilizador. UUIDs não são segredo (aparecem
-// no path público do avatar), por isso isto NUNCA pode depender só de
-// "quem sabe o ID".
+// Only the account owner or an ADMIN can see a user's detailed
+// profile / OAuth identities. UUIDs are not secret (they appear
+// in the public avatar path), so this can NEVER depend only on
+// "who knows the ID".
 function assertSelfOrAdmin(me: AuthenticatedUser, targetId: string): void {
   if (me.id !== targetId && me.role !== Role.ADMIN) {
     throw new ForbiddenException(
@@ -68,7 +68,7 @@ export class UsersController {
       'Exports all data for the authenticated user in JSON format (GDPR)',
   })
   async exportMyData(@CurrentUser() user: AuthenticatedUser) {
-    // Agora o "user" tem garantia absoluta de existir graças ao JwtAuthGuard
+    // Now "user" is absolutely guaranteed to exist thanks to JwtAuthGuard
     return this.usersService.exportUserData(user.id);
   }
 
@@ -80,7 +80,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Gets the list of all users (Admin only)',
   })
-  // q/limit/cursor/paginated opcionais: sem eles devolve o array de sempre.
+  // q/limit/cursor/paginated optional: without them it returns the usual array.
   async findAll(
     @Query() query: ListUsersQueryDto,
     @Res({ passthrough: true }) res: Response,
@@ -91,9 +91,9 @@ export class UsersController {
     return result;
   }
 
-  // User profile - só o próprio dono ou um ADMIN. Antes desta correção,
-  // esta rota estava completamente aberta e devolvia o User inteiro
-  // (incluindo supabaseAuthId) a qualquer pedido não autenticado.
+  // User profile, only the owner or an ADMIN. Before this fix,
+  // this route was completely open and returned the whole User
+  // (including supabaseAuthId) to any unauthenticated request.
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -107,9 +107,9 @@ export class UsersController {
     return this.usersService.findOne(id);
   }
 
-  // All external accounts (providers) for a user. Antes desta correção,
-  // esta rota devolvia accessToken/refreshToken em texto plano dos
-  // providers OAuth (Google/GitHub/Discord) sem autenticação nenhuma.
+  // All external accounts (providers) for a user. Before this fix,
+  // this route returned plaintext accessToken/refreshToken of the
+  // OAuth providers (Google/GitHub/Discord) with no authentication at all.
   @Get(':id/providers')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -126,7 +126,7 @@ export class UsersController {
     return this.usersService.getProviders(id);
   }
 
-  // A specific external account for a user - mesma correção.
+  // A specific external account for a user, same fix.
   @Get(':id/providers/:provider')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -149,8 +149,8 @@ export class UsersController {
     return this.usersService.getProviderAccount(id, provider);
   }
 
-  // Export "portabilidade dos dados" (self ou admin) - mesma regra de
-  // acesso que o resto: só o próprio dono ou um ADMIN.
+  // "Data portability" export (self or admin), same access rule as
+  // the rest: only the owner or an ADMIN.
   @Get(':id/export')
   @Throttle(perMinute(DATA_EXPORT_PER_MINUTE))
   @UseGuards(JwtAuthGuard)
@@ -167,11 +167,11 @@ export class UsersController {
     return this.usersService.exportUserData(id);
   }
 
-  // Update de outro utilizador (nome e/ou role) -> ADMIN ONLY.
-  // Bloqueado explicitamente: um admin não pode usar esta rota para se
-  // despromover a si próprio - isso podia deixar a plataforma sem nenhum
-  // admin ativo se fosse o último. Para mudar o PRÓPRIO nome, o fluxo
-  // correto continua a ser PATCH /auth/me.
+  // Update of another user (name and/or role) -> ADMIN ONLY.
+  // Explicitly blocked: an admin cannot use this route to demote
+  // themselves, which could leave the platform without any active
+  // admin if they were the last one. To change one's OWN name, the
+  // correct flow is still PATCH /auth/me.
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
@@ -186,9 +186,9 @@ export class UsersController {
     return this.usersService.update(me.id, id, dto);
   }
 
-  // Apaga outro utilizador -> ADMIN ONLY. Bloqueado explicitamente para a
-  // própria conta - para isso já existe DELETE /auth/me, que trata da
-  // sessão (limpa os cookies) de forma que esta rota não tem como fazer.
+  // Deletes another user -> ADMIN ONLY. Explicitly blocked for one's
+  // own account: DELETE /auth/me already exists for that and handles the
+  // session (clears the cookies) in a way this route cannot.
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
@@ -203,10 +203,10 @@ export class UsersController {
     return { message: 'User deleted.' };
   }
 
-  // --- Ban / suspend --------------------------------------------------
-  // ADMIN only, e nunca contra a própria conta (mesmo raciocínio de
-  // update()/remove() acima) - senão um admin podia bloquear-se a si
-  // próprio e, se fosse o último admin, ninguém conseguiria desfazer.
+  // - Ban / suspend --------------------------------------------------
+  // ADMIN only, and never against one's own account (same reasoning as
+  // update()/remove() above), otherwise an admin could block themselves
+  // and, if they were the last admin, nobody could undo it.
 
   @Post(':id/suspend')
   @UseGuards(JwtAuthGuard, RolesGuard)

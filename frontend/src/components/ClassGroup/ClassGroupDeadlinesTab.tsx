@@ -49,7 +49,7 @@ interface FormState {
 
 const EMPTY_FORM: FormState = { subject: '', title: '', kind: 'FREQUENCIA', dueAt: '', weight: '' };
 
-// <input type="datetime-local"> quer "YYYY-MM-DDTHH:mm" na hora local.
+// <input type="datetime-local"> wants "YYYY-MM-DDTHH:mm" in local time.
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -58,9 +58,9 @@ function toLocalInput(iso: string): string {
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
-// Prazos da classGroup: alguem regista a frequencia/trabalho uma vez e cada um
-// junta-o as suas tasks com um clique. Se a data mudar aqui, muda nas
-// tasks de toda a gente que o juntou (e o lembrete da vespera segue-a).
+// ClassGroup deadlines: someone registers the midterm/assignment once and each person
+// adds it to their tasks with one click. If the date changes here, it changes in the
+// tasks of everyone who added it (and the day-before reminder follows).
 export default function ClassGroupDeadlinesTab({ classGroupId, isRepresentative }: ClassGroupDeadlinesTabProps) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -76,7 +76,7 @@ export default function ClassGroupDeadlinesTab({ classGroupId, isRepresentative 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Cadeira escolhida por prazo para "juntar as minhas tasks".
+  // Course chosen per deadline for "add to my tasks".
   const [areaChoice, setAreaChoice] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 

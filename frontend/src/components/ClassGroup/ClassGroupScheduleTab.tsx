@@ -16,9 +16,9 @@ interface ClassGroupScheduleTabProps {
   classGroupId: string;
 }
 
-// Horario da classGroup: junta as aulas das proximas 2 semanas de quem escolheu
-// partilhar (desligado por defeito, nem todos tem as mesmas cadeiras).
-// Quem ainda nao importou o .ics copia daqui as cadeiras que tem.
+// ClassGroup schedule: merges the next 2 weeks of classes of those who chose to
+// share (off by default, not everyone has the same courses).
+// Whoever has not imported the .ics yet copies from here the courses they have.
 export default function ClassGroupScheduleTab({ classGroupId }: ClassGroupScheduleTabProps) {
   const { t, lang } = useI18n();
   const { notify } = useFeedback();
@@ -55,7 +55,7 @@ export default function ClassGroupScheduleTab({ classGroupId }: ClassGroupSchedu
   if (isLoading) return <LinesSkeleton lines={4} />;
   if (error || !data) return <ErrorState message={t('classGroup.schedule.loadError')} />;
 
-  // Agrupado por dia, como a vista semanal do Schedule.
+  // Grouped by day, like the weekly view of Schedule.
   const days = [...new Set(data.classes.map((c) => c.date))];
 
   return (

@@ -9,7 +9,7 @@ import type { CodeRequestOutcome } from '../../hooks/useSocial';
 const MIN_REASON = 10;
 const MAX_REASON = 500;
 
-// Mensagem para cada resultado que nao e sucesso.
+// Message for each result that is not success.
 const OUTCOME_ERROR_KEY: Partial<Record<CodeRequestOutcome, string>> = {
   ALREADY_PENDING: 'social.code.errorPending',
   TOO_MANY: 'social.code.errorTooMany',
@@ -23,8 +23,8 @@ interface Props {
   onRequestChange: (reason: string) => Promise<CodeRequestOutcome>;
 }
 
-// O codigo nao se troca sozinho (para ninguem o rodar sem necessidade): pede-se
-// ao admin, com um motivo, e o resultado aparece aqui.
+// The code cannot be changed by yourself (so nobody rotates it needlessly): you ask
+// the admin, with a reason, and the result appears here.
 export default function FriendCodeCard({ code, request, onRequestChange }: Props) {
   const { t } = useI18n();
   const { notify } = useFeedback();
@@ -50,8 +50,8 @@ export default function FriendCodeCard({ code, request, onRequestChange }: Props
     }
   };
 
-  // Link assinado (7 dias): quem o abre fica logo amigo. No telemovel abre
-  // a folha de partilha do sistema; no resto copia para a area de transferencia.
+  // Signed link (7 days): whoever opens it becomes a friend right away. On phones it opens
+  // the system share sheet; elsewhere it copies to the clipboard.
   const shareLink = async () => {
     setIsSharing(true);
     try {
@@ -61,7 +61,7 @@ export default function FriendCodeCard({ code, request, onRequestChange }: Props
           await navigator.share({ title: t('social.link.shareTitle'), url });
           return;
         } catch (error) {
-          // Fechou a folha de partilha: nao e erro, so nao copia.
+          // Closed the share sheet: not an error, it just does not copy.
           if (error instanceof DOMException && error.name === 'AbortError') return;
         }
       }
@@ -80,7 +80,7 @@ export default function FriendCodeCard({ code, request, onRequestChange }: Props
     const outcome = await onRequestChange(reason.trim());
     setIsSending(false);
     if (outcome === 'SENT' || outcome === 'ALREADY_PENDING') {
-      // Pendente (novo ou ja existente): o cartao mostra o estado.
+      // Pending (new or existing): the card shows the status.
       setIsAsking(false);
       setReason('');
     }

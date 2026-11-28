@@ -13,7 +13,7 @@ const SECONDS_PER_MINUTE = 60;
 interface QuizExamCardProps {
   quiz: QuizDetail;
   home: QuizHomeState;
-  // Perguntas do ultimo exame: o proximo evita repeti-las.
+  // Questions of the last exam: the next one avoids repeating them.
   lastExamIds: string[];
   onStart: (mode: QuizMode, questions: QuizQuestion[]) => void;
 }

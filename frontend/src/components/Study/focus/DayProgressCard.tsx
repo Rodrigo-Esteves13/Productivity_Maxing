@@ -12,25 +12,25 @@ import { useI18n } from '../../../i18n/useI18n';
 import DueTodayList from './DueTodayList';
 import StreakRestDayButton from '../StreakRestDayButton';
 
-// Sessoes que podem tocar no dia de hoje: as de ontem a noite que passaram
-// da meia-noite entram, so a parte de hoje conta.
+// Sessions that may touch today: last night's ones that went past
+// midnight are included, only today's part counts.
 const HISTORY_DAYS = 2;
 
 interface DayProgressCardProps {
-  // Limite diario de estudo do plano (null enquanto o plano carrega).
+  // Daily study limit of the plan (null while the plan loads).
   dailyLimitMinutes: number | null;
 }
 
 export default function DayProgressCard({ dailyLimitMinutes }: DayProgressCardProps) {
   const { t } = useI18n();
   const { activeSession } = useActiveStudySession();
-  // Muda ao parar uma sessao e quando o historico (corrigir, apagar,
-  // acrescentar) ou um dia de descanso mexe nas sessoes: anel e streak certos.
+  // Changes when a session is stopped and when the history (fix, delete,
+  // add) or a rest day touches sessions: ring and streak correct.
   const studyKey = useStudyDataKey();
   const { sessions } = useSessionHistory(HISTORY_DAYS, studyKey);
   const { data: streak } = useLoadOnce(getStudyStreak, studyKey);
 
-  // De minuto a minuto: com uma sessao a correr, o anel avanca sozinho.
+  // Every minute: with a session running, the ring advances on its own.
   const now = useNow();
   const spans: SessionSpan[] = sessions.map((s) => ({ startedAt: s.startedAt, endedAt: s.endedAt }));
   if (activeSession) spans.push({ startedAt: activeSession.startedAt, endedAt: null });

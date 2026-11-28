@@ -44,7 +44,7 @@ export class QuizzesController {
     return this.quizzes.list(user.id);
   }
 
-  // Rota literal antes das de :id.
+  // Literal route before the :id ones.
   @Post('import')
   @Throttle(perMinute(QUIZ_IMPORTS_PER_MINUTE))
   @ApiOperation({
@@ -130,7 +130,7 @@ export class QuizzesController {
     return this.quizzes.clearStats(user.id, id);
   }
 
-  // Rota literal (:id/wrong) antes da de :questionId.
+  // Literal route (:id/wrong) before the :questionId one.
   @Delete(':id/wrong')
   @HttpCode(HttpStatus.NO_CONTENT)
   @WRITE
@@ -154,7 +154,7 @@ export class QuizzesController {
     return this.quizzes.dismissWrongOne(user.id, id, questionId);
   }
 
-  // Partilha (so o dono; copias recebidas nao se partilham).
+  // Sharing (owner only; received copies cannot be shared).
   @Get(':id/share')
   @ApiOperation({
     summary: 'Share link and recipients of one of your quizzes.',

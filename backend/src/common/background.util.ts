@@ -1,9 +1,10 @@
 import type { Logger } from '@nestjs/common';
 
 /**
- * Corre uma tarefa sem a esperar, para o pedido HTTP responder logo (ex:
- * enviar um email no registo). Um SMTP lento ou bloqueado deixava o registo
- * pendurado minutos. Uma falha fica so no log, nunca chega ao cliente.
+ * Runs a task without awaiting it, so the HTTP request responds right away
+ * (e.g. sending an email on registration). A slow or blocked SMTP left
+ * registration hanging for minutes. A failure only goes to the log, never
+ * reaches the client.
  */
 export function runInBackground(
   task: Promise<unknown>,

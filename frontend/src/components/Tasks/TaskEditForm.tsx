@@ -35,8 +35,8 @@ interface TaskEditFormProps {
 
 function buildInitialValues(task: Task): TaskFormFieldValues {
   const taskDate = new Date(task.date);
-  // Mesmo sinal que o backend usa (CalendarService.toGoogleEvent): task
-  // sem hora fica gravada à meia-noite UTC exata.
+  // Same signal the backend uses (CalendarService.toGoogleEvent): a task
+  // without a time is stored at exact UTC midnight.
   const hasTime =
     taskDate.getUTCHours() !== 0 ||
     taskDate.getUTCMinutes() !== 0 ||
@@ -45,9 +45,9 @@ function buildInitialValues(task: Task): TaskFormFieldValues {
 
   return {
     title: task.title,
-    // Com hora: deriva o dia a partir dos componentes locais (para não
-    // desalinhar com a hora local mostrada a seguir). Sem hora: mantém o
-    // comportamento antigo, lendo a data diretamente do ISO em UTC.
+    // With time: derives the day from the local components (so as not to
+    // misalign with the local time shown next). Without time: keeps the
+    // old behavior, reading the date directly from the ISO in UTC.
     date: hasTime
       ? `${taskDate.getFullYear()}-${pad(taskDate.getMonth() + 1)}-${pad(taskDate.getDate())}`
       : task.date.split('T')[0],
@@ -58,13 +58,13 @@ function buildInitialValues(task: Task): TaskFormFieldValues {
     dateCertainty: task.dateCertainty ?? DEFAULT_DATE_CERTAINTY,
     isBlocked: task.isBlocked ?? false,
     blockedByTaskId: task.blockedByTaskId ?? '',
-    // Guardado a meia-noite UTC do dia: o dia e a parte da data do ISO.
+    // Stored at UTC midnight of the day: the day is the date part of the ISO.
     availableFrom: task.availableFrom ? task.availableFrom.split('T')[0] : '',
     submissionDate: task.submissionDate ? task.submissionDate.split('T')[0] : '',
-    // task.priority pode ser null (ver comment em priorityId no
-    // schema.prisma - é opcional). '' representa "sem priority definida"
-    // de forma honesta, em vez de forçar uma escolha que o utilizador
-    // nunca fez.
+    // task.priority may be null (see comment on priorityId in
+    // schema.prisma, it is optional). '' honestly represents
+    // "no priority set", instead of forcing a choice the user
+    // never made.
     priority: task.priority ?? '',
     progressStatus: task.progressStatus,
     areaId: task.areaId,
@@ -78,8 +78,8 @@ function buildInitialValues(task: Task): TaskFormFieldValues {
     realGrade: task.realGrade != null ? String(task.realGrade) : '',
     recalledStudyMinutes: task.recalledStudyMinutes != null ? String(task.recalledStudyMinutes) : '',
     isPinned: task.isPinned,
-    // Pré-marcada se a task já tem um evento - desmarcar e gravar remove-o
-    // (ver handleUpdateTask em useTasksPage.ts).
+    // Prechecked if the task already has an event. Unchecking and saving removes it
+    // (see handleUpdateTask in useTasksPage.ts).
     syncToCalendar: !!task.googleCalendarEventId,
     calendarTime: hasTime ? `${pad(taskDate.getHours())}:${pad(taskDate.getMinutes())}` : '',
     calendarDurationMinutes: String(task.calendarDurationMinutes ?? 60),

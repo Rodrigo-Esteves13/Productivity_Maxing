@@ -1,22 +1,22 @@
 import { computeComponentGrade } from '../grade-components/grade-component.util';
 import type { GradeAggregationKind } from '../grade-components/grade-components.constants';
 
-// Logica pura (sem BD) do cartao "If all goes according to plan": a nota
-// final de cada cadeira se tirares a nota-alvo em tudo o que falta e
-// cumprires o plano de estudo, ao lado da projecao atual.
+// Pure logic (no DB) of the "If all goes according to plan" card: the final
+// grade of each course if you get the target grade on everything left and
+// follow the study plan, next to the current projection.
 //
-// Regras (decididas na ideia N26 do backlog):
-// - Task avaliada ja com nota: conta a nota real, nos dois cenarios.
-// - Task avaliada por fazer: no plano conta a nota-alvo; sem alvo, a nota
-//   projetada pelo tempo de estudo do plano; sem nenhuma, a mediana (abaixo).
-//   Na projecao atual conta so a nota projetada (sem ela fica de fora).
-// - Componentes de comportamento (presencas, participacao, mini-avaliacoes:
-//   GradeComponent) nao tem alvo. No plano, as entradas que faltam (ou o
-//   componente inteiro, sem entradas) valem a MEDIANA das tuas notas ja
-//   lancadas nessa cadeira; sem nenhuma, a mediana das tuas notas nas outras
-//   cadeiras do periodo; sem nada, ficam de fora e isso e dito. Mediana em
-//   vez de media para uma nota muito boa ou muito ma nao puxar tudo.
-// - Series recorrentes (o mesmo quiz semanal) contam o peso UMA vez, como em
+// Rules (decided in backlog idea N26):
+// - Graded task that already has a grade: the real grade counts, in both scenarios.
+// - Pending graded task: in the plan the target grade counts; without a target, the
+//   grade projected from the plan study time; with neither, the median (below).
+//   In the current projection only the projected grade counts (without it, left out).
+// - Behaviour components (attendance, participation, mini assessments:
+//   GradeComponent) have no target. In the plan, the missing entries (or the
+//   whole component, with no entries) take the MEDIAN of your grades already
+//   entered in that course; with none, the median of your grades in the other
+//   courses of the period; with nothing, they are left out and that is said. Median
+//   instead of mean so a very good or very bad grade does not pull everything.
+// - Recurring series (the same weekly quiz) count the weight ONCE, as in
 //   computeWeightedAverage (grade-average.util.ts).
 
 export interface ScenarioTask {
@@ -25,7 +25,7 @@ export interface ScenarioTask {
   weightPercentage: number;
   realGrade: number | null;
   targetGrade: number | null;
-  // Nota projetada pelo GradeProjectionService (tempo de estudo do plano).
+  // Grade projected by GradeProjectionService (plan study time).
   projectedGrade: number | null;
   isRecurring: boolean;
 }
@@ -43,7 +43,7 @@ export interface ScenarioComponent {
 export type FillSource = 'course_median' | 'period_median';
 
 export interface ScenarioFill {
-  // Nome do componente ou titulo da task que levou a mediana.
+  // Name of the component or title of the task that took the median.
   label: string;
   kind: 'component' | 'task';
   weightPercentage: number;
@@ -53,17 +53,17 @@ export interface ScenarioFill {
 
 export interface CourseScenario {
   areaId: string;
-  // Media do que ja tem nota (null sem nada lancado).
+  // Mean of what already has a grade (null with nothing entered).
   currentAverage: number | null;
-  // Continuar como estas: notas reais + notas projetadas pelo estudo. null
-  // quando alguma avaliacao por fazer nao tem projecao (sem dados que
-  // cheguem): uma media so com parte das avaliacoes enganava.
+  // Carrying on as is: real grades + grades projected from study. null
+  // when some pending assessment has no projection (not enough
+  // data): a mean over only part of the assessments would mislead.
   projectedFinal: number | null;
   // Tudo segundo o plano: reais + alvos + medianas.
   planFinal: number | null;
-  // planFinal - projectedFinal (null se faltar um dos dois).
+  // planFinal - projectedFinal (null if either is missing).
   delta: number | null;
-  // Peso (em %) com nota no cenario do plano, e o que ficou sem valor.
+  // Weight (in %) with a grade in the plan scenario, and what was left without a value.
   plannedWeight: number;
   missingWeight: number;
   fills: ScenarioFill[];
@@ -109,11 +109,11 @@ interface TaskGroup {
   real: (number | null)[];
   plan: (number | null)[];
   projected: (number | null)[];
-  // Ha alguma ocorrencia por fazer sem alvo nem projecao (precisa da mediana).
+  // There is some pending occurrence without target or projection (needs the median).
   needsFill: boolean;
 }
 
-/** Junta as ocorrencias de cada serie recorrente num so item. */
+/** Merges the occurrences of each recurring series into a single item. */
 function groupTasks(tasks: ScenarioTask[]): TaskGroup[] {
   const groups = new Map<string, TaskGroup>();
   let single = 0;
@@ -148,11 +148,11 @@ function groupTasks(tasks: ScenarioTask[]): TaskGroup[] {
 const keepGrade = (grade: number) => grade;
 
 /**
- * Cenario de uma cadeira. `periodMedian` e a mediana das notas de TODAS as
- * cadeiras do periodo (fallback quando esta ainda nao tem notas).
- * `roundComponentGrade` (roundInterimGrades do programa) arredonda a nota
- * AGREGADA de cada componente so com entradas reais, uma vez, como em
- * grade-scenario.ts: as entradas nunca sao arredondadas uma a uma.
+ * Scenario of a course. `periodMedian` is the median of the grades of ALL the
+ * courses in the period (fallback when this one has no grades yet).
+ * `roundComponentGrade` (program roundInterimGrades) rounds the AGGREGATED
+ * grade of each component with real entries only, once, as in
+ * grade-scenario.ts: entries are never rounded one by one.
  */
 export function buildCourseScenario(
   areaId: string,

@@ -17,7 +17,7 @@ export default function TimeByAreaCard() {
   const { t } = useI18n();
   const [rows, setRows] = useState<AreaTimeBreakdown[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  // Parar, corrigir ou apagar uma sessao muda o tempo por Area.
+  // Stopping, fixing or deleting a session changes the time per Area.
   const studyKey = useStudyDataKey();
 
   useEffect(() => {

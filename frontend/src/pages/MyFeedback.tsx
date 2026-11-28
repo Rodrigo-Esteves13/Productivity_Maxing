@@ -9,6 +9,7 @@ import IconButton from '../components/UI/IconButton';
 import CardGridSkeleton from '../components/UI/CardGridSkeleton';
 import { PencilIcon, RefreshIcon, TrashIcon } from '../components/UI/Icons';
 import FeedbackEditForm from '../components/Feedback/FeedbackEditForm';
+import FeedbackUserReply from '../components/Feedback/FeedbackUserReply';
 import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 import {
   canEditFeedback,
@@ -26,11 +27,11 @@ import { useI18n } from '../i18n/useI18n';
 
 const FeedbackModal = lazy(() => import('../components/Feedback/FeedbackModal'));
 
-// ?send=1 (paleta Ctrl+K) abre logo o formulario.
+// ?send=1 (Ctrl+K palette) opens the form right away.
 const SEND_PARAM = 'send';
 
-// O feedback que o proprio enviou, com o estado e a resposta da equipa.
-// O aviso push de uma resposta abre aqui.
+// The feedback the person sent, with the status and the team reply.
+// The push notification of a reply opens here.
 export default function MyFeedback() {
   const { t, lang } = useI18n();
   const { notify } = useFeedback();
@@ -54,7 +55,7 @@ export default function MyFeedback() {
   const confirm = useConfirmAction(t('feedback.mine.error'));
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Depois de enviar, a lista volta a pedir-se para o novo feedback aparecer.
+  // After sending, the list is requested again so the new feedback appears.
   const closeComposer = useCallback(() => {
     setIsComposing(false);
     reload();
@@ -139,6 +140,7 @@ export default function MyFeedback() {
                       <p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-200">{item.adminReply}</p>
                     </div>
                   )}
+                  {item.adminReply && <FeedbackUserReply item={item} onChanged={reload} />}
                 </li>
               );
             })}

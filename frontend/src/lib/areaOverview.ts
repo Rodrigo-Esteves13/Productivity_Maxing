@@ -26,12 +26,12 @@ function emptyItem(areaId: string): AreaOverviewItem {
   };
 }
 
-// Junta tarefas, risco e docentes por cadeira. Funcao pura: cada fonte pode
-// faltar (null/undefined) sem estragar as outras.
-//  - aberta = nao COMPLETED;
-//  - em atraso = getDateStatus 'overdue' (datas por marcar/surpresa nunca);
-//  - proximo prazo = a task aberta com data firme mais proxima que ainda nao
-//    passou (hoje conta).
+// Merges tasks, risk and teachers per course. Pure function: each source may
+// be missing (null/undefined) without spoiling the others.
+//  - open = not COMPLETED;
+//  - overdue = getDateStatus 'overdue' (unscheduled/surprise dates never);
+//  - next deadline = the open task with the closest firm date that has not
+//    passed yet (today counts).
 export function buildAreaOverview(
   tasks: readonly Task[] | null | undefined,
   risk: CourseRiskOverview | null | undefined,

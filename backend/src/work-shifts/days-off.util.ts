@@ -1,8 +1,8 @@
-// Folgas fixas de um local (Commitment.daysOff): dias da semana em que se
-// nunca trabalha ali. Puro e partilhado pelo serviço de turnos, pela cópia
-// de semanas e pelos testes.
+// Fixed days off of a location (Commitment.daysOff): weekdays on which one
+// never works there. Pure and shared by the shifts service, week copying
+// and the tests.
 
-// 0=Domingo..6=Sábado (mesma convenção de getUTCDay()).
+// 0=Sunday..6=Saturday (same convention as getUTCDay()).
 export function isDayOff(
   daysOff: readonly number[] | null | undefined,
   weekday: number | null,

@@ -2,9 +2,9 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
-// Query `?days=N` partilhada (janela em dias, hoje incluido). Antes cada
-// controller fazia o seu Number()/clamp a mao, com defaults diferentes, e
-// aceitava lixo como `days=1e9` ou `days=abc` em silencio.
+// Shared `?days=N` query (window in days, today included). Before, each
+// controller did its own Number()/clamp by hand, with different defaults, and
+// silently accepted junk such as `days=1e9` or `days=abc`.
 export const DAYS_QUERY_MIN = 1;
 export const DAYS_QUERY_MAX = 365;
 export const DAYS_QUERY_DEFAULT = 30;
@@ -16,9 +16,9 @@ export interface DaysQueryOptions {
 }
 
 /**
- * Classe de query com limites proprios de cada rota. Uso:
+ * Query class with per route limits. Usage:
  *   export class HistoryQueryDto extends createDaysQueryDto({ defaultDays: 14, maxDays: 90 }) {}
- * Fora dos limites (ou nao inteiro) responde 400; sem `days` usa o default.
+ * Out of limits (or not an integer) responds 400; without `days` uses the default.
  */
 export function createDaysQueryDto({
   defaultDays,
@@ -42,8 +42,8 @@ export function createDaysQueryDto({
   return BoundedDaysQueryDto;
 }
 
-// Versao generica (1 a DAYS_QUERY_MAX, default DAYS_QUERY_DEFAULT) para quem
-// nao precisa de limites proprios.
+// Generic version (1 to DAYS_QUERY_MAX, default DAYS_QUERY_DEFAULT) for those
+// who do not need their own limits.
 export class DaysQueryDto extends createDaysQueryDto({
   defaultDays: DAYS_QUERY_DEFAULT,
   maxDays: DAYS_QUERY_MAX,

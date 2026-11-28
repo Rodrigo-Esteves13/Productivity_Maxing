@@ -183,7 +183,7 @@ describe('AreaRatingsService concurrent partial PUTs', () => {
     courseLiking: number | null;
   }
 
-  /** Armazem em memoria; upsert e deleteMany sao atomicos por linha, como na BD. */
+  /** In-memory store; upsert and deleteMany are atomic per row, as in the DB. */
   function buildStore() {
     let row: Row | null = null;
     const tick = () => new Promise<void>((resolve) => setImmediate(resolve));

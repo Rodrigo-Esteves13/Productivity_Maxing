@@ -1,5 +1,5 @@
-// Sugestao de redistribuir carga: dentro dos proximos dias, o dia com menos
-// tasks por fazer que o dia escolhido. Puro e sem rede.
+// Load redistribution suggestion: within the coming days, the day with fewer
+// pending tasks than the chosen day. Pure, no network.
 export const LIGHTER_DAY_SPAN = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -8,9 +8,9 @@ function addDays(key: string, days: number): string {
 }
 
 /**
- * Dia dos proximos LIGHTER_DAY_SPAN dias (a seguir a `date`) com estritamente
- * menos tasks que `date`; empate resolve-se pelo mais cedo. null se nenhum
- * for mais leve.
+ * Day among the next LIGHTER_DAY_SPAN days (after `date`) with strictly
+ * fewer tasks than `date`; a tie is resolved by the earliest. null if none
+ * is lighter.
  */
 export function suggestLighterDay(date: string, countsByDay: ReadonlyMap<string, number>): string | null {
   const current = countsByDay.get(date) ?? 0;

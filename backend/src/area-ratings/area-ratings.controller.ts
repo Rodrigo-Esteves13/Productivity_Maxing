@@ -27,7 +27,7 @@ import {
 } from './area-ratings.constants';
 import type { AreaRating, RatingStats } from './area-ratings.types';
 
-// Privado ao aluno: so devolve/escreve linhas do proprio user.
+// Private to the student: only returns/writes rows of the user themselves.
 @ApiTags('Area ratings')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -44,7 +44,7 @@ export class AreaRatingsController {
     return this.service.list(user.id);
   }
 
-  // Rota literal: declarada antes das rotas :areaId.
+  // Literal route: declared before the :areaId routes.
   @Get('stats')
   @Throttle(perMinute(AREA_RATING_STATS_REQUESTS_PER_MINUTE))
   @ApiOperation({

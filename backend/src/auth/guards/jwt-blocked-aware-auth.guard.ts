@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 
-// Ver o comentário completo em jwt-blocked-aware.strategy.ts. Só deve
-// proteger GET /account-status/me e POST /appeals - nunca mais nenhuma
-// rota, ou isso reabre o acesso que um ban/suspend existe para fechar.
+// See the full comment in jwt-blocked-aware.strategy.ts. It must only protect
+// GET /account-status/me and POST /appeals - never any other route, or that
+// reopens the access a ban/suspension exists to close.
 @Injectable()
 export class JwtBlockedAwareGuard extends AuthGuard('jwt-blocked-aware') {}

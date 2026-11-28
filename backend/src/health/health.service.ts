@@ -31,7 +31,7 @@ export class HealthService {
     };
   }
 
-  // Query super leve só para confirmar que a ligação à BD está viva
+  // Super light query just to confirm that the DB connection is alive
   private async pingDatabase(): Promise<boolean> {
     try {
       await this.prisma.$queryRaw`SELECT 1`;

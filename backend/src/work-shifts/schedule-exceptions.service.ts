@@ -42,14 +42,14 @@ export interface ScheduleExceptionView {
   note: string | null;
 }
 
-// Excecoes ao horario semanal: folga num dia, nova hora numa semana,
-// ferias. Quem as aplica e o WorkShiftsService.expandRange; isto so as
-// guarda, com a validacao de dono e de forma.
+// Exceptions to the weekly schedule: a day off, a new time in a week,
+// vacation. WorkShiftsService.expandRange applies them; this only
+// stores them, with ownership and shape validation.
 @Injectable()
 export class ScheduleExceptionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** As que ainda contam (e as acabadas ha pouco, para as poder rever). */
+  /** Those that still count (and recently ended ones, so they can be reviewed). */
   list(userId: string): Promise<ScheduleExceptionView[]> {
     const since = addUtcDays(getLisbonNow().today, -EXCEPTION_LIST_PAST_DAYS);
     return this.prisma.scheduleException.findMany({
@@ -79,7 +79,7 @@ export class ScheduleExceptionsService {
     });
   }
 
-  /** Substitui a alteracao inteira, com as mesmas validacoes do create. */
+  /** Replaces the whole change, with the same validations as create. */
   async update(
     userId: string,
     id: string,
@@ -101,7 +101,7 @@ export class ScheduleExceptionsService {
     return saved;
   }
 
-  // Validacao de forma e de dono; devolve as colunas a gravar (sem userId).
+  // Shape and ownership validation; returns the columns to save (without userId).
   private async buildData(userId: string, dto: CreateScheduleExceptionDto) {
     const startsOn = parseDateKey(dto.startsOn);
     const endsOn = parseDateKey(dto.endsOn);
@@ -124,8 +124,8 @@ export class ScheduleExceptionsService {
 
     const isRetime = dto.kind === 'RETIME';
     if (isRetime) {
-      // Um turno, ou todos os de um local ("na proxima semana entro as
-      // 10h"); nunca todos de todo o lado (horas diferentes por local).
+      // One shift, or all those of a location ("next week I start at
+      // 10h"); never all of everywhere (different hours per location).
       if (!dto.shiftId && !dto.commitmentId) {
         throw new BadRequestException(
           'A new time needs the shift or place it applies to.',
@@ -162,8 +162,8 @@ export class ScheduleExceptionsService {
     if (count === 0) throw new NotFoundException('Schedule change not found.');
   }
 
-  // Turno ou local de outra pessoa falha como "nao existe". So turnos
-  // semanais: um pontual muda-se editando-o.
+  // Another person's shift or location fails as "does not exist". Weekly shifts
+  // only: a one-off one is changed by editing it.
   private async assertTargetOwned(
     userId: string,
     dto: CreateScheduleExceptionDto,

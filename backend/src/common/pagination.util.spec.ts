@@ -12,7 +12,7 @@ import {
 const rows = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `id-${i + 1}` }));
 
-// Simula o findMany: aplica cursor/skip/take sobre uma tabela de `total` linhas.
+// Simulates findMany: applies cursor/skip/take over a table of `total` rows.
 function fakeFind(total: number) {
   const table = rows(total);
   return jest.fn(

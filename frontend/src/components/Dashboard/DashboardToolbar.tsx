@@ -10,7 +10,7 @@ interface DashboardToolbarProps {
   onImport: () => void;
 }
 
-// Botoes do topo do Dashboard: import/export, modos e preferencias.
+// Buttons at the top of the Dashboard: import/export, modes and preferences.
 export default function DashboardToolbar({ page, onImport }: DashboardToolbarProps) {
   const { t } = useI18n();
   const { density, toggleDensity } = page.tableDensity;
@@ -21,8 +21,8 @@ export default function DashboardToolbar({ page, onImport }: DashboardToolbarPro
         <UploadIcon />
         {t('ui.import')}
       </ToolbarButton>
-      {/* Exportar e imprimir levam as tasks no ecra: bloqueados enquanto
-          ainda sao as do periodo anterior. */}
+      {/* Export and print take the tasks on screen: blocked while
+          they are still those of the previous period. */}
       <div className="contents" inert={page.isStale}>
         <TaskExportButtons
           tasks={page.filteredTasks}

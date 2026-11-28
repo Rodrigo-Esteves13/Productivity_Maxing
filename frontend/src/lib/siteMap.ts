@@ -1,16 +1,16 @@
 import { socialTabPath } from './appLinks';
 
-// Mapa da app num so sitio: a que secao pertence cada pagina, de que pagina
-// e "filha" (para o trilho) e com que outras paginas trabalha. O PageLayout
-// desenha o trilho e os "Works with" a partir daqui, e o Breadcrumbs das
-// sub-paginas (classGroup, perfil de amigo...) poe a secao a frente. Pagina nova
-// = uma linha aqui.
+// App map in one place: which section each page belongs to, which page it
+// is a "child" of (for the breadcrumb trail) and which other pages it works with. PageLayout
+// draws the trail and the "Works with" from here, and the Breadcrumbs of
+// sub-pages (class group, friend profile...) put the section in front. New page
+// = one line here.
 
 export type SiteSection = 'study' | 'together' | 'life' | 'account' | 'help' | 'legal' | 'admin';
 
 export interface SiteLink {
   to: string;
-  /** Texto do que se faz la (chave i18n), nao so o nome da pagina. */
+  /** Text about what is done there (i18n key), not just the page name. */
   labelKey: string;
 }
 
@@ -18,12 +18,12 @@ export interface SitePage {
   path: string;
   labelKey: string;
   section: SiteSection;
-  /** Pagina acima desta no trilho (ex: Report card fica debaixo de Areas). */
+  /** Page above this one in the trail (e.g. Report card sits under Areas). */
   parent?: string;
   related?: SiteLink[];
-  /** So para admins (o menu da secao esconde-a aos outros). */
+  /** Admins only (the section menu hides it from others). */
   adminOnly?: boolean;
-  /** Separadores em ?tab=: o ativo entra no fim do trilho. */
+  /** Tabs in ?tab=: the active one goes at the end of the trail. */
   tabs?: Record<string, string>;
 }
 
@@ -38,7 +38,7 @@ export const SECTION_LABEL_KEY: Record<SiteSection, string> = {
 };
 
 export const SITE_PAGES: SitePage[] = [
-  // Estudo: o dia a dia academico.
+  // Study: academic day to day.
   {
     path: '/dashboard',
     labelKey: 'nav.dashboard',
@@ -178,7 +178,7 @@ export const SITE_PAGES: SitePage[] = [
     ],
   },
 
-  // Com os outros: classGroup, amigos, partilhas.
+  // With others: class group, friends, shares.
   {
     path: '/classes',
     labelKey: 'nav.classGroups',
@@ -224,7 +224,7 @@ export const SITE_PAGES: SitePage[] = [
     related: [{ to: '/notebook', labelKey: 'related.pad.notebook' }],
   },
 
-  // Vida fora das aulas.
+  // Life outside classes.
   {
     path: '/wellbeing',
     labelKey: 'nav.wellbeing',
@@ -250,7 +250,7 @@ export const SITE_PAGES: SitePage[] = [
     related: [{ to: '/schedule', labelKey: 'related.finance.schedule' }],
   },
 
-  // Conta.
+  // Account.
   {
     path: '/profile',
     labelKey: 'nav.profile',
@@ -316,19 +316,19 @@ export const SITE_PAGES: SitePage[] = [
 
 const BY_PATH = new Map(SITE_PAGES.map((page) => [page.path, page]));
 
-/** A pagina exata deste caminho (sem query nem ancora). */
+/** The exact page of this path (without query or anchor). */
 export function sitePage(path: string): SitePage | undefined {
   return BY_PATH.get(stripQuery(path));
 }
 
-// Sem ?query nem #ancora (a paleta abre /wellbeing#blood, por exemplo).
+// Without ?query or #anchor (the palette opens /wellbeing#blood, for example).
 function stripQuery(path: string): string {
   return path.split(/[?#]/)[0];
 }
 
 /**
- * A pagina do mapa a que um caminho pertence: a exata, ou a mais longa que
- * seja prefixo (/classes/abc -> /classes, /social/friends/x -> /social).
+ * The map page a path belongs to: the exact one, or the longest one that
+ * is a prefix (/classes/abc -> /classes, /social/friends/x -> /social).
  */
 export function owningPage(path: string): SitePage | undefined {
   const clean = stripQuery(path);
@@ -345,7 +345,7 @@ export function pagesInSection(section: SiteSection, isAdmin: boolean): SitePage
   return SITE_PAGES.filter((page) => page.section === section && (isAdmin || !page.adminOnly));
 }
 
-/** Cadeia de paginas-pai, da mais alta ate a propria (ex: Areas, Report card). */
+/** Chain of parent pages, from the topmost down to the page itself (e.g. Areas, Report card). */
 export function pageChain(page: SitePage): SitePage[] {
   const chain: SitePage[] = [page];
   let current = page;

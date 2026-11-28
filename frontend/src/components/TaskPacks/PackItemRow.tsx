@@ -7,7 +7,7 @@ import Button from '../UI/Button';
 import FormError from '../UI/FormError';
 import InlineConfirm from '../UI/InlineConfirm';
 
-// Igual ao limite do backend (MAX_PACK_ITEM_TITLE_LENGTH).
+// Same as the backend limit (MAX_PACK_ITEM_TITLE_LENGTH).
 const MAX_TITLE_LENGTH = 200;
 
 type Mode = 'view' | 'edit' | 'confirm';

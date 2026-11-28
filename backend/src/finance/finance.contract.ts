@@ -1,35 +1,35 @@
 /**
- * Finance API contract (para o frontend). Tudo autenticado (JWT + CSRF nos
- * pedidos que escrevem). Valores em centimos (Int). Datas de dia sao
- * "YYYY-MM-DD" (dia de Lisboa); timestamps sao ISO 8601. Escritas limitadas
- * a FINANCE_WRITES_PER_MINUTE (60/min); refresh de precos a 5/min.
+ * Finance API contract (for the frontend). All authenticated (JWT + CSRF on
+ * requests that write). Values in cents (Int). Day dates are
+ * "YYYY-MM-DD" (Lisbon day); timestamps are ISO 8601. Writes limited
+ * to FINANCE_WRITES_PER_MINUTE (60/min); price refresh to 5/min.
  *
- * Rotas
+ * Routes
  * -----------------------------------------------------------------------
- * GET    /finance?month=YYYY-MM          -> FinanceSummary          (CHANGED: campos novos, ver abaixo)
+ * GET    /finance?month=YYYY-MM          -> FinanceSummary          (CHANGED: new fields, see below)
  * GET    /finance/export                 -> FinanceExport { currency, truncated, accounts[{id,name}], entries[], owedPayments[] }
- *                                            (NEW; todas as entradas ate MAX_FINANCE_ENTRIES_PER_USER; 10/min;
- *                                            truncated true = entries ou owedPayments chegou ao teto e ha mais)
+ *                                            (NEW; all entries up to MAX_FINANCE_ENTRIES_PER_USER; 10/min;
+ *                                            truncated true = entries or owedPayments hit the cap and there is more)
  * POST   /finance/import                 body ImportFinanceEntriesBody -> 200 FinanceImportResult
- *                                            (NEW; ate MAX_FINANCE_IMPORT_ROWS linhas, 10/min; Idempotency-Key
- *                                            opcional; salta duplicados exatos e o que passar do teto)
+ *                                            (NEW; up to MAX_FINANCE_IMPORT_ROWS rows, 10/min; Idempotency-Key
+ *                                            optional; skips exact duplicates and whatever exceeds the cap)
  * GET    /finance/analytics?granularity=week|month&from=YYYY-MM-DD&to=YYYY-MM-DD
- *                                         -> FinanceAnalytics        (NEW; tudo opcional; to inclusive;
- *                                            omissao: month, ultimos 6 meses ate ao fim do mes atual;
- *                                            maximo 731 dias)
- * DELETE /finance/owed-payments/:paymentId -> FinanceOwedPaymentUndoResult (NEW; desfaz um pagamento parcial)
+ *                                         -> FinanceAnalytics        (NEW; all optional; to inclusive;
+ *                                            default: month, last 6 months up to the end of the current month;
+ *                                            maximum 731 days)
+ * DELETE /finance/owed-payments/:paymentId -> FinanceOwedPaymentUndoResult (NEW; undoes a partial payment)
  * PUT    /finance/settings               body UpdateFinanceSettingsBody -> FinanceSettings (balanceCents DEPRECATED)
- * POST   /finance/entries                body CreateFinanceEntryBody -> FinanceEntryRow   (CHANGED: campos novos)
+ * POST   /finance/entries                body CreateFinanceEntryBody -> FinanceEntryRow   (CHANGED: new fields)
  * PATCH  /finance/entries/:id            body Partial<CreateFinanceEntryBody> -> FinanceEntryRow (NEW)
  * DELETE /finance/entries/:id            -> 204
  * POST   /finance/accounts               body CreateFinanceAccountBody -> FinanceAccountRow (NEW)
  * PATCH  /finance/accounts/:id           body Partial<CreateFinanceAccountBody> -> FinanceAccountRow (NEW)
- * DELETE /finance/accounts/:id           -> FinanceAccountLinks (entradas/posicoes ligadas ficam sem conta)
+ * DELETE /finance/accounts/:id           -> FinanceAccountLinks (linked entries/holdings are left without account)
  * POST   /finance/accounts/restore       body CreateFinanceAccountBody & Partial<FinanceAccountLinks> -> FinanceAccountRow
- * POST   /finance/entries/bulk-delete    body { ids } -> { entries } (formato do restore)
+ * POST   /finance/entries/bulk-delete    body { ids } -> { entries } (restore format)
  * POST   /finance/entries/restore        body { entries } -> { restored: number }
- * POST   /finance/holdings/refresh       -> PriceRefreshResponse    (NEW; cada simbolo vai ao fornecedor
- *                                            no maximo de 5 em 5 minutos; senao usa a cache)
+ * POST   /finance/holdings/refresh       -> PriceRefreshResponse    (NEW; each symbol goes to the provider
+ *                                            at most every 5 minutes; otherwise uses the cache)
  * POST   /finance/holdings               body CreateFinanceHoldingBody -> FinanceHoldingView (NEW)
  * PATCH  /finance/holdings/:id           body UpdateFinanceHoldingBody -> FinanceHoldingView (NEW)
  * DELETE /finance/holdings/:id           -> 204 (NEW)
@@ -37,105 +37,105 @@
  * PATCH  /finance/goals/:id              body UpdateFinanceGoalBody -> FinanceGoalRow (CHANGED: kind, monthlyPlanCents)
  * DELETE /finance/goals/:id              -> 204
  *
- * Ronda 3 (fase 7, feedback): TUDO aditivo, nada removido.
- * - Idempotencia (duplo clique): os 4 POST de criacao (entries, accounts,
- *   holdings, goals) aceitam um uuid no header `Idempotency-Key` OU no
- *   campo `clientRequestId` do body (se vierem os dois tem de ser iguais,
- *   senao 400; header que nao e uuid = 400). Mesmo user + mesma chave nas
- *   ultimas 24h devolve a linha ja criada (mesmo status 201, mesma forma);
- *   chave reutilizada depois das 24h = 409. Pedidos simultaneos com a mesma
- *   chave criam uma so linha. Gerar uma chave nova por intencao de criar
- *   (por abertura do formulario), reutiliza-la nos retries.
- *   Os PATCH NAO aceitam clientRequestId (400 por campo desconhecido).
- * - Entradas: skipFirstOccurrences, paidInArrearsMonths, withheldCents,
- *   e o bloco "devem-me dinheiro" (isOwed...). Ver CreateFinanceEntryBody.
- * - Ocorrencias: novo campo `reason` (REGULAR | WITHHELD_FIRST |
- *   WITHHELD_RELEASE). amountCents ja vem com a retencao aplicada.
- * - GET /finance ganha: heldByEmployer, owed, projectionWithOwed, goalPlans,
- *   goalPlanSummary. Os planos vem no resumo (sem rota propria) porque usam
- *   as mesmas entradas; sao sempre calculados em relacao a HOJE, nao ao
- *   `month` pedido.
+ * Round 3 (phase 7, feedback): EVERYTHING additive, nothing removed.
+ * - Idempotency (double click): the 4 creation POSTs (entries, accounts,
+ *   holdings, goals) accept a uuid in the `Idempotency-Key` header OR in the
+ *   `clientRequestId` body field (if both are sent they must be equal,
+ *   otherwise 400; a header that is not a uuid = 400). Same user + same key in
+ *   the last 24h returns the already created row (same status 201, same shape);
+ *   key reused after the 24h = 409. Simultaneous requests with the same
+ *   key create a single row. Generate a new key per intention to create
+ *   (per form opening), reuse it on retries.
+ *   PATCHes do NOT accept clientRequestId (400 for unknown field).
+ * - Entries: skipFirstOccurrences, paidInArrearsMonths, withheldCents,
+ *   and the "money owed to me" block (isOwed...). See CreateFinanceEntryBody.
+ * - Occurrences: new field `reason` (REGULAR | WITHHELD_FIRST |
+ *   WITHHELD_RELEASE). amountCents already comes with the withholding applied.
+ * - GET /finance gains: heldByEmployer, owed, projectionWithOwed, goalPlans,
+ *   goalPlanSummary. The plans come in the summary (no route of their own)
+ *   because they use the same entries; they are always computed relative to
+ *   TODAY, not to the requested `month`.
  *
- * Mudancas de forma em rotas que ja existiam
+ * Shape changes on routes that already existed
  * - GET /finance:
- *   - `entries`: so as linhas com pelo menos uma ocorrencia no mes (igual a
- *     antes na pratica). Cada linha ganha frequency (ja resolvida: legado
- *     recurring=true vem como MONTHLY), payDayRule, payDay, endDate, accountId.
- *   - `totals`: agora soma as OCORRENCIAS do mes (uma subscricao semanal
- *     conta 4-5 vezes), incluindo as futuras (projected). Mesmo formato.
- *   - novos: occurrences, actualTotals, accounts, holdings, balances, projection.
- *   - `settings.balanceCents` passa a 0 depois da migracao automatica (o
- *     valor vai para uma conta BANK "Main account"); usar balances.totalCents.
- * - POST /finance/entries: aceita frequency/payDayRule/payDay/endDate/
- *   accountId. `recurring` continua a funcionar (true = MONTHLY no dia).
- * - Categorias novas: GROCERIES, CAFE, DINING, SHOPPING, INVESTING, CRYPTO.
+ *   - `entries`: only the rows with at least one occurrence in the month (same
+ *     as before in practice). Each row gains frequency (already resolved: legacy
+ *     recurring=true comes as MONTHLY), payDayRule, payDay, endDate, accountId.
+ *   - `totals`: now adds up the OCCURRENCES of the month (a weekly subscription
+ *     counts 4-5 times), including future ones (projected). Same format.
+ *   - new: occurrences, actualTotals, accounts, holdings, balances, projection.
+ *   - `settings.balanceCents` becomes 0 after the automatic migration (the
+ *     value goes to a BANK account "Main account"); use balances.totalCents.
+ * - POST /finance/entries: accepts frequency/payDayRule/payDay/endDate/
+ *   accountId. `recurring` keeps working (true = MONTHLY on the day).
+ * - New categories: GROCERIES, CAFE, DINING, SHOPPING, INVESTING, CRYPTO.
  *
- * Regras
- * - Saldos sao escritos a mao por conta. Entradas NUNCA mexem no saldo de
- *   uma conta; accountId e so etiqueta (filtros/analytics).
- * - balances.totalCents = contas + valor das posicoes + saldo legado
- *   (UNASSIGNED). Contas/posicoes noutra moeda nao entram (sem cambio) e
- *   aparecem em otherCurrencies.
- * - Posicao sem conta: simbolo BASE-MOEDA (BTC-EUR) conta em CRYPTO, o
- *   resto em INVESTMENT. Com conta: no tipo da conta.
- * - projection: saldo atual + ocorrencias depois de HOJE ate ao fim do mes
- *   pedido (as de hoje assumem-se ja no saldo). Num mes futuro e o saldo
- *   planeado; num mes passado e igual ao saldo atual.
- * - Dias uteis = segunda a sexta, sem feriados.
- * - Regras de salario (so com frequency):
- *   - skipFirstOccurrences N: as primeiras N ocorrencias, contadas desde
- *     `date`, nao contam (ex.: 1 = "ja recebi o deste mes"; `date` continua a
- *     ser a ancora). Funciona com WEEKLY/MONTHLY/YEARLY. 0..60.
- *   - paidInArrearsMonths N (so MONTHLY, 0..3): o trabalho do mes M e pago
- *     no mes M+N, com a mesma payDayRule. `date` e `endDate` filtram o mes
- *     de trabalho (ancora), por isso o ultimo salario chega depois de
- *     endDate. Nota: FIRST_BUSINESS_DAY_NEXT_MONTH ja e um atraso de 1; nao
- *     somar os dois sem querer.
- *   - withheldCents (so INCOME com repeticao): a PRIMEIRA ocorrencia da
- *     regra (mesmo que saltada por skipFirstOccurrences) paga
- *     amountCents - withheldCents (minimo 0, reason WITHHELD_FIRST). Em
- *     endDate ha uma ocorrencia extra de withheldCents (reason
- *     WITHHELD_RELEASE, projected como as outras). Sem endDate nada e
- *     devolvido; o valor aparece em heldByEmployer (NAO conta no saldo).
- *   - Mandar estes campos numa entrada sem a repeticao certa = 400. Mudar
- *     a entrada para uma vez (frequency null) limpa-os.
- * - Devem-me dinheiro (isOwed, so INCOME de uma vez):
- *   - Enquanto receivedAt e null NAO conta em nada: nem occurrences, nem
- *     totals, nem projection, nem analytics, nem saldo. So aparece em
- *     `owed` e em `projectionWithOwed`.
- *   - `date` = dia em que o dinheiro foi emprestado (inicio dos juros);
- *     expectedDate = prazo (obrigatorio se houver juros, nunca antes de date).
- *   - Juros: taxa anual em % (0..100, ate 3 casas). SIMPLE = linear em base
- *     365; MONTHLY_COMPOUND = capitaliza ao mes; taxa sem interestKind =
- *     SIMPLE. Os juros continuam a contar depois do prazo.
- *   - latePaymentRiskPct (0..100) e a estimativa da pessoa de NAO ser pago a
- *     tempo. expectedValueCents = (principal + juros ate ao prazo) x
- *     (1 - risco/100).
- *   - Marcar como recebido: PATCH /finance/entries/:id { receivedAt:
- *     "YYYY-MM-DD", amountCents?: valor recebido }. `date` passa a ser
- *     receivedAt e a entrada conta como entrada normal nesse dia (sai de
- *     `owed`). receivedAt nao pode ser antes de `date`.
- *   - Campos de divida sem isOwed = 400; isOwed false limpa-os.
- * - Planos dos objetivos (pura aritmetica, sem conselhos):
- *   - remaining = max(0, target - saved). monthsLeft = meses de calendario
- *     ate ao prazo arredondado para cima (minimo 1 se no futuro; 0 se hoje
- *     ou passado = overdue). requiredMonthlyCents = ceil(remaining /
- *     monthsLeft) (overdue: tudo o que falta).
- *   - Excedente: media mensal (entradas - saidas) dos ultimos 3 meses
- *     COMPLETOS com movimentos; despesas SAVINGS/INVESTING/CRYPTO nao
- *     contam (sao o dinheiro que vai para objetivos). Com menos de 2 meses
- *     com dados: soma das regras que se repetem ativas (custo mensal
- *     equivalente) e lowConfidence true.
- *   - Reparticao sugerida: excedente (minimo 0) primeiro pelos prazos mais
- *     proximos ate ao necessario, depois o resto em partes iguais pelos sem
- *     prazo (ate ao que lhes falta). Overdue ficam fora.
- *   - plannedMonthlyCents = monthlyPlanCents (da pessoa) ou a sugestao.
- *     projectedCompletionDate = hoje + ceil(remaining / planned) meses.
- *   - status: DONE (nada falta) > NO_DEADLINE > UNREALISTIC (overdue ou
- *     required > excedente inteiro) > AT_RISK (planned < required) >
+ * Rules
+ * - Balances are written by hand per account. Entries NEVER touch the balance
+ *   of an account; accountId is only a label (filters/analytics).
+ * - balances.totalCents = accounts + holdings value + legacy balance
+ *   (UNASSIGNED). Accounts/holdings in another currency are not included (no
+ *   exchange) and appear in otherCurrencies.
+ * - Holding without account: BASE-CURRENCY symbol (BTC-EUR) counts in CRYPTO,
+ *   the rest in INVESTMENT. With account: in the account type.
+ * - projection: current balance + occurrences after TODAY up to the end of the
+ *   requested month (today's are assumed already in the balance). In a future
+ *   month it is the planned balance; in a past month it equals the current balance.
+ * - Business days = Monday to Friday, no holidays.
+ * - Salary rules (only with frequency):
+ *   - skipFirstOccurrences N: the first N occurrences, counted from
+ *     `date`, do not count (e.g. 1 = "already received this month's"; `date`
+ *     is still the anchor). Works with WEEKLY/MONTHLY/YEARLY. 0..60.
+ *   - paidInArrearsMonths N (MONTHLY only, 0..3): the work of month M is paid
+ *     in month M+N, with the same payDayRule. `date` and `endDate` filter the
+ *     work month (anchor), so the last salary arrives after
+ *     endDate. Note: FIRST_BUSINESS_DAY_NEXT_MONTH is already a delay of 1; do
+ *     not add both by accident.
+ *   - withheldCents (only INCOME with repetition): the FIRST occurrence of the
+ *     rule (even if skipped by skipFirstOccurrences) pays
+ *     amountCents - withheldCents (minimum 0, reason WITHHELD_FIRST). At
+ *     endDate there is an extra occurrence of withheldCents (reason
+ *     WITHHELD_RELEASE, projected like the others). Without endDate nothing is
+ *     returned; the value appears in heldByEmployer (does NOT count in the balance).
+ *   - Sending these fields on an entry without the right repetition = 400.
+ *     Changing the entry to one-off (frequency null) clears them.
+ * - Money owed to me (isOwed, one-off INCOME only):
+ *   - While receivedAt is null it does NOT count in anything: not occurrences,
+ *     totals, projection, analytics or balance. It only appears in
+ *     `owed` and in `projectionWithOwed`.
+ *   - `date` = day the money was lent (interest start);
+ *     expectedDate = due date (required if there is interest, never before date).
+ *   - Interest: annual rate in % (0..100, up to 3 decimals). SIMPLE = linear on
+ *     a 365 basis; MONTHLY_COMPOUND = compounds monthly; rate without
+ *     interestKind = SIMPLE. Interest keeps counting after the due date.
+ *   - latePaymentRiskPct (0..100) is the person's estimate of NOT being paid on
+ *     time. expectedValueCents = (principal + interest up to the due date) x
+ *     (1 - risk/100).
+ *   - Mark as received: PATCH /finance/entries/:id { receivedAt:
+ *     "YYYY-MM-DD", amountCents?: received value }. `date` becomes
+ *     receivedAt and the entry counts as a normal entry on that day (leaves
+ *     `owed`). receivedAt cannot be before `date`.
+ *   - Debt fields without isOwed = 400; isOwed false clears them.
+ * - Goal plans (pure arithmetic, no advice):
+ *   - remaining = max(0, target - saved). monthsLeft = calendar months
+ *     until the due date rounded up (at least 1 if in the future; 0 if today
+ *     or past = overdue). requiredMonthlyCents = ceil(remaining /
+ *     monthsLeft) (overdue: everything that is left).
+ *   - Surplus: monthly average (income - expenses) of the last 3 FULL
+ *     months with transactions; SAVINGS/INVESTING/CRYPTO expenses do not
+ *     count (they are the money that goes to goals). With fewer than 2 months
+ *     with data: sum of the active repeating rules (equivalent monthly
+ *     cost) and lowConfidence true.
+ *   - Suggested split: surplus (minimum 0) first to the nearest due dates
+ *     up to what is required, then the rest in equal parts to those without a
+ *     due date (up to what they still need). Overdue ones are left out.
+ *   - plannedMonthlyCents = monthlyPlanCents (the person's) or the suggestion.
+ *     projectedCompletionDate = today + ceil(remaining / planned) months.
+ *   - status: DONE (nothing left) > NO_DEADLINE > UNREALISTIC (overdue or
+ *     required > whole surplus) > AT_RISK (planned < required) >
  *     ON_TRACK.
- * - Precos: cron de hora a hora (Yahoo Finance). Falhas mantem o ultimo
- *   preco; priceUpdatedAt diz de quando e.
+ * - Prices: hourly cron (Yahoo Finance). Failures keep the last
+ *   price; priceUpdatedAt says how old it is.
  */
 
 import type {
@@ -160,14 +160,14 @@ type IsoDateTime = string;
 type Bucket = FinanceAccountType | 'UNASSIGNED';
 type Uuid = string;
 
-/** Os 4 POST de criacao: alternativa ao header Idempotency-Key. */
+/** The 4 creation POSTs: alternative to the Idempotency-Key header. */
 export interface IdempotentBody {
   clientRequestId?: Uuid;
 }
 
 export interface FinanceSettings {
   currency: string;
-  /** DEPRECATED: saldo legado ainda sem conta. */
+  /** DEPRECATED: legacy balance still without an account. */
   balanceCents: number;
   monthlyBudgetCents: number | null;
   leisureBudgetCents: number | null;
@@ -186,40 +186,40 @@ export interface CreateFinanceEntryBody extends IdempotentBody {
   amountCents: number; // 1..MAX
   category: FinanceCategory;
   note?: string; // <= 120
-  /** Unica ocorrencia, ou a primeira possivel de uma regra. */
+  /** Single occurrence, or the first possible one of a rule. */
   date: DateKey;
-  /** DEPRECATED: true = MONTHLY. frequency ganha se vierem os dois. */
+  /** DEPRECATED: true = MONTHLY. frequency wins if both are sent. */
   recurring?: boolean;
-  /** null/ausente = uma vez. */
+  /** null/absent = once. */
   frequency?: FinanceFrequency | null;
-  /** So com MONTHLY. null = mesmo dia de `date` (cortado ao fim do mes). */
+  /** Only with MONTHLY. null = same day as `date` (clipped to the month end). */
   payDayRule?: FinancePayDayRule | null;
-  /** 1..31, so com FIXED_DAY. null = dia de `date`. */
+  /** 1..31, only with FIXED_DAY. null = day of `date`. */
   payDay?: number | null;
-  /** Inclusive. Cancelar uma subscricao = por endDate. */
+  /** Inclusive. Cancelling a subscription = by endDate. */
   endDate?: DateKey | null;
   accountId?: string | null;
-  /** 0..60, so com frequency. Omissao 0. */
+  /** 0..60, only with frequency. Default 0. */
   skipFirstOccurrences?: number;
-  /** 0..3, so MONTHLY. Omissao 0. */
+  /** 0..3, MONTHLY only. Default 0. */
   paidInArrearsMonths?: number;
-  /** 1..MAX, so INCOME com frequency. null = sem retencao. */
+  /** 1..MAX, only INCOME with frequency. null = no withholding. */
   withheldCents?: number | null;
-  /** Devem-me dinheiro. So INCOME com frequency null. */
+  /** Money owed to me. Only INCOME with frequency null. */
   isOwed?: boolean;
   debtorName?: string | null; // <= 80
-  /** Prazo. Obrigatorio com juros. */
+  /** Due date. Required with interest. */
   expectedDate?: DateKey | null;
   /** 0..100 inteiro. */
   latePaymentRiskPct?: number | null;
-  /** 0..100, ate 3 casas (4.5 = 4,5% ao ano). */
+  /** 0..100, up to 3 decimals (4.5 = 4.5% per year). */
   interestRatePct?: number | null;
   interestKind?: FinanceInterestKind | null;
   /** Marcar como recebido (normalmente via PATCH). */
   receivedAt?: DateKey | null;
 }
 
-/** PATCH /finance/entries/:id. Sem clientRequestId. */
+/** PATCH /finance/entries/:id. No clientRequestId. */
 export type UpdateFinanceEntryBody = Partial<
   Omit<CreateFinanceEntryBody, 'clientRequestId'>
 >;
@@ -245,7 +245,7 @@ export interface FinanceEntryRow {
   debtorName: string | null;
   expectedDate: IsoDateTime | null;
   latePaymentRiskPct: number | null;
-  /** Decimal do Prisma: vem como TEXTO ("4.5") ou null. */
+  /** Prisma Decimal: comes as TEXT ("4.5") or null. */
   interestRatePct: string | null;
   interestKind: FinanceInterestKind | null;
   receivedAt: IsoDateTime | null;
@@ -262,9 +262,9 @@ export interface FinanceOccurrence {
   note: string | null;
   accountId: string | null;
   frequency: FinanceFrequency | null;
-  /** true = data depois de hoje (ainda nao aconteceu). */
+  /** true = date after today (has not happened yet). */
   projected: boolean;
-  /** NEW. WITHHELD_FIRST = ja com a retencao descontada. */
+  /** NEW. WITHHELD_FIRST = already with the withholding deducted. */
   reason: OccurrenceReason;
 }
 
@@ -279,9 +279,9 @@ export interface FinanceTotals {
 export interface CreateFinanceAccountBody extends IdempotentBody {
   name: string; // <= 60
   type: FinanceAccountType;
-  /** Dinheiro parado na conta (sem posicoes). Pode ser negativo. */
+  /** Money sitting in the account (without holdings). Can be negative. */
   balanceCents?: number;
-  /** null = moeda das definicoes. */
+  /** null = settings currency. */
   currency?: string | null;
 }
 
@@ -297,28 +297,28 @@ export interface FinanceAccountRow {
   updatedAt: IsoDateTime;
 }
 
-/** PATCH /finance/accounts/:id. Sem clientRequestId. */
+/** PATCH /finance/accounts/:id. No clientRequestId. */
 export type UpdateFinanceAccountBody = Partial<
   Omit<CreateFinanceAccountBody, 'clientRequestId'>
 >;
 
-/** Manda quantity OU investedCents (nunca os dois). */
+/** Send quantity OR investedCents (never both). */
 export interface CreateFinanceHoldingBody extends IdempotentBody {
-  /** /^[A-Z0-9.\-=^]{1,20}$/ depois de maiusculas (ex.: VWCE.DE, BTC-EUR). */
+  /** /^[A-Z0-9.\-=^]{1,20}$/ after uppercasing (e.g. VWCE.DE, BTC-EUR). */
   symbol: string;
-  name?: string; // vazio = simbolo
+  name?: string; // empty = symbol
   accountId?: string | null;
   /** Texto decimal, ate 6 casas: "0.666152". */
   quantity?: string;
   /** quantity = investedCents / (priceCents ?? cotacao atual). */
   investedCents?: number;
-  /** Preco manual de uma unidade (moeda das definicoes). */
+  /** Manual price of one unit (settings currency). */
   priceCents?: number;
-  /** Omissao: investedCents (ou null). */
+  /** Default: investedCents (or null). */
   costBasisCents?: number | null;
 }
 
-/** Sem symbol nem clientRequestId. investedCents usa priceCents ou o ultimo preco guardado. */
+/** No symbol or clientRequestId. investedCents uses priceCents or the last stored price. */
 export type UpdateFinanceHoldingBody = Partial<
   Omit<CreateFinanceHoldingBody, 'symbol' | 'clientRequestId'>
 >;
@@ -331,9 +331,9 @@ export interface FinanceHoldingView {
   name: string;
   /** "0.666152" (6 casas). */
   quantity: string;
-  /** Preco de uma unidade inteira, em centimos de priceCurrency. */
+  /** Price of a whole unit, in cents of priceCurrency. */
   lastPriceCents: number | null;
-  /** null = moeda das definicoes (preco manual). */
+  /** null = settings currency (manual price). */
   priceCurrency: string | null;
   priceUpdatedAt: IsoDateTime | null;
   costBasisCents: number | null;
@@ -341,7 +341,7 @@ export interface FinanceHoldingView {
   valueCents: number | null;
   gainCents: number | null;
   gainPercent: number | null;
-  /** = lastPriceCents: quanto custa uma unidade inteira. */
+  /** = lastPriceCents: how much a whole unit costs. */
   fullSharePriceCents: number | null;
   /** quantity x 100 (0.666152 => 66.62). */
   percentOfFullShare: number;
@@ -352,11 +352,11 @@ export interface FinanceHoldingView {
 
 export interface FinanceBalances {
   currency: string;
-  /** Contas + posicoes + legado, so na moeda das definicoes. */
+  /** Accounts + holdings + legacy, only in the settings currency. */
   totalCents: number;
   cashCents: number;
   holdingsValueCents: number;
-  /** Todas as chaves presentes (0 quando vazio). */
+  /** All keys present (0 when empty). */
   byType: Record<Bucket, number>;
   otherCurrencies: Record<string, number>;
   investments: {
@@ -367,7 +367,7 @@ export interface FinanceBalances {
 }
 
 export interface FinanceProjection {
-  /** Ultimo dia do mes projetado. */
+  /** Last day of the projected month. */
   untilDate: DateKey;
   balanceCents: number;
   remainingIncomeCents: number;
@@ -381,7 +381,7 @@ export interface CreateFinanceGoalBody extends IdempotentBody {
   targetCents: number; // 1..MAX
   savedCents?: number; // 0..MAX
   deadline?: DateKey | null;
-  /** NEW. Quanto a pessoa planeia por mes (0..MAX). null = usa a sugestao. */
+  /** NEW. How much the person plans per month (0..MAX). null = uses the suggestion. */
   monthlyPlanCents?: number | null;
 }
 
@@ -404,7 +404,7 @@ export interface FinanceGoalRow {
 }
 
 export interface SurplusEstimate {
-  /** Pode ser negativo. */
+  /** Can be negative. */
   monthlyCents: number;
   source: SurplusSource; // HISTORY | RECURRING
   monthsOfData: number; // 0..3
@@ -414,7 +414,7 @@ export interface SurplusEstimate {
 export interface FinanceGoalPlan {
   goalId: string;
   remainingCents: number;
-  /** null = sem prazo; 0 = prazo hoje ou passado. */
+  /** null = no due date; 0 = due today or past. */
   monthsLeft: number | null;
   requiredMonthlyCents: number | null;
   monthlyPlanCents: number | null;
@@ -433,24 +433,24 @@ export interface FinanceGoalPlanSummary {
   totalPlannedMonthlyCents: number;
   /** totalRequired <= available. */
   allocationRealistic: boolean;
-  /** totalPlanned (so planos da pessoa) <= available. */
+  /** totalPlanned (person's plans only) <= available. */
   planRealistic: boolean;
   shortfallCents: number;
-  /** Por urgencia (prazo), depois os sem prazo. */
+  /** By urgency (due date), then those without one. */
   suggestedSplit: { goalId: string; suggestedMonthlyCents: number }[];
   overdueGoalIds: string[];
 }
 
-/** Dinheiro retido pelo empregador e ainda nao devolvido. Fora do saldo. */
+/** Money withheld by the employer and not yet returned. Outside the balance. */
 export interface FinanceHeldByEmployer {
   totalCents: number;
   items: {
     entryId: string;
     note: string | null;
     withheldCents: number;
-    /** Dia da primeira ocorrencia (quando foi retido). */
+    /** Day of the first occurrence (when it was withheld). */
     since: DateKey;
-    /** endDate da regra; null = sem data de devolucao. */
+    /** endDate of the rule; null = no return date. */
     releaseDate: DateKey | null;
   }[];
 }
@@ -460,51 +460,51 @@ export interface FinanceOwedItem {
   debtorName: string | null;
   note: string | null;
   principalCents: number;
-  /** Dia do emprestimo (inicio dos juros). */
+  /** Day of the loan (interest start). */
   since: DateKey;
   expectedDate: DateKey | null;
-  /** Efetivo: taxa sem tipo = SIMPLE, sem taxa = NONE. */
+  /** Effective: rate without type = SIMPLE, no rate = NONE. */
   interestKind: FinanceInterestKind;
   interestRatePct: number | null;
-  /** 0 quando nao foi escrito. */
+  /** 0 when not written. */
   latePaymentRiskPct: number;
-  /** Juros de since ate hoje (continuam depois do prazo). */
+  /** Interest from since until today (continues after the due date). */
   interestToDateCents: number;
   valueTodayCents: number;
-  /** principal + juros ate expectedDate (sem prazo = valueToday). */
+  /** principal + interest up to expectedDate (without due date = valueToday). */
   dueValueCents: number;
   /** dueValue x (1 - risco/100). */
   expectedValueCents: number;
   overdue: boolean;
   daysLate: number;
-  /** Valor se pagar 30 dias depois do prazo (ou de hoje, se ja atrasado). null sem prazo. */
+  /** Value if paid 30 days after the due date (or today, if already late). null without one. */
   lateScenario: { date: DateKey; valueCents: number } | null;
-  /** Pagamentos parciais ja recebidos, mais recente primeiro. */
+  /** Partial payments already received, most recent first. */
   payments: { id: string; amountCents: number; paidAt: DateKey }[];
   paidCents: number;
 }
 
 /**
  * POST /finance/entries/:id/payments { amountCents, paidAt } -> { remainingCents }.
- * Cria uma entrada INCOME em paidAt e desce o principal da divida.
- * Principal a 0 = a divida sai da lista.
- * - amountCents acima do principal = 400 (para o valor com juros usar
- *   "marcar como recebido", PATCH com receivedAt + amountCents).
- * - A divida mudou entre a leitura e a escrita (outro separador, retry
- *   sem chave) = 409 "This debt changed, reload and try again."; nada e
- *   criado.
- * - Conta para MAX_FINANCE_ENTRIES_PER_USER (400 no teto; saldar nao sobe
- *   a contagem porque a divida sai).
- * - Header opcional Idempotency-Key (uuid; sem clientRequestId no body):
- *   repetir a chave em 24h devolve { remainingCents } atual sem pagar de
- *   novo; depois das 24h = 409. Nao repetir com chave nova depois de um
- *   409: o 409 aqui pode ser divida mudada, nao chave gasta.
+ * Creates an INCOME entry on paidAt and lowers the debt principal.
+ * Principal at 0 = the debt leaves the list.
+ * - amountCents above the principal = 400 (for the value with interest use
+ *   "mark as received", PATCH with receivedAt + amountCents).
+ * - The debt changed between the read and the write (another tab, retry
+ *   without key) = 409 "This debt changed, reload and try again."; nothing is
+ *   created.
+ * - Counts toward MAX_FINANCE_ENTRIES_PER_USER (400 at the cap; settling does
+ *   not raise the count because the debt leaves).
+ * - Optional Idempotency-Key header (uuid; no clientRequestId in the body):
+ *   repeating the key within 24h returns the current { remainingCents } without
+ *   paying again; after the 24h = 409. Do not retry with a new key after a
+ *   409: the 409 here may be a changed debt, not a spent key.
  */
 
 /** GET /finance/export. */
 export interface FinanceExport {
   currency: string;
-  /** NEW. true se entries ou owedPayments foram cortados no teto. */
+  /** NEW. true if entries or owedPayments were cut at the cap. */
   truncated: boolean;
   accounts: { id: string; name: string }[];
   entries: {
@@ -520,7 +520,7 @@ export interface FinanceExport {
     debtorName: string | null;
     receivedAt: DateKey | null;
   }[];
-  /** Pagamentos parciais (a entrada INCOME de cada um tambem esta em entries). */
+  /** Partial payments (the INCOME entry of each one is also in entries). */
   owedPayments: {
     id: string;
     entryId: string | null;
@@ -531,12 +531,12 @@ export interface FinanceExport {
 }
 
 /**
- * POST /finance/import. Linhas do CSV do export (so INCOME/EXPENSE). Sem
- * campos de divida: entram como entradas simples. accountName liga a uma
- * conta da propria pessoa com o mesmo nome (sem maiusculas), senao null.
- * Duplicado = mesmo date, kind, category, amountCents e note de uma entrada
- * que ja existe (contado como multiconjunto). O que passar do teto
- * MAX_FINANCE_ENTRIES_PER_USER fica em skipped. Data invalida = 400 do lote.
+ * POST /finance/import. Rows of the export CSV (INCOME/EXPENSE only). No
+ * debt fields: they go in as simple entries. accountName links to the
+ * person's own account with the same name (case-insensitive), otherwise null.
+ * Duplicate = same date, kind, category, amountCents and note as an entry
+ * that already exists (counted as a multiset). Whatever exceeds the
+ * MAX_FINANCE_ENTRIES_PER_USER cap goes to skipped. Invalid date = 400 for the batch.
  */
 export interface ImportFinanceEntriesBody extends IdempotentBody {
   rows: {
@@ -552,14 +552,14 @@ export interface ImportFinanceEntriesBody extends IdempotentBody {
 
 export interface FinanceImportResult {
   imported: number;
-  /** Duplicados mais as linhas acima do teto. */
+  /** Duplicates plus the rows above the cap. */
   skipped: number;
 }
 
 /**
- * GET /finance/owed-payments -> FinanceOwedPaymentRow[]. Ultimos 50
- * pagamentos do utilizador (tambem de dividas ja saldadas), mais recente
- * primeiro. debtorName null = pagamento sem nome guardado.
+ * GET /finance/owed-payments -> FinanceOwedPaymentRow[]. Last 50
+ * payments of the user (also of already settled debts), most recent
+ * first. debtorName null = payment without a stored name.
  */
 export interface FinanceOwedPaymentRow {
   id: string;
@@ -570,15 +570,16 @@ export interface FinanceOwedPaymentRow {
 
 /**
  * DELETE /finance/owed-payments/:paymentId -> 200 FinanceOwedPaymentUndoResult.
- * Desfaz um pagamento parcial numa so transacao: apaga o pagamento, apaga a
- * entrada INCOME que ele criou e devolve o valor a divida (ou repoe a divida
- * se esse pagamento a tinha saldado). Pagamento de outra pessoa ou ja
- * desfeito = 404 sem efeitos. Divida entretanto marcada como recebida = 409.
- * - incomeEntryRemoved false: pagamento antigo (antes da ligacao) ou entrada
- *   apagada a mao; nada e adivinhado por valor/data.
- * - debtRestored false: a divida ja nao existe e nao ha copia para a repor.
- * - remainingCents: principal em divida depois de desfazer (null se nao ha
- *   divida aberta).
+ * Undoes a partial payment in a single transaction: deletes the payment,
+ * deletes the INCOME entry it created and returns the value to the debt (or
+ * restores the debt if that payment had settled it). Another person's or an
+ * already undone payment = 404 without effects. Debt marked as received in the
+ * meantime = 409.
+ * - incomeEntryRemoved false: old payment (before the link) or entry
+ *   deleted by hand; nothing is guessed by value/date.
+ * - debtRestored false: the debt no longer exists and there is no copy to restore it.
+ * - remainingCents: owed principal after undoing (null if there is no
+ *   open debt).
  */
 export interface FinanceOwedPaymentUndoResult {
   incomeEntryRemoved: boolean;
@@ -587,11 +588,11 @@ export interface FinanceOwedPaymentUndoResult {
 }
 
 export interface FinanceOwed {
-  /** Dividas com receivedAt null, prazo mais proximo primeiro. */
+  /** Debts with receivedAt null, nearest due date first. */
   items: FinanceOwedItem[];
-  /** Soma de valueTodayCents. */
+  /** Sum of valueTodayCents. */
   totalOwedCents: number;
-  /** Soma de expectedValueCents. */
+  /** Sum of expectedValueCents. */
   totalRiskWeightedCents: number;
   overdueCount: number;
 }
@@ -601,30 +602,30 @@ export interface FinanceSummary {
   settings: FinanceSettings;
   entries: FinanceEntryRow[];
   occurrences: FinanceOccurrence[];
-  /** Todas as ocorrencias do mes, incluindo projected. */
+  /** All occurrences of the month, including projected ones. */
   totals: FinanceTotals;
-  /** So as que ja aconteceram. */
+  /** Only those that already happened. */
   actualTotals: FinanceTotals;
   goals: FinanceGoalRow[];
   accounts: FinanceAccountRow[];
   holdings: FinanceHoldingView[];
   balances: FinanceBalances;
-  /** Nunca inclui dividas por receber. */
+  /** Never includes debts still to be received. */
   projection: FinanceProjection;
-  /** NEW. projection + expectedValueCents das dividas com expectedDate <= untilDate (inclui atrasadas). */
+  /** NEW. projection + expectedValueCents of debts with expectedDate <= untilDate (includes late ones). */
   projectionWithOwed: FinanceProjection & { owedRiskWeightedCents: number };
   /** NEW */
   owed: FinanceOwed;
   /** NEW */
   heldByEmployer: FinanceHeldByEmployer;
-  /** NEW. Mesma ordem de `goals`. */
+  /** NEW. Same order as `goals`. */
   goalPlans: FinanceGoalPlan[];
   /** NEW */
   goalPlanSummary: FinanceGoalPlanSummary;
 }
 
 export interface FinanceAnalyticsBucket {
-  /** YYYY-MM ou YYYY-MM-DD da segunda-feira. */
+  /** YYYY-MM or YYYY-MM-DD of the Monday. */
   key: string;
   /** Cortados a [from, to]. */
   start: DateKey;
@@ -660,9 +661,9 @@ export interface FinanceAnalytics {
     expenseCents: number;
     sharePercent: number;
   }[];
-  /** Despesas SUBSCRIPTIONS que se repetem e ainda nao acabaram. */
+  /** SUBSCRIPTIONS expenses that repeat and have not ended yet. */
   subscriptions: { items: FinanceSubscription[]; monthlyTotalCents: number };
-  /** Fim do mes ATUAL (independente de from/to). */
+  /** End of the CURRENT month (independent of from/to). */
   projection: FinanceProjection & { month: string };
 }
 
@@ -672,7 +673,7 @@ export interface PriceRefreshResponse {
   holdings: FinanceHoldingView[];
 }
 
-/** Ligacoes de uma conta apagada (para o Anular). */
+/** Links of a deleted account (for Undo). */
 export interface FinanceAccountLinks {
   entryIds: string[];
   holdingIds: string[];

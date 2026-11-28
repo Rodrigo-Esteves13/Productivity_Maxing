@@ -12,13 +12,13 @@ interface BannerContext {
 interface BannerCopy {
   title: string;
   body: (ctx: BannerContext) => string;
-  // Tokens de cor existentes (neutral/amber/red/violet), nunca hex novos.
+  // Existing color tokens (neutral/amber/red/violet), never new hex.
   containerClass: string;
   titleClass: string;
 }
 
-// Tabela em vez de if/switch: cada estado da capacidade tem o seu texto
-// e cor, e acrescentar um novo estado é acrescentar uma entrada.
+// Table instead of if/switch: each capacity state has its text
+// and color, and adding a new state is adding an entry.
 export const BANNER_BY_STATUS: Record<CapacityStatus, BannerCopy> = {
   no_work: {
     get title() { return translateNow('plan.noWorkTitle'); },

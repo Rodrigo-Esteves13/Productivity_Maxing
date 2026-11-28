@@ -6,19 +6,19 @@ export type HealthStatus = 'checking' | 'ok' | 'down';
 const POLL_INTERVAL_MS = 30000;
 const REQUEST_TIMEOUT_MS = 5000;
 
-// Faz ping ao endpoint /health do backend de X em X segundos.
-// Nota: usamos rawFetch (não o axios `api` do api/client.ts) porque não
-// queremos enviar o token de auth nem despoletar o interceptor de logout
-// em caso de 401/erro - ver o comentário junto de rawFetch para a razão de
-// isto ainda passar por um helper partilhado em vez de um fetch() solto.
+// Pings the backend /health endpoint every X seconds.
+// Note: we use rawFetch (not the axios `api` from api/client.ts) because we
+// do not want to send the auth token or trigger the logout interceptor on
+// 401/error - see the comment next to rawFetch for why this still goes
+// through a shared helper instead of a loose fetch().
 //
-// Estado partilhado ao nivel do modulo: cada pagina monta o seu proprio
-// Footer, e antes cada um fazia o seu ping ao montar (1-2 pedidos por
-// navegacao, cada um com um SELECT 1 na BD). Agora ha um so poll para a app
-// toda, um resultado com menos de 30s serve quem montar a seguir, e com o
-// separador escondido nao corre.
-// Nao usa useVisibleInterval: o temporizador vive no modulo (um so para todos
-// os subscritores), fora do ciclo de vida de um componente.
+// State shared at module level: each page mounts its own Footer, and before
+// each one pinged on mount (1-2 requests per navigation, each with a
+// SELECT 1 on the DB). Now there is a single poll for the whole app, a
+// result younger than 30s serves whoever mounts next, and it does not run
+// with the tab hidden.
+// Does not use useVisibleInterval: the timer lives in the module (a single
+// one for all subscribers), outside any component lifecycle.
 let status: HealthStatus = 'checking';
 let lastCheckAt = 0;
 let inFlight: Promise<void> | null = null;

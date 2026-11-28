@@ -1,13 +1,13 @@
 import { createContext, useContext } from 'react';
 import type { AreaOverviewItem } from '../../lib/areaOverview';
 
-// Resumo por cadeira para os cartoes da grelha, sem passar por cada nivel
-// (pagina, seccao, grelha, cartao). Sem provider o cartao fica so com o basico.
+// Per-course summary for the grid cards, without passing through each level
+// (page, section, grid, card). Without a provider the card has only the basics.
 export interface AreaOverviewContextValue {
   byAreaId: ReadonlyMap<string, AreaOverviewItem>;
   isLoading: boolean;
   failed: boolean;
-  // Maximo da escala de notas do programa ativo; null = sem escala unica (vista de todos).
+  // Maximum of the active program's grading scale; null = no single scale (all view).
   gradeMax: number | null;
 }
 

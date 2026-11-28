@@ -11,8 +11,8 @@ import {
   subscribeDictionaries,
 } from './dictionaries';
 
-// Comeca a descarregar o nucleo da lingua guardada ja ao avaliar o modulo, em
-// paralelo com o resto da app (nao so depois do primeiro render).
+// Starts downloading the core of the saved language as soon as the module is
+// evaluated, in parallel with the rest of the app (not only after the first render).
 void loadCoreDictionary(detectLanguage()).catch(() => undefined);
 
 export default function I18nProvider({ children }: { children: ReactNode }) {
@@ -20,10 +20,10 @@ export default function I18nProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(() => isCoreLoaded(lang));
   const dictionaryVersion = useSyncExternalStore(subscribeDictionaries, getDictionaryVersion);
 
-  // Primeira carga: espera so pelo NUCLEO da lingua ativa (o codigo de
-  // arranque so usa chaves dele) para nao piscar em ingles. Se falhar
-  // (offline e sem cache), tenta o ingles; se nem esse chegar, segue na mesma
-  // em vez de bloquear a app.
+  // First load: waits only for the CORE of the active language (the startup code
+  // only uses its keys) to avoid flashing in English. If it fails
+  // (offline and no cache), tries English; if not even that arrives, carries on
+  // instead of blocking the app.
   useEffect(() => {
     if (ready) return;
     let cancelled = false;
@@ -38,15 +38,15 @@ export default function I18nProvider({ children }: { children: ReactNode }) {
     };
   }, [lang, ready]);
 
-  // Logo a seguir ao nucleo: o resto da lingua, para as paginas (que esperam
-  // por ele em lazyWithPreload) ja o encontrarem carregado.
+  // Right after the core: the rest of the language, so the pages (which wait
+  // for it in lazyWithPreload) find it already loaded.
   useEffect(() => {
     if (!ready) return;
     void loadFullDictionary(lang).catch(() => undefined);
   }, [lang, ready]);
 
-  // Mudar de lingua: so troca depois de o dicionario novo chegar INTEIRO
-  // (nucleo e resto). Se falhar, fica na lingua atual (nada de meio-traduzido).
+  // Language change: only switches after the new dictionary arrives WHOLE
+  // (core and rest). If it fails, stays on the current language (nothing half translated).
   const setLang = useCallback((code: LanguageCode) => {
     void loadFullDictionary(code)
       .then(() => {

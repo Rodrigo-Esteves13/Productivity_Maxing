@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # JOB 1: SEGURANÇA GLOBAL (Corre primeiro)
+  # JOB 1: GLOBAL SECURITY (runs first)
   security-scans:
     name: "Security: Secret Scanning"
     runs-on: ubuntu-latest
@@ -18,17 +18,17 @@ jobs:
       - name: "Checkout do codigo (Completo)"
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Necessário para o Gitleaks conseguir ler o histórico de commits
+          fetch-depth: 0 # Required so that Gitleaks can read the commit history
 
       - name: "Gitleaks: Procurar Chaves e Passwords Vazadas"
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # JOB 2: BACKEND (Qualidade, Segurança e Testes)
+  # JOB 2: BACKEND (Quality, Security and Tests)
   backend-checks:
     name: "Backend: Quality & Checks"
-    needs: security-scans # Só corre se o Gitleaks aprovar
+    needs: security-scans # Only runs if Gitleaks approves
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
@@ -61,9 +61,9 @@ jobs:
         run: npx prisma validate
 
       - name: "Qualidade: Formatação (Prettier)"
-        # Pressupõe que se tem o prettier instalado. Falha se o código não estiver formatado.
+        # Assumes prettier is installed. Fails if the code is not formatted.
         run: npx prettier --check "src/**/*.ts"
-        continue-on-error: true # Mudar para false quando tiver o código todo formatado
+        continue-on-error: true # Change to false once all the code is formatted
 
       - name: "Qualidade: Linter (ESLint)"
         run: npm run lint
@@ -74,7 +74,7 @@ jobs:
       - name: "Build do NestJS"
         run: npm run build
 
-  # JOB 3: FRONTEND (Qualidade, Segurança e Build)
+  # JOB 3: FRONTEND (Quality, Security and Build)
   frontend-checks:
     name: "Frontend: Quality & Checks"
     needs: security-scans
@@ -102,7 +102,7 @@ jobs:
 
       - name: "Qualidade: Formatação (Prettier)"
         run: npx prettier --check "src/**/*.{ts,tsx,css}"
-        continue-on-error: true # Mudar para false quando tiver o código todo formatado
+        continue-on-error: true # Change to false once all the code is formatted
 
       - name: "Qualidade: Linter (ESLint)"
         run: npm run lint
@@ -112,5 +112,5 @@ jobs:
         continue-on-error: true
 
       - name: "Build do React/Vite (Typecheck)"
-        # O build do Vite já corre o `tsc -b`, o que garante que não há erros de Typescript
+        # The Vite build already runs `tsc -b`, which guarantees there are no TypeScript errors
         run: npm run build

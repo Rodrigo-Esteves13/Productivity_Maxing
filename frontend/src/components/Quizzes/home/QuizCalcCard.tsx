@@ -10,7 +10,7 @@ import type { QuizHomeState } from './useQuizHome';
 
 interface QuizCalcCardProps {
   home: QuizHomeState;
-  // Geradores de calculo ligados neste quiz (perguntas feitas pela app).
+  // Calculation generators enabled in this quiz (questions made by the app).
   generators: GeneratorKind[];
   onStart: (mode: QuizMode, questions: QuizQuestion[]) => void;
 }

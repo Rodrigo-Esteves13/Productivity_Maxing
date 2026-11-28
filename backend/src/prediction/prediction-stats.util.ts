@@ -1,6 +1,6 @@
-// Estatística pura para o preditor de duração: sem Prisma, sem estado.
+// Pure statistics for the duration predictor: no Prisma, no state.
 
-/** Quantil por interpolação linear (q em [0,1]). Devolve NaN para lista vazia. */
+/** Quantile by linear interpolation (q in [0,1]). Returns NaN for an empty list. */
 export function quantile(values: number[], q: number): number {
   if (values.length === 0) return Number.NaN;
   const sorted = [...values].sort((a, b) => a - b);
@@ -11,18 +11,18 @@ export function quantile(values: number[], q: number): number {
   return sorted[lower] * (1 - weight) + sorted[upper] * weight;
 }
 
-// Amostra mínima para julgar outliers: com menos, o IQR não é fiável e
-// estar-se-ia a deitar fora dados bons.
+// Minimum sample to judge outliers: with fewer, the IQR is not reliable and
+// good data would be thrown away.
 const MIN_SAMPLES_FOR_OUTLIER_CHECK = 12;
-// Cerca "far out" de Tukey (Q3 + 3*IQR): só apanha valores muito fora do
-// normal, como uma sessão de foco que ficou ligada de um dia para o outro,
-// e não tasks que simplesmente foram mais longas.
+// Tukey "far out" fence (Q3 + 3*IQR): only catches values far outside the
+// normal, like a focus session left running from one day to the next,
+// and not tasks that simply took longer.
 const OUTLIER_IQR_MULTIPLIER = 3;
 
 /**
- * Remove do treino as durações absurdamente altas. Devolve os índices a
- * manter, para o chamador filtrar as suas próprias linhas em paralelo.
- * O limite de baixo não se aplica: uma task curta nunca é "erro de dados".
+ * Removes absurdly high durations from training. Returns the indices to
+ * keep, so the caller can filter its own rows in parallel.
+ * The lower limit does not apply: a short task is never a "data error".
  */
 export function keepIndicesWithoutUpperOutliers(actuals: number[]): number[] {
   const all = actuals.map((_, index) => index);
@@ -35,12 +35,12 @@ export function keepIndicesWithoutUpperOutliers(actuals: number[]): number[] {
 }
 
 export interface RatioInterval {
-  // Multiplicadores sobre a previsão pontual: intervalo = [p*low, p*high].
+  // Multipliers over the point prediction: interval = [p*low, p*high].
   lowRatio: number;
   highRatio: number;
 }
 
-// Sem informação nenhuma, o intervalo colapsa na própria previsão.
+// With no information at all, the interval collapses to the prediction itself.
 export const NEUTRAL_INTERVAL: RatioInterval = { lowRatio: 1, highRatio: 1 };
 
 const INTERVAL_LOW_QUANTILE = 0.1;
@@ -49,14 +49,14 @@ const MIN_RATIO = 0.3;
 const MAX_RATIO = 4;
 
 /**
- * Intervalo de ~80% a partir de quanto o real se desviou do previsto no
- * treino, em rácio (real/previsto) porque as durações são positivas e
- * enviesadas para cima: um erro de 30 min pesa diferente numa task de 40
- * min e numa de 4 h.
+ * Interval of ~80% from how much the actual deviated from the predicted in
+ * training, as a ratio (actual/predicted) because durations are positive and
+ * skewed upwards: a 30 min error weighs differently on a 40 min
+ * task and on a 4 h one.
  *
- * Os resíduos são calculados no próprio treino, portanto subestimam o erro
- * futuro. Por isso o intervalo alarga com 1 + 1/sqrt(n): pouco com muitas
- * amostras, bastante com poucas.
+ * Residuals are computed on the training set itself, so they underestimate the
+ * future error. That is why the interval widens by 1 + 1/sqrt(n): little with many
+ * samples, quite a lot with few.
  */
 export function computeRatioInterval(
   actuals: number[],

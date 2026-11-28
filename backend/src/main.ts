@@ -17,30 +17,30 @@ import {
   requestIdMiddleware,
 } from './common/middleware/request-id.middleware';
 
-// Variáveis obrigatórias para o backend funcionar com segurança. Se
-// qualquer uma faltar, a app não deve arrancar silenciosamente com um
-// fallback fraco (ex: JWT_SECRET vazia) - isto teria de facto acontecido
-// antes desta correção, e um erro de configuração no Render passaria
-// despercebido até alguém explorar a falha.
+// Variables required for the backend to work securely. If
+// any one is missing, the app must not start silently with a
+// weak fallback (e.g. empty JWT_SECRET). This would actually have happened
+// before this fix, and a configuration error on Render would go
+// unnoticed until someone exploited the flaw.
 const REQUIRED_ENV_VARS = [
   'JWT_SECRET',
   'API_KEY_SECRET',
   'SUPABASE_URL',
   'SUPABASE_ANON_KEY',
   'SUPABASE_SERVICE_ROLE_KEY',
-  // Cifra os accessToken/refreshToken OAuth (Google/GitHub/Discord) antes
-  // de irem para a tabela Identity - ver auth/crypto/token-cipher.ts.
-  // Gera um valor com: openssl rand -base64 32
+  // Encrypts the OAuth accessToken/refreshToken (Google/GitHub/Discord) before
+  // they go into the Identity table, see auth/crypto/token-cipher.ts.
+  // Generate a value with: openssl rand -base64 32
   'TOKEN_ENCRYPTION_KEY',
-  // Sem estas, as Strategies OAuth (ver auth/strategies/*.ts) arrancavam
-  // silenciosamente com clientSecret === '' em vez de falhar alto - um
-  // provider mal configurado no Render passava despercebido até alguém
-  // tentar fazer login com esse provider e falhar de forma confusa.
+  // Without these, the OAuth Strategies (see auth/strategies/*.ts) started
+  // silently with clientSecret === '' instead of failing loudly: a
+  // misconfigured provider on Render went unnoticed until someone
+  // tried to log in with that provider and failed in a confusing way.
   'GOOGLE_CLIENT_SECRET',
   'GITHUB_CLIENT_SECRET',
   'DISCORD_CLIENT_SECRET',
-  // Client IDs e callbacks pelo mesmo motivo: um '' aqui só rebentava no
-  // primeiro login com esse provider, com um erro do provider pouco claro.
+  // Client IDs and callbacks for the same reason: a '' here only broke on the
+  // first login with that provider, with an unclear provider error.
   'GOOGLE_CLIENT_ID',
   'GITHUB_CLIENT_ID',
   'DISCORD_CLIENT_ID',
@@ -49,10 +49,10 @@ const REQUIRED_ENV_VARS = [
   'DISCORD_CALLBACK_URL',
 ] as const;
 
-// So obrigatorias em producao: em desenvolvimento local tem um valor por
-// omissao seguro (ver config/app.config.ts). Sem FRONTEND_URL em producao, o
-// CORS, os redirects de OAuth e os links dos emails apontavam em silencio
-// para http://localhost:5173.
+// Only required in production: in local development they have a safe default
+// value (see config/app.config.ts). Without FRONTEND_URL in production,
+// CORS, OAuth redirects and email links silently pointed
+// to http://localhost:5173.
 const REQUIRED_IN_PRODUCTION_ENV_VARS = ['FRONTEND_URL'] as const;
 
 const DEFAULT_PORT = 3000;
@@ -76,27 +76,27 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.useLogger(new JsonLogger());
 
-  // Em produção corremos atrás do proxy do Render (e a firewall dele já
-  // filtra a maior parte do lixo antes de chegar cá). Sem isto, req.ip
-  // seria sempre o IP interno do proxy, não o do cliente real - o que
-  // partia tanto o ThrottlerGuard (contava tudo como se fosse um único
-  // IP, ou bloqueava toda a gente ao mesmo tempo) como os SecurityLog
-  // gravados a cada bloqueio (ver LoggingThrottlerGuard), que ficavam
-  // todos com o mesmo IP inútil. "1" = confia só no primeiro hop do
-  // X-Forwarded-For (o proxy do Render), não numa cadeia arbitrária.
+  // In production we run behind the Render proxy (and its firewall already
+  // filters most of the junk before it gets here). Without this, req.ip
+  // would always be the internal IP of the proxy, not that of the real client, which
+  // broke both the ThrottlerGuard (counted everything as a single
+  // IP, or blocked everyone at once) and the SecurityLog entries
+  // written on each block (see LoggingThrottlerGuard), which all ended up
+  // with the same useless IP. "1" = trust only the first hop of
+  // X-Forwarded-For (the Render proxy), not an arbitrary chain.
   const httpAdapter = app.getHttpAdapter().getInstance() as Express;
   httpAdapter.set('trust proxy', 1);
 
-  // Sem isto, o Nest NUNCA chama onModuleDestroy() nos providers (ex:
-  // PrismaService.$disconnect() - ver prisma.service.ts) quando o
-  // processo recebe SIGTERM (docker compose a reiniciar por causa do
-  // watch mode, ou o Render a fazer deploy). As ligações à BD ficavam
-  // penduradas no pooler até expirarem sozinhas por timeout - com poucos
-  // restarts seguidos, isso já chegava para esgotar o limite de 15
-  // ligações do pooler em modo "session" (EMAXCONNSESSION).
+  // Without this, Nest NEVER calls onModuleDestroy() on providers (e.g.
+  // PrismaService.$disconnect(), see prisma.service.ts) when the
+  // process receives SIGTERM (docker compose restarting because of
+  // watch mode, or Render deploying). DB connections were left
+  // hanging in the pooler until they expired on their own by timeout. With a few
+  // restarts in a row, that was already enough to exhaust the limit of 15
+  // pooler connections in "session" mode (EMAXCONNSESSION).
   app.enableShutdownHooks();
 
-  // Antes de tudo o resto, para o id existir em qualquer log/erro do pedido.
+  // Before everything else, so the id exists in any log/error of the request.
   app.use(requestIdMiddleware);
   app.use(helmet());
   // Gzips every JSON response over ~1KB by default (the compression
@@ -105,29 +105,29 @@ async function bootstrap() {
   // which compresses extremely well. Needs `npm install compression
   // @types/compression` in the backend - wasn't already a dependency.
   app.use(compression());
-  // Necessário para o JwtStrategy e o CsrfGuard conseguirem ler
-  // req.cookies - sem isto, req.cookies fica sempre undefined.
+  // Required for JwtStrategy and CsrfGuard to be able to read
+  // req.cookies. Without this, req.cookies is always undefined.
   app.use(cookieParser());
-  // So o POST exato do import de quizzes aceita um corpo maior (o texto do
-  // quiz ate 1 MB, escapado numa string JSON); o resto fica com o limite por
-  // defeito do Nest. Corre antes do parser global, que salta pedidos ja lidos.
-  // quizImportBodyOnly devolve uma funcao anonima de proposito: o Nest so
-  // regista o seu parser JSON se nao houver ja uma camada chamada
-  // "jsonParser", e o json() do express tem esse nome (sem o embrulho, todas
-  // as outras rotas ficavam sem corpo). O reviver deixa passar so
-  // { quizJson: texto } (ver quiz-import-body.ts).
+  // Only the exact quiz import POST accepts a larger body (the quiz text
+  // up to 1 MB, escaped in a JSON string); everything else keeps the Nest
+  // default limit. Runs before the global parser, which skips already read requests.
+  // quizImportBodyOnly returns an anonymous function on purpose: Nest only
+  // registers its JSON parser if there is not already a layer named
+  // "jsonParser", and the express json() has that name (without the wrapper, all
+  // other routes were left without a body). The reviver only lets through
+  // { quizJson: text } (see quiz-import-body.ts).
   app.use(createQuizImportBodyParser());
 
   app.enableCors({
     origin: getFrontendUrl(),
     credentials: true,
-    // Sem isto o browser esconde o header ao JS do frontend (cross-origin).
+    // Without this the browser hides the header from the frontend JS (cross-origin).
     exposedHeaders: [REQUEST_ID_HEADER, RESULT_TRUNCATED_HEADER],
   });
 
-  // Uma só instância do ValidationPipe (a duplicada anterior, sem
-  // forbidNonWhitelisted/transform, era inofensiva mas redundante e
-  // confusa - ficava sempre sobreposta por esta).
+  // A single ValidationPipe instance (the previous duplicate, without
+  // forbidNonWhitelisted/transform, was harmless but redundant and
+  // confusing, it was always overridden by this one).
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -136,7 +136,7 @@ async function bootstrap() {
     }),
   );
 
-  // Erros do Prisma que nenhum service tratou: 404/409/400 em vez de 500.
+  // Prisma errors that no service handled: 404/409/400 instead of 500.
   app.useGlobalFilters(new PrismaExceptionFilter());
 
   const isProd = process.env.NODE_ENV === 'production';
@@ -152,12 +152,12 @@ async function bootstrap() {
     );
   }
 
-  // Swagger só em não-produção: em prod dá a qualquer visitante o mapa
-  // completo de rotas e DTOs da API de graça, sem necessidade nenhuma.
+  // Swagger only in non-production: in prod it gives any visitor the full
+  // map of API routes and DTOs for free, with no need at all.
   if (!isProd) {
     const config = new DocumentBuilder()
       .setTitle('Productivity Maxing API')
-      .setDescription('A API profissional para gerir Areas e Tasks')
+      .setDescription('The professional API to manage Areas and Tasks')
       .setVersion('1.0')
       .addTag('User')
       .addTag('Area')
@@ -168,7 +168,7 @@ async function bootstrap() {
     SwaggerModule.setup('api', app, document);
   }
 
-  // PORT vem do ambiente (o Render define-a); 3000 em desenvolvimento.
+  // PORT comes from the environment (Render sets it); 3000 in development.
   await app.listen(Number(process.env.PORT) || DEFAULT_PORT);
 }
 void bootstrap();

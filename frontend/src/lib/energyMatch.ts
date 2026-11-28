@@ -1,7 +1,7 @@
-// Escolhe a task do modo "uma so task" a pensar na energia do check-in de
-// hoje (1-5). Energia baixa prefere tasks leves, alta prefere pesadas, media
-// nao muda nada. Tasks em atraso ganham sempre: a energia nunca esconde o
-// que ja passou do prazo. Sem esforco definido conta como compativel.
+// Picks the "single task" mode task with the energy of today's check-in
+// (1-5) in mind. Low energy prefers light tasks, high prefers heavy ones, medium
+// changes nothing. Overdue tasks always win: energy never hides what
+// is already past the deadline. No effort set counts as compatible.
 import type { Effort, Task } from '../types/models';
 import { getDateStatus } from '../utils/taskDateStatus';
 import { mostUrgentTask } from './mostUrgentTask';
@@ -27,7 +27,7 @@ export function energyBand(energy: number | null | undefined): EnergyBand {
 
 export interface EnergyPick {
   task: Task | null;
-  // true quando a energia mudou a escolha face a ordem de urgencia normal.
+  // true when energy changed the choice compared with the normal urgency order.
   byEnergy: boolean;
 }
 

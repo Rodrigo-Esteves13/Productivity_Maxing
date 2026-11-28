@@ -35,8 +35,9 @@ const LOADERS: Record<AttachmentPreviewKind, (blob: Blob) => Promise<ReadyState>
   },
 };
 
-// Descarrega o anexo aberto no preview e prepara-o para mostrar. Liberta o
-// blob: URL do PDF quando o preview fecha ou muda de ficheiro.
+// Downloads the attachment opened in the preview and prepares it for
+// display. Releases the PDF blob: URL when the preview closes or the file
+// changes.
 export function useAttachmentPreview(attachment: PreviewableFile | null): AttachmentPreviewState {
   const [state, setState] = useState<AttachmentPreviewState>({ status: 'idle' });
   const url = attachment?.url ?? null;

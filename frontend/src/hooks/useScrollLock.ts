@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 
-// Contador partilhado: dois overlays abertos ao mesmo tempo (ex.: foto
-// ampliada dentro do modo foco) so devolvem o scroll quando o ultimo fecha.
+// Shared counter: two overlays open at the same time (e.g. enlarged photo
+// inside focus mode) only give back the scroll when the last one closes.
 let lockCount = 0;
 let previousHtmlOverflow = '';
 let previousBodyOverflow = '';
 
-// O index.css poe overflow-x: hidden no html E no body, por isso o scroller da
-// pagina e o <html>, nao o <body>. Bloquear so o body deixava a pagina rolar
-// por tras de overlays em ecra inteiro.
+// index.css puts overflow-x: hidden on html AND body, so the page scroller is
+// <html>, not <body>. Locking only body let the page scroll behind full screen
+// overlays.
 export function useScrollLock(active: boolean): void {
   useEffect(() => {
     if (!active) return;

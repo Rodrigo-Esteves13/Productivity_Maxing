@@ -15,7 +15,7 @@ import PageTrail from './PageTrail';
 // Areas, admin pages, ...) the Program/Period pickers up top would just
 // sit there doing nothing, or worse, look like they filter content that
 // isn't actually scoped by them.
-// Lazy: so carrega quando ha uma task em atraso para confirmar.
+// Lazy: only loads when there is an overdue task to confirm.
 const OverdueCheckinModal = lazy(() => import('../Tasks/OverdueCheckinModal'));
 
 const ROUTES_WITH_ACADEMIC_SELECTORS = [
@@ -38,10 +38,10 @@ export default function PageLayout({ children }: PageLayoutProps) {
   const showAcademicSelectors =
     isAuthenticated && ROUTES_WITH_ACADEMIC_SELECTORS.includes(pathname);
 
-  // Fica aqui (em vez de em cada página individual) precisamente porque
-  // o PageLayout é o único ponto comum a todas as páginas autenticadas -
-  // garante que o check-in de tasks fora de prazo dispara sempre, seja
-  // qual for a página em que o dia mudou para o utilizador.
+  // It lives here (instead of in each individual page) precisely because
+  // PageLayout is the only point common to all authenticated pages.
+  // This guarantees the overdue task check-in always fires, whichever
+  // page the user is on when the day changed.
   const { currentTask, pendingTasks, isAnswering, hasError, answer, dismiss } =
     useOverdueCheckins(isAuthenticated ? user?.id : null);
 
@@ -65,9 +65,9 @@ export default function PageLayout({ children }: PageLayoutProps) {
             <AcademicSelectors />
           </div>
         )}
-        {/* Ao mudar de secao (/tasks -> /schedule) o conteudo entra com um
-            fade curto; mudar so de parametro (/tasks/1 -> /tasks/2) nao
-            remonta nada. */}
+        {/* When changing section (/tasks -> /schedule) the content enters with a
+            short fade; changing only a parameter (/tasks/1 -> /tasks/2) does not
+            remount anything. */}
         <div key={pathname.split('/')[1]} className="motion-page">
           {children}
         </div>

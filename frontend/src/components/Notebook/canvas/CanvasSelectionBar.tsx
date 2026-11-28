@@ -8,10 +8,10 @@ interface CanvasSelectionBarProps {
   onPasted: () => void;
 }
 
-// Acoes da selecao por caixa, a flutuar no canto de baixo do quadro: nao
-// empurra o quadro ao trocar de ferramenta e nao tapa o topo, onde o
-// conteudo costuma comecar. Tambem ha Ctrl+C/V/D e Delete, mas no
-// telemovel e tablet nao ha teclado.
+// Box selection actions, floating in the bottom corner of the board: it does not
+// push the board when switching tools and does not cover the top, where
+// content usually starts. There are also Ctrl+C/V/D and Delete, but on
+// phones and tablets there is no keyboard.
 export default function CanvasSelectionBar({ selection, onPasted }: CanvasSelectionBarProps) {
   const { t } = useI18n();
   return (

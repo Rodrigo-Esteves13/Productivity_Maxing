@@ -6,7 +6,7 @@ export interface FooterLinkItem {
   label: string;
   to?: string;
   href?: string;
-  /** Acao em vez de link (ex: abrir o feedback). */
+  /** Action instead of link (e.g. open feedback). */
   onClick?: () => void;
 }
 
@@ -17,8 +17,8 @@ interface FooterLinkGroupProps {
 
 const LINK_CLASS = 'text-sm text-neutral-400 transition-colors hover:text-white';
 
-// Cada coluna do footer: "to" = rota interna (marcada quando e a pagina
-// atual), "href" = link externo, "onClick" = acao.
+// Each footer column: "to" = internal route (marked when it is the current
+// page), "href" = external link, "onClick" = action.
 export default function FooterLinkGroup({ title, items }: FooterLinkGroupProps) {
   const { t } = useI18n();
   const { pathname, search } = useLocation();

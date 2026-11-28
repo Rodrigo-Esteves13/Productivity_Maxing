@@ -27,7 +27,7 @@ import { PredictionModule } from '../prediction/prediction.module';
     FocusEffectService,
     PlanScenarioService,
   ],
-  // CalendarModule reutiliza o plano para enviar os blocos ao Google Calendar.
+  // CalendarModule reuses the plan to send the blocks to Google Calendar.
   exports: [StudyPlanService],
 })
 export class StudyPlanModule {}

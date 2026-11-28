@@ -6,8 +6,8 @@ interface EntryTitleProps {
   onTitleChange: (title: string) => void;
 }
 
-// Titulo da entrada em serifa grande - e o "cabecalho" da folha. Em edicao
-// e o mesmo texto, so com um traco por baixo ao focar.
+// Entry title in large serif, the "header" of the sheet. In edit mode
+// it is the same text, only with a line underneath on focus.
 export default function EntryTitle({ title, isEditing, onTitleChange }: EntryTitleProps) {
   const { t } = useI18n();
   const base = 'min-w-0 w-full font-serif text-2xl font-semibold leading-tight text-white sm:text-3xl';

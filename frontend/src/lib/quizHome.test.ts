@@ -14,7 +14,7 @@ describe('toggleItem', () => {
 });
 
 describe('toggleGeneratorKind', () => {
-  it('mantem a ordem do catalogo', () => {
+  it('keeps the catalog order', () => {
     const [first, second] = GENERATOR_KINDS;
     expect(toggleGeneratorKind([second], first)).toEqual([first, second]);
     expect(toggleGeneratorKind([first, second], first)).toEqual([second]);
@@ -22,29 +22,29 @@ describe('toggleGeneratorKind', () => {
 });
 
 describe('countAnswered', () => {
-  it('e zero sem tentativa', () => {
+  it('is zero without an attempt', () => {
     expect(countAnswered([], null)).toBe(0);
   });
 });
 
 describe('filterBank', () => {
   const bank = [question('1', 'A', 'Função linear'), question('2', 'B', 'Outra', ['Matriz'])];
-  it('filtra por topico', () => {
+  it('filters by topic', () => {
     expect(filterBank(bank, ['B'], '').map((q) => q.id)).toEqual(['2']);
   });
-  it('procura sem acentos no enunciado e nas opcoes', () => {
+  it('searches the statement and options ignoring accents', () => {
     expect(filterBank(bank, [], 'funcao').map((q) => q.id)).toEqual(['1']);
     expect(filterBank(bank, [], 'matriz').map((q) => q.id)).toEqual(['2']);
   });
 });
 
 describe('mixWithGenerated', () => {
-  it('sem geradores pede o tamanho inteiro', () => {
+  it('without generators asks for the full size', () => {
     const asked: number[] = [];
     mixWithGenerated(8, (n) => (asked.push(n), []), [], (key) => key);
     expect(asked).toEqual([8]);
   });
-  it('com geradores troca parte por perguntas geradas', () => {
+  it('with generators swaps part for generated questions', () => {
     const asked: number[] = [];
     const result = mixWithGenerated(8, (n) => (asked.push(n), []), [GENERATOR_KINDS[0]], (key) => key);
     expect(asked[0]).toBeLessThan(8);

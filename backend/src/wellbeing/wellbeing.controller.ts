@@ -116,7 +116,7 @@ export class WellbeingController {
     return this.medications.list(user.id);
   }
 
-  // Rota literal declarada antes das rotas com :id no mesmo verbo.
+  // Literal route declared before the :id routes of the same verb.
   @Get('medications/day')
   @ApiOperation({ summary: 'Dose checklist for one day (default today).' })
   medicationDay(

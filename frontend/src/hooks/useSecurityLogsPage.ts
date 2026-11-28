@@ -19,7 +19,7 @@ import { useFeedback } from '../context/useFeedback';
 import { translateNow } from '../i18n/translate';
 
 const PAGE_SIZE = 25;
-// Espera antes de pedir ao servidor depois de escrever num filtro.
+// Wait before requesting the server after typing in a filter.
 const FILTER_DEBOUNCE_MS = 300;
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 const CSV_FILE_PREFIX = 'pmaxing_security_logs_';
@@ -40,7 +40,7 @@ export function useSecurityLogsPage() {
   const [stats, setStats] = useState<SecurityLogsStats | null>(null);
 
   const [filters, setFilters] = useState<SecurityLogsFiltersState>(emptyFilters);
-  // Os filtros que realmente vao ao servidor (os de cima seguem cada tecla).
+  // The filters that actually go to the server (the ones above follow each key).
   const [appliedFilters, setAppliedFilters] = useState<SecurityLogsFiltersState>(emptyFilters);
   const latestRequest = useRef(0);
   const [sort, setSort] = useState(DEFAULT_SECURITY_LOG_SORT);
@@ -70,7 +70,7 @@ export function useSecurityLogsPage() {
 
   const fetchLogs = useCallback(
     async (skipOverride = 0) => {
-      // Respostas fora de ordem: so a do pedido mais recente conta.
+      // Out of order responses: only the most recent request counts.
       const requestId = ++latestRequest.current;
       try {
         setIsLoading(true);
@@ -94,12 +94,12 @@ export function useSecurityLogsPage() {
       const data = await getSecurityLogsStats();
       setStats(data);
     } catch {
-      // Os stats são só um resumo no topo - se falharem, a tabela em baixo
-      // continua a funcionar normalmente, não vale a pena bloquear a página.
+      // The stats are just a summary at the top - if they fail, the table below keeps
+      // working normally, not worth blocking the page.
     }
   }, []);
 
-  // Sempre que os filtros ou a ordem mudam, volta à primeira página.
+  // Whenever filters or order change, goes back to the first page.
   useEffect(() => {
     fetchLogs(0);
   }, [fetchLogs]);
@@ -110,7 +110,7 @@ export function useSecurityLogsPage() {
 
   const clearFilters = () => setFilters(emptyFilters);
 
-  // Volta a pedir a pagina atual e os totais (sem saltar para a primeira).
+  // Requests the current page and totals again (without jumping to the first).
   const refresh = useCallback(() => {
     void Promise.all([fetchLogs(skip), fetchStats()]);
   }, [fetchLogs, fetchStats, skip]);
@@ -150,8 +150,8 @@ export function useSecurityLogsPage() {
 
   const toggleSort = (key: SecurityLogSortKey) => setSort((prev) => nextSecurityLogSort(prev, key));
 
-  // CSV de todos os resultados dos filtros (nao so da pagina), ate ao teto.
-  // Os cabecalhos vem de quem chama, ja traduzidos.
+  // CSV of all filter results (not just the page), up to the ceiling.
+  // The headers come from the caller, already translated.
   const exportCsv = async () => {
     setIsExporting(true);
     try {

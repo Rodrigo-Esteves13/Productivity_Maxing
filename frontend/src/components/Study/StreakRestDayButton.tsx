@@ -9,16 +9,16 @@ import { useI18n } from '../../i18n/useI18n';
 import { restDaysLeft, restDayView } from '../../lib/streakRestDay';
 
 interface StreakRestDayButtonProps {
-  // Muda quando a streak e recarregada (ex: sessao ativa), para reavaliar.
+  // Changes when the streak is reloaded (e.g. active session), to re-evaluate.
   refreshKey?: string | null;
-  // Chamado depois de pedir/desfazer o descanso, para recarregar a streak.
+  // Called after requesting/undoing the rest, to reload the streak.
   onChange?: () => void;
 }
 
-// "Usar um dia de descanso" para hoje: o dia faz ponte na streak de estudo
-// (nao a aumenta nem a parte). Escondido quando nao da para usar (ja ha
-// sessao hoje, sem vaga esta semana); com descanso ativo mostra o estado e
-// deixa desfazer.
+// "Use a rest day" for today: the day bridges the study streak
+// (does not increase or break it). Hidden when it cannot be used (already a
+// session today, no slot this week); with an active rest it shows the state and
+// allows undoing.
 export default function StreakRestDayButton({ refreshKey, onChange }: StreakRestDayButtonProps) {
   const { t } = useI18n();
   const { data: status, reload } = useLoadOnce(getStreakFreezeStatus, refreshKey);

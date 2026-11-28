@@ -20,8 +20,8 @@ const CATEGORIES: { value: FeedbackCategory; key: string }[] = [
   { value: 'OTHER', key: 'feedback.category.other' },
 ];
 
-// Mensagem por tipo de falha: 403 = o admin bloqueou o feedback desta conta;
-// 429 = limite por minuto (rede movel partilha o IP); sem resposta = sem rede.
+// Message per failure type: 403 = the admin blocked feedback for this account;
+// 429 = per-minute limit (mobile network shares the IP); no response = no network.
 function errorKeyFor(status: number | undefined): string {
   if (status === undefined) return navigator.onLine ? 'feedback.error' : 'feedback.offline';
   return STATUS_ERROR_KEY[status] ?? 'feedback.error';
@@ -31,8 +31,8 @@ const STATUS_ERROR_KEY: Record<number, string> = {
   [HTTP_TOO_MANY_REQUESTS]: 'feedback.rateLimited',
 };
 
-// Feedback em qualquer língua (o texto livre nunca é restringido a um
-// alfabeto). A língua da app e a página seguem junto para o admin ter contexto.
+// Feedback in any language (free text is never restricted to one
+// alphabet). The app language and the page are sent along so the admin has context.
 export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
   const { t, lang } = useI18n();
   const { notify } = useFeedback();

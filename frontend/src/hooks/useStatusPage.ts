@@ -47,7 +47,8 @@ export default function useStatusPage(): StatusPageState {
     inFlight.current = false;
   }, []);
 
-  // So corre com o separador visivel; ao voltar, corre logo se ja passou um intervalo.
+  // Only runs with the tab visible; on return, runs right away if an interval has
+  // already passed.
   useVisibleInterval(() => void run(), STATUS_POLL_INTERVAL_MS, { immediate: true });
 
   const refresh = useCallback(() => {

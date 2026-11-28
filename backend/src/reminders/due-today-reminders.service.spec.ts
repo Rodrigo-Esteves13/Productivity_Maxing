@@ -25,7 +25,7 @@ interface Opts {
   // userId -> tasks pendentes a vencer hoje.
   dueByUser?: Record<string, number>;
   delivered?: number;
-  // Marcadores duraveis partilhados (simula um restart com a mesma base).
+  // Shared durable markers (simulates a restart with the same database).
   sent?: FakeSentNotificationService;
 }
 
@@ -39,7 +39,7 @@ function setup(opts: Opts = {}) {
   const prisma = {
     user: { findMany: jest.fn().mockResolvedValue(users) },
     task: {
-      // Imita o groupBy: so devolve os users pedidos no filtro userId.
+      // Mimics groupBy: only returns the users requested in the userId filter.
       groupBy: jest.fn((args: { where: { userId: { in: string[] } } }) =>
         Promise.resolve(
           args.where.userId.in

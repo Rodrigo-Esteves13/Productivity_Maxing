@@ -29,15 +29,15 @@ export interface TaskFormFieldValues {
   type: string;
   academicType: string;
   difficulty: string;
-  // '' = esforco por definir (MODERATE no backend).
+  // '' = effort not set (MODERATE in the backend).
   effort: string;
   dateCertainty: string;
   isBlocked: boolean;
-  // '' = nenhuma; senao o id da task que tem de estar concluida primeiro.
+  // '' = none; otherwise the id of the task that must be completed first.
   blockedByTaskId: string;
-  // "YYYY-MM-DD" ou "" (ja disponivel).
+  // "YYYY-MM-DD" or "" (already available).
   availableFrom: string;
-  // Trabalho em duas fases: dia da entrega, "" = uma so fase.
+  // Two-phase work: submission day, "" = single phase.
   submissionDate: string;
   priority: string;
   areaId: string;
@@ -50,19 +50,19 @@ export interface TaskFormFieldValues {
   estimatedMinutes: string;
   realGrade?: string;
   progressStatus?: string;
-  // Minutos como string (input numérico). Vazio = não definido.
+  // Minutes as a string (numeric input). Empty = not set.
   recalledStudyMinutes: string;
   isPinned: boolean;
-  // Flags só de UI - nunca são enviadas como estão para os endpoints de
-  // Task (o backend não as conhece; forbidNonWhitelisted rejeitaria). São
-  // extraídas/absorvidas em buildTaskPayload/useTasksPage.ts antes de
-  // chamar createTask/updateTask.
+  // UI-only flags, never sent as they are to the Task endpoints (the
+  // backend does not know them; forbidNonWhitelisted would reject them).
+  // They are extracted/absorbed in buildTaskPayload/useTasksPage.ts before
+  // calling createTask/updateTask.
   syncToCalendar: boolean;
-  // "HH:MM" ou "" (sem hora -> evento dia inteiro). Só tem efeito quando
-  // syncToCalendar está marcado.
+  // "HH:MM" or "" (no time -> all-day event). Only takes effect when
+  // syncToCalendar is checked.
   calendarTime: string;
-  // Minutos, como string (para caber num <select>). Só tem efeito quando
-  // calendarTime está preenchido - eventos dia inteiro não usam isto.
+  // Minutes, as a string (to fit in a <select>). Only takes effect when
+  // calendarTime is filled in, all-day events do not use this.
   calendarDurationMinutes: string;
 }
 
@@ -70,9 +70,9 @@ interface TaskFormFieldsProps {
   idPrefix: string;
   values: TaskFormFieldValues;
   onChange: (field: keyof TaskFormFieldValues, value: string | boolean | string[]) => void;
-  // Só definido em edição (TaskEditForm) - permite ao pedido de previsão
-  // também devolver actualMinutes para esta task em concreto. Ausente na
-  // criação (TaskForm), onde a task ainda não existe.
+  // Only set when editing (TaskEditForm). Lets the forecast request also
+  // return actualMinutes for this specific task. Absent on creation
+  // (TaskForm), where the task does not exist yet.
   taskId?: string;
   areas: AreaOption[];
   taskTypes: TaskTypeOption[];
@@ -83,7 +83,7 @@ interface TaskFormFieldsProps {
   showRealGrade?: boolean;
   showProgressStatus?: boolean;
   tagSuggestions?: string[];
-  // Tasks que podem ser escolhidas como bloqueador (abertas, sem a propria).
+  // Tasks that can be chosen as blocker (open ones, excluding itself).
   blockerOptions?: { id: string; title: string }[];
 }
 
@@ -113,14 +113,14 @@ export default function TaskFormFields({
     });
 
   const { t } = useI18n();
-  // Data por marcar/surpresa: o campo continua obrigatorio (o plano precisa
-  // de um limite), mas diz claramente que e so um palpite.
+  // Date not set yet/surprise: the field is still required (the plan needs
+  // a limit), but it clearly says it is only a guess.
   const dateIsGuess = !hasFirmDate({
     dateCertainty: values.dateCertainty as DateCertainty,
   });
 
-  // null enquanto carrega - tratado como "não conectado" para o checkbox
-  // não aparecer disponível antes de sabermos ao certo.
+  // null while loading. Treated as "not connected" so the checkbox does
+  // not show as available before we know for sure.
   const calendarConnected = useCalendarStatus() === true;
 
   const { prediction: durationPrediction, isLoading: isDurationPredictionLoading } = useDurationPrediction({
@@ -146,16 +146,16 @@ export default function TaskFormFields({
         onAreaChange={(areaId, defaultTaskType) => {
           onChange('areaId', areaId);
           if (defaultTaskType) {
-            // Area com tipo associado (ex: "CDR" -> Académico): o Type
-            // passa a ser automático, não uma escolha manual.
+            // Area with an associated type (e.g. "CDR" -> Académico): the Type
+            // becomes automatic, not a manual choice.
             onChange('type', defaultTaskType);
             onChange('academicType', '');
           }
         }}
       />
 
-      {/* Entrega antes da apresentacao: so com data marcada (num palpite
-          nao ha "a tempo" para perguntar). */}
+      {/* Submission before the presentation: only with a set date (with a
+          guess there is no "on time" to ask about). */}
       {!dateIsGuess && (
         <SubmissionDateField
           idPrefix={idPrefix}
@@ -179,16 +179,15 @@ export default function TaskFormFields({
         onPriorityChange={(v) => onChange('priority', v)}
         onTypeChange={(v) => {
           onChange('type', v);
-          // Muda-se o tipo, limpa-se o academicType para não ficar
-          // um valor "orfão" que já não pertence ao novo tipo.
+          // When the type changes, academicType is cleared so that no
+          // "orphan" value remains that no longer belongs to the new type.
           onChange('academicType', '');
         }}
-        // Só limpa a Area - nunca o Type. Uma Area com defaultTaskType
-        // define esse Type por definição de dados; permitir Type
-        // diferente com a mesma Area ainda selecionada seria uma
-        // combinação inválida. Sem Area, o Type deixa de estar
-        // trancado (useTaskTypeLogic) e fica livre para escolher outra
-        // Area compatível, ou nenhuma.
+        // Only clears the Area, never the Type. An Area with defaultTaskType
+        // defines that Type by data definition; allowing a different Type with
+        // the same Area still selected would be an invalid combination. Without
+        // an Area, the Type is no longer locked (useTaskTypeLogic) and the user
+        // is free to choose another compatible Area, or none.
         onClearArea={isTypeLockedByArea ? () => onChange('areaId', '') : undefined}
       />
 

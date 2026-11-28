@@ -1,15 +1,15 @@
 import type { MouseEvent } from 'react';
 
-// Ctrl+clique (Cmd+clique no Mac) num link escrito numa caixa de texto abre-o
-// num separador novo, como nos editores de codigo. So http(s): nada de
-// javascript:, data: ou ficheiros locais.
+// Ctrl+click (Cmd+click on Mac) on a link typed in a text box opens it
+// in a new tab, as in code editors. Only http(s): no javascript:,
+// data: or local files.
 const SAFE_PROTOCOLS = new Set(['http:', 'https:']);
 const WWW_PREFIX = 'www.';
-// Pontuacao que costuma colar-se ao fim de um link numa frase.
+// Punctuation that tends to stick to the end of a link in a sentence.
 const TRAILING_PUNCTUATION = /[).,;:!?'"\]>]+$/;
 const LEADING_PUNCTUATION = /^[(<["']+/;
 
-// Link (normalizado) na posicao `index` do texto, ou null.
+// Link (normalized) at position `index` of the text, or null.
 export function linkAt(text: string, index: number): string | null {
   if (index < 0 || index > text.length) return null;
   let start = index;

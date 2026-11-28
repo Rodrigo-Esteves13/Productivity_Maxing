@@ -1,9 +1,9 @@
 import { IsBoolean, ValidateIf } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-// PATCH /schedule/:id/attendance. null limpa a marcação (volta a "por
-// marcar"); o campo tem de vir sempre - sem ele o IsBoolean falha, para um
-// body vazio nunca apagar uma presença sem querer.
+// PATCH /schedule/:id/attendance. null clears the mark (back to "unmarked");
+// the field must always be sent. Without it IsBoolean fails, so an empty
+// body never deletes an attendance by accident.
 export class SetAttendanceDto {
   @ApiProperty({
     type: Boolean,

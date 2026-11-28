@@ -16,8 +16,8 @@ import { useI18n } from '../i18n/useI18n';
 import { CLASS_GROUPS_PATH, classGroupPath } from '../lib/appLinks';
 import { openLinkOnModClick } from '../lib/ctrlClickLink';
 
-// Nota da classGroup: titulo e texto que gravam sozinhos, com aviso de conflito
-// quando outro membro grava ao mesmo tempo. Sem permissao, so leitura.
+// Class group note: title and text that save themselves, with a conflict warning
+// when another member saves at the same time. Without permission, read only.
 export default function ClassGroupNote() {
   const { t } = useI18n();
   const navigate = useNavigate();

@@ -21,27 +21,26 @@ function cookieExtractor(req: Request): string | null {
 }
 
 /**
- * Variante do JwtStrategy que NUNCA rejeita uma conta SUSPENDED/BANNED -
- * de propósito, só para os dois endpoints que uma conta bloqueada ainda
- * tem de conseguir chamar: GET /account-status/me (para saber porque
- * está bloqueada) e POST /appeals (para recorrer). Ver
- * JwtBlockedAwareGuard - NUNCA usar esta strategy/guard em mais nenhuma
- * rota, isso reabriria exatamente o que JwtStrategy.validate() existe
- * para impedir (efeito imediato de um ban/suspend).
+ * JwtStrategy variant that NEVER rejects a SUSPENDED/BANNED account, on
+ * purpose, only for the two endpoints that a blocked account still has to be
+ * able to call: GET /account-status/me (to learn why it is blocked) and
+ * POST /appeals (to appeal). See JwtBlockedAwareGuard. NEVER use this
+ * strategy/guard on any other route, that would reopen exactly what
+ * JwtStrategy.validate() exists to prevent (immediate effect of a
+ * ban/suspend).
  *
- * Continua a validar assinatura/expiração/algoritmo do JWT da mesma
- * forma que JwtStrategy - a única diferença é não consultar
- * AccountStatusService. Aceita o token de DUAS formas, ao contrário de
- * JwtStrategy (só cookie):
- *   1. O cookie de sessão normal (ACCESS_TOKEN_COOKIE) - caso de uma
- *      conta bloqueada A MEIO de uma sessão já autenticada.
- *   2. Um "Authorization: Bearer <appealToken>" - caso de uma conta
- *      bloqueada NO PRÓPRIO LOGIN (nunca chega a existir cookie, ver
- *      AuthService.accountBlockedResponse). Este token é de curta
- *      duração (15 min) e tem "purpose: 'appeal'" - nunca é aceite por
- *      JwtStrategy normal (essa só lê o cookie, nunca este header).
- * Em qualquer dos dois casos o payload já tem sub/email/role, por isso
- * validate() trata-os da mesma forma.
+ * It still validates the JWT signature/expiry/algorithm the same way as
+ * JwtStrategy. The only difference is not consulting AccountStatusService.
+ * It accepts the token in TWO ways, unlike JwtStrategy (cookie only):
+ *   1. The normal session cookie (ACCESS_TOKEN_COOKIE): case of an account
+ *      blocked IN THE MIDDLE of an already authenticated session.
+ *   2. An "Authorization: Bearer <appealToken>": case of an account blocked
+ *      AT LOGIN ITSELF (a cookie never comes to exist, see
+ *      AuthService.accountBlockedResponse). This token is short lived
+ *      (15 min) and has "purpose: 'appeal'". It is never accepted by the
+ *      normal JwtStrategy (that one only reads the cookie, never this header).
+ * In either case the payload already has sub/email/role, so validate()
+ * treats them the same way.
  */
 @Injectable()
 export class JwtBlockedAwareStrategy extends PassportStrategy(
@@ -66,24 +65,24 @@ export class JwtBlockedAwareStrategy extends PassportStrategy(
   }
 
   async validate(payload: JwtPayload | AppealTokenPayload) {
-    // O token de appeal (15 min, so de quem foi bloqueado no proprio login)
-    // nao tem versao de sessao: passa como antes.
+    // The appeal token (15 min, only for whoever was blocked at login itself)
+    // has no session version: it passes as before.
     if (isAppealToken(payload)) {
       return { id: payload.sub, email: payload.email, role: payload.role };
     }
-    // Outro token com `purpose` (ex: o state de "ligar conta") nunca e sessao.
+    // Any other token with `purpose` (e.g. the "link account" state) is never a session.
     if ('purpose' in payload) {
       throw new UnauthorizedException('Session expired. Please log in again.');
     }
 
-    // Mas um token de SESSAO revogado (logout, troca de password) nao pode
-    // continuar a abrir estas duas rotas. Aqui NAO se verifica ban/suspend
-    // (e esse o objetivo da estrategia), so a versao da sessao.
+    // But a revoked SESSION token (logout, password change) cannot keep
+    // opening these two routes. Ban/suspend is NOT checked here
+    // (that is the point of the strategy), only the session version.
     const state = await this.sessionState.get(payload.sub);
     if (!state || !isSessionCurrent(payload.tv, state.tokenVersion)) {
       throw new UnauthorizedException('Session expired. Please log in again.');
     }
-    // Idem para uma sessao de dispositivo revogada (ver JwtStrategy).
+    // Same for a revoked device session (see JwtStrategy).
     if (
       payload.sid &&
       !(await this.sessionState.isDeviceSessionActive(payload.sid, payload.sub))

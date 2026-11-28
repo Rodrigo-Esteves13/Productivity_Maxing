@@ -42,7 +42,7 @@ export default function ShortcutsHelpModal({ isOpen, onClose }: ShortcutsHelpMod
   const { t } = useI18n();
   const { enabled } = usePaletteShortcutsPref();
   const then = t('paletteShortcuts.then');
-  // Cmd e igual em todas as linguas; Ctrl/Delete/Backspace seguem o teclado local.
+  // Cmd is the same in all languages; Ctrl/Delete/Backspace follow the local keyboard.
   const modLabel = IS_MAC ? 'Cmd' : t('paletteShortcuts.key.ctrl');
 
   return (

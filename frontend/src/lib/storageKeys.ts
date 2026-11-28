@@ -1,6 +1,6 @@
-// Registo central de tudo o que a app guarda no browser (F-52): evita colisoes
-// e decide o que sai ao terminar sessao. Chave nova = entrada nova em
-// STORAGE_REGISTRY (storageKeys.test.ts falha se faltar).
+// Central registry of everything the app stores in the browser (F-52): avoids collisions
+// and decides what is removed on sign out. New key = new entry in
+// STORAGE_REGISTRY (storageKeys.test.ts fails if missing).
 
 export const STORAGE_KEYS = {
   examMode: 'pm-exam-mode',
@@ -8,21 +8,21 @@ export const STORAGE_KEYS = {
   showArchivedTasks: 'pm-show-archived-tasks',
 } as const;
 
-// device    = preferencia deste dispositivo (ou estado tecnico): fica sempre.
-// userCache = dados de quem tem sessao que se podem perder (recentes, ultima
-//             cadeira, rascunhos, caches): sai no logout e quando entra outra
-//             conta.
-// userDraft = trabalho que so existe neste browser e e irrecuperavel (texto que
-//             o servidor nao gravou, quiz a meio): fica no logout, sai quando
-//             entra outra conta ou a conta e apagada.
-// userKept  = so existe neste browser e perdia-se para sempre: nunca se apaga.
-//             Nao esta separado por conta (ver a nota em cada entrada).
-// perUser   = a chave ja leva o id da conta (prefixo + id): so sai quando a
-//             propria conta e apagada.
+// device    = preference of this device (or technical state): always stays.
+// userCache = data of the signed-in user that can be lost (recents, last
+//             course, drafts, caches): removed on logout and when another
+//             account signs in.
+// userDraft = work that only exists in this browser and is unrecoverable (text the
+//             server did not save, half-done quiz): stays on logout, removed when
+//             another account signs in or the account is deleted.
+// userKept  = only exists in this browser and would be lost forever: never deleted.
+//             It is not separated by account (see the note on each entry).
+// perUser   = the key already carries the account id (prefix + id): only removed when
+//             that account is deleted.
 export type StorageCategory = 'device' | 'userCache' | 'userDraft' | 'userKept' | 'perUser';
 
 export interface StorageEntry {
-  // Chave exata, ou o inicio dela quando `prefix` e true.
+  // Exact key, or its beginning when `prefix` is true.
   key: string;
   category: StorageCategory;
   prefix?: boolean;
@@ -36,11 +36,11 @@ const userDraft = (key: string, extra?: Partial<StorageEntry>): StorageEntry => 
 const userKept = (key: string): StorageEntry => ({ key, category: 'userKept' });
 const perUser = (key: string): StorageEntry => ({ key, category: 'perUser', prefix: true });
 
-// Ultima conta vista neste browser (ver claimUserStorage).
+// Last account seen in this browser (see claimUserStorage).
 export const STORAGE_OWNER_KEY = 'pmaxing:storage-owner';
 
-// Guardados por conta em `<chave>:<userId>` (F-52). A chave sem id e o formato
-// antigo: passa para a conta que a usou por ultimo (ver adoptUnscopedKeys).
+// Stored per account in `<key>:<userId>` (F-52). The key without id is the old
+// format: it passes to the account that used it last (see adoptUnscopedKeys).
 export const ACCOUNT_SCOPED_KEYS = {
   taskTemplates: 'pm-task-templates',
   savedFilterViews: 'dashboard-saved-filter-views',
@@ -48,8 +48,8 @@ export const ACCOUNT_SCOPED_KEYS = {
   bestStreak: 'pmaxing.bestStreak',
   gradeTargets: 'pm-grade-targets',
   areaOrder: 'pm-area-order',
-  // Quiz: tentativa a meio, erradas ja enviadas para flashcards, ultimas
-  // respostas erradas, ultimo exame, "nao perguntar" e sessao de foco.
+  // Quiz: half-done attempt, wrong ones already sent to flashcards, last
+  // wrong answers, last exam, "do not ask" and focus session.
   quizSession: 'pm-quiz-session',
   quizCardsSent: 'pm-quiz-cards-sent',
   quizLastWrong: 'pm-quiz-last-wrong',
@@ -59,14 +59,14 @@ export const ACCOUNT_SCOPED_KEYS = {
 } as const;
 
 export const STORAGE_REGISTRY: readonly StorageEntry[] = [
-  // Aspeto, acessibilidade, lingua e avisos.
+  // Appearance, accessibility, language and notices.
   device('pmaxing-language'),
   device('accent-color'),
   device('accessibility-prefs'),
   device('pm_cookie_notice_dismissed'),
   device('pm-install-dismissed'),
   device('palette-shortcuts-enabled'),
-  // Como cada pagina se mostra e como o Focus se comporta (sem conteudo).
+  // How each page is displayed and how Focus behaves (no content).
   device('dashboard-table-density'),
   device('dashboard-widget-order'),
   device('dashboard-widget-prefs'),
@@ -90,10 +90,10 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   device(STORAGE_KEYS.singleTaskMode),
   device(STORAGE_KEYS.showArchivedTasks),
   device('pm-plan-mode'),
-  // Modo privacidade: apaga-lo voltava a mostrar os valores no ecra.
+  // Privacy mode: deleting it would show the values on screen again.
   device('pmaxing.finance.privacy'),
-  // Estado tecnico: separadores abertos, destino pos-OAuth (expira sozinho e
-  // e lido logo a seguir ao login) e o dono deste armazenamento.
+  // Technical state: open tabs, post-OAuth destination (expires by itself and
+  // is read right after login) and the owner of this storage.
   device('pmaxing:live-tabs'),
   device('post-auth-redirect'),
   device(STORAGE_OWNER_KEY),
@@ -109,8 +109,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   userCache('pmaxing:pending-notebook-entry', { session: true }),
   userCache('pmaxing:focus-plan:', { prefix: true }),
   userCache('pmaxing:focus-break'),
-  // Marcas de "ja visto", que se voltam a calcular. As conquistas semeiam a
-  // base outra vez sem avisar das antigas.
+  // "Already seen" marks, which can be recomputed. Achievements seed the
+  // base again without announcing the old ones.
   userCache('pmaxing:last-activity'),
   userCache('pmaxing:onboarding-dismissed'),
   userCache('pmaxing.earnedBadges'),
@@ -118,23 +118,23 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   // Name used before the rename (see lib/classGroupSeen).
   userCache('turma-announcements-seen'),
   userCache('pm-daily-digest-', { prefix: true }),
-  // Chave antiga do check-in, anterior a ser por conta.
+  // Old check-in key, from before it was per account.
   userCache('pmaxing:lastOverdueCheckDate'),
 
-  // Formato antigo das chaves por conta: so existe ate a primeira conta entrar.
+  // Old format of the per-account keys: only exists until the first account signs in.
   ...Object.values(ACCOUNT_SCOPED_KEYS).map(userKept),
 
   perUser('greeting-prefs:'),
   perUser('pmaxing:lastOverdueCheckDate:'),
   perUser('pm-push-prompt-answered:'),
-  // Escritos a mao ou que o servidor nao guarda (modelos, vistas de filtros,
-  // opcoes de importacao do horario, melhor streak, metas de nota, ordem das
-  // Areas e o estado local dos quizzes).
+  // Written by hand or not stored by the server (templates, filter views,
+  // schedule import options, best streak, grade targets, Areas order
+  // and the local state of quizzes).
   ...Object.values(ACCOUNT_SCOPED_KEYS).map((key) => perUser(`${key}:`)),
 ];
 
-// Entrada que manda numa chave: a exata ganha a um prefixo, e entre prefixos
-// ganha o mais comprido ('pm-daily-digest-enabled' nao e um dia do resumo).
+// Entry that governs a key: the exact one beats a prefix, and between prefixes
+// the longest wins ('pm-daily-digest-enabled' is not a digest day).
 export function findStorageEntry(key: string, session = false): StorageEntry | undefined {
   let best: StorageEntry | undefined;
   for (const entry of STORAGE_REGISTRY) {
@@ -148,7 +148,7 @@ export function findStorageEntry(key: string, session = false): StorageEntry | u
   return best;
 }
 
-// Best-effort: sem armazenamento (modo privado) nao ha nada a limpar.
+// Best-effort: without storage (private mode) there is nothing to clear.
 function removeWhere(session: boolean, shouldRemove: (key: string) => boolean): void {
   try {
     const storage = session ? sessionStorage : localStorage;
@@ -172,18 +172,18 @@ function removeCategories(categories: readonly StorageCategory[]): void {
   }
 }
 
-// Logout: tira o que e de quem estava com sessao e se pode perder.
+// Logout: removes what belongs to the signed-in user and can be lost.
 export function clearUserStorage(): void {
   removeCategories(['userCache']);
 }
 
-// A conta muda ou desaparece: tambem o trabalho a meio dela.
+// The account changes or disappears: its half-done work too.
 function clearPreviousAccountStorage(): void {
   removeCategories(['userCache', 'userDraft']);
 }
 
-// Conta apagada: tambem as chaves com o id dela. As userKept ficam, porque nao
-// estao separadas por conta e podem ser de outra pessoa neste browser.
+// Account deleted: also the keys with its id. The userKept ones stay, because they are
+// not separated by account and may belong to someone else in this browser.
 export function removeAccountStorage(userId: string): void {
   clearPreviousAccountStorage();
   removeWhere(false, (key) => {
@@ -192,8 +192,8 @@ export function removeAccountStorage(userId: string): void {
   });
 }
 
-// Chave da conta com sessao neste browser. Sem dono conhecido (ou sem
-// armazenamento) fica a chave sem id, que a primeira conta adota.
+// Key of the account signed in on this browser. Without a known owner (or without
+// storage) the key without id is used, which the first account adopts.
 export function accountStorageKey(base: string): string {
   try {
     const owner = localStorage.getItem(STORAGE_OWNER_KEY);
@@ -203,8 +203,8 @@ export function accountStorageKey(base: string): string {
   }
 }
 
-// Move os dados sem id para a conta indicada. Nunca apaga o que nao conseguiu
-// copiar, nem escreve por cima do que a conta ja tem.
+// Moves the data without id to the given account. Never deletes what it could not
+// copy, nor overwrites what the account already has.
 function adoptUnscopedKeys(userId: string): void {
   for (const base of Object.values(ACCOUNT_SCOPED_KEYS)) {
     try {
@@ -214,17 +214,17 @@ function adoptUnscopedKeys(userId: string): void {
       localStorage.setItem(target, value);
       localStorage.removeItem(base);
     } catch {
-      // Armazenamento cheio ou bloqueado: os dados antigos ficam onde estao.
+      // Storage full or blocked: the old data stays where it is.
     }
   }
 }
 
-// Entrou uma conta. Se for diferente da anterior (sessao que expirou sem
-// logout, por exemplo) limpa o que ficou; a mesma conta mantem os rascunhos.
+// An account signed in. If it differs from the previous one (session that expired without
+// logout, for example) clears what was left; the same account keeps its drafts.
 export function claimUserStorage(userId: string): void {
   try {
     const owner = localStorage.getItem(STORAGE_OWNER_KEY);
-    // Antes de trocar de dono: os dados antigos sao de quem usou o browser.
+    // Before changing owner: the old data belongs to whoever used the browser.
     adoptUnscopedKeys(owner ?? userId);
     if (owner === userId) return;
     if (owner !== null) clearPreviousAccountStorage();

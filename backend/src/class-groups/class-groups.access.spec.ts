@@ -1,4 +1,4 @@
-// file-type e ESM puro e o jest nao o carrega; aqui nao e usado.
+// file-type is pure ESM and jest does not load it; it is not used here.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 import {
@@ -38,7 +38,9 @@ const setup = () => {
       .fn()
       .mockResolvedValue([{ count: 0 }, { count: 0 }, { count: 1 }]),
   };
-  const access = new ClassGroupAccessService(prisma as unknown as PrismaService);
+  const access = new ClassGroupAccessService(
+    prisma as unknown as PrismaService,
+  );
   const notes = new ClassGroupNotesService(
     prisma as unknown as PrismaService,
     access,
@@ -65,9 +67,9 @@ describe('Class access', () => {
     prisma.classGroupMember.findUnique.mockResolvedValue(
       membership(ClassGroupRole.MEMBER),
     );
-    await expect(access.requireRepresentative('u1', 't1')).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      access.requireRepresentative('u1', 't1'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('members cannot create notes when the class representative turned editing off', async () => {
@@ -135,6 +137,8 @@ describe('Leaving a class', () => {
       deleted: true,
     });
     expect(files.removeAllFor).toHaveBeenCalledWith('t1');
-    expect(prisma.classGroup.delete).toHaveBeenCalledWith({ where: { id: 't1' } });
+    expect(prisma.classGroup.delete).toHaveBeenCalledWith({
+      where: { id: 't1' },
+    });
   });
 });

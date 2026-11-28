@@ -59,21 +59,21 @@ function setup(o: Opts = {}) {
 }
 
 describe('NotebookInviteService', () => {
-  it('nao convida quem nao e amigo (404 igual a nao existir)', async () => {
+  it('does not invite non-friends (404, same as not existing)', async () => {
     const { service } = setup({ friends: false });
     await expect(
       service.invite('o', 'e1', 'x', 'EDITOR'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('nao convida para nota de outra pessoa', async () => {
+  it('does not invite to a note of another person', async () => {
     const { service } = setup({ entry: null });
     await expect(
       service.invite('o', 'e1', 'x', 'EDITOR'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('link PUBLIC: pede para passar a Authorized', async () => {
+  it('PUBLIC link: asks to switch to Authorized', async () => {
     const { service } = setup({
       share: { id: 's1', visibility: 'PUBLIC' },
     });
@@ -87,7 +87,7 @@ describe('NotebookInviteService', () => {
     });
   });
 
-  it('sem partilha: cria AUTHORIZED, convite PENDING e avisa o convidado', async () => {
+  it('no share: creates AUTHORIZED, PENDING invite and notifies the invitee', async () => {
     const { service, prisma, push } = setup();
     const res = await service.invite('o', 'e1', 'x', 'EDITOR');
     expect(prisma.notebookShare.create).toHaveBeenCalledWith({
@@ -129,7 +129,7 @@ describe('NotebookInviteService', () => {
     });
   });
 
-  it('limite de pessoas por nota', async () => {
+  it('limit of people per note', async () => {
     const { service } = setup({
       share: { id: 's1', visibility: 'AUTHORIZED' },
       count: 30,
@@ -144,7 +144,7 @@ describe('NotebookInviteService', () => {
     });
   });
 
-  it('responder: so o convidado, so convite pendente', async () => {
+  it('respond: only the invitee, only a pending invite', async () => {
     const { service, prisma } = setup();
     prisma.notebookShareAccessRequest.findFirst.mockResolvedValue(null);
     await expect(service.respond('u', 'r1', true)).rejects.toBeInstanceOf(
@@ -162,7 +162,7 @@ describe('NotebookInviteService', () => {
     });
   });
 
-  it('aceitar avisa o dono; recusar nao', async () => {
+  it('accepting notifies the owner; declining does not', async () => {
     const { service, prisma, push } = setup();
     prisma.notebookShareAccessRequest.findFirst.mockResolvedValue({
       id: 'r1',
@@ -186,7 +186,7 @@ describe('NotebookInviteService', () => {
     );
   });
 
-  it('aceitar depois de deixarem de ser amigos falha', async () => {
+  it('accepting after no longer being friends fails', async () => {
     const { service, prisma } = setup({ friends: false });
     prisma.notebookShareAccessRequest.findFirst.mockResolvedValue({
       id: 'r1',
@@ -197,7 +197,7 @@ describe('NotebookInviteService', () => {
     );
   });
 
-  it('remover acesso exige ser o dono da partilha', async () => {
+  it('removing access requires being the owner of the share', async () => {
     const { service, prisma } = setup();
     await service.removeAccess('o', 'e1', 'r1');
     const where = (

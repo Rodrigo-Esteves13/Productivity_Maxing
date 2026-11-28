@@ -47,13 +47,13 @@ function AgendaSlot({ item }: { item: AgendaItem }) {
   );
 }
 
-// "Hoje" num so cartao: a aula ou turno a decorrer (ou o proximo), o proximo
-// bloco de estudo do plano e as tasks que vencem hoje. Atualiza a hora de
-// minuto a minuto, so com o separador visivel.
+// "Today" in a single card: the class or shift in progress (or the next one), the next
+// study block of the plan and the tasks due today. Updates the time every
+// minute, only with the tab visible.
 export default function TodayCard() {
   const { t } = useI18n();
-  // Concluir, adiar ou apagar uma task (na tabela ou noutro sitio) tira-a de
-  // "vencem hoje"; sessoes mudadas mexem nos blocos do plano.
+  // Completing, postponing or deleting a task (in the table or elsewhere) removes it from
+  // "due today"; changed sessions affect the plan blocks.
   const refreshKey = useStudyDataKey(PLAN_DOMAINS);
   const overview = useTodayOverview(refreshKey);
   const now = useNow();

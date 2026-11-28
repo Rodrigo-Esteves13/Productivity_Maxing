@@ -20,15 +20,16 @@ interface UseCanvasInteractionParams {
   viewHeight: number;
 }
 
-// Atalhos da selecao (com Ctrl ou Cmd), por tecla.
+// Selection shortcuts (with Ctrl or Cmd), by key.
 const SELECTION_SHORTCUTS = ['c', 'v', 'd'] as const;
 type SelectionShortcut = (typeof SELECTION_SHORTCUTS)[number];
 const isSelectionShortcut = (key: string): key is SelectionShortcut =>
   (SELECTION_SHORTCUTS as readonly string[]).includes(key);
 
-// Tudo o que e "reagir ao rato/caneta/teclado" no canvas: converter
-// coordenadas do ecra para o viewBox, desenhar/apagar tracos, deselecionar
-// e apagar com Delete. O NotebookCanvas so liga estes handlers ao <svg>.
+// Everything that is "reacting to mouse/pen/keyboard" on the canvas:
+// converting screen coordinates to the viewBox, drawing/erasing strokes,
+// deselecting and deleting with Delete. NotebookCanvas only wires these
+// handlers to the <svg>.
 export function useCanvasInteraction({
   canvas,
   shapes,
@@ -77,10 +78,9 @@ export function useCanvasInteraction({
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (readOnly) return;
-    // Chegar aqui (em vez de ter sido travado por stopPropagation numa
-    // forma, ligação ou texto) significa que o clique foi em área vazia
-    // do canvas - desseleciona tudo o que estiver ativo e cancela uma
-    // ligação a meio de ser criada, se houver.
+    // Getting here (instead of being stopped by stopPropagation on a shape,
+    // link or text) means the click was on empty canvas area - deselects
+    // whatever is active and cancels a link being created, if any.
     shapes.selectShape(null);
     links.selectLink(null);
     links.cancelPending();
@@ -97,17 +97,17 @@ export function useCanvasInteraction({
     selection.clear();
 
     if (tool === 'text') {
-      // Impede o foco por omissão do browser (ia para o <svg>, por ter
-      // tabIndex) - queremos que o foco vá para o <input> que está
-      // prestes a aparecer, não para o canvas.
+      // Prevents the default browser focus (it went to the <svg>, because it has
+      // tabIndex) - we want focus to go to the <input> about to appear, not to
+      // the canvas.
       e.preventDefault();
       const point = toSvgPoint(e);
       if (point) texts.addText(point.x, point.y);
       return;
     }
 
-    // Em modo Connect, um clique em área vazia serve só para cancelar
-    // uma ligação a meio (acima) - não deve começar a desenhar um traço.
+    // In Connect mode, a click on empty area only serves to cancel a half-made
+    // link (above) - it must not start drawing a stroke.
     if (links.connectMode) return;
     const point = toStrokePoint(e);
     if (!point) return;
@@ -148,19 +148,19 @@ export function useCanvasInteraction({
   };
 
   const onPointerDownCapture = (e: ReactPointerEvent<SVGSVGElement>) => {
-    // Exceção: um clique em área vazia com a ferramenta Text ativa vai
-    // criar um <input> novo que precisa do foco para já se poder
-    // escrever - focar o <svg> aqui competiria com isso.
+    // Exception: a click on empty area with the Text tool active will create a
+    // new <input> that needs focus so one can type right away - focusing the
+    // <svg> here would compete with that.
     if (tool === 'text' && e.target === svgRef.current) return;
-    // preventScroll: sem isto, o browser tenta trazer o <svg> (que pode
-    // ser bem mais alto que o ecrã) inteiro para a vista sempre que
-    // ganha foco - dava um scroll para baixo inesperado.
+    // preventScroll: without this, the browser tries to bring the whole <svg>
+    // (which may be much taller than the screen) into view whenever it gains
+    // focus - it caused an unexpected scroll down.
     svgRef.current?.focus({ preventScroll: true });
   };
 
-  // Delete/Backspace apaga o que estiver selecionado - só ativo quando o
-  // <svg> tem foco, por isso nunca interfere com escrever num input
-  // noutro sítio da página.
+  // Delete/Backspace deletes whatever is selected - only active when the
+  // <svg> has focus, so it never interferes with typing in an input
+  // elsewhere on the page.
   const runShortcut: Record<SelectionShortcut, () => void> = {
     c: selection.copy,
     v: () => {
@@ -174,7 +174,7 @@ export function useCanvasInteraction({
     if (readOnly) return;
     const key = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && isSelectionShortcut(key)) {
-      // Ctrl+D no browser e "adicionar marcador".
+      // Ctrl+D in the browser is "add bookmark".
       e.preventDefault();
       runShortcut[key]();
       return;

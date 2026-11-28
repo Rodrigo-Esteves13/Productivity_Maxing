@@ -1,5 +1,5 @@
-// Descarrega um objeto JSON como ficheiro, sem depender de nenhuma lib
-// extra: cria um Blob, um <a> temporário e simula o clique.
+// Downloads a JSON object as a file, without depending on any extra
+// library: creates a Blob, a temporary <a> and simulates the click.
 export function downloadJson(data: unknown, filename: string) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

@@ -13,7 +13,7 @@ interface Opts {
 }
 
 function setup(opts: Opts = {}) {
-  // Ordem de chamada de task.findMany: completed, postponed, upcoming.
+  // Call order of task.findMany: completed, postponed, upcoming.
   const findMany = jest
     .fn()
     .mockResolvedValueOnce(opts.completed ?? [])

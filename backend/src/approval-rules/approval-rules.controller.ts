@@ -20,10 +20,10 @@ import { ApprovalRulesService } from './approval-rules.service';
 import { UpsertApprovalRulesDto } from './dto/upsert-approval-rules.dto';
 import { ApplyApprovalRulesToAreasDto } from './dto/apply-approval-rules-to-areas.dto';
 
-// Escritas sao raras (configurar uma vez por programa/cadeira).
+// Writes are rare (configured once per program/course).
 const WRITE_LIMIT_PER_MINUTE = 30;
 
-// Rotas so com segmentos literais + :id; 'presets' vem antes de tudo.
+// Routes with only literal segments + :id; 'presets' comes before everything.
 @ApiTags('Approval rules')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -72,7 +72,7 @@ export class ApprovalRulesController {
     await this.service.removeForProgram(user.id, programId);
   }
 
-  // Literal antes das rotas com :areaId.
+  // Literal before the routes with :areaId.
   @Put('areas')
   @Throttle(perMinute(WRITE_LIMIT_PER_MINUTE))
   @ApiOperation({

@@ -24,10 +24,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsStringMatrix } from './is-string-matrix.validator';
 import { NOTEBOOK_CLASS_NUMBER_MAX } from '../notebook.constants';
 
-// Um ponto de um traço. `pressure` é opcional (nem todo o rato/touchpad
-// reporta pressão - só canetas/ecrãs sensíveis a isso) e nunca é usado
-// para nada no backend, só passa direto para o frontend redesenhar o
-// traço com a mesma espessura variável de quando foi feito.
+// A point of a stroke. `pressure` is optional (not every mouse/touchpad
+// reports pressure, only pens/pressure sensitive screens) and is never used
+// for anything in the backend, it just passes straight to the frontend to redraw the
+// stroke with the same variable thickness it had when drawn.
 export class StrokePointDto {
   @ApiProperty({ example: 120.5 })
   @IsNumber()
@@ -43,14 +43,14 @@ export class StrokePointDto {
   pressure?: number;
 }
 
-// Um traço completo (do pointerdown ao pointerup). Guardado vetorial, não
-// rasterizado - ver comentário em NotebookEntry.drawingStrokes no schema.
+// A full stroke (from pointerdown to pointerup). Stored as vector, not
+// rasterized, see the comment on NotebookEntry.drawingStrokes in the schema.
 export class StrokeDto {
   @ApiProperty({ type: [StrokePointDto] })
   @IsArray()
-  // Um traço muito longo (rabisco contínuo sem levantar o rato) facilmente
-  // passa de milhares de pontos - sem limite nenhum, um cliente malicioso
-  // podia mandar um "traço" com milhões de pontos só para inchar o JSONB.
+  // A very long stroke (continuous scribble without lifting the mouse) easily
+  // exceeds thousands of points. With no limit at all, a malicious client
+  // could send a "stroke" with millions of points just to bloat the JSONB.
   @ArrayMaxSize(20000)
   @ValidateNested({ each: true })
   @Type(() => StrokePointDto)
@@ -66,19 +66,19 @@ export class StrokeDto {
   width: number;
 }
 
-// Limites de uma tabela do caderno. Tem de bater certo com MAX_TABLE_ROWS e
-// MAX_TABLE_COLS em notebookEntryConfig.ts (frontend).
+// Limits of a notebook table. Must match MAX_TABLE_ROWS and
+// MAX_TABLE_COLS in notebookEntryConfig.ts (frontend).
 const TABLE_MAX_ROWS = 30;
 const TABLE_MAX_COLS = 12;
 const TABLE_MAX_CELL_LENGTH = 500;
 
-// Uma tabela estruturada dentro de uma entrada. `rows` e uma matriz de texto
-// (linhas x colunas), exatamente como o frontend a envia e a le (ver
-// NotebookTable em types/models.ts). Antes este DTO esperava
-// `rows: [{ cells: [...] }]`, um formato que o frontend nunca enviou, e por
-// isso qualquer entrada com uma tabela falhava a validacao ao gravar.
-// `id` e gerado no frontend (crypto.randomUUID()) so para servir de
-// key/referencia ao editar - o backend guarda-o tal como veio.
+// A structured table inside an entry. `rows` is a text matrix
+// (rows x columns), exactly as the frontend sends and reads it (see
+// NotebookTable in types/models.ts). Previously this DTO expected
+// `rows: [{ cells: [...] }]`, a format the frontend never sent, and
+// because of that any entry with a table failed validation on save.
+// `id` is generated in the frontend (crypto.randomUUID()) only to serve as
+// key/reference while editing; the backend stores it as received.
 export class NotebookTableDto {
   @ApiProperty({ example: 'a1b2c3d4-...' })
   @IsString()
@@ -87,7 +87,7 @@ export class NotebookTableDto {
   id: string;
 
   @ApiProperty({
-    // Matriz de texto (linhas x colunas); o Swagger nao aceita [[String]].
+    // Text matrix (rows x columns); Swagger does not accept [[String]].
     type: 'array',
     items: { type: 'array', items: { type: 'string' } },
     example: [
@@ -103,9 +103,9 @@ export class NotebookTableDto {
   rows: string[][];
 }
 
-// Sete tipos por agora - os pedidos mais comuns em apontamentos de redes
-// (ver NETWORKING_SNIPPETS no frontend). Novos tipos só acrescentam a
-// esta lista + o respetivo desenho em canvasShapeDefs.ts, nada mais muda.
+// Seven types for now, the most common requests in networking notes
+// (see NETWORKING_SNIPPETS in the frontend). New types are just added to
+// this list + the respective drawing in canvasShapeDefs.ts, nothing else changes.
 const CANVAS_SHAPE_TYPES = [
   'router',
   'switch',
@@ -116,12 +116,12 @@ const CANVAS_SHAPE_TYPES = [
   'ap',
 ] as const;
 
-// Uma forma posicionável no canvas (router/switch/etc.) - ao contrário de
-// Stroke (traço à mão, imutável depois de desenhado), isto tem
-// posição/tamanho próprios que o frontend deixa arrastar e redimensionar
-// depois de colocados. x/y sem Min/Max de propósito (mesmo critério do
-// StrokePointDto acima - é a mesma superfície/coordenadas); width/height
-// têm limites porque controlam diretamente o custo de render.
+// A positionable shape on the canvas (router/switch/etc.). Unlike
+// Stroke (freehand, immutable once drawn), this has
+// its own position/size that the frontend lets you drag and resize
+// after placing. x/y without Min/Max on purpose (same criterion as
+// StrokePointDto above, it is the same surface/coordinates); width/height
+// have limits because they directly control the render cost.
 export class CanvasShapeDto {
   @ApiProperty({ example: 'a1b2c3d4-...' })
   @IsString()
@@ -159,11 +159,11 @@ export class CanvasShapeDto {
   label: string;
 }
 
-// Sem FK real a CanvasShapeDto de propósito (isto é um blob JSON, não uma
-// tabela relacional) - fromShapeId/toShapeId só precisam de corresponder
-// a um id presente em canvasShapes para a ligação aparecer desenhada; se
-// não corresponderem (forma apagada por fora deste fluxo, por exemplo),
-// o frontend simplesmente não desenha a ligação, não é um erro de validação.
+// No real FK to CanvasShapeDto on purpose (this is a JSON blob, not a
+// relational table): fromShapeId/toShapeId only need to match
+// an id present in canvasShapes for the connection to be drawn; if
+// they do not match (shape deleted outside this flow, for example),
+// the frontend simply does not draw the connection, it is not a validation error.
 export class CanvasLinkDto {
   @ApiProperty({ example: 'e5f6...' })
   @IsString()
@@ -189,11 +189,11 @@ export class CanvasLinkDto {
   label: string;
 }
 
-// Etiqueta de texto solta no canvas - x/y sem Min/Max (mesmo critério do
-// StrokePointDto/CanvasShapeDto acima); text limitado a 300 chars, é uma
-// etiqueta curta sobre o desenho, não um campo de notas (isso já existe
-// em textContent). fontSize/color opcionais - entradas criadas antes
-// desta feature não os têm, o frontend aplica um default ao ler.
+// Free text label on the canvas: x/y without Min/Max (same criterion as
+// StrokePointDto/CanvasShapeDto above); text limited to 300 chars, it is a
+// short label over the drawing, not a notes field (that already exists
+// in textContent). fontSize/color optional: entries created before
+// this feature do not have them, the frontend applies a default on read.
 export class CanvasTextDto {
   @ApiProperty({ example: 'f7a8...' })
   @IsString()
@@ -227,10 +227,10 @@ export class CanvasTextDto {
   color?: string;
 }
 
-// Um link guardado à parte do textContent, para não ter de o escrever a
-// meio das notas. `url` tem de ser http(s) explícito - sem isso, um
-// "link" podia ser um `javascript:...` que executava no clicar, já que o
-// frontend mostra isto como um <a href> a sério.
+// A link stored separately from textContent, so it does not have to be written in
+// the middle of the notes. `url` must be explicit http(s). Without that, a
+// "link" could be a `javascript:...` that executed on click, since the
+// frontend shows this as a real <a href>.
 export class UsefulLinkDto {
   @ApiProperty({ example: 'c4d5...' })
   @IsString()
@@ -272,8 +272,7 @@ export class CreateNotebookEntryDto {
   @ApiPropertyOptional({
     enum: NotebookEntryType,
     default: NotebookEntryType.NOTE,
-    description:
-      'NOTE (apontamento livre), STUDY (sessão de estudo) or CLASS (aula).',
+    description: 'NOTE (free note), STUDY (study session) or CLASS (class).',
   })
   @IsOptional()
   @IsEnum(NotebookEntryType)
@@ -290,7 +289,9 @@ export class CreateNotebookEntryDto {
   @Max(NOTEBOOK_CLASS_NUMBER_MAX)
   classNumber?: number;
 
-  @ApiPropertyOptional({ example: 'Hoje vimos normalização até 3FN...' })
+  @ApiPropertyOptional({
+    example: 'Today we covered normalization up to 3NF...',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50000)
@@ -299,8 +300,8 @@ export class CreateNotebookEntryDto {
   @ApiPropertyOptional({ type: [StrokeDto] })
   @IsOptional()
   @IsArray()
-  // Um caderno de aula real facilmente tem centenas de traços; 5000 dá
-  // margem larga sem deixar o payload crescer sem controlo nenhum.
+  // A real class notebook easily has hundreds of strokes; 5000 gives
+  // a wide margin without letting the payload grow completely unchecked.
   @ArrayMaxSize(5000)
   @ValidateNested({ each: true })
   @Type(() => StrokeDto)
@@ -309,8 +310,8 @@ export class CreateNotebookEntryDto {
   @ApiPropertyOptional({ type: [NotebookTableDto] })
   @IsOptional()
   @IsArray()
-  // Poucas tabelas por entrada é o caso de uso real (1-3); 20 dá margem
-  // sem permitir inchar o JSONB.
+  // Few tables per entry is the real use case (1-3); 20 gives margin
+  // without allowing the JSONB to bloat.
   @ArrayMaxSize(20)
   @ValidateNested({ each: true })
   @Type(() => NotebookTableDto)
@@ -319,8 +320,8 @@ export class CreateNotebookEntryDto {
   @ApiPropertyOptional({ type: [CanvasShapeDto] })
   @IsOptional()
   @IsArray()
-  // Um diagrama de rede razoável não passa disto - 200 dá margem larga
-  // sem deixar o JSONB crescer sem controlo.
+  // A reasonable network diagram does not exceed this. 200 gives a wide margin
+  // without letting the JSONB grow unchecked.
   @ArrayMaxSize(200)
   @ValidateNested({ each: true })
   @Type(() => CanvasShapeDto)
@@ -329,8 +330,8 @@ export class CreateNotebookEntryDto {
   @ApiPropertyOptional({ type: [CanvasLinkDto] })
   @IsOptional()
   @IsArray()
-  // Mais generoso que canvasShapes (um diagrama denso tem mais ligações
-  // do que formas), mas ainda um limite sensato para não inchar o JSONB.
+  // More generous than canvasShapes (a dense diagram has more connections
+  // than shapes), but still a sensible limit to avoid bloating the JSONB.
   @ArrayMaxSize(400)
   @ValidateNested({ each: true })
   @Type(() => CanvasLinkDto)
@@ -368,9 +369,9 @@ export class CreateNotebookEntryDto {
   date: string;
 }
 
-// Igual ao create, mas tudo opcional (PATCH parcial) e sem areaId: mudar de
-// cadeira tem rota propria (PATCH entries/:id/area, MoveNotebookEntryDto), para
-// o auto save nunca poder mover uma entrada.
+// Same as create, but everything optional (partial PATCH) and without areaId: changing
+// course has its own route (PATCH entries/:id/area, MoveNotebookEntryDto), so that
+// auto save can never move an entry.
 export class UpdateNotebookEntryDto {
   @ApiPropertyOptional({ example: 'Aula 12 de quinta, 18/09' })
   @IsOptional()
@@ -391,7 +392,9 @@ export class UpdateNotebookEntryDto {
   @Max(NOTEBOOK_CLASS_NUMBER_MAX)
   classNumber?: number;
 
-  @ApiPropertyOptional({ example: 'Hoje vimos normalização até 3FN...' })
+  @ApiPropertyOptional({
+    example: 'Today we covered normalization up to 3NF...',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50000)

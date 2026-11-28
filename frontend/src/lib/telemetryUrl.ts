@@ -1,8 +1,8 @@
-// URL seguro para telemetria (web-vitals, crash reports): so o caminho, sem
-// query nem hash, e sem os segmentos que sao segredos. O link de reset de
-// password traz o token de recuperacao no hash (#access_token=...), e os links
-// de partilha/pacotes trazem o token no proprio caminho - nada disso pode ir
-// parar aos logs do servidor.
+// URL safe for telemetry (web-vitals, crash reports): only the path, without
+// query or hash, and without the segments that are secrets. The password reset
+// link carries the recovery token in the hash (#access_token=...), and share/bundle
+// links carry the token in the path itself. None of that may
+// end up in the server logs.
 const SECRET_SEGMENT_PATTERNS: RegExp[] = [/^(\/shared\/)[^/]+/, /^(\/packs\/)[^/]+/];
 
 export function telemetryUrl(location: Pick<Location, 'pathname'> = window.location): string {

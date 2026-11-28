@@ -9,9 +9,9 @@ interface PaginationProps {
   onPrevPage: () => void;
 }
 
-// Rodapé "Showing X-Y of Z" com Previous/Next - extraído do
-// SecurityLogsTable quando a página de Appeals passou a precisar do
-// mesmo controlo (mesma convenção skip/take/total do backend, ver
+// Footer "Showing X-Y of Z" with Previous/Next, extracted from
+// SecurityLogsTable when the Appeals page also needed the same control
+// (same skip/take/total convention of the backend, see
 // useSecurityLogsPage/useAppealsPage).
 export default function Pagination({ total, skip, pageSize, onNextPage, onPrevPage }: PaginationProps) {
   const { t } = useI18n();

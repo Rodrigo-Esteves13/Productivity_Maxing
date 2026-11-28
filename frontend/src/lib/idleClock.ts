@@ -1,13 +1,13 @@
-// Ultima atividade da pessoa na app, partilhada entre tabs por localStorage:
-// atividade numa tab conta para todas (quem estuda numa tab e le noutra nao
-// esta inativo).
+// Last activity of the person in the app, shared between tabs through localStorage:
+// activity in one tab counts for all (someone studying in one tab and reading in
+// another is not idle).
 
 const ACTIVITY_KEY = 'pmaxing:last-activity';
-// Sem atividade ha mais do que isto, pergunta "ainda estas a estudar?".
+// With no activity for longer than this, asks "are you still studying?".
 export const IDLE_PROMPT_MS = 20 * 60 * 1000;
 const WRITE_THROTTLE_MS = 5_000;
 
-/** Esta inativo se passou mais do que o limite desde a ultima atividade. Pura. */
+/** Idle if more than the limit has passed since the last activity. Pure. */
 export function isIdle(lastActivityMs: number, nowMs: number, thresholdMs: number = IDLE_PROMPT_MS): boolean {
   return nowMs - lastActivityMs > thresholdMs;
 }
@@ -26,13 +26,13 @@ function writeLastActivity(ms: number): void {
   try {
     localStorage.setItem(ACTIVITY_KEY, String(ms));
   } catch {
-    // Sem localStorage: sem deteccao de inatividade entre tabs.
+    // No localStorage: no idle detection across tabs.
   }
 }
 
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 
-/** Passa a registar a atividade desta tab. Devolve a funcao que para. */
+/** Starts recording the activity of this tab. Returns the stop function. */
 export function startActivityTracking(): () => void {
   let lastWrite = 0;
   const mark = () => {
@@ -50,7 +50,7 @@ export function startActivityTracking(): () => void {
   };
 }
 
-/** Repoe a atividade para "agora" (ex: "sim, ainda estou aqui"). */
+/** Resets the activity to "now" (e.g. "yes, I am still here"). */
 export function touchActivity(): void {
   writeLastActivity(Date.now());
 }

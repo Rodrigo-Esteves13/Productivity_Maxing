@@ -11,7 +11,7 @@ import {
   type SecurityLogSortField,
 } from '../security-logs.constants';
 
-// skip/take vêm de PaginationDto - também usado por QueryAppealsDto.
+// skip/take come from PaginationDto, also used by QueryAppealsDto.
 export class QuerySecurityLogsDto extends PaginationDto {
   @ApiPropertyOptional({
     description: 'Filter by exact IP',

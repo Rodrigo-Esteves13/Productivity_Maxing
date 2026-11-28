@@ -1,6 +1,6 @@
-// B-34: o historico por cadeira (tasks concluidas) soma o tempo das sessoes
-// no Postgres em vez de carregar as sessoes aninhadas. Sem janela: os totais
-// de GET /study-plan/courses ficam iguais. Prisma e services em mock.
+// B-34: the per-course history (completed tasks) sums the session time
+// in Postgres instead of loading the nested sessions. No window: the totals
+// of GET /study-plan/courses stay the same. Prisma and services mocked.
 jest.mock('../push/push.service', () => ({ PushService: class {} }));
 
 import { Prisma } from '@prisma/client';
@@ -22,10 +22,10 @@ const DONE = [
 ];
 
 const SESSION_ROWS = [
-  // t1: 120 min sem nota + 60 min com nota 1 (pesa 0.5) = 150 efetivos.
+  // t1: 120 min without grade + 60 min with grade 1 (weighs 0.5) = 150 effective.
   { taskId: 't1', focusRating: null, seconds: 120 * SECONDS_PER_MINUTE },
   { taskId: 't1', focusRating: 1, seconds: 60 * SECONDS_PER_MINUTE },
-  // t3: 100 min com nota 2 (pesa 0.7) = 70; o tempo recordado e ignorado.
+  // t3: 100 min with grade 2 (weighs 0.7) = 70; remembered time is ignored.
   { taskId: 't3', focusRating: 2, seconds: 100 * SECONDS_PER_MINUTE },
 ];
 

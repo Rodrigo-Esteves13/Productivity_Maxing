@@ -13,7 +13,7 @@ interface TaskSortControlProps {
   onToggleDirection: () => void;
 }
 
-// Texto do botao de direcao para cada modo. 'manual' nao usa direcao.
+// Direction button text for each mode. 'manual' does not use direction.
 const DIRECTION_LABELS: Record<Exclude<TaskSortMode, 'manual'>, { asc: string; desc: string }> = {
   date: { asc: 'ui.sortNearestFirst', desc: 'ui.sortFurthestFirst' },
   priority: { asc: 'ui.sortHighestFirst', desc: 'ui.sortLowestFirst' },
@@ -25,10 +25,11 @@ const OPTIONS: SegmentedOption<TaskSortMode>[] = [
   { value: 'priority', label: 'ui.sortPriority', icon: FlagIcon },
 ];
 
-// Pinned continua sempre a fixar no topo em qualquer modo (ver Tasks.tsx) -
-// isto só decide a ordem do resto. Drag-and-drop só fica ativo em
-// "Manual" (ver TaskGrid: draggable = !!onReorder), nos outros dois a
-// ordem é sempre derivada de um campo, arrastar não faria sentido.
+// Pinned always stays fixed at the top in any mode (see Tasks.tsx),
+// this only decides the order of the rest. Drag-and-drop is only active
+// in "Manual" (see TaskGrid: draggable = !!onReorder), in the other two
+// the order is always derived from a field, so dragging would make no
+// sense.
 export default function TaskSortControl({ sortMode, onChange, direction, onToggleDirection }: TaskSortControlProps) {
   const { t } = useI18n();
   const options = OPTIONS.map((option) => ({ ...option, label: t(option.label) }));

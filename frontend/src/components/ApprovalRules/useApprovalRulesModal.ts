@@ -30,7 +30,7 @@ interface UseApprovalRulesModalOptions {
   onBulkApplied?: () => void;
 }
 
-// Carregamento, rascunho e gravacao das regras de aprovacao.
+// Loading, draft and saving of the passing rules.
 export function useApprovalRulesModal({
   isOpen,
   onClose,
@@ -56,7 +56,7 @@ export function useApprovalRulesModal({
     setLoadFailed(false);
     try {
       if (isBulk) {
-        // Sem cadeira de origem: parte do preset generico (ou do primeiro).
+        // Without a source course: starts from the generic preset (or the first one).
         const presetList = await getApprovalPresets();
         const base = presetList.find((p) => p.key === GENERIC_PRESET_KEY) ?? presetList[0];
         if (!base) throw new Error('no presets');

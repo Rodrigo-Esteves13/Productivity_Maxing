@@ -11,7 +11,7 @@ import { useFeedback } from '../context/useFeedback';
 import { translateNow } from '../i18n/translate';
 import { getApiMessage } from '../lib/httpError';
 
-/** Tarefas dentro de um pacote teu: ler, juntar, editar e tirar. */
+/** Tasks inside one of your packs: read, add, edit and remove. */
 export function useTaskPackItems(packId: string, onItemCount: (id: string, count: number) => void) {
   const { notify } = useFeedback();
   const [items, setItems] = useState<TaskPackItem[] | null>(null);
@@ -28,7 +28,7 @@ export function useTaskPackItems(packId: string, onItemCount: (id: string, count
     };
   }, [packId]);
 
-  // null = correu bem; texto = erro a mostrar.
+  // null = went well; text = error to show.
   const run = useCallback(async (action: () => Promise<void>): Promise<string | null> => {
     setIsBusy(true);
     try {

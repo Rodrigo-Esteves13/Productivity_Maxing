@@ -8,25 +8,26 @@ import { CourseRiskService } from '../course-risk/course-risk.service';
 import type { CourseRiskOverviewRow } from '../course-risk/course-risk-overview.types';
 import { SentNotificationService } from './sent-notification.service';
 import { SENT_NOTIFICATION_KIND } from './sent-notification.constants';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
 const KIND = SENT_NOTIFICATION_KIND.GRADE_ALMOST_THERE;
 
 const GRADES_PATH = '/course-risk';
-// Peso ja avaliado a partir do qual a cadeira conta como "quase la"
-// (ainda faltam avaliar no maximo 100 - este valor %).
+// Weight already graded from which the course counts as "almost there"
+// (at most 100 - this value % still left to grade).
 export const ALMOST_THERE_FROM_PCT = 85;
 const FULL_WEIGHT_PCT = 100;
-// Janela diaria (hora de Lisboa): nunca acorda ninguem de madrugada.
+// Daily window (Lisbon time): never wakes anyone up in the small hours.
 const SEND_WINDOW_START_MINUTES = 9 * MINUTES_PER_HOUR;
 const SEND_WINDOW_END_MINUTES = 21 * MINUTES_PER_HOUR;
-// Utilizadores processados por pagina (cursor por id, ordem estavel).
+// Users processed per page (cursor by id, stable order).
 export const USER_BATCH_SIZE = 200;
 
 /**
- * Pre-filtro em SQL antes do calculo pesado de risco: so users com peso a
- * contar num periodo nao arquivado (componente de nota, ou task com peso).
- * Sem nenhum dos dois nao ha cadeira "quase la", por isso nao vale a pena
- * chamar courseRisk.overview. Mesmo criterio de periodo que o overview.
+ * SQL pre-filter before the heavy risk calculation: only users with counting
+ * weight in a non archived period (grade component, or task with weight).
+ * Without either there is no "almost there" course, so it is not worth
+ * calling courseRisk.overview. Same period criterion as the overview.
  */
 export const HAS_WEIGHTED_WORK_WHERE: Prisma.UserWhereInput = {
   OR: [
@@ -34,6 +35,7 @@ export const HAS_WEIGHTED_WORK_WHERE: Prisma.UserWhereInput = {
     {
       tasks: {
         some: {
+          ...NOT_DELETED,
           weightPercentage: { not: null },
           period: { isArchived: false },
         },
@@ -42,7 +44,7 @@ export const HAS_WEIGHTED_WORK_WHERE: Prisma.UserWhereInput = {
   ],
 };
 
-/** Cadeiras avaliadas com 85% a menos de 100% do peso ja avaliado. */
+/** Graded courses with 85% to less than 100% of the weight already graded. */
 export function almostThereRows(
   rows: readonly CourseRiskOverviewRow[],
 ): CourseRiskOverviewRow[] {
@@ -55,18 +57,18 @@ export function almostThereRows(
 }
 
 /**
- * Aviso "quase la": uma cadeira ja tem quase todo o peso avaliado. Um push
- * por cadeira (periodo do marcador = areaId), com o peso que falta. O marcador
- * duravel e apagado pela limpeza dos 62 dias; se a cadeira continuar quase
- * completa nessa altura o aviso pode voltar uma vez.
+ * "Almost there" notification: a course already has almost all the weight graded. One push
+ * per course (marker period = areaId), with the remaining weight. The durable
+ * marker is deleted by the 62 day cleanup; if the course is still almost
+ * complete then, the notification may come back once.
  *
- * O calculo de risco e pesado, por isso cada user e avaliado no maximo uma vez
- * por dia (memo em memoria, so uma otimizacao).
+ * The risk calculation is heavy, so each user is evaluated at most once
+ * per day (in-memory memo, only an optimization).
  */
 @Injectable()
 export class GradeAlmostThereRemindersService {
   private readonly logger = new Logger(GradeAlmostThereRemindersService.name);
-  // userId -> dia (YYYY-MM-DD, Lisboa) em que foi avaliado.
+  // userId -> day (YYYY-MM-DD, Lisbon) on which they were evaluated.
   private readonly evaluated = new Map<string, string>();
 
   constructor(
@@ -106,14 +108,14 @@ export class GradeAlmostThereRemindersService {
       for (const user of users) {
         if (this.evaluated.get(user.id) === dayKey) continue;
         if (this.isQuietHour(user, nowMinutes)) continue;
-        // Um user que falha nao pode abortar a corrida dos seguintes.
+        // A failing user must not abort the run for the following ones.
         try {
           this.evaluated.set(user.id, dayKey);
           sent += await this.processUser(user.id);
         } catch (err) {
           this.logger.error(
-            `Quase la: falhou o utilizador ${user.id} (${
-              err instanceof Error ? err.name : 'erro'
+            `Almost there: failed for user ${user.id} (${
+              err instanceof Error ? err.name : 'error'
             })`,
           );
         }
@@ -121,16 +123,16 @@ export class GradeAlmostThereRemindersService {
       if (users.length < USER_BATCH_SIZE) break;
       cursor = users[users.length - 1].id;
     }
-    if (sent > 0) this.logger.log(`Quase la: ${sent} avisos enviados`);
+    if (sent > 0) this.logger.log(`Almost there: ${sent} notifications sent`);
     return sent;
   }
 
-  /** Devolve 1 se algum aviso chegou ao user (um push por cadeira nova). */
+  /** Returns 1 if some notification reached the user (one push per new course). */
   private async processUser(userId: string): Promise<number> {
     const overview = await this.courseRisk.overview(userId);
     let delivered = 0;
     for (const row of almostThereRows(overview.courses)) {
-      // Marcado ANTES do envio: uma execucao sobreposta ja o salta.
+      // Marked BEFORE sending: an overlapping run already skips it.
       if (!(await this.sentNotifications.claim(userId, KIND, row.areaId))) {
         continue;
       }

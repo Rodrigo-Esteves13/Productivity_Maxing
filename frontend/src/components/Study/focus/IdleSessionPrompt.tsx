@@ -8,9 +8,9 @@ function clock(ms: number, lang: string): string {
   return new Date(ms).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
 }
 
-// "Ainda estas a estudar?" depois de muito tempo sem mexer na app. Nunca
-// para sozinho: a pessoa decide se continua ou se corta a sessao na hora
-// da ultima atividade (o tempo parado nao entra nas previsoes).
+// "Are you still studying?" after a long time without touching the app. Never
+// stops on its own: the person decides whether to continue or cut the session at the
+// time of the last activity (idle time does not go into the forecasts).
 export default function IdleSessionPrompt() {
   const { t, lang } = useI18n();
   const { activeSession, isSubmitting } = useActiveStudySession();
@@ -19,7 +19,7 @@ export default function IdleSessionPrompt() {
 
   if (!activeSession || idleSince === null) return null;
 
-  // So se pode cortar la atras se a ultima atividade foi depois de a sessao comecar.
+  // Can only be cut back there if the last activity was after the session started.
   const canCutAtLastActivity = idleSince > new Date(activeSession.startedAt).getTime();
 
   return (

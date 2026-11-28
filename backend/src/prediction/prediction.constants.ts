@@ -1,17 +1,17 @@
-// Limites das rotas de /predictions e janela de historico dos modelos.
+// Limits of the /predictions routes and history window of the models.
 
-// GET /predictions/accuracy le todas as tasks com estimativa: throttle
-// proprio (S-17), igual ao das outras estatisticas agregadas.
+// GET /predictions/accuracy reads all tasks with an estimate: its own
+// throttle (S-17), same as the other aggregated statistics.
 export const PREDICTION_ACCURACY_PER_MINUTE = 30;
 
-// B-34: o treino do modelo de duracao e o fator de calibracao so olham para
-// tasks dos ultimos 12 meses (concluidas nessa janela, ou sem completedAt e
-// com data nessa janela). Antes liam o historico todo a cada pedido. Muda a
-// amostra de proposito: habitos de estudo de ha anos dizem pouco sobre os de
-// hoje, e o custo deixa de crescer com o uso.
+// B-34: duration model training and the calibration factor only look at
+// tasks from the last 12 months (completed in that window, or without completedAt and
+// with a date in that window). Before, they read the whole history on each request. Changes the
+// sample on purpose: study habits from years ago say little about those of
+// today, and the cost stops growing with usage.
 export const PREDICTION_HISTORY_WINDOW_DAYS = 365;
 
-// Modelos treinados em memoria (um por user): LRU com teto para a memoria do
-// processo nao crescer com o numero de users que alguma vez pediram uma
-// previsao. Um user despejado so paga um novo treino no proximo pedido.
+// Trained models in memory (one per user): LRU with a cap so process memory
+// does not grow with the number of users who ever requested a
+// prediction. An evicted user only pays for a new training on the next request.
 export const PREDICTION_MODEL_CACHE_MAX_USERS = 500;

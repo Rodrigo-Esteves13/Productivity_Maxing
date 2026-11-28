@@ -3,15 +3,15 @@ import { useAuth } from '../context/useAuth';
 import { syncPushSubscription } from '../hooks/usePushNotifications';
 import { useI18n } from '../i18n/useI18n';
 
-// Mensagem do service worker quando o browser trocou a subscricao
-// (pushsubscriptionchange em public/push-sw.js). O SW nao tem o token CSRF,
-// por isso quem envia a nova subscricao ao backend e a app.
+// Service worker message when the browser changed the subscription
+// (pushsubscriptionchange in public/push-sw.js). The SW does not have the CSRF token,
+// so it is the app that sends the new subscription to the backend.
 const RESYNC_MESSAGE = 'pmaxing-push-resync';
 
-// Montado uma vez (AppRouter). Mantem a subscricao push deste dispositivo
-// ligada a conta com sessao e na lingua atual: ao abrir a app, ao trocar de
-// conta ou de lingua, e quando o service worker avisa que a subscricao mudou.
-// Nao desenha nada e nunca pede permissao (isso so acontece num clique).
+// Mounted once (AppRouter). Keeps the push subscription of this device
+// linked to the signed-in account and in the current language: on opening the app, on switching
+// account or language, and when the service worker says the subscription changed.
+// Renders nothing and never asks for permission (that only happens on a click).
 export default function PushSubscriptionSync() {
   const { isAuthenticated, user } = useAuth();
   const { lang } = useI18n();
@@ -20,9 +20,9 @@ export default function PushSubscriptionSync() {
 
   useEffect(() => {
     if (!userId) return;
-    // Depois de um aviso do SW envia sempre, mesmo com o mesmo endpoint.
+    // After an SW notice it always sends, even with the same endpoint.
     syncPushSubscription(userId, lang, resyncCount > 0).catch((err: unknown) => {
-      console.error('Falha ao sincronizar a subscricao push:', err);
+      console.error('Failed to sync the push subscription:', err);
     });
   }, [userId, lang, resyncCount]);
 

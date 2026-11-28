@@ -12,7 +12,7 @@ import {
   type AbsenceRisk,
 } from '../../lib/attendanceLimit';
 
-// Etiqueta e cor por nivel de risco (tabela em vez de if/else).
+// Label and color per risk level (table instead of if/else).
 const RISK_STYLE: Record<Exclude<AbsenceRisk, 'none'>, { labelKey: string; className: string }> = {
   near: { labelKey: 'attendance.limit.near', className: 'border-violet-700 bg-violet-900/30 text-violet-200' },
   over: { labelKey: 'attendance.limit.over', className: 'border-red-700 bg-red-900/30 text-red-200' },
@@ -22,9 +22,9 @@ interface AttendanceCardProps {
   refreshKey: number;
 }
 
-// Faltas por disciplina no periodo ativo, com as que tem mais faltas no
-// topo. As presencas marcam-se em cada aula da vista semanal; sem aulas
-// importadas o cartao nao aparece.
+// Absences per subject in the active period, with those with the most absences at the
+// top. Attendance is marked on each class in the weekly view; with no imported
+// classes the card does not appear.
 export default function AttendanceCard({ refreshKey }: AttendanceCardProps) {
   const { t } = useI18n();
   const { rows, isLoading, hasError } = useAttendanceSummary(refreshKey);

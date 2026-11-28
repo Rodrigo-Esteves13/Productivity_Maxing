@@ -35,12 +35,12 @@ const VERDICT_CLASS: Record<ReviewVerdict, string> = {
 const RING_CLASS = { good: 'text-violet-500', mid: 'text-amber-500', bad: 'text-red-500' } as const;
 
 interface QuizResultsProps {
-  // Numa tentativa parcial a sessao so traz as perguntas respondidas.
+  // In a partial attempt the session only holds the answered questions.
   session: QuizSession;
-  // Perguntas planeadas (maior que score.total = parcial).
+  // Planned questions (greater than score.total = partial).
   planned: number;
   score: SessionScore;
-  // Erradas que ainda nao foram para as flashcards.
+  // Wrong ones not yet sent to flashcards.
   unsentWrong: number;
   isSendingCards: boolean;
   onSendToFlashcards: () => void;
@@ -48,17 +48,17 @@ interface QuizResultsProps {
   onHome: () => void;
 }
 
-// Nota, tempo, por topico e a revisao de cada pergunta com explicacao e fontes.
+// Score, time, per topic and the review of each question with explanation and sources.
 export default function QuizResults({ session, planned, score, unsentWrong, isSendingCards, onSendToFlashcards, onRetryWrong, onHome }: QuizResultsProps) {
   const { t } = useI18n();
   const [askDismissed, setAskDismissed] = useState(false);
   const [filter, setFilter] = useState<ReviewFilter>('all');
-  // Tempo ativo (pausas longas e site fechado nao contam).
+  // Active time (long pauses and closed site do not count).
   const durationMs = session.activeMs ?? (session.finishedAt ?? Date.now()) - session.startedAt;
   const wrong = score.results.filter((r) => !r.right).length;
   const isPartial = planned > score.total;
   const showAsk = unsentWrong > 0 && !askDismissed;
-  // Erradas que ja estao nas flashcards (de tentativas anteriores) nao voltam a ser oferecidas.
+  // Wrong ones already in flashcards (from previous attempts) are not offered again.
   const alreadySent = wrong - unsentWrong;
   const cardsAsk =
     alreadySent > 0
@@ -68,7 +68,7 @@ export default function QuizResults({ session, planned, score, unsentWrong, isSe
   const byTopic = useMemo(() => scoreByTopicWorstFirst(score), [score]);
   const byKind = useMemo(() => scoreByKind(score), [score]);
   const passed = score.percent >= QUIZ_PASS_PERCENT;
-  // Numero da pergunta na tentativa fica fixo, mesmo com filtro.
+  // The question number in the attempt stays fixed, even with a filter.
   const review = score.results
     .map((r, i) => ({ ...r, n: i + 1, verdict: reviewVerdict(r.question, r.item.response, r.right) }))
     .filter((r) => filter === 'all' || (filter === 'wrong' ? !r.right : filter === 'right' ? r.right : r.item.flagged));

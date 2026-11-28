@@ -27,7 +27,7 @@ function knownError(code: string) {
   });
 }
 
-// Prisma em memoria com a unique [userId, kind, periodKey] e a FK do user.
+// In-memory Prisma with the unique [userId, kind, periodKey] and the user FK.
 function setup(existingUsers: string[] = ['u1', 'u2']) {
   const rows: Row[] = [];
   const same = (r: Row, w: Omit<Row, 'createdAt'>) =>

@@ -7,7 +7,7 @@ interface FilterableTask {
   areaId: string;
 }
 
-/** Tarefas que batem na pesquisa (titulo ou nome da Area) e na Area escolhida. */
+/** Tasks matching the search (title or Area name) and the chosen Area. */
 export function filterPackTasks<T extends FilterableTask>(
   tasks: readonly T[],
   query: string,

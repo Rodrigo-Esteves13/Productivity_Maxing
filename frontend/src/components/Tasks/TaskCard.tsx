@@ -20,7 +20,7 @@ interface TaskCardProps {
   task: Task;
   onSelect?: (task: Task) => void;
   onReschedule?: (e: React.MouseEvent | null, task: Task) => void;
-  // Swipe: direita marca como feita, esquerda passa para amanha (so em atraso, como o +1 Day).
+  // Swipe: right marks as done, left moves to tomorrow (only when overdue, like +1 Day).
   onComplete?: (task: Task) => void;
   isRescheduling?: boolean;
   // Both optional and only meaningful together - without a full Area
@@ -30,7 +30,7 @@ interface TaskCardProps {
   areas?: Area[];
   onMoveArea?: (task: Task, areaId: string) => void;
   onTogglePin?: (task: Task) => void;
-  // Selecao multipla: sem onToggleSelect nao ha caixa.
+  // Multi-select: without onToggleSelect there is no checkbox.
   isSelected?: boolean;
   onToggleSelect?: (id: string) => void;
 }
@@ -60,32 +60,32 @@ function TaskCard({
       rightHint={<><CheckIcon aria-hidden="true" />{t('swipe.done')}</>}
       leftHint={<>{t('swipe.tomorrow')}<ClockIcon aria-hidden="true" /></>}
     >
-    {/* O cartao todo abre a task com o rato, mas para o teclado e o leitor
-        de ecra o botao e so o titulo: um role="button" a volta do pin, do
-        select da area e do +1 Day era um botao com botoes la dentro, e o
-        leitor de ecra lia o cartao inteiro como um so botao. */}
+    {/* The whole card opens the task with the mouse, but for keyboard and screen
+        reader the button is only the title: a role="button" around the pin, the
+        area select and +1 Day was a button with buttons inside, and the
+        screen reader read the whole card as one button. */}
     <div
       onClick={() => onSelect?.(task)}
-      // h-full garante que todos os cards de uma linha da grelha ficam com a
-      // mesma altura (a grelha já estica a linha para o mais alto - isto só
-      // faz o cartão em si preencher esse espaço), para o rodapé (mt-auto)
-      // ficar sempre à mesma altura entre cards, seja qual for o conteúdo.
-      // border-violet-500/40 quando pinned - uma pista visual sutil mesmo
-      // sem reparar no ícone (útil quando a grelha tem muitos cards e o
-      // pin fica fora do primeiro relance).
+      // h-full ensures all cards in a grid row have the same
+      // height (the grid already stretches the row to the tallest, this only
+      // makes the card itself fill that space), so the footer (mt-auto)
+      // always sits at the same height across cards, whatever the content.
+      // border-violet-500/40 when pinned, a subtle visual cue even
+      // without noticing the icon (useful when the grid has many cards and the
+      // pin is outside the first glance).
       className={`relative flex flex-col h-full p-4 border rounded-xl transition-[border-color] duration-[var(--duration-quick)] ease-smooth-out ${
         isSelected ? 'bg-violet-500/10' : 'bg-neutral-900/50'
       } ${
         task.isPinned || isSelected ? 'border-violet-500/40' : 'border-neutral-800 hover:border-neutral-700'
       } ${isInteractive ? 'cursor-pointer' : ''}`}
     >
-      {/* Cabeçalho: pin + status. A dificuldade voltou para o rodapé.
-          Com 2 badges aqui, títulos longos ficavam a lutar por espaço e
-          quebravam de forma inconsistente entre cards. Com só 1 badge,
-          o título tem sempre a largura que precisa. */}
+      {/* Header: pin + status. Difficulty went back to the footer.
+          With 2 badges here, long titles fought for space and
+          broke inconsistently across cards. With only 1 badge,
+          the title always has the width it needs. */}
       <div className="flex justify-between items-start mb-3 gap-3">
         {onToggleSelect && (
-          // Alvo de 44px em ecras tacteis; o clique nao abre a task.
+          // 44px target on touch screens; the click does not open the task.
           <label
             onClick={(e) => e.stopPropagation()}
             className="print-hide -m-3 flex shrink-0 cursor-pointer p-3 pointer-coarse:-m-3.5 pointer-coarse:p-3.5"
@@ -135,10 +135,10 @@ function TaskCard({
         </div>
       </div>
 
-      {/* mt-auto empurra esta secção para o fundo, para os rodapés ficarem
-          sempre à mesma altura entre cards independentemente do título.
-          Duas linhas fixas em vez de uma só - assim cada uma tem sempre
-          espaço de sobra e nada disputa largura com o +1 Day. */}
+      {/* mt-auto pushes this section to the bottom, so footers are
+          always at the same height across cards regardless of the title.
+          Two fixed rows instead of one, so each always has
+          plenty of space and nothing competes for width with +1 Day. */}
       <div className="mt-auto pt-2 text-xs text-neutral-400 space-y-1.5">
         <div className="flex items-center gap-2">
           {canMoveArea ? (
@@ -208,5 +208,5 @@ function TaskCard({
   );
 }
 
-// memo: numa lista grande, escrever num filtro ou mudar uma linha ja nao volta a renderizar todas as outras.
+// memo: in a large list, typing in a filter or changing one row no longer re-renders all the others.
 export default memo(TaskCard);

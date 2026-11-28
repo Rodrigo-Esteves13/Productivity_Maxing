@@ -14,8 +14,8 @@ const MAX_LABEL_LENGTH = 80;
 const FIELD_CLASS =
   'rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-sm text-white focus:border-violet-500 focus:outline-none';
 
-// Uma nota dentro de um componente. Clicar edita valor, rotulo e data ali mesmo
-// (Enter grava, Esc cancela); o x remove.
+// A grade inside a component. Clicking edits value, label and date right there
+// (Enter saves, Esc cancels); the x removes.
 export default function GradeEntryChip({ entry, onChange, onRemove }: GradeEntryChipProps) {
   const { t } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
@@ -37,7 +37,7 @@ export default function GradeEntryChip({ entry, onChange, onRemove }: GradeEntry
     if (value !== entry.grade) changes.grade = value;
     const label = labelDraft.trim();
     if (label !== (entry.label ?? '')) changes.label = label;
-    // A API nao limpa datas: so envia quando ha uma data nova.
+    // The API does not clear dates: only sends when there is a new date.
     if (dateDraft && dateDraft !== (entry.date ?? '').slice(0, 10)) changes.date = dateDraft;
     setIsEditing(false);
     if (Object.keys(changes).length === 0) return;

@@ -1,4 +1,4 @@
-// Ponto de entrada da verificacao e forma canonica do quiz.
+// Entry point of the check and canonical form of the quiz.
 
 import {
   QUIZ_DEFAULT_SECONDS_PER_QUESTION,
@@ -26,7 +26,7 @@ function fail(checks: QuizCheck[], id: QuizCheckId): QuizImportReport {
   return { ok: false, quiz: null, checks: [...checks, check(id, 'fail')], skipped: [] };
 }
 
-// Ponto de entrada: texto (do ficheiro ou colado) -> relatorio + quiz limpo.
+// Entry point: text (from the file or pasted) -> report + clean quiz.
 export function checkQuizText(text: string): QuizImportReport {
   const bytes = new TextEncoder().encode(text).length;
   if (bytes > QUIZ_MAX_FILE_BYTES) return fail([], 'size');
@@ -66,7 +66,7 @@ export function checkQuizText(text: string): QuizImportReport {
       return;
     }
     seenStems.add(stem);
-    // Id repetido: gera outro, sem nunca repetir um ja usado.
+    // Repeated id: generates another one, never reusing one already taken.
     let id = result.id;
     for (let n = seenIds.size; seenIds.has(id); n += 1) id = `q${index + 1}-${n}`;
     seenIds.add(id);
@@ -92,12 +92,12 @@ export function checkQuizText(text: string): QuizImportReport {
     questions,
     figures: Object.fromEntries([...figures].filter(([id]) => questions.some((q) => q.figure === id))),
   };
-  // O servidor volta a medir exatamente este texto (o quiz normalizado pode crescer).
+  // The server measures exactly this text again (the normalized quiz can grow).
   if (new TextEncoder().encode(canonicalQuizText(quiz)).length > QUIZ_MAX_FILE_BYTES) return fail(checks, 'size');
   return { ok: true, quiz, checks, skipped };
 }
 
-// Chaves de topo do texto canonico, pela ordem (formato e depois o Quiz).
+// Top-level keys of the canonical text, in order (format first, then the Quiz).
 const CANONICAL_KEYS: readonly string[] = [
   'format',
   'version',
@@ -109,22 +109,22 @@ const CANONICAL_KEYS: readonly string[] = [
   'figures',
 ] satisfies readonly ('format' | 'version' | keyof Quiz)[];
 
-// Texto que o servidor verifica: o quiz canonico com o identificador do formato.
-// Uma chave "format" ou "version" no proprio quiz sobrepoe-se e faz falhar a comparacao.
+// Text the server verifies: the canonical quiz with the format identifier.
+// A "format" or "version" key in the quiz itself overrides it and makes the comparison fail.
 export function canonicalQuizText(quiz: object): string {
   return JSON.stringify({ format: QUIZ_FORMAT_ID, version: QUIZ_FORMAT_VERSION, ...quiz });
 }
 
-// Regra estrita do servidor: so aceita um quiz que ja e exatamente a saida
-// canonica de checkQuizText (todos os checks em 'pass', nada saltado, mesmas
-// chaves pela mesma ordem). `payload` e o texto de canonicalQuizText lido com
-// JSON.parse (com "format" e "version"). Devolve o quiz verificado agora, nunca
-// o recebido. Quem recebe o texto compara ainda canonicalQuizText(quiz) com os
-// bytes recebidos (chaves repetidas, numeros e escapes \u escritos de outra forma).
+// Strict server rule: only accepts a quiz that is already exactly the canonical
+// output of checkQuizText (every check 'pass', nothing skipped, same
+// keys in the same order). `payload` is the canonicalQuizText text read with
+// JSON.parse (with "format" and "version"). Returns the quiz verified now, never
+// the received one. Whoever receives the text also compares canonicalQuizText(quiz) with the
+// received bytes (repeated keys, numbers and \u escapes written differently).
 export function recheckCanonicalQuiz(payload: unknown): Quiz | null {
-  // Recusas baratas primeiro: chaves de topo diferentes (ex.: um objeto com
-  // 110k chaves) saem logo; depthOk antes do stringify (um JSON muito aninhado
-  // rebentava a pilha).
+  // Cheap rejections first: different top-level keys (e.g. an object with
+  // 110k keys) exit right away; depthOk before stringify (deeply nested JSON
+  // would blow the stack).
   if (!isObject(payload)) return null;
   const keys = Object.keys(payload);
   if (keys.length !== CANONICAL_KEYS.length || keys.some((k, i) => k !== CANONICAL_KEYS[i])) return null;

@@ -28,8 +28,8 @@ export class StudyPlanController {
     private readonly focusEffectService: FocusEffectService,
   ) {}
 
-  // Mais pesado do que antes (pode treinar o modelo de previsão), por
-  // isso tem throttle próprio em vez do default de 100/min.
+  // Heavier than before (may train the prediction model), so
+  // it has its own throttle instead of the 100/min default.
   @Get()
   @Throttle(perMinute(STUDY_PLAN_READS_PER_MINUTE))
   @ApiOperation({

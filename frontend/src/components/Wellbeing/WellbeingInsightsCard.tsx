@@ -20,7 +20,7 @@ const ROWS: { key: InsightKey; labelKey: string }[] = [
   { key: 'stressVsFocus', labelKey: 'wellbeing.insights.stressVsFocus' },
 ];
 
-// Texto de cada resultado: tabela em vez de if/switch.
+// Text of each result: table instead of if/switch.
 function describe(result: CorrelationResult, t: (key: string, vars?: Record<string, string | number>) => string) {
   if (result.kind === 'not_enough_data') return t('wellbeing.insights.notEnough', { n: result.sampleSize });
   if (result.kind === 'no_variation') return t('wellbeing.insights.noVariation');
@@ -28,7 +28,7 @@ function describe(result: CorrelationResult, t: (key: string, vars?: Record<stri
   return t(`wellbeing.insights.${result.strength}.${direction}`, { r: result.r, n: result.sampleSize });
 }
 
-// Correlacoes humor/energia/stress com o foco e o tempo de estudo.
+// Mood/energy/stress correlations with focus and study time.
 export default function WellbeingInsightsCard({ insights, isLoading, error, onRetry }: WellbeingInsightsCardProps) {
   const { t } = useI18n();
 

@@ -1,4 +1,4 @@
-// Textos que estavam fixos em ingles (auditoria de ineficiencias, grupo 4).
+// Texts that were hardcoded in English (inefficiency audit, group 4).
 export const auditL10n: Record<string, string> = {
   'hook.tasksSpawnedOne': "새 작업 1개가 생성되었습니다(다음 반복 또는 복습).",
   'hook.tasksSpawnedMany': "새 작업 {count}개가 생성되었습니다(반복 또는 복습).",

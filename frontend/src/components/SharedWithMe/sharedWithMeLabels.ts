@@ -6,8 +6,8 @@ export const ROLE_KEY: Record<SharedWithMeRole, string> = {
   CO_OWNER: 'sharedWithMe.role.coOwner',
 };
 
-// Cor vem do servidor (colorHex da Area): so se aceita #rgb/#rrggbb, nunca
-// texto livre dentro de um style.
+// Color comes from the server (Area colorHex): only #rgb/#rrggbb accepted, never
+// free text inside a style.
 export const isHexColor = (value: string | null): value is string =>
   value !== null && /^#[0-9a-fA-F]{3,8}$/.test(value);
 

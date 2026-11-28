@@ -28,8 +28,8 @@ import {
 import { perMinute } from '../common/throttle.util';
 import { ADMIN_FRIEND_CODE_RESETS_PER_MINUTE } from './social.constants';
 
-// Admin: ligacoes sociais de uma conta e codigo de amigo. Sessao normal (nao
-// API key), como o resto da gestao de utilizadores.
+// Admin: social links of an account and friend code. Normal session (not an
+// API key), like the rest of user management.
 @ApiTags('Social')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)

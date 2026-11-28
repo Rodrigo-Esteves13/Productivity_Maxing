@@ -34,24 +34,24 @@ function writeLastAreaId(id: string): void {
   try {
     window.localStorage.setItem(LAST_AREA_KEY, id);
   } catch {
-    /* sem storage (modo privado): so perde o atalho */
+    /* no storage (private mode): only the shortcut is lost */
   }
 }
 
-// Estado e acoes da pagina do caderno.
+// State and actions of the notebook page.
 export function useNotebookPage() {
   const { t, lang } = useI18n();
   useDocumentTitle(t('notebook.title'));
   const { notify } = useFeedback();
   const { activePeriod, isViewingAllPeriods, isViewingAllPrograms } = useAcademic();
-  // Mesma regra que useTasksPage.ts usa para as tasks: 'all' quando o
-  // utilizador está deliberadamente a ver tudo, senão o período ativo.
+  // Same rule useTasksPage.ts uses for tasks: 'all' when the user is
+  // deliberately viewing everything, otherwise the active period.
   const periodParam = isViewingAllPeriods || isViewingAllPrograms ? 'all' : activePeriod?.id;
   const groupByPeriod = Boolean(periodParam) && periodParam !== 'all';
 
   const { areas, isLoading: areasLoading, error: areasError, reload: reloadAreas } = useNotebookAreas(periodParam);
-  // ?area=<id> abre logo o caderno dessa cadeira (atalho do Focus).
-  // Sem ?area, abre a ultima cadeira que o utilizador estava a ver.
+  // ?area=<id> opens that course notebook right away (Focus shortcut).
+  // Without ?area, opens the last course the user was viewing.
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get('area') ?? readLastAreaId(),
   );
@@ -62,23 +62,22 @@ export function useNotebookPage() {
   const { entries, selectedId, selectEntry, createEntry } = notebook;
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState('');
-  // Uma entrada mesmo criada agora (vazia, nada a estragar) abre logo em
-  // edição - só entradas já existentes é que abrem em leitura por
-  // omissão. Limpo assim que o utilizador escolhe outra entrada
-  // manualmente, para não voltar a abrir em edição se regressar a esta
-  // mais tarde na mesma sessão.
+  // An entry created just now (empty, nothing to spoil) opens in edit mode
+  // right away - only existing entries open in read mode by default. Cleared
+  // as soon as the user manually chooses another entry, so it does not reopen
+  // in edit mode if they return to this one later in the same session.
   const [justCreatedEntryId, setJustCreatedEntryId] = useState<string | null>(null);
-  // Remontar o editor da entrada aberta (conflito resolvido com a versao dos
-  // outros, copia por gravar reposta), sem sair da edicao.
+  // Remount the editor of the open entry (conflict resolved with the others'
+  // version, unsaved copy restored), without leaving edit mode.
   const [reopened, setReopened] = useState<{ id: string; seq: number } | null>(null);
 
   const nextClassNumber = useMemo(() => suggestClassNumber(entries), [entries]);
 
   const selectedArea = areas.find((a) => a.id === selectedAreaId) ?? null;
 
-  // A ultima cadeira guardada pode ja nao existir neste periodo: em vez de
-  // um ecra vazio a pedir "escolhe uma cadeira", abre a primeira (as do
-  // periodo primeiro).
+  // The last saved course may no longer exist in this period: instead of an
+  // empty screen asking "escolhe uma cadeira", opens the first one (those of
+  // the period first).
   useEffect(() => {
     if (areasLoading || selectedArea) return;
     const fallback = fallbackArea(areas);
@@ -93,12 +92,12 @@ export function useNotebookPage() {
 
   const adjacent = adjacentEntries(entries, selectedId);
 
-  // Telemovel: a lista fica por cima do editor, por isso ao escolher uma
-  // nota salta-se para ela (no ecra largo estao lado a lado).
+  // Mobile: the list sits above the editor, so on choosing a note it jumps to
+  // it (on wide screens they are side by side).
   const editorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!selectedId || window.matchMedia('(min-width: 768px)').matches) return;
-    // Sem animacao para quem pediu menos movimento (sistema ou Perfil).
+    // No animation for those who asked for less motion (system or Profile).
     const reduceMotion =
       document.documentElement.getAttribute('data-motion') === 'reduced' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -112,16 +111,16 @@ export function useNotebookPage() {
     setIsCreating(true);
     setCreateError('');
     try {
-      // Só verifica "há aula agora" no momento de criar, não em segundo
-      // plano - ver comentário em NotebookService.detectClassNow no backend.
+      // Only checks "is there a class now" at creation time, not in the background -
+      // see the comment on NotebookService.detectClassNow in the backend.
       const detection = await detectClassNow(selectedAreaId).catch(() => ({
         occurrence: null,
         matchedByName: false,
       }));
       const isClassNow = Boolean(detection.occurrence);
 
-      // Aula achada pelo nome: liga a cadeira ao horario para a proxima vez
-      // ser automatica. Falha silenciosa (a lição cria-se na mesma).
+      // Class found by name: links the course to the timetable so next time is
+      // automatic. Silent failure (the lesson is created anyway).
       if (detection.occurrence && detection.matchedByName) {
         void upsertScheduleLink(selectedAreaId, detection.occurrence.subject).catch(() => undefined);
       }
@@ -143,7 +142,7 @@ export function useNotebookPage() {
 
   const search = useNotebookSearch();
 
-  // Escolha manual na lista: deixa de abrir a recem-criada em edicao.
+  // Manual choice in the list: stops opening the just created one in edit mode.
   const openFromList = (entry: NotebookEntrySummary) => {
     selectEntry(entry);
     setJustCreatedEntryId(null);
@@ -154,7 +153,7 @@ export function useNotebookPage() {
     selectEntry(null);
   };
 
-  // Nota vinda de fora da lista (pesquisa ou link): muda tambem de cadeira.
+  // Note coming from outside the list (search or link): changes course too.
   const openElsewhere = (areaId: string, entry: NotebookEntry | NotebookEntrySummary) => {
     search.setSearchQuery('');
     setSelectedAreaId(areaId);
@@ -166,7 +165,7 @@ export function useNotebookPage() {
 
   useNotebookEntryLink((entry) => openElsewhere(entry.areaId, entry));
 
-  // Mover para outra cadeira e seguir a nota ate la.
+  // Move to another course and follow the note there.
   const handleMoveEntry = async (id: string, areaId: string) => {
     const moved = await notebook.moveEntry(id, areaId);
     openElsewhere(areaId, moved);

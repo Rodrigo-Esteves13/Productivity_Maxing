@@ -18,7 +18,7 @@ export interface RequestEntry extends PublicPerson {
 
 export interface SocialOverview {
   friendCode: string;
-  // Quem sabe o teu email pode enviar-te um pedido (sem codigo).
+  // Whoever knows your email can send you a request (without a code).
   allowEmailFriendRequests: boolean;
   friends: FriendEntry[];
   incoming: RequestEntry[];
@@ -38,7 +38,7 @@ export type SendRequestResult = { status: 'PENDING' | 'ACCEPTED' };
 export const getSocialOverview = async (): Promise<SocialOverview> =>
   (await api.get<SocialOverview>('/social')).data;
 
-// So contagens, para o numero ao lado de Social na navbar.
+// Counts only, for the number next to Social in the navbar.
 export interface SocialPendingCounts {
   friendRequests: number;
   noteInvitations: number;
@@ -49,7 +49,7 @@ export interface SocialPendingCounts {
 export const getSocialPending = async (): Promise<SocialPendingCounts> =>
   (await api.get<SocialPendingCounts>('/social/pending')).data;
 
-// O codigo nao se troca sozinho: pede-se ao admin, com motivo.
+// The code does not change by itself: ask the admin, with a reason.
 export const requestFriendCodeChange = async (reason: string): Promise<CodeChangeRequest> =>
   (await api.post<CodeChangeRequest>('/social/friend-code/change-request', { reason })).data;
 
@@ -61,7 +61,7 @@ export interface FriendCodeRequestRow {
   user: { id: string; name: string | null; email: string };
 }
 
-// Igual ao take de FriendCodeRequestsService.listPending no backend (E-14).
+// Equal to the take of FriendCodeRequestsService.listPending in the backend (E-14).
 export const FRIEND_CODE_QUEUE_LIMIT = 200;
 
 export const getFriendCodeRequests = async (): Promise<FriendCodeRequestRow[]> =>
@@ -75,8 +75,8 @@ export const sendFriendRequest = async (friendCode: string): Promise<SendRequest
   (await api.post<SendRequestResult>('/social/requests', { friendCode })).data;
 
 /**
- * Pedido a quem tem este email. A resposta e sempre a mesma, exista a conta
- * ou nao (nao revela quem tem conta).
+ * Request to whoever has this email. The response is always the same, whether the
+ * account exists or not (does not reveal who has an account).
  */
 export const sendEmailFriendRequest = async (email: string): Promise<void> => {
   await api.post('/social/requests/email', { email });
@@ -86,8 +86,8 @@ export const setAllowEmailFriendRequests = async (allow: boolean): Promise<void>
   await api.patch('/social/settings', { allowEmailFriendRequests: allow });
 };
 
-// Link de amizade assinado: valido 7 dias, quem o abre e aceita fica logo
-// amigo. Sem assinatura (ou expirado) vale como pedido normal.
+// Signed friendship link: valid 7 days, whoever opens and accepts it becomes
+// a friend right away. Without a signature (or expired) it counts as a normal request.
 export interface FriendLink {
   code: string;
   expires: number;
@@ -117,7 +117,7 @@ export const previewFriendLink = async (params: FriendLinkParams): Promise<Frien
 export const acceptFriendLink = async (params: FriendLinkParams): Promise<SendRequestResult> =>
   (await api.post<SendRequestResult>('/social/friend-link/accept', params)).data;
 
-/** Pedido sem codigo a alguem da mesma classGroup. */
+/** Request without a code to someone in the same classGroup. */
 export const sendClassmateFriendRequest = async (classGroupId: string, userId: string): Promise<SendRequestResult> =>
   (await api.post<SendRequestResult>('/social/requests/classmate', { classGroupId, userId })).data;
 
@@ -125,7 +125,7 @@ export const acceptFriendRequest = async (friendshipId: string): Promise<void> =
   await api.post(`/social/requests/${friendshipId}/accept`);
 };
 
-/** Recusar, cancelar pedido enviado ou remover amigo. */
+/** Decline, cancel a sent request or remove a friend. */
 export const removeFriendship = async (friendshipId: string): Promise<void> => {
   await api.delete(`/social/friendships/${friendshipId}`);
 };

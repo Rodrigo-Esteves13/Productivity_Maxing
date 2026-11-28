@@ -20,9 +20,9 @@ interface SessionRowProps {
 
 type RowMode = 'view' | 'edit' | 'confirm-delete';
 
-// O pedido de nota de foco so aparece em sessoes recentes: dias depois ja
-// ninguem se lembra, e repetido em cada linha antiga so enchia a lista.
-// (Continua disponivel no Editar.)
+// The focus rating request only appears on recent sessions: days later nobody
+// remembers, and repeated on every old row it only cluttered the list.
+// (Still available in Edit.)
 const RATE_PROMPT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export default function SessionRow({ session, isSaving, serverError, onEdit, onDelete, onRateFocus }: SessionRowProps) {

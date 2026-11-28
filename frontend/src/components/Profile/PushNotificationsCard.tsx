@@ -46,8 +46,8 @@ export default function PushNotificationsCard() {
       <p className="mt-1 text-sm text-neutral-400">{t('push.help')}</p>
       <p className="mt-2 text-xs text-neutral-500">{t('push.eachDevice')}</p>
       {message && <p className="mt-3 text-sm text-neutral-300">{message}</p>}
-      {/* Depois de um "Bloquear" no browser a app ja nao pode voltar a
-          perguntar: so a pessoa desbloqueia, por isso diz-se onde. */}
+      {/* After a "Block" in the browser the app can no longer ask
+          again: only the person can unblock, so it says where. */}
       {state === 'blocked' && <p className="mt-1 text-xs text-neutral-500">{t('push.blockedHow')}</p>}
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-400">

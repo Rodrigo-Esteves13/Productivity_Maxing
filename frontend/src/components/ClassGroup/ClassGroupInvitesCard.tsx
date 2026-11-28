@@ -8,7 +8,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { classGroupPath } from '../../lib/appLinks';
 import { formatDateTime } from '../../lib/timeFormat';
 
-// Convites diretos pendentes. So aparece quando ha algum.
+// Pending direct invites. Only appears when there is one.
 export default function ClassGroupInvitesCard() {
   const { t } = useI18n();
   const navigate = useNavigate();

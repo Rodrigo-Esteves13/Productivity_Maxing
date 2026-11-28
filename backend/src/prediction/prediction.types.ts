@@ -2,25 +2,25 @@ export type PredictionMethod =
   'insufficient_data' | 'linear_regression' | 'mlp';
 
 export interface DurationPrediction {
-  // null quando method = 'insufficient_data' - não há sugestão nenhuma
-  // para dar ainda, o frontend deve tratar isto como "sem previsão", não
-  // como "previsão de 0 minutos".
+  // null when method = 'insufficient_data': there is no suggestion to give
+  // yet, the frontend should treat this as "no prediction", not
+  // as "prediction of 0 minutes".
   predictedMinutes: number | null;
-  // Intervalo de ~80% (o real cai aqui 8 vezes em 10, com base no
-  // histórico). null sem previsão ou sem dispersão mensurável.
+  // Interval of ~80% (the actual falls here 8 times in 10, based on
+  // history). null without a prediction or without measurable dispersion.
   rangeMinutes: { low: number; high: number } | null;
-  // Tasks deixadas de fora do treino por terem uma duração absurda
-  // (tipicamente uma sessão esquecida ligada).
+  // Tasks left out of training for having an absurd duration
+  // (typically a forgotten running session).
   trimmedSamples: number;
   method: PredictionMethod;
-  // Quantas tasks concluídas (com tempo de estudo registado) entraram no
-  // treino do modelo devolvido - usado pelo frontend para explicar a
-  // sugestão ("baseado em 23 tasks") e para o texto de "faltam N para a
-  // próxima fase".
+  // How many completed tasks (with recorded study time) went into
+  // training the returned model. Used by the frontend to explain the
+  // suggestion ("based on 23 tasks") and for the "N left until the
+  // next phase" text.
   sampleSize: number;
-  // Só preenchido quando o pedido inclui taskId e essa task já tem pelo
-  // menos uma StudySession terminada - soma real dessas sessões, não uma
-  // previsão. null quando não há sessões (ou quando não veio taskId).
+  // Only filled when the request includes taskId and that task already has at
+  // least one finished StudySession: actual sum of those sessions, not a
+  // prediction. null when there are no sessions (or when no taskId came).
   actualMinutes: number | null;
 }
 

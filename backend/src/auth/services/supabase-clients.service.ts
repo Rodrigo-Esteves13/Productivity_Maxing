@@ -1,18 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { createClient } from '@supabase/supabase-js';
 
-// Os dois clientes Supabase usados pelo modulo de autenticacao, criados uma
-// unica vez. Antes viviam dentro do AuthService (1000+ linhas).
+// The two Supabase clients used by the authentication module, created only once.
+// Before, they lived inside AuthService (1000+ lines).
 @Injectable()
 export class SupabaseClientsService {
-  // Anon key chega para signUp/signInWithPassword, sao os mesmos endpoints
-  // publicos que o supabase-js usaria no browser, nao operacoes de admin.
+  // The anon key is enough for signUp/signInWithPassword, they are the same public
+  // endpoints supabase-js would use in the browser, not admin operations.
   readonly anon: ReturnType<typeof createClient>;
-  // Cliente separado com a Service Role Key: so este tem permissao para
-  // escrever/apagar no bucket de avatars independentemente das RLS policies
-  // e para usar a Admin API do Supabase Auth (necessario porque nem todos
-  // os users passam pelo Supabase Auth - OAuth Google/GitHub/Discord nunca
-  // cria sessao Supabase, so o email+password e que passa por la).
+  // Separate client with the Service Role Key: only this one has permission to
+  // write/delete in the avatars bucket regardless of the RLS policies and to use the
+  // Supabase Auth Admin API (needed because not all users go through Supabase Auth -
+  // Google/GitHub/Discord OAuth never creates a Supabase session, only
+  // email+password goes through there).
   readonly admin: ReturnType<typeof createClient>;
 
   constructor() {

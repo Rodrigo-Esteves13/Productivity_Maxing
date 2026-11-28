@@ -226,7 +226,7 @@ describe('WorkShiftsService.createMany', () => {
       startsOn: new Date('2026-07-01T00:00:00.000Z'),
       bufferMinutes: 0,
     });
-    // Pontual nunca guarda startsOn.
+    // A one-off never stores startsOn.
     expect(creates[1][0].data).toMatchObject({
       dayOfWeek: null,
       startsOn: null,
@@ -387,7 +387,7 @@ describe('WorkShiftsService.expandRange', () => {
     await expect(
       service.expandRange('u1', '2026-01-01', '2026-12-31'),
     ).rejects.toBeInstanceOf(BadRequestException);
-    // 2026-01-01 + 61 dias = 62 dias inclusive.
+    // 2026-01-01 + 61 days = 62 days inclusive.
     await expect(
       service.expandRange('u1', '2026-01-01', '2026-03-03'),
     ).resolves.toEqual([]);
@@ -441,7 +441,7 @@ describe('WorkShiftsService.expandRange', () => {
       }),
     ]);
     const result = await service.expandRange('u1', '2026-06-01', '2026-06-22');
-    // 06-01 antes de startsOn, 06-15 e 06-22 depois do fim do contrato.
+    // 06-01 before startsOn, 06-15 and 06-22 after the end of the contract.
     expect(result.map((o) => o.date)).toEqual(['2026-06-08']);
 
     workShift.findMany.mockResolvedValue([

@@ -1,8 +1,8 @@
 import { useState, type SyntheticEvent } from 'react';
 
-// Marca um formulario como alterado a partir de qualquer input/select/textarea
-// dentro do wrapper (os eventos sobem). Volta a limpo quando o modal fecha.
-// Uso: <Modal isDirty={dirty.isDirty}><div onInput={dirty.markDirty}>...</div></Modal>
+// Marks a form as changed from any input/select/textarea inside the wrapper
+// (events bubble up). Goes back to clean when the modal closes.
+// Usage: <Modal isDirty={dirty.isDirty}><div onInput={dirty.markDirty}>...</div></Modal>
 export function useDirtyForm(isOpen: boolean) {
   const [isDirty, setIsDirty] = useState(false);
   if (!isOpen && isDirty) setIsDirty(false);
@@ -10,7 +10,7 @@ export function useDirtyForm(isOpen: boolean) {
   return {
     isDirty,
     markDirty: (e?: SyntheticEvent) => {
-      // Ignora o "input" de botoes sem valor (ex.: submit); so campos editaveis.
+      // Ignores the "input" of buttons without a value (e.g. submit); only editable fields.
       const target = e?.target;
       if (target instanceof HTMLButtonElement) return;
       setIsDirty(true);

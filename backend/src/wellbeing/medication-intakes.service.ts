@@ -61,11 +61,11 @@ const toView = (row: IntakeRow): MedicationIntakeView => ({
   note: row.note,
 });
 
-// Registo de tomas avulso: "se necessario" ou doses extra de qualquer
-// medicamento. Varias tomas do mesmo medicamento, ate na mesma hora exata,
-// sao validas (sem unique no modelo). So guarda o que o utilizador registou:
-// nao avalia doses, combinacoes nem dependencia (de proposito, para a app
-// nunca dizer se algo e seguro).
+// Free-form intake log: "as needed" or extra doses of any
+// medication. Several intakes of the same medication, even at the exact same time,
+// are valid (no unique in the model). It only stores what the user logged:
+// it does not assess doses, combinations or dependence (on purpose, so the app
+// never says whether something is safe).
 @Injectable()
 export class MedicationIntakesService {
   constructor(
@@ -104,8 +104,8 @@ export class MedicationIntakesService {
     return this.insert(userId, dto, MAX_INTAKE_PAST_DAYS);
   }
 
-  // Anular o apagar: as mesmas regras do registo (aviso, dono do medicamento,
-  // limite diario), mas aceita a hora antiga que a toma ja tinha.
+  // Undo of a delete: the same rules as logging (disclaimer, medication owner,
+  // daily limit), but accepts the old time the intake already had.
   restore(
     userId: string,
     dto: CreateMedicationIntakeDto,
@@ -132,8 +132,8 @@ export class MedicationIntakesService {
     }
 
     const { start, end } = lisbonDayBounds(toLisbonDateKey(takenAt));
-    // Contar e criar na mesma transacao, com um lock por utilizador: dois
-    // pedidos em simultaneo nao passam do limite diario.
+    // Count and create in the same transaction, with a per-user lock: two
+    // simultaneous requests do not exceed the daily limit.
     const row = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
       const sameDay = await tx.medicationIntake.count({
@@ -158,8 +158,8 @@ export class MedicationIntakesService {
     return toView(row);
   }
 
-  // Corrige hora, dose ou nota. Sempre com userId na query; se a toma muda de
-  // dia, o limite diario do dia novo aplica-se (a propria toma nao conta).
+  // Fixes time, dose or note. Always with userId in the query; if the intake changes
+  // day, the new day's daily limit applies (the intake itself does not count).
   async update(
     userId: string,
     id: string,

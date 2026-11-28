@@ -1,7 +1,7 @@
 import { PaperclipIcon } from './Icons';
 import { useI18n } from '../../i18n/useI18n';
 
-// Clipe com o numero de ficheiros da task; silencioso sem anexos.
+// Paperclip with the number of task files; silent without attachments.
 export default function AttachmentCount({
   count,
   className = '',

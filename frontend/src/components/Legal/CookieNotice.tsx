@@ -5,14 +5,14 @@ import { useI18n } from '../../i18n/useI18n';
 import { fillNodes } from '../../i18n/fillNodes';
 
 /**
- * Aviso informativo sobre cookies - NÃO é um bloqueio/consent-gate, porque
- * os únicos cookies que usamos (sessão HttpOnly + CSRF) são "estritamente
- * necessários" ao abrigo do GDPR (art. 5(3) da ePrivacy Directive), o que
- * está isento do requisito de consentimento prévio - só precisa de
- * informação clara, que é o que este componente dá.
+ * Informative cookie notice. It is NOT a blocker/consent-gate, because
+ * the only cookies we use (HttpOnly session + CSRF) are "strictly
+ * necessary" under GDPR (art. 5(3) of the ePrivacy Directive), which
+ * is exempt from the prior consent requirement. It only needs
+ * clear information, which is what this component provides.
  *
- * Não guarda nada de analítico nem liga a nenhum serviço de tracking - só
- * lembra, via localStorage, que o utilizador já viu e fechou o aviso.
+ * Stores nothing analytical and connects to no tracking service. It only
+ * remembers, via localStorage, that the user has already seen and closed the notice.
  */
 export default function CookieNotice() {
   const { t } = useI18n();

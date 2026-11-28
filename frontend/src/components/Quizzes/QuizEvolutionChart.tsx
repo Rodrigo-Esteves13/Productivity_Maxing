@@ -38,7 +38,7 @@ function PointTooltip({ active, payload }: { active?: boolean; payload?: { paylo
   );
 }
 
-// Evolucao das ultimas tentativas, com a linha da nota de referencia.
+// Evolution of the last attempts, with the reference grade line.
 export default function QuizEvolutionChart({ points }: { points: EvolutionPoint[] }) {
   const { t } = useI18n();
   const chartRef = useRef<HTMLDivElement>(null);

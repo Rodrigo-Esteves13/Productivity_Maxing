@@ -1,6 +1,6 @@
 import type { FeedbackCategory, FeedbackItem } from '../../types/models';
 
-// Categoria de feedback -> chave i18n (a mesma do formulario de envio).
+// Feedback category -> i18n key (the same as the submission form).
 export const FEEDBACK_CATEGORY_KEY: Record<FeedbackCategory, string> = {
   BUG: 'feedback.category.bug',
   IDEA: 'feedback.category.idea',
@@ -10,7 +10,7 @@ export const FEEDBACK_CATEGORY_KEY: Record<FeedbackCategory, string> = {
 };
 export const FEEDBACK_CATEGORIES = Object.keys(FEEDBACK_CATEGORY_KEY) as FeedbackCategory[];
 
-// Estado mostrado de um feedback (admin e autor usam o mesmo): chave i18n.
+// Displayed status of a feedback (admin and author use the same): i18n key.
 type StatusKey = 'feedback.status.open' | 'feedback.status.replied' | 'feedback.status.done' | 'feedback.status.rejected';
 
 export const FEEDBACK_STATUS_CLASS: Record<StatusKey, string> = {
@@ -25,7 +25,7 @@ const RESOLUTION_KEY: Record<NonNullable<FeedbackItem['resolution']>, StatusKey>
   REJECTED: 'feedback.status.rejected',
 };
 
-// O autor so edita enquanto ninguem fechou nem respondeu (o backend repete a regra).
+// The author only edits while nobody has closed or replied (the backend repeats the rule).
 export function canEditFeedback(
   item: Pick<FeedbackItem, 'isResolved' | 'resolution' | 'adminReply'>,
 ): boolean {
@@ -36,7 +36,7 @@ export function feedbackStatusKey(
   item: Pick<FeedbackItem, 'isResolved' | 'resolution' | 'adminReply'>,
 ): StatusKey {
   if (item.resolution) return RESOLUTION_KEY[item.resolution];
-  // Fechados antes de existir `resolution` contam como tratados.
+  // Ones closed before `resolution` existed count as handled.
   if (item.isResolved) return 'feedback.status.done';
   return item.adminReply ? 'feedback.status.replied' : 'feedback.status.open';
 }

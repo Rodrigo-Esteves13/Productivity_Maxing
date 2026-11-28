@@ -1,5 +1,5 @@
-// S-01/B-29 (bulk e check-in), S-02 (prazos de classGroup), B-25 (reorder SQL),
-// S-28 (assertTaskOwned). Prisma mockado: sem base de dados.
+// S-01/B-29 (bulk and check-in), S-02 (class group deadlines), B-25 (SQL reorder),
+// S-28 (assertTaskOwned). Prisma mocked: no database.
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { assertTaskOwned } from './task-access';
@@ -84,7 +84,7 @@ function setup() {
       aggregate: jest.fn().mockResolvedValue({ _sum: { weightPercentage: 0 } }),
     },
     $executeRaw: jest.fn().mockResolvedValue(1),
-    // Array (lote) ou callback (transacao interativa com o lock do user).
+    // Array (batch) or callback (interactive transaction with the user lock).
     $transaction: jest.fn((arg: unknown): Promise<unknown> => {
       if (typeof arg === 'function') {
         return (arg as (tx: unknown) => Promise<unknown>)(prisma);
@@ -194,7 +194,7 @@ describe('TasksService.reorder (B-25)', () => {
 
     await service.reorder('u1', ['a', 'b']);
 
-    // 1.a chamada: lock do user (B-42); 2.a: o UPDATE com unnest.
+    // 1st call: user lock (B-42); 2nd: the UPDATE with unnest.
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
     expect(
       (prisma.$executeRaw.mock.calls[0] as [string[]])[0].join('?'),

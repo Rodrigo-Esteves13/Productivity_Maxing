@@ -8,8 +8,8 @@ import { useI18n } from '../../i18n/useI18n';
 import type { FactorEffect, FocusEffect, FocusEffectStatus } from '../../types/models';
 import type { TranslateVars } from '../../i18n/i18n-context';
 
-// Os dois graficos usam recharts: chunk a parte, so carregado quando este
-// cartao aparece (e cada um ainda decide se tem dados suficientes).
+// Both charts use recharts: separate chunk, only loaded when this
+// card appears (and each one still decides whether it has enough data).
 const FocusTrendChart = lazy(() => import('./FocusTrendChart'));
 const FocusScatterChart = lazy(() => import('./FocusScatterChart'));
 
@@ -39,7 +39,7 @@ const INTEREST_KEYS: FactorMessageKeys = {
   clearLower: 'focusEffect.interestClearLower',
 };
 
-// "+0.4" / "-0.4": o sinal e parte da informacao.
+// "+0.4" / "-0.4": the sign is part of the information.
 const formatSigned = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 function factorMessage(
@@ -62,9 +62,9 @@ function factorMessage(
   });
 }
 
-// Quanto o foco das sessoes e o interesse na cadeira mexem na nota, a
-// tempo de estudo igual, medido so nos teus dados. Sem dados que cheguem,
-// diz isso em vez de inventar.
+// How much session focus and interest in the course move the grade, at
+// equal study time, measured only on your data. Without enough data, it
+// says so instead of making it up.
 export default function FocusEffectCard() {
   const { t } = useI18n();
   const { focusEffect, isLoading, error } = useFocusEffect();

@@ -3,7 +3,7 @@ import { LinkIcon } from '../../UI/Icons';
 import { useI18n } from '../../../i18n/useI18n';
 import type { UseEntryShareResult } from '../../../hooks/useEntryShare';
 
-// Criar o link, ou copia-lo e deixar de partilhar.
+// Create the link, or copy it and stop sharing.
 export default function ShareLinkRow({ share }: { share: UseEntryShareResult }) {
   const { t } = useI18n();
   const { token, shareUrl, isLoading, create, revoke } = share;

@@ -13,16 +13,17 @@ interface EctsWorkloadState {
 }
 
 interface KeyedState extends EctsWorkloadState {
-  // Pedido a que este estado responde; estado de outro pedido e ignorado.
+  // Request this state answers; state from another request is ignored.
   key: string;
 }
 
 const LOADING_STATE: EctsWorkloadState = { data: null, isLoading: true, hasError: false };
 
-// Horas reais (aulas + estudo) por cadeira no periodo ativo. retry volta a pedir.
-// Ao mudar de periodo/intervalo o estado antigo nunca e devolvido: volta a "loading".
-// Uma sessao de estudo terminada, criada, corrigida ou apagada refaz o pedido em
-// silencio (os dados mostrados ficam ate chegar a resposta, ou se ela falhar).
+// Real hours (classes + study) per course in the active period. retry
+// requests again. When the period/range changes the old state is never
+// returned: it goes back to "loading". A study session ended, created,
+// fixed or deleted redoes the request silently (the shown data stays until
+// the response arrives, or if it fails).
 export function useEctsWorkload(): EctsWorkloadState & { retry: () => void } {
   const { from, to } = useActivePeriodRange();
   const { activePeriod } = useAcademic();

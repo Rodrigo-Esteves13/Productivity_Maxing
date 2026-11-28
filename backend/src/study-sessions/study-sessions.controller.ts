@@ -96,8 +96,8 @@ export class StudySessionsController {
     return this.studySessionsService.heartbeat(user.id, id, dto);
   }
 
-  // "Got distracted": +1 na sessao ativa. Cada clique e um pedido; 60/min
-  // chega para uso real e trava scripts.
+  // "Got distracted": +1 on the active session. Each click is a request; 60/min
+  // is enough for real use and stops scripts.
   @Post(':id/distraction')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(STUDY_SESSION_DISTRACTIONS_PER_MINUTE))
@@ -108,9 +108,9 @@ export class StudySessionsController {
     return this.studySessionsService.recordDistraction(user.id, id);
   }
 
-  // Sem sessao ativa responde 204 (sem corpo) em vez de 200 com corpo vazio
-  // e sem Content-Type: o Firefox tentava ler esse corpo vazio como XML e
-  // escrevia "XML Parsing Error: no root element found" na consola.
+  // Without an active session responds 204 (no body) instead of 200 with an empty body
+  // and no Content-Type: Firefox tried to read that empty body as XML and
+  // wrote "XML Parsing Error: no root element found" in the console.
   @Get('active')
   async getActive(
     @CurrentUser() user: AuthenticatedUser,

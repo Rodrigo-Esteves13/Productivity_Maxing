@@ -17,11 +17,11 @@ const errorsOf = async (body: Record<string, unknown>) =>
     .sort();
 
 describe('UpsertApprovalRulesDto', () => {
-  it('aceita body vazio (tudo vem da base)', async () => {
+  it('accepts an empty body (everything comes from the base)', async () => {
     expect(await errorsOf({})).toEqual([]);
   });
 
-  it('aceita um conjunto completo valido', async () => {
+  it('accepts a complete valid set', async () => {
     expect(
       await errorsOf({
         presetKey: 'pt-PT-ismai',
@@ -38,7 +38,7 @@ describe('UpsertApprovalRulesDto', () => {
     ).toEqual([]);
   });
 
-  it('aceita null para desligar regras opcionais', async () => {
+  it('accepts null to turn off optional rules', async () => {
     expect(
       await errorsOf({
         presetKey: null,
@@ -56,11 +56,11 @@ describe('UpsertApprovalRulesDto', () => {
     'rounding',
     'hasExamTrack',
     'hasResitTrack',
-  ])('rejeita null em %s (colunas NOT NULL)', async (field) => {
+  ])('rejects null in %s (NOT NULL columns)', async (field) => {
     expect(await errorsOf({ [field]: null })).toEqual([field]);
   });
 
-  it('campos obrigatorios aceitam ficar em falta (undefined)', async () => {
+  it('required fields may be missing (undefined)', async () => {
     expect(
       await errorsOf({
         scaleMin: undefined,
@@ -87,7 +87,7 @@ describe('UpsertApprovalRulesDto', () => {
     expect(await errorsOf({ scaleMin: 10, scaleMax: 5 })).toEqual(['scaleMax']);
   });
 
-  it('rejeita passMark e limiares fora da escala', async () => {
+  it('rejects passMark and thresholds outside the scale', async () => {
     expect(
       await errorsOf({
         scaleMin: 0,
@@ -99,7 +99,7 @@ describe('UpsertApprovalRulesDto', () => {
     ).toEqual(['componentMinGrade', 'passMark', 'secondThreshold']);
   });
 
-  it('rejeita valores fora dos limites e tipos errados', async () => {
+  it('rejects out-of-bounds values and wrong types', async () => {
     expect(
       await errorsOf({
         scaleMin: -5,

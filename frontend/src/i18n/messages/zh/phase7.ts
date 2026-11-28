@@ -1,6 +1,6 @@
-// Fase 7: undo/auto save/privacidade do Notebook, inicio dos turnos semanais,
-// bem-estar (humor e medicacao). Texto em ingles em todas as linguas ate a
-// passagem final de traducao.
+// Phase 7: Notebook undo/auto save/privacy, start of weekly shifts,
+// wellbeing (mood and medication). English text in all languages until the
+// final translation pass.
 export const phase7: Record<string, string> = {
   'notebook.undo': "撤销 (Ctrl+Z)",
   'notebook.redo': "重做 (Ctrl+Y)",

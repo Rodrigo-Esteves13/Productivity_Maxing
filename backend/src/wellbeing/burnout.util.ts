@@ -7,7 +7,7 @@ import {
   BURNOUT_RECENT_DAYS,
 } from './wellbeing.constants';
 
-// Um check-in diario, contado em dias antes de hoje (0 = hoje).
+// A daily check-in, counted in days before today (0 = today).
 export interface BurnoutLog {
   daysAgo: number;
   mood: number;
@@ -37,7 +37,7 @@ function average(values: (number | null)[]): number | null {
   return real.length > 0 ? real.reduce((s, v) => s + v, 0) / real.length : null;
 }
 
-// Diferenca recente - base, so quando os dois lados tem valores.
+// Recent minus baseline difference, only when both sides have values.
 function delta(
   recent: BurnoutLog[],
   baseline: BurnoutLog[],
@@ -48,10 +48,10 @@ function delta(
   return r !== null && b !== null ? r - b : null;
 }
 
-// "Continua a trabalhar o mesmo (ou mais) mas sente-se pior": compara os
-// ultimos BURNOUT_RECENT_DAYS dias com as BURNOUT_BASELINE_DAYS dias antes.
-// So avisa quando ha uma queda de humor/energia E (carga mantida OU stress
-// a subir) - uma semana triste sem trabalho a mais nao e burnout.
+// "Still working the same (or more) but feeling worse": compares the
+// last BURNOUT_RECENT_DAYS days with the BURNOUT_BASELINE_DAYS days before.
+// Only warns when there is a drop in mood/energy AND (load maintained OR stress
+// rising). A sad week without extra work is not burnout.
 export function detectBurnout(
   logs: BurnoutLog[],
   studyMinutesRecent: number,

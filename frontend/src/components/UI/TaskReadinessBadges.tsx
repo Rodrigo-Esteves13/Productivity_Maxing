@@ -11,9 +11,9 @@ type ReadinessTask = Pick<Task, 'isBlocked' | 'availableFrom' | 'effort' | 'prog
 interface TaskReadinessBadgesProps {
   task: ReadinessTask;
   className?: string;
-  // 'chip' (por omissao): pilula, como nos cartoes de Tasks. 'badge': mesma
-  // familia dos DifficultyBadge/PriorityBadge (10px, maiusculas, rounded-md),
-  // para o Dashboard, onde estes chips ficam lado a lado com esses badges.
+  // 'chip' (default): pill, as in the Tasks cards. 'badge': same family as
+  // DifficultyBadge/PriorityBadge (10px, uppercase, rounded-md), for the
+  // Dashboard, where these chips sit side by side with those badges.
   variant?: 'chip' | 'badge';
 }
 
@@ -33,11 +33,11 @@ const ICON_SIZE: Record<NonNullable<TaskReadinessBadgesProps['variant']>, string
   badge: 'h-2.5 w-2.5',
 };
 
-// Chips pequenos para o que a data e a dificuldade nao dizem: ainda nao da
-// para comecar e esforco alto. A certeza da data vive no proprio texto da
-// data (formatTaskDue: "Date TBD", "Surprise", "~ data"). Nada aparece para o
-// caso normal (data exata, disponivel, esforco moderado), por isso nao faz
-// ruido nos cartoes. Tasks concluidas nao mostram nada disto.
+// Small chips for what date and difficulty do not say: cannot be started
+// yet and high effort. Date certainty lives in the date text itself
+// (formatTaskDue: "Date TBD", "Surprise", "~ date"). Nothing appears for
+// the normal case (exact date, available, moderate effort), so it makes
+// no noise on the cards. Completed tasks show none of this.
 function TaskReadinessBadges({ task, className = '', variant = 'chip' }: TaskReadinessBadgesProps) {
   const { t, lang } = useI18n();
   const enumLabel = useEnumLabel();
@@ -61,8 +61,9 @@ function TaskReadinessBadges({ task, className = '', variant = 'chip' }: TaskRea
         </span>
       )}
       {effort && (
-        // Contorno neutro: o ambar colidia com o acento do tema Sunset (o
-        // violet-* passa a ambar) e o chip de esforco ficava igual ao de data.
+        // Neutral outline: amber collided with the accent of the Sunset theme
+        // (violet-* becomes amber) and the effort chip looked the same as the
+        // date one.
         <span title={t('readiness.effortHelp')} className={`${CHIP_STYLE[variant]} ${EFFORT_STYLE}`}>
           <DumbbellIcon className={ICON_SIZE[variant]} aria-hidden="true" />
           {enumLabel(effort)}

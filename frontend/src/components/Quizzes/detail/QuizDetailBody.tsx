@@ -5,7 +5,7 @@ import QuizResults from '../QuizResults';
 import QuizStudyLink from '../QuizStudyLink';
 import type { QuizDetailState } from '../../../hooks/useQuizDetailPage';
 
-// O que esta no ecra: tentativa a decorrer, resultados ou o inicio do quiz.
+// What is on screen: attempt in progress, results or the quiz start.
 export default function QuizDetailBody({ page }: { page: QuizDetailState }) {
   const {
     quiz,

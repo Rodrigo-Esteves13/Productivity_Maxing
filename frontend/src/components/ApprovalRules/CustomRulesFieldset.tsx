@@ -26,7 +26,7 @@ interface CustomRulesFieldsetProps {
   onRemove: (key: string) => void;
 }
 
-// Regras extra escritas pelo utilizador.
+// Extra rules written by the user.
 export default function CustomRulesFieldset({
   idPrefix,
   rules,

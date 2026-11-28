@@ -4,8 +4,8 @@ import { dedupeGets } from './dedupeGets';
 import { invalidateOnWrite } from './mutationInvalidation';
 import { clearQueryCache, receiveBroadcastForTests, resetQueryCacheForTests } from './queryCache';
 
-// Um GET que partiu antes de uma escrita (ou do logout) nao serve a leituras
-// pedidas depois.
+// A GET that left before a write (or the logout) does not serve reads
+// requested afterwards.
 function setup() {
   const pending: { method: string; resolve: () => void; reject: () => void }[] = [];
   const network = vi.fn(
@@ -28,7 +28,7 @@ function setup() {
 describe('in-flight GETs are not shared across writes or logout', () => {
   beforeEach(() => resetQueryCacheForTests());
 
-  // '/notebook' e neutra para a cache, mas muda os proprios GETs.
+  // '/notebook' is neutral for the cache, but changes its own GETs.
   it.each(['/tasks', '/notebook/entries'])('a read after a write to %s starts a new request', (url) => {
     const { send, gets } = setup();
     void send('get', url);

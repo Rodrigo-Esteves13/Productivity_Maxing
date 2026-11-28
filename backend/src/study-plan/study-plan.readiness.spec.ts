@@ -19,8 +19,8 @@ const baseInput = {
   isGraded: false,
 };
 
-describe('resolveEstimate com esforco', () => {
-  it('escala a tabela por dificuldade: facil mas exaustiva pede mais tempo', () => {
+describe('resolveEstimate with effort', () => {
+  it('scales the difficulty table: easy but exhausting asks for more time', () => {
     const plain = resolveEstimate({ ...baseInput, effort: null }, null);
     const exhaustive = resolveEstimate(
       { ...baseInput, effort: 'EXHAUSTIVE' },
@@ -32,7 +32,7 @@ describe('resolveEstimate com esforco', () => {
     );
   });
 
-  it('nunca mexe numa estimativa escrita pelo user', () => {
+  it('never touches an estimate written by the user', () => {
     const manual = resolveEstimate(
       { ...baseInput, manualMinutes: 90, effort: 'EXHAUSTIVE' },
       null,
@@ -40,7 +40,7 @@ describe('resolveEstimate com esforco', () => {
     expect(manual).toEqual({ minutes: 90, source: 'manual' });
   });
 
-  it('escala o historico da cadeira', () => {
+  it('scales the course history', () => {
     const history = resolveEstimate(
       { ...baseInput, courseHistoryMinutes: 100, effort: 'LIGHT' },
       null,
@@ -72,8 +72,8 @@ const CONFIG = {
   minBlockMinutes: 25,
 };
 
-describe('planStudyBlocks com firstUsableKey', () => {
-  it('nao planeia nada antes do dia em que a task abre', () => {
+describe('planStudyBlocks with firstUsableKey', () => {
+  it('plans nothing before the day the task opens', () => {
     const output = planStudyBlocks(
       DAYS,
       [
@@ -97,7 +97,7 @@ describe('planStudyBlocks com firstUsableKey', () => {
     expect(output.byTask.get('t1')?.plannedMinutes).toBe(180);
   });
 
-  it('abre depois do prazo: estuda no dia em que abre em vez de falhar', () => {
+  it('opens after the deadline: studies on the day it opens instead of failing', () => {
     const output = planStudyBlocks(
       DAYS,
       [
@@ -123,14 +123,14 @@ describe('planStudyBlocks com firstUsableKey', () => {
 });
 
 describe('task-readiness.util', () => {
-  it('so EXACT e APPROXIMATE sao prazos reais', () => {
+  it('only EXACT and APPROXIMATE are real deadlines', () => {
     expect(hasFirmDate(DateCertainty.EXACT)).toBe(true);
     expect(hasFirmDate(DateCertainty.APPROXIMATE)).toBe(true);
     expect(hasFirmDate(DateCertainty.UNKNOWN)).toBe(false);
     expect(hasFirmDate(DateCertainty.SURPRISE)).toBe(false);
   });
 
-  it('o filtro de prazos exclui tasks bloqueadas', () => {
+  it('the deadline filter excludes locked tasks', () => {
     expect(ACTIONABLE_DEADLINE_WHERE.isBlocked).toBe(false);
     expect(ACTIONABLE_DEADLINE_WHERE.dateCertainty.in).not.toContain(
       DateCertainty.SURPRISE,
@@ -139,7 +139,7 @@ describe('task-readiness.util', () => {
 });
 
 describe('calendarTitle', () => {
-  it('marca datas que sao so palpite e deixa as exatas como estao', () => {
+  it('marks dates that are only a guess and leaves exact ones as they are', () => {
     expect(calendarTitle('Teste', 'EXACT')).toBe('Teste');
     expect(calendarTitle('Teste', 'APPROXIMATE')).toBe('~ Teste');
     expect(calendarTitle('Teste', 'UNKNOWN')).toBe('(TBD) Teste');

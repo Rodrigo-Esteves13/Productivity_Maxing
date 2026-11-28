@@ -1,18 +1,19 @@
 import type { SVGProps } from 'react';
 
-// Re-exports diretos do lucide-react, mantendo os nomes que o resto da
-// app já usa (import { PencilIcon } from '.../Icons') - zero mudanças nos
-// ficheiros que importam daqui. O tamanho 16 por defeito vem do
-// <LucideProvider size={16}> no App.tsx (o tamanho real na maioria dos
-// sítios já vem de className, ex: "h-4 w-4", que o CSS sobrepõe ao
-// atributo width/height do próprio SVG). Antes eram funções embrulho num
-// só módulo, e por isso TODOS os ícones iam no JS de arranque; reexportados,
-// cada ícone vai só para o chunk da página que o usa.
+// Direct re-exports from lucide-react, keeping the names the rest of the
+// app already uses (import { PencilIcon } from '.../Icons'), zero changes
+// in the files that import from here. The default size 16 comes from
+// <LucideProvider size={16}> in App.tsx (the real size in most places
+// already comes from className, e.g. "h-4 w-4", which CSS applies over
+// the width/height attribute of the SVG itself). Before, they were
+// wrapper functions in a single module, so ALL icons went into the
+// startup JS; re-exported, each icon only goes into the chunk of the
+// page that uses it.
 //
-// GoogleIcon/DiscordIcon/GithubIcon ficam à parte, mais abaixo - são
-// marcas (brand marks) para os botões de OAuth, não ícones genéricos, e o
-// lucide-react não inclui logótipos de marcas (nunca incluiu o do
-// GitHub, e descontinuou os que tinha doutras).
+// GoogleIcon/DiscordIcon/GithubIcon are kept apart, further below. They
+// are brand marks for the OAuth buttons, not generic icons, and
+// lucide-react does not include brand logos (it never included the
+// GitHub one, and discontinued the ones it had for others).
 export {
   Pencil as PencilIcon,
   X as XIcon,
@@ -29,9 +30,9 @@ export {
   Repeat as RepeatIcon,
   Pin as PinIcon,
   ChevronDown as ChevronDownIcon,
-  // UndoIcon usa o glifo "Undo2" do lucide - é o que corresponde à seta
-  // curva com gancho que já usávamos (o "Undo" do lucide é uma curva
-  // diferente, mais parecida com um "voltar atrás" de navegador).
+  // UndoIcon uses the lucide "Undo2" glyph, which matches the curved hook
+  // arrow we already used (the lucide "Undo" is a different curve, more
+  // like a browser "go back").
   Undo2 as UndoIcon,
   Redo2 as RedoIcon,
   GraduationCap as GraduationCapIcon,
@@ -39,7 +40,7 @@ export {
   Gauge as GaugeIcon,
   Clock as ClockIcon,
   BookOpen as BookOpenIcon,
-  // ChartPieIcon -> PieChart no lucide-react (nome diferente, mesmo glifo).
+  // ChartPieIcon -> PieChart in lucide-react (different name, same glyph).
   PieChart as ChartPieIcon,
   Calculator as CalculatorIcon,
   Target as TargetIcon,
@@ -48,9 +49,9 @@ export {
   Activity as ActivityIcon,
   Search as SearchIcon,
   Printer as PrinterIcon,
-  // SlidersIcon usa "SlidersHorizontal" - é a variante com as barras na
-  // horizontal, que é o desenho que já tínhamos (o "Sliders" simples do
-  // lucide é a variante vertical).
+  // SlidersIcon uses "SlidersHorizontal", the variant with horizontal bars,
+  // which is the design we already had (the plain lucide "Sliders" is the
+  // vertical variant).
   SlidersHorizontal as SlidersIcon,
   Eye as EyeIcon,
   EyeOff as EyeOffIcon,
@@ -77,16 +78,16 @@ export {
   ArrowRight as ArrowRightIcon,
   ZoomIn as ZoomInIcon,
   PenTool as PenToolIcon,
-  // Botao Partilhar do Safari (quadrado com seta para cima), para os passos
-  // de "Adicionar ao ecra principal" no iPhone/iPad.
+  // Safari Share button (square with an up arrow), for the
+  // "Adicionar ao ecra principal" steps on iPhone/iPad.
   Share as ShareIcon,
-  // Pedido de notificacoes ao entrar na app.
+  // Notification permission prompt on entering the app.
   Bell as BellIcon,
   Lock as LockIcon,
   CircleHelp as HelpCircleIcon,
   Zap as ZapIcon,
   Dumbbell as DumbbellIcon,
-  // Ferramenta Selecionar do quadro e as acoes da selecao.
+  // Whiteboard Select tool and the selection actions.
   SquareDashedMousePointer as SelectAreaIcon,
   ClipboardPaste as PasteIcon,
   Paperclip as PaperclipIcon,
@@ -96,18 +97,18 @@ export {
   UserPlus as UserPlusIcon,
   Plane as PlaneIcon,
   Hourglass as HourglassIcon,
-  // Pagina Devices: tipo de aparelho de cada sessao.
+  // Devices page: device type of each session.
   Monitor as MonitorIcon,
   Smartphone as SmartphoneIcon,
   Tablet as TabletIcon,
-  // Pagina Areas: docente de cada cadeira no cartao.
+  // Areas page: teacher of each course on the card.
   User as UserIcon,
-  // Pagina Money: atualizar precos das posicoes.
+  // Money page: update position prices.
   RefreshCw as RefreshIcon,
-  // Controlo global do som de fundo do Focus.
+  // Global control of the Focus background sound.
   Volume2 as VolumeIcon,
   VolumeX as VolumeOffIcon,
-  // Cartao "Money snapshot" do Dashboard.
+  // Dashboard "Money snapshot" card.
   Wallet as WalletIcon,
 } from 'lucide-react';
 

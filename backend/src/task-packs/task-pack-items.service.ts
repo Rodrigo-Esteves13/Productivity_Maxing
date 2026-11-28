@@ -21,7 +21,7 @@ export interface TaskPackItemView {
   date: string;
   weightPercentage: number | null;
   areaName: string;
-  /** Task do dono de onde o item veio; null = ja nao existe. */
+  /** Owner task the item came from; null = it no longer exists. */
   sourceTaskId: string | null;
 }
 
@@ -29,8 +29,8 @@ const NO_CHANGES: PackSyncResult = { updatedItems: 0, proposalsCreated: 0 };
 const dayOf = (iso: string) => iso.slice(0, 10);
 
 /**
- * Editar o conteudo de um pacote. O codigo partilhado e a identidade dos itens
- * (id, sourceTaskId, ligacao das tasks importadas) nunca mudam.
+ * Editing the content of a pack. The shared code and the identity of the items
+ * (id, sourceTaskId, link of the imported tasks) never change.
  */
 @Injectable()
 export class TaskPackItemsService {
@@ -52,7 +52,7 @@ export class TaskPackItemsService {
     }));
   }
 
-  /** Itens novos no fim. Quem ja importou so os recebe se importar de novo. */
+  /** New items at the end. Those who already imported only get them if they import again. */
   async add(
     ownerId: string,
     packId: string,
@@ -83,9 +83,9 @@ export class TaskPackItemsService {
   }
 
   /**
-   * Com task de origem, a alteracao e feita nela (senao o proximo "Publicar
-   * atualizacoes" desfazia-a) e depois publicada. Sem origem, muda so o item.
-   * Em ambos os casos quem importou recebe um pedido para aprovar.
+   * With a source task, the change is made on it (otherwise the next "Publish
+   * updates" would undo it) and then published. Without a source, only the item changes.
+   * In both cases whoever imported gets a request to approve.
    */
   async update(
     ownerId: string,
@@ -94,7 +94,7 @@ export class TaskPackItemsService {
     dto: UpdatePackItemDto,
   ): Promise<PackSyncResult> {
     await this.findOwnedOrThrow(ownerId, packId);
-    // Um item antigo sem origem e ligado primeiro, com o titulo/data atuais.
+    // An old item without a source is linked first, with the current title/date.
     await this.sync.linkLegacyItems(ownerId, packId);
     const pack = await this.findOwnedOrThrow(ownerId, packId);
     const item = pack.items.find((i) => i.id === itemId);
@@ -111,8 +111,12 @@ export class TaskPackItemsService {
     };
     if (Object.keys(edits).length === 0) return NO_CHANGES;
 
-    if (item.sourceTaskId && item.sourceTask?.userId === ownerId) {
-      // Posse, limite de 100% de peso e datas validados pela TasksService.
+    if (
+      item.sourceTaskId &&
+      item.sourceTask?.userId === ownerId &&
+      !item.sourceTask.deletedAt
+    ) {
+      // Ownership, 100% weight limit and dates validated by TasksService.
       await this.tasksService.update(ownerId, item.sourceTaskId, edits, {
         countPostpone: false,
       });
@@ -132,8 +136,8 @@ export class TaskPackItemsService {
   }
 
   /**
-   * Tira o item do pacote. As tasks ja importadas ficam (a ligacao passa a
-   * null) e os pedidos pendentes desse item sao apagados pela BD.
+   * Removes the item from the pack. Already imported tasks remain (the link becomes
+   * null) and the pending requests of that item are deleted by the DB.
    */
   async remove(
     ownerId: string,
@@ -164,7 +168,9 @@ export class TaskPackItemsService {
         owner: { select: { name: true } },
         items: {
           orderBy: { position: 'asc' },
-          include: { sourceTask: { select: { userId: true } } },
+          include: {
+            sourceTask: { select: { userId: true, deletedAt: true } },
+          },
         },
       },
     });

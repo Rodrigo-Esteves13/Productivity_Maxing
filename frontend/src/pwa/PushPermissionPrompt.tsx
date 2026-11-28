@@ -6,14 +6,14 @@ import { wasPushPromptAnswered } from './pushPromptStorage';
 
 const PushPromptDialog = lazyWithPreload(() => import('./PushPromptDialog'));
 
-// Montado uma vez (AppRouter). Pede as notificacoes logo ao entrar, em vez
-// de as deixar escondidas no Profile, mas so quando faz sentido: sessao
-// iniciada, browser com push, servidor configurado, notificacoes ainda
-// desligadas neste dispositivo e a pergunta ainda sem resposta.
+// Mounted once (AppRouter). Asks for notifications right on entry, instead
+// of leaving them hidden in the Profile, but only when it makes sense: signed
+// in, browser with push, server configured, notifications still
+// off on this device and the question still unanswered.
 export default function PushPermissionPrompt() {
   const { isAuthenticated, user, updateUser } = useAuth();
   if (!isAuthenticated || !user) return null;
-  // key: trocar de conta no mesmo browser volta a ler a resposta dessa conta.
+  // key: switching account in the same browser reads that account's answer again.
   return <PushPromptGate key={user.id} user={user} onUserUpdate={updateUser} />;
 }
 
@@ -25,7 +25,7 @@ interface GateProps {
 function PushPromptGate({ user, onUserUpdate }: GateProps) {
   const [isAnswered, setIsAnswered] = useState(() => wasPushPromptAnswered(user.id));
   if (isAnswered) return null;
-  // So monta o dialogo (e o GET /push/public-key) enquanto falta resposta.
+  // Only mounts the dialog (and the GET /push/public-key) while there is no answer.
   return (
     <Suspense fallback={null}>
       <PushPromptDialog user={user} onUserUpdate={onUserUpdate} onDone={() => setIsAnswered(true)} />

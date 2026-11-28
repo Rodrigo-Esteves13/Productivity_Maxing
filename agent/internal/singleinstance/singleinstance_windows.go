@@ -1,16 +1,16 @@
 //go:build windows
 
-// Package singleinstance impede que duas instâncias do agente corram ao
-// mesmo tempo na mesma máquina. Sem isto, duas instâncias fazem
-// readWithoutManagedBlock + writeAtomic (ver internal/blocker/hosts.go)
-// em paralelo, sem qualquer coordenação entre elas - uma pode ler o
-// hosts file, a outra escrever por cima, e a primeira escrever a seguir
-// com base numa versão já desatualizada, apagando a alteração da segunda
-// ou deixando o bloco gerido inconsistente. Isto pode acontecer
-// facilmente na prática: duplo-clique acidental no .exe enquanto a
-// primeira instância ainda está a arrancar, ou uma entrada no Task
-// Scheduler ("At log on") a disparar ao mesmo tempo que o utilizador já
-// tinha aberto o agente manualmente.
+// Package singleinstance prevents two agent instances from running at the
+// same time on the same machine. Without this, two instances would run
+// readWithoutManagedBlock + writeAtomic (see internal/blocker/hosts.go)
+// in parallel, with no coordination between them: one could read the
+// hosts file, the other overwrite it, and the first then write
+// based on an outdated version, wiping the second one's change
+// or leaving the managed block inconsistent. This can easily happen
+// in practice: accidental double-click on the .exe while the
+// first instance is still starting up, or a Task Scheduler
+// entry ("At log on") firing at the same time the user had
+// already opened the agent manually.
 package singleinstance
 
 import (
@@ -30,22 +30,22 @@ var (
 	procCloseHandle  = kernel32.NewProc("CloseHandle")
 )
 
-// Acquire tenta obter o lock exclusivo de "só uma instância" via um
-// mutex nomeado do Windows. "Global\" no nome (em vez de "Local\") é
-// importante: o agente corre tipicamente elevado a partir do Task
-// Scheduler no logon, mas também pode ser arrancado manualmente por um
-// utilizador - sem o prefixo Global, cada sessão veria o seu próprio
-// mutex e duas instâncias em sessões diferentes não se veriam uma à
-// outra.
+// Acquire tries to obtain the exclusive "single instance only" lock via a
+// named Windows mutex. "Global\" in the name (instead of "Local\") is
+// important: the agent typically runs elevated from the Task
+// Scheduler at logon, but can also be started manually by a
+// user. Without the Global prefix, each session would see its own
+// mutex and two instances in different sessions would not see each
+// other.
 //
-// Devolve:
-//   - release: chamar (via defer) quando o agente terminar, para
-//     libertar o lock. Nunca nil.
-//   - alreadyRunning: true se já havia outra instância viva a segurar o
-//     lock - o chamador deve terminar sem tocar no hosts file nem em
+// Returns:
+//   - release: call (via defer) when the agent exits, to
+//     release the lock. Never nil.
+//   - alreadyRunning: true if another live instance was already holding the
+//     lock. The caller must exit without touching the hosts file or
 //     process blocking.
-//   - err: só para falhas inesperadas do próprio Windows ao criar o
-//     mutex (não para "já há outra instância" - isso é
+//   - err: only for unexpected failures of Windows itself when creating the
+//     mutex (not for "there is already another instance", which is
 //     alreadyRunning=true, err=nil).
 func Acquire() (release func(), alreadyRunning bool, err error) {
 	namePtr, convErr := syscall.UTF16PtrFromString(mutexName)
@@ -58,12 +58,12 @@ func Acquire() (release func(), alreadyRunning bool, err error) {
 		return func() {}, false, fmt.Errorf("CreateMutexW failed: %w", callErr)
 	}
 
-	// CreateMutexW ainda devolve um handle válido quando o mutex já
-	// existia - GetLastError() é que distingue "criei agora" de "já
-	// existia e só abri uma referência a ele". syscall.Call() já
-	// devolve esse último erro do sistema em callErr (via
-	// GetLastError logo a seguir à chamada), por isso comparamos o
-	// código de erro Windows, não callErr == nil.
+	// CreateMutexW still returns a valid handle when the mutex already
+	// existed. GetLastError() is what distinguishes "created now" from "already
+	// existed and I only opened a reference to it". syscall.Call() already
+	// returns that last system error in callErr (via
+	// GetLastError right after the call), so we compare the
+	// Windows error code, not callErr == nil.
 	if errno, ok := callErr.(syscall.Errno); ok && errno == errorAlreadyExists {
 		procCloseHandle.Call(handle)
 		return func() {}, true, nil

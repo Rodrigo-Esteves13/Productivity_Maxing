@@ -7,8 +7,8 @@ const CODEC: PersistedCodec<number> = {
   parse: parseStoredHoursPerCredit,
 };
 
-// Horas de trabalho por credito do cartao "ECTS workload". Mesmo padrao do
-// useAbsenceLimitPref: localStorage best-effort, com default e reset.
+// Work hours per credit of the "ECTS workload" card. Same pattern as
+// useAbsenceLimitPref: best-effort localStorage, with default and reset.
 export function useEctsHoursPref() {
   const [hoursPerCredit, setHoursPerCredit] = usePersistedState(STORAGE_KEY, CODEC);
 

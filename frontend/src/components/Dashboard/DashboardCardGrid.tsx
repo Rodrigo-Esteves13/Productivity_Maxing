@@ -41,20 +41,20 @@ import { useDashboardCardData } from '../../context/useDashboardCardData';
 
 interface DashboardCardGridProps {
   visibility: Record<DashboardWidgetKey, boolean>;
-  // Ordem dos cartoes (ids do grid, sem repetidos).
+  // Card order (grid ids, no duplicates).
   order: readonly DashboardWidgetKey[];
 }
 
-// Os cartoes de analise do Dashboard. Cada um decide sozinho (via
-// visibility + dados) se aparece; o MasonryGrid trata de nao deixar buracos.
-// Os dados vem do DashboardDataContext, lido aqui para as condicoes e em cada
-// cartao para o conteudo.
+// The Dashboard analysis cards. Each one decides on its own (via
+// visibility + data) whether it appears; MasonryGrid takes care of leaving no gaps.
+// Data comes from DashboardDataContext, read here for the conditions and in each
+// card for the content.
 export default function DashboardCardGrid({ visibility, order }: DashboardCardGridProps) {
   const { academicTasks, allTasks, academicAreas, gradeScale } = useDashboardCardData();
   const hasScale = gradeScale !== '';
 
-  // Cada cartao com a sua condicao de render (inalterada); a ordem so decide
-  // a posicao. Falso/null nao ocupa lugar no MasonryGrid.
+  // Each card with its render condition (unchanged); the order only decides
+  // the position. False/null takes no place in MasonryGrid.
   const cards: Partial<Record<DashboardWidgetKey, ReactNode>> = {
     today: visibility.today && <TodayCard />,
     packUpdates: visibility.packUpdates && <PackUpdatesCard />,

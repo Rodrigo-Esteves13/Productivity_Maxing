@@ -23,12 +23,12 @@ export interface UseCanvasLinksResult {
 }
 
 /**
- * Estado das ligações entre formas do canvas - ver comentário em
- * CanvasLink (types/models.ts) sobre porque não tem coordenadas
- * próprias. Fluxo de criação é de dois cliques (não arrastar um fio):
- * connectMode ligado -> clica na forma A (fica pendingSourceId) -> clica
- * na forma B -> cria a ligação A->B e limpa pendingSourceId, mantendo
- * connectMode ligado para encadear mais ligações sem reabrir o modo.
+ * State of the links between canvas shapes - see the comment on
+ * CanvasLink (types/models.ts) about why it has no coordinates of its
+ * own. The creation flow is two clicks (not dragging a wire):
+ * connectMode on -> click shape A (becomes pendingSourceId) -> click
+ * shape B -> creates the link A->B and clears pendingSourceId, keeping
+ * connectMode on to chain more links without reopening the mode.
  */
 export function useCanvasLinks(initialLinks: CanvasLink[] = []): UseCanvasLinksResult {
   const [links, setLinks] = useState<CanvasLink[]>(initialLinks);

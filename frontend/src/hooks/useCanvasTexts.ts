@@ -27,14 +27,14 @@ export const DEFAULT_TEXT_FONT_SIZE = 14;
 export const DEFAULT_TEXT_COLOR = '#1C1C1E';
 
 /**
- * Etiquetas de texto livre no canvas - ver comentário em CanvasTextItem
- * (types/models.ts). Criar uma entra logo em edição (addText já chama
- * startEditing); se o utilizador sair sem escrever nada, stopEditing
- * descarta o item em vez de guardar uma etiqueta vazia.
+ * Free text labels on the canvas - see the comment on CanvasTextItem
+ * (types/models.ts). Creating one enters editing right away (addText
+ * already calls startEditing); if the user leaves without typing anything,
+ * stopEditing discards the item instead of saving an empty label.
  *
- * fontSize/color de um novo texto começam no último tamanho/cor usados
- * nesta entrada (ou no default, se ainda não houver nenhum) - escrever
- * várias etiquetas seguidas não obriga a reajustar o estilo a cada uma.
+ * fontSize/color of a new text start at the last size/color used in this
+ * entry (or the default, if there is none yet) - writing several labels
+ * in a row does not force readjusting the style for each one.
  */
 export function useCanvasTexts(initialTexts: CanvasTextItem[] = []): UseCanvasTextsResult {
   const [texts, setTexts] = useState<CanvasTextItem[]>(() =>

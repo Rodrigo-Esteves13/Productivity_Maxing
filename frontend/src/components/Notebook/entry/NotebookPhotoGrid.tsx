@@ -8,14 +8,14 @@ import { useI18n } from '../../../i18n/useI18n';
 
 interface NotebookPhotoGridProps {
   photos: Pick<NotebookPhoto, 'id' | 'url'>[];
-  // Presente so em edicao: mostra o botao de remover em cada foto.
+  // Present only in edit mode: shows the remove button on each photo.
   onRemove?: (photoId: string) => void;
   className?: string;
 }
 
-// Grelha de fotos com ampliacao (lightbox). Partilhada pelo editor do
-// Notebook e pela pagina publica de partilha, para as duas se comportarem
-// igual.
+// Photo grid with zoom (lightbox). Shared by the Notebook
+// editor and the public share page, so both behave the
+// same.
 export default function NotebookPhotoGrid({
   photos,
   onRemove,
@@ -24,8 +24,8 @@ export default function NotebookPhotoGrid({
   const { t } = useI18n();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  // Indices do lightbox so cobrem as fotos com URL (as outras mostram o
-  // placeholder e nao se ampliam).
+  // Lightbox indices only cover photos with a URL (the others show the
+  // placeholder and do not zoom).
   const viewable = useMemo<LightboxImage[]>(
     () => photos.flatMap((p) => (p.url ? [{ id: p.id, url: p.url }] : [])),
     [photos],
@@ -65,8 +65,8 @@ export default function NotebookPhotoGrid({
                 </div>
               )}
               {onRemove && (
-                // Em ecras tateis nao ha hover: o botao fica sempre visivel
-                // ate sm, e so aparece ao passar o rato a partir de sm.
+                // On touch screens there is no hover: the button stays always visible
+                // up to sm, and only appears on mouse over from sm up.
                 <IconButton
                   label={t('ui.removePhoto')}
                   className="absolute right-1 top-1 rounded-full bg-black/60 text-white sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 hover:text-white"

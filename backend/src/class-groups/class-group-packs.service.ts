@@ -6,7 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { ClassGroupAccessService } from './class-group-access.service';
-import { MAX_PACKS_PER_CLASS_GROUP, classGroupPath } from './class-groups.constants';
+import {
+  MAX_PACKS_PER_CLASS_GROUP,
+  classGroupPath,
+} from './class-groups.constants';
 
 export interface ClassGroupPackSummary {
   id: string;
@@ -19,9 +22,9 @@ export interface ClassGroupPackSummary {
   createdAt: string;
 }
 
-// Pacotes de tasks partilhados com a classGroup. So o dono do pacote o pode
-// partilhar; qualquer membro ve e importa pelo fluxo normal (/packs/:code),
-// por isso o codigo vai na resposta (quem e membro ja o podia receber).
+// Task packs shared with the class group. Only the pack owner can share it;
+// any member sees and imports it through the normal flow (/packs/:code),
+// which is why the code is in the response (a member could already receive it).
 @Injectable()
 export class ClassGroupPacksService {
   constructor(
@@ -30,7 +33,10 @@ export class ClassGroupPacksService {
     private readonly push: PushService,
   ) {}
 
-  async list(userId: string, classGroupId: string): Promise<ClassGroupPackSummary[]> {
+  async list(
+    userId: string,
+    classGroupId: string,
+  ): Promise<ClassGroupPackSummary[]> {
     await this.access.requireMember(userId, classGroupId);
     const rows = await this.prisma.classGroupPack.findMany({
       where: { classGroupId },
@@ -63,8 +69,11 @@ export class ClassGroupPacksService {
   }
 
   async share(userId: string, classGroupId: string, packId: string) {
-    const { classGroup } = await this.access.requireMember(userId, classGroupId);
-    // Pacote de outra pessoa = 404, igual a um que nao existe.
+    const { classGroup } = await this.access.requireMember(
+      userId,
+      classGroupId,
+    );
+    // Someone else's pack = 404, same as one that does not exist.
     const pack = await this.prisma.taskPack.findFirst({
       where: { id: packId, ownerId: userId },
       select: { id: true, name: true },
@@ -77,7 +86,9 @@ export class ClassGroupPacksService {
     });
     if (already) return already;
 
-    const count = await this.prisma.classGroupPack.count({ where: { classGroupId } });
+    const count = await this.prisma.classGroupPack.count({
+      where: { classGroupId },
+    });
     if (count >= MAX_PACKS_PER_CLASS_GROUP) {
       throw new BadRequestException(
         `A class can have at most ${MAX_PACKS_PER_CLASS_GROUP} task packs.`,
@@ -92,7 +103,7 @@ export class ClassGroupPacksService {
       where: { classGroupId, userId: { not: userId } },
       select: { userId: true },
     });
-    // notifyUser nunca lanca: um aviso falhado nao parte a partilha.
+    // notifyUser never throws: a failed notification does not break sharing.
     for (const member of members) {
       void this.push.notifyUser(member.userId, 'classGroupPackShared', {
         name: classGroup.name,
@@ -103,7 +114,7 @@ export class ClassGroupPacksService {
     return created;
   }
 
-  // Quem partilhou ou o representative. O pacote em si continua a existir.
+  // Whoever shared it or the representative. The pack itself keeps existing.
   async unshare(userId: string, classGroupId: string, linkId: string) {
     const membership = await this.access.requireMember(userId, classGroupId);
     const link = await this.prisma.classGroupPack.findFirst({
@@ -111,7 +122,11 @@ export class ClassGroupPacksService {
       select: { id: true, sharedById: true },
     });
     if (!link) throw new NotFoundException('Task pack not found.');
-    this.access.assertRepresentativeOrAuthor(membership, userId, link.sharedById);
+    this.access.assertRepresentativeOrAuthor(
+      membership,
+      userId,
+      link.sharedById,
+    );
     await this.prisma.classGroupPack.delete({ where: { id: link.id } });
     return { deleted: true };
   }

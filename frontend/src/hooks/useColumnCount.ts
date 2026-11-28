@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// Mesmo breakpoint `lg` do Tailwind, que é onde o Dashboard passa a 2 colunas.
+// Same Tailwind `lg` breakpoint, which is where the Dashboard switches to 2 columns.
 const TWO_COLUMN_QUERY = '(min-width: 1024px)';
 
 export function useColumnCount(): 1 | 2 {

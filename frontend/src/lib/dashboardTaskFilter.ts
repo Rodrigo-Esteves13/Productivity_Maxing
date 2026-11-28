@@ -10,7 +10,7 @@ interface DashboardFilterOptions {
   isExamMode: boolean;
 }
 
-// As tasks academicas que passam nos filtros da tabela do Dashboard.
+// The academic tasks that pass the Dashboard table filters.
 export function filterDashboardTasks(
   tasks: Task[],
   filters: DashboardFiltersState,
@@ -33,8 +33,8 @@ export function filterDashboardTasks(
   });
 }
 
-// Mensagem da tabela vazia: sem tasks nenhumas, so sem exames (modo exame)
-// ou nenhuma a passar nos filtros.
+// Empty table message: no tasks at all, just no exams (exam mode)
+// or none passing the filters.
 export function emptyMessageKey(academicTaskCount: number, isExamMode: boolean): string {
   if (academicTaskCount === 0) return 'ui.youHaveNoAcademicTasks';
   if (isExamMode) return 'examMode.noExamsInTable';

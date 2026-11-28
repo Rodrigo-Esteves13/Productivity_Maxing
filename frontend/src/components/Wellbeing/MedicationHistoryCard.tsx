@@ -20,13 +20,14 @@ const RANGES: { value: HistoryRange; labelKey: string }[] = [
 
 const CSV_MIME = 'text/csv;charset=utf-8';
 
-// Resumo semanal/mensal da medicacao: tomas marcadas vs tomadas, por dia e
-// por medicamento, e quantas "se necessario". So conta, nao avalia.
+// Weekly/monthly medication summary: scheduled vs taken intakes, per day
+// and per medication, and how many "as needed". Only counts, does not
+// assess.
 export default function MedicationHistoryCard({ refreshKey = 0 }: { refreshKey?: number }) {
   const { t, lang } = useI18n();
   const { notify } = useFeedback();
   const { history, isLoading, error, range, setRange, reload } = useMedicationHistory(refreshKey);
-  // Dia tocado: em ecras de toque nao ha hover, por isso o valor aparece por baixo.
+  // Tapped day: touch screens have no hover, so the value appears below.
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const options = RANGES.map((r) => ({ value: r.value, label: t(r.labelKey) }));
   const overall = history ? percentOf(history.totals.taken, history.totals.scheduled) : null;
@@ -105,7 +106,7 @@ export default function MedicationHistoryCard({ refreshKey = 0 }: { refreshKey?:
                       aria-label={label}
                       aria-pressed={selectedDay === day.date}
                       onClick={() => setSelectedDay((prev) => (prev === day.date ? null : day.date))}
-                      // Dia sem tomas planeadas mais apagado que um dia falhado.
+                      // A day without planned intakes is more faded than a missed day.
                       className={`flex h-full min-w-0 flex-1 items-end rounded-sm ${
                         day.scheduled === 0 ? 'bg-neutral-800/30' : 'bg-neutral-800'
                       } ${selectedDay === day.date ? 'ring-1 ring-violet-300' : ''}`}

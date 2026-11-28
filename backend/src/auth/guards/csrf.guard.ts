@@ -13,23 +13,23 @@ import { safeEqual } from '../../common/safe-equal.util';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * Proteção CSRF via "double submit cookie": o cookie csrf_token (legível por
- * JS) tem de bater certo com o header X-CSRF-Token que o frontend envia em
- * todos os pedidos que alteram estado. Um site atacante consegue fazer o
- * browser enviar o cookie automaticamente, mas não consegue LER o cookie
- * para copiar o valor para o header (isso violaria same-origin policy).
+ * CSRF protection via "double submit cookie": the csrf_token cookie (readable by
+ * JS) must match the X-CSRF-Token header the frontend sends on all
+ * state-changing requests. An attacker site can make the browser send the cookie
+ * automatically, but cannot READ the cookie to copy the value into the header
+ * (that would violate the same-origin policy).
  *
- * Só se aplica quando o pedido está de facto a usar sessão por cookie
- * (access_token presente). Pedidos autenticados por API Key (header
- * x-api-key, usado pelo agente/scripts, nunca por um browser) não passam
- * por aqui: não há cookie automático a atacar, logo não há CSRF a proteger.
+ * Only applies when the request is actually using a cookie session (access_token
+ * present). Requests authenticated by API key (x-api-key header, used by the
+ * agent/scripts, never by a browser) do not go through here: there is no
+ * automatic cookie to attack, so there is no CSRF to protect against.
  *
- * Exceção adicional: rotas marcadas com @SkipCsrf() (ver
- * common/decorators/skip-csrf.decorator.ts) - hoje só o TelemetryController.
- * Essas rotas são propositadamente públicas/sem estado; a presença de um
- * access_token cookie no browser de quem as chama é incidental (o
- * visitante calha por acaso estar autenticado noutra aba), não significa
- * que o pedido em si depende da sessão.
+ * Additional exception: routes marked with @SkipCsrf() (see
+ * common/decorators/skip-csrf.decorator.ts) - today only TelemetryController.
+ * Those routes are deliberately public/stateless; the presence of an
+ * access_token cookie in the browser of whoever calls them is incidental (the
+ * visitor just happens to be authenticated in another tab), it does not mean the
+ * request itself depends on the session.
  */
 @Injectable()
 export class CsrfGuard implements CanActivate {
@@ -54,8 +54,8 @@ export class CsrfGuard implements CanActivate {
 
     const accessTokenCookie = cookies?.[ACCESS_TOKEN_COOKIE];
     if (!accessTokenCookie) {
-      // Não é uma sessão por cookie (ex: API Key, ou ainda não fez login) -
-      // nada a validar aqui.
+      // Not a cookie session (e.g. API key, or not logged in yet) - nothing to validate
+      // here.
       return true;
     }
 

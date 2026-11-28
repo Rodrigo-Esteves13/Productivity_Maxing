@@ -4,31 +4,31 @@ import { getHttpStatus } from '../lib/httpError';
 import { appendNotesPage } from '../lib/socialLists';
 
 export const FRIEND_NOTES_PAGE_SIZE = 30;
-// Para pesquisar, filtrar ou reordenar e preciso tudo: paginas do maximo que o
-// backend aceita (CURSOR_MAX_LIMIT).
+// To search, filter or reorder, everything is needed: pages of the maximum
+// the backend accepts (CURSOR_MAX_LIMIT).
 export const FRIEND_NOTES_FULL_PAGE_SIZE = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
 
-// Notas de um amigo, por paginas de cursor.
+// Notes of a friend, in cursor pages.
 export function useFriendNotes(ownerId: string | undefined) {
   const [data, setData] = useState<FriendNotesPage | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMoreError, setHasMoreError] = useState(false);
-  // Cada carregamento da primeira pagina abre uma geracao nova: respostas de
-  // paginas de uma geracao antiga (outro amigo, nova tentativa) sao ignoradas.
+  // Each load of the first page opens a new generation: page responses from an
+  // old generation (another friend, new attempt) are ignored.
   const generation = useRef(0);
   const busy = useRef(false);
-  // Um cursor recusado so recomeca a lista uma vez seguida (sem ciclos).
+  // A refused cursor only restarts the list once in a row (no loops).
   const restarted = useRef(false);
 
   const load = useCallback(() => {
     if (!ownerId) return () => {};
     const current = ++generation.current;
     busy.current = false;
-    // As notas (e o cursor) de um carregamento anterior nao se reaproveitam.
+    // The notes (and cursor) of a previous load are not reused.
     setData(null);
     setIsLoading(true);
     setIsLoadingMore(false);
@@ -67,12 +67,12 @@ export function useFriendNotes(ownerId: string | undefined) {
       } catch (error) {
         if (current !== generation.current) return;
         const status = getHttpStatus(error);
-        // Acesso retirado a meio: nada do que ja se leu fica no ecra.
+        // Access removed midway: nothing already read stays on screen.
         if (status === HTTP_NOT_FOUND) {
           setData(null);
           setHasError(true);
         } else if (status === HTTP_BAD_REQUEST && !restarted.current) {
-          // A nota do cursor desapareceu: recomeca da primeira pagina.
+          // The cursor note disappeared: restarts from the first page.
           restarted.current = true;
           load();
           return;

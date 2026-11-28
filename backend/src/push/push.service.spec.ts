@@ -12,7 +12,7 @@ describe('isAllowedPushEndpoint', () => {
     'https://updates.push.services.mozilla.com/wpush/v2/x',
     'https://wns2-par02p.notify.windows.com/w/?token=x',
     'https://web.push.apple.com/Q',
-  ])('aceita %s', (url) => {
+  ])('accepts %s', (url) => {
     expect(isAllowedPushEndpoint(url)).toBe(true);
   });
 
@@ -22,13 +22,13 @@ describe('isAllowedPushEndpoint', () => {
     'https://fcm.googleapis.com.evil.com/x',
     'https://169.254.169.254/latest/meta-data',
     'not a url',
-  ])('recusa %s (SSRF)', (url) => {
+  ])('rejects %s (SSRF)', (url) => {
     expect(isAllowedPushEndpoint(url)).toBe(false);
   });
 });
 
 describe('buildPushText', () => {
-  it('escreve na língua da subscrição', () => {
+  it('writes in the language of the subscription', () => {
     const text = buildPushText('ko', 'shareAccessRequested', {
       name: 'Min',
       title: '선형대수',
@@ -37,7 +37,7 @@ describe('buildPushText', () => {
     expect(text.body).toContain('선형대수');
   });
 
-  it('tem textos em francês e alemão', () => {
+  it('has texts in French and German', () => {
     expect(
       buildPushText('fr', 'shareAccessApproved', { title: 'T' }).title,
     ).toBe('Accès approuvé');
@@ -46,7 +46,7 @@ describe('buildPushText', () => {
     ).toBe('Zugriff genehmigt');
   });
 
-  it('cai para inglês numa língua desconhecida', () => {
+  it('falls back to English for an unknown language', () => {
     expect(
       buildPushText('xx', 'shareAccessApproved', { title: 'T' }).title,
     ).toBe('Access approved');
@@ -194,7 +194,7 @@ describe('PushService muted kinds', () => {
       url: '/',
     });
     expect(delivered).toBe(1);
-    // Subscricoes e silenciados vem na mesma query: nenhuma leitura extra.
+    // Subscriptions and muted ones come in the same query: no extra read.
     expect(prisma.pushSubscription.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.pushSubscription.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

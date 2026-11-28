@@ -11,7 +11,7 @@ import type { SharedEntryContext, SharedNotebookEntry as SharedNotebookEntryData
 import SharedNotebookEntryView from '../components/Notebook/shared/SharedNotebookEntryView';
 import { useI18n } from '../i18n/useI18n';
 
-/** Leitura (so leitura) de uma nota de um amigo; reutiliza a vista das partilhas. */
+/** Reading (read only) of a friend's note; reuses the shares view. */
 export default function FriendNoteEntry() {
   const { t } = useI18n();
   const { ownerId, entryId } = useParams<{ ownerId: string; entryId: string }>();

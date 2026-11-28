@@ -74,7 +74,7 @@ export class CreateGradeComponentDto {
   expectedEntries?: number | null;
 }
 
-// Area e periodo nunca mudam depois de criado (apagar e criar de novo).
+// Area and period never change after creation (delete and create again).
 export class UpdateGradeComponentDto extends PartialType(
   OmitType(CreateGradeComponentDto, ['areaId', 'periodId'] as const),
 ) {}

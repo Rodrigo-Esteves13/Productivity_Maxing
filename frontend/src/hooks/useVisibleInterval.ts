@@ -2,15 +2,15 @@ import { useEffect, useRef } from 'react';
 
 interface VisibleIntervalOptions {
   enabled?: boolean;
-  /** Corre logo ao montar (e quando `enabled` passa a true). */
+  /** Runs right on mount (and when `enabled` becomes true). */
   immediate?: boolean;
 }
 
 /**
- * setInterval que so corre com o separador visivel. Ao voltar ao separador,
- * corre logo se ja passou um intervalo desde a ultima vez (o tick que caiu
- * com ele escondido). Antes, cada separador esquecido em segundo plano
- * continuava a fazer pedidos de X em X segundos o dia todo.
+ * setInterval that only runs while the tab is visible. On returning to the tab,
+ * runs right away if an interval has passed since the last time (the tick that
+ * fell while it was hidden). Before, each tab forgotten in the background kept
+ * making requests every X seconds all day long.
  */
 export function useVisibleInterval(
   callback: () => void,

@@ -1,9 +1,9 @@
 import { MINUTES_PER_HOUR } from '../common/time.constants';
 
-// Resumo mensal por email: sai no dia 1 de cada mes (hora de Lisboa), na
-// primeira execucao do cron a partir da hora de inicio. O fim da janela (e
-// o limite ao dia 1) restringe o risco de reenvio apos um restart, ja que o
-// dedupe e em memoria (sem coluna nem tabela nova).
+// Monthly email digest: sent on day 1 of each month (Lisbon time), on the
+// first cron run from the start hour. The end of the window (and
+// the limit to day 1) restricts the risk of resending after a restart, since the
+// dedupe is in memory (no new column or table).
 export const MONTHLY_DIGEST_SEND_DAY_OF_MONTH = 1;
 export const MONTHLY_DIGEST_START_HOUR = 9;
 export const MONTHLY_DIGEST_END_HOUR = 21;
@@ -11,12 +11,12 @@ export const MONTHLY_DIGEST_START_MINUTES =
   MONTHLY_DIGEST_START_HOUR * MINUTES_PER_HOUR;
 export const MONTHLY_DIGEST_END_MINUTES =
   MONTHLY_DIGEST_END_HOUR * MINUTES_PER_HOUR;
-// Utilizadores processados por pagina (cursor por id, ordem estavel).
+// Users processed per page (cursor by id, stable order).
 export const MONTHLY_DIGEST_USER_BATCH_SIZE = 200;
-// Uma sessao esquecida aberta nao pode inflacionar o mes (igual a revisao
-// semanal): tecto por sessao, em minutos.
+// A session forgotten open must not inflate the month (same as the weekly
+// review): per session ceiling, in minutes.
 export const MONTHLY_DIGEST_MAX_SESSION_MINUTES = 12 * MINUTES_PER_HOUR;
-// Pagina da revisao (o botao do email).
+// Review page (the email button).
 export const MONTHLY_DIGEST_PATH = '/period-review';
-// "YYYY-MM" (chave do mes, usada no dedupe).
+// "YYYY-MM" (month key, used in the dedupe).
 export const MONTH_KEY_LENGTH = 'YYYY-MM'.length;

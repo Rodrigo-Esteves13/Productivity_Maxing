@@ -1,5 +1,5 @@
-// Agregacoes SQL das sessoes de estudo: userId em todas as queries, sempre
-// como parametro. Complementa study-sessions.aggregates.spec.ts.
+// SQL aggregations of study sessions: userId in every query, always
+// as a parameter. Complements study-sessions.aggregates.spec.ts.
 import { Prisma } from '@prisma/client';
 import {
   activeLisbonDaysSql,

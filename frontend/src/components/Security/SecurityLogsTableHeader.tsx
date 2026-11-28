@@ -6,7 +6,7 @@ interface SecurityLogsTableHeaderProps {
   onSort: (key: SecurityLogSortKey) => void;
 }
 
-// Colunas ordenaveis (no servidor) e colunas so de leitura.
+// Sortable columns (on the server) and read only columns.
 const COLUMNS: { key: SecurityLogSortKey | null; label: string }[] = [
   { key: 'createdAt', label: 'ui.when' },
   { key: 'ip', label: 'ui.ip' },

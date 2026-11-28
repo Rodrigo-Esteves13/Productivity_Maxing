@@ -5,14 +5,14 @@ import { useSharedWithMe } from '../../hooks/useSharedWithMe';
 import { useI18n } from '../../i18n/useI18n';
 import { sharedNotePath, socialTabPath } from '../../lib/appLinks';
 
-// Na pagina de Notas o refresh pode ser mais lento que no Social.
+// On the Notes page the refresh can be slower than in Social.
 const POLL_MS = 60000;
-// So os mais recentes: a lista completa vive em Social > Shared with me.
+// Only the most recent: the full list lives in Social > Shared with me.
 const MAX_SHARED_LINKS = 6;
 
-// Notas de amigos dentro do caderno: convites a espera de resposta (aceitar
-// abre a nota) e atalhos para as notas a que ja tens acesso. Sem nada para
-// mostrar, nao ocupa espaco.
+// Friends' notes inside the notebook: invites awaiting a response (accepting
+// opens the note) and shortcuts to the notes you already have access to. With nothing to
+// show, it takes no space.
 export default function NotebookSharedPanel() {
   const { t } = useI18n();
   const { items, respond } = useSharedWithMe({ intervalMs: POLL_MS });

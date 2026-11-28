@@ -1,14 +1,14 @@
 import { FULL_PERCENT } from './percent';
 
-// Desafio semanal auto-gerado: a meta vem da media das 3 ultimas semanas
-// completas (+1 para puxar um pouco), so com tasks que o Dashboard ja tem.
+// Self-generated weekly challenge: the target comes from the average of the last 3
+// full weeks (+1 to push a little), only with tasks the Dashboard already has.
 
 export const WEEKLY_CHALLENGE_HISTORY_WEEKS = 3;
 export const WEEKLY_CHALLENGE_MIN_TARGET = 3;
 export const WEEKLY_CHALLENGE_MAX_TARGET = 15;
-// Meta quando ainda nao ha historico.
+// Target when there is no history yet.
 export const WEEKLY_CHALLENGE_DEFAULT_TARGET = 5;
-// Variantes de frase de incentivo por estado (weeklyChallenge.line.<estado>.<n>).
+// Variants of the encouragement sentence per state (weeklyChallenge.line.<state>.<n>).
 export const WEEKLY_CHALLENGE_LINE_VARIANTS = 3;
 const TARGET_STRETCH = 1;
 const DAYS_PER_WEEK = 7;
@@ -21,7 +21,7 @@ export interface WeeklyChallenge {
   target: number;
   progress: number;
   percent: number;
-  // Dias que faltam na semana, contando hoje (1 a 7).
+  // Days left in the week, counting today (1 to 7).
   daysLeft: number;
   status: WeeklyChallengeStatus;
 }
@@ -31,7 +31,7 @@ interface TaskLike {
   completedAt?: string | null;
 }
 
-// Segunda-feira 00:00 (hora local) da semana de `now`, deslocada `weeksBack` semanas.
+// Monday 00:00 (local time) of the week of `now`, shifted `weeksBack` weeks.
 function localWeekStart(now: Date, weeksBack = 0): Date {
   const day = now.getDay();
   const back = day === SUNDAY ? DAYS_PER_WEEK - MONDAY : day - MONDAY;

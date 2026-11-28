@@ -5,12 +5,12 @@ import { useI18n } from '../../i18n/useI18n';
 interface RatingInputProps {
   value: number | null;
   onChange: (value: number | null) => void;
-  // Texto explicativo por baixo (ex: "1 = scattered, 5 = fully focused").
+  // Explanatory text below (e.g. "1 = scattered, 5 = fully focused").
   hint?: string;
 }
 
-// Escala de 1 a 5. Clicar no valor ja escolhido volta a deixar em branco,
-// porque responder e sempre opcional.
+// 1 to 5 scale. Clicking the already chosen value leaves it blank again,
+// because answering is always optional.
 export default function RatingInput({ value, onChange, hint }: RatingInputProps) {
   const { t } = useI18n();
   return (

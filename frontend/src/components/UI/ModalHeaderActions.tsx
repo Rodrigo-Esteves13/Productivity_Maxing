@@ -40,7 +40,7 @@ export default function ModalHeaderActions({
   const { t } = useI18n();
   return (
     <div className="flex items-center gap-1">
-      {/* Botão de Pin - antes de tudo, sempre visível fora de edição */}
+      {/* Pin button: before everything, always visible outside editing */}
       {!isEditing && onTogglePin && (
         <IconButton
           label={isPinned ? t('ui.unpinTask') : t('ui.pinTask')}
@@ -48,7 +48,7 @@ export default function ModalHeaderActions({
           onClick={onTogglePin}
           className={isPinned ? 'text-violet-400 hover:text-violet-300' : 'text-neutral-400 hover:text-violet-400'}
         >
-          {/* Os dois icones ficam montados e trocam com fade/scale/blur. */}
+          {/* Both icons stay mounted and swap with fade/scale/blur. */}
           <span className="icon-swap" aria-hidden="true">
             <PinIcon data-shown={!isPinned} />
             <PinOffIcon data-shown={isPinned} />
@@ -56,7 +56,7 @@ export default function ModalHeaderActions({
         </IconButton>
       )}
 
-      {/* Botão de Marcar como Concluída - antes do Duplicar, só fora de edição */}
+      {/* Mark as Completed button: before Duplicate, only outside editing */}
       {!isEditing && onComplete && (
         <IconButton
           label={completeTitle ?? t('ui.markComplete')}
@@ -67,7 +67,7 @@ export default function ModalHeaderActions({
         </IconButton>
       )}
 
-      {/* Botão de Duplicar - Aparece antes do Apagar e esconde-se durante a edição */}
+      {/* Duplicate button: appears before Delete and hides while editing */}
       {!isEditing && onDuplicate && (
         <IconButton
           label={duplicateTitle ?? t('hook.duplicate')}
@@ -78,7 +78,7 @@ export default function ModalHeaderActions({
         </IconButton>
       )}
 
-      {/* Botão de Apagar (mantém o teu estilo original) */}
+      {/* Delete button (keeps your original style) */}
       {!isEditing && (
         <IconButton
           label={deleteTitle}
@@ -89,7 +89,7 @@ export default function ModalHeaderActions({
         </IconButton>
       )}
 
-      {/* Botão de Editar / Cancelar (mantém o teu estilo original) */}
+      {/* Edit / Cancel button (keeps your original style) */}
       <IconButton
         label={isEditing ? (cancelEditTitle ?? t('ui.cancelEdit')) : (editTitle ?? t('notebook.edit'))}
         onClick={onToggleEdit}

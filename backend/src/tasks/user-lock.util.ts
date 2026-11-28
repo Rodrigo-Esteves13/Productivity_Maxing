@@ -2,21 +2,21 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { LONG_TRANSACTION_TIMEOUT_MS } from '../common/time.constants';
 
-// Timeout das transacoes que seguram o lock de escrita de tasks de um user.
-// Inclui o import (uma folha inteira num so INSERT), por isso o valor longo.
+// Timeout of the transactions that hold a user's task write lock.
+// Includes the import (a whole sheet in a single INSERT), hence the long value.
 export const TASK_WRITE_TRANSACTION_TIMEOUT_MS = LONG_TRANSACTION_TIMEOUT_MS;
 
 /**
- * Lock por utilizador ate ao fim da transacao (B-42). Serializa as escritas
- * de tasks do mesmo user: validar o peso (limite de 100% por cadeira) e
- * calcular o proximo sortOrder ficam atomicos com o insert.
+ * Per-user lock until the end of the transaction (B-42). Serializes the task
+ * writes of the same user: validating the weight (100% limit per course) and
+ * computing the next sortOrder become atomic with the insert.
  *
- * $executeRaw e nao $queryRaw: pg_advisory_xact_lock devolve void e o
- * $queryRaw do Prisma nao sabe ler colunas void. Tagged template: o userId
- * vai sempre como parametro, nunca concatenado no SQL.
+ * $executeRaw and not $queryRaw: pg_advisory_xact_lock returns void and
+ * Prisma's $queryRaw cannot read void columns. Tagged template: the userId
+ * always goes as a parameter, never concatenated into the SQL.
  *
- * O lock e reentrante na mesma transacao, por isso pedir de novo dentro de
- * uma transacao que ja o tem nao bloqueia.
+ * The lock is reentrant within the same transaction, so requesting it again
+ * inside a transaction that already holds it does not block.
  */
 export async function lockUserTaskWrites(
   tx: Prisma.TransactionClient,
@@ -26,10 +26,10 @@ export async function lockUserTaskWrites(
 }
 
 /**
- * Corre `work` com o lock de escrita de tasks do user. Com `tx` (chamada
- * aninhada, ja dentro de uma transacao do chamador) reutiliza-a em vez de
- * abrir outra: nunca transacao dentro de transacao nem deadlock contra a
- * propria ligacao.
+ * Runs `work` with the user's task write lock. With `tx` (nested call,
+ * already inside a transaction of the caller) it reuses it instead of
+ * opening another one: never a transaction inside a transaction, nor a
+ * deadlock against its own connection.
  */
 export async function runWithUserTaskLock<T>(
   prisma: PrismaService,
@@ -50,7 +50,7 @@ export async function runWithUserTaskLock<T>(
   );
 }
 
-/** Proximo sortOrder da ordem manual do user (fim da lista, nunca 0). */
+/** Next sortOrder of the user's manual order (end of the list, never 0). */
 export async function nextTaskSortOrder(
   db: Prisma.TransactionClient,
   userId: string,

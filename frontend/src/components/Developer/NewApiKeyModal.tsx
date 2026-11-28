@@ -6,10 +6,10 @@ interface NewApiKeyModalProps {
   onClose: () => void;
 }
 
-// Mostra a raw key exatamente uma vez, logo a seguir a criá-la. O backend
-// só guarda o hash - fechar este modal (ou dar refresh à página) perde a
-// key para sempre, por isso o aviso é bem explícito e o fecho é sempre uma
-// ação consciente do user (sem clique-fora nem Escape a fechar por acidente).
+// Shows the raw key exactly once, right after creating it. The backend
+// only stores the hash. Closing this modal (or refreshing the page) loses the
+// key forever, so the warning is very explicit and closing is always a
+// conscious action by the user (no click outside or Escape closing by accident).
 export default function NewApiKeyModal({ apiKey, onClose }: NewApiKeyModalProps) {
   const { t } = useI18n();
   return (

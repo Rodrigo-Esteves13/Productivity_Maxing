@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
-// TOTP (RFC 6238) / HOTP (RFC 4226) sem dependências: HMAC-SHA1, 6 dígitos,
-// passo de 30s - o que Google Authenticator, Authy, 1Password, etc. esperam.
+// TOTP (RFC 6238) / HOTP (RFC 4226) without dependencies: HMAC-SHA1, 6 digits, 30s
+// step - what Google Authenticator, Authy, 1Password, etc. expect.
 
 export const TOTP_STEP_SECONDS = 30;
 export const TOTP_DIGITS = 6;
@@ -41,7 +41,7 @@ export function base32Decode(input: string): Buffer {
   return Buffer.from(bytes);
 }
 
-/** Segredo novo: 20 bytes aleatórios (160 bits), em base32. */
+/** New secret: 20 random bytes (160 bits), in base32. */
 export function generateTotpSecret(): string {
   return base32Encode(randomBytes(20));
 }
@@ -68,9 +68,9 @@ export function currentTotpStep(nowMs = Date.now()): number {
 }
 
 /**
- * Valida um código aceitando ±1 passo (tolera ~30s de relógio desalinhado).
- * Devolve o passo que bateu certo (para o chamador impedir reutilização) ou
- * null. Comparação em tempo constante.
+ * Validates a code accepting ±1 step (tolerates ~30s of clock skew). Returns the
+ * step that matched (so the caller can prevent reuse) or null. Constant-time
+ * comparison.
  */
 export function verifyTotp(
   secretBase32: string,
@@ -85,7 +85,7 @@ export function verifyTotp(
   let matched: number | null = null;
   for (let offset = -window; offset <= window; offset++) {
     const expected = Buffer.from(hotp(secret, step + offset));
-    // não faz break: o tempo de resposta não revela em que passo bateu.
+    // no break: the response time does not reveal which step matched.
     if (timingSafeEqual(given, expected) && matched === null) {
       matched = step + offset;
     }
@@ -93,7 +93,7 @@ export function verifyTotp(
   return matched;
 }
 
-/** URI que as apps autenticadoras leem do QR code. */
+/** URI that authenticator apps read from the QR code. */
 export function buildOtpauthUri(options: {
   secret: string;
   accountName: string;

@@ -34,21 +34,21 @@ import { removeTaskAttachmentFiles } from '../tasks/task-attachments.service';
 import { removeNotebookFilesOfDeletedUser } from '../notebook/notebook-account-cleanup.util';
 
 /**
- * Fachada do modulo de autenticacao. A implementacao vive em servicos
- * pequenos (pasta ./services), cada um com uma responsabilidade:
- * - OAuthIdentityService: login/registo e "ligar conta" via OAuth
- * - PasswordAuthService: email + password (Supabase Auth), recuperacao
- * - AvatarService: foto de perfil
- * - SessionTokenService: JWT, CSRF, state do "ligar conta"
- * - UserSessionsService: sessoes por dispositivo e refresh tokens (usado
- *   diretamente pelo AuthController)
- * - ApiKeyService: API Keys
- * - AccountGuardService: regras de conta banida/suspensa (usado pelos dois
- *   fluxos de login)
+ * Facade of the authentication module. The implementation lives in small
+ * services (./services folder), each with one responsibility:
+ * - OAuthIdentityService: login/signup and "link account" via OAuth
+ * - PasswordAuthService: email + password (Supabase Auth), recovery
+ * - AvatarService: profile photo
+ * - SessionTokenService: JWT, CSRF, "link account" state
+ * - UserSessionsService: per-device sessions and refresh tokens (used
+ *   directly by AuthController)
+ * - ApiKeyService: API keys
+ * - AccountGuardService: banned/suspended account rules (used by both login
+ *   flows)
  *
- * Esta classe mantem a API publica de sempre (controller, strategies e
- * outros modulos nao mudam) e so tem a logica que nao pertence a nenhum
- * dos servicos acima: perfil e apagar conta.
+ * This class keeps the same public API as always (controller, strategies and
+ * other modules do not change) and only has the logic that belongs to none of
+ * the services above: profile and account deletion.
  */
 @Injectable()
 export class AuthService {
@@ -84,12 +84,11 @@ export class AuthService {
       notesPrivateByDefault?: boolean;
     },
   ): Promise<User> {
-    // Cada campo só entra no `data` do Prisma se veio mesmo no pedido -
-    // um PATCH parcial (ex: só { quietHoursStart: 1380 }) nunca pode
-    // apagar os outros campos que não foram enviados. `null` explícito nos
-    // campos opcionais (deslocação, moradas, quiet hours) limpa o valor
-    // (E-05); nos campos obrigatórios (booleanos, commuteMode) é ignorado,
-    // em vez de rebentar no Prisma.
+    // Each field only enters the Prisma `data` if it actually came in the request - a
+    // partial PATCH (e.g. only { quietHoursStart: 1380 }) can never erase the other
+    // fields that were not sent. An explicit `null` in the optional fields (commute,
+    // addresses, quiet hours) clears the value (E-05); in the required fields
+    // (booleans, commuteMode) it is ignored, instead of blowing up in Prisma.
     return this.prisma.user.update({
       where: { id: userId },
       data: {
@@ -130,28 +129,32 @@ export class AuthService {
   }
 
   /**
-   * Apaga a conta em definitivo: remove o avatar do Storage, a credencial
-   * real no Supabase Auth (se for uma conta email+password - contas só-OAuth
-   * não têm nenhuma) e o User da BD. O `onDelete: Cascade` no schema.prisma
-   * trata de Identity, Task e ApiKey automaticamente - não precisamos de
-   * apagar cada tabela à mão aqui.
+   * Permanently deletes the account: removes the avatar from Storage, the real
+   * credential in Supabase Auth (if it is an email+password account -
+   * OAuth-only accounts have none) and the User from the DB. `onDelete: Cascade`
+   * in schema.prisma takes care of Identity, Task and ApiKey automatically - we
+   * do not need to delete each table by hand here.
    *
-   * A ordem importa: apagamos o Supabase Auth ANTES do User local. Se
-   * fizéssemos ao contrário e o passo do Supabase falhasse a meio, ficava
-   * uma conta "fantasma" sem espelho local mas ainda com login válido - o
-   * mesmo bug que estamos a corrigir, só que pior (sem nenhum registo local
-   * para se perceber que aquilo devia ter sido apagado).
+   * Order matters: we delete Supabase Auth BEFORE the local User. If we did it
+   * the other way round and the Supabase step failed halfway, a "ghost" account
+   * would remain without a local mirror but still with a valid login - the same
+   * bug we are fixing, only worse (without any local record to realize that it
+   * should have been deleted).
    *
-   * Isto é irreversível. O controller é responsável por limpar os cookies
-   * de sessão depois de chamar isto.
+   * This is irreversible. The controller is responsible for clearing the session
+   * cookies after calling this.
    */
   async deleteAccount(userId: string): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
     });
 
-    // Antes de tudo o resto: se falhar (storage), nada irreversivel aconteceu.
-    await releaseClassGroupsOfDeletedUser(this.prisma, this.clients.admin, userId);
+    // Before everything else: if it fails (storage), nothing irreversible has happened.
+    await releaseClassGroupsOfDeletedUser(
+      this.prisma,
+      this.clients.admin,
+      userId,
+    );
     await removeTaskAttachmentFiles(this.prisma, this.clients.admin, userId);
     await removeNotebookFilesOfDeletedUser(
       this.prisma,
@@ -163,10 +166,10 @@ export class AuthService {
       const { error } = await this.clients.admin.auth.admin.deleteUser(
         user.supabaseAuthId,
       );
-      // "User not found" significa que já não existe do lado do Supabase
-      // (ex: apagado manualmente antes) - nesse caso está tudo bem, seguimos
-      // para apagar o resto. Qualquer outro erro é abortado, para nunca
-      // ficarmos com o User local apagado mas a credencial ainda viva.
+      // "User not found" means it no longer exists on the Supabase side (e.g. deleted
+      // manually before) - in that case all is well, we move on to delete the rest. Any
+      // other error aborts, so that we never end up with the local User deleted but the
+      // credential still alive.
       if (error && !/not.*found/i.test(error.message)) {
         throw error;
       }
@@ -174,18 +177,18 @@ export class AuthService {
 
     await this.avatars.deleteAvatarFileIfOwned(user.avatarUrl);
 
-    // Task.area é Restrict e o user pode ter Areas privadas (Area.ownerId é
-    // Cascade): apaga primeiro as tasks, senão o cascade das Areas pode
-    // chocar com o Restrict. Tudo na mesma transação - ou apaga tudo ou nada.
+    // Task.area is Restrict and the user may have private Areas (Area.ownerId is
+    // Cascade): delete the tasks first, otherwise the Area cascade may clash with the
+    // Restrict. All in the same transaction - either delete everything or nothing.
     await this.prisma.$transaction([
       this.prisma.task.deleteMany({ where: { userId } }),
       this.prisma.user.delete({ where: { id: userId } }),
     ]);
-    // Sem isto, o JWT da conta apagada ainda passava ate a cache expirar.
+    // Without this, the JWT of the deleted account would still pass until the cache expired.
     this.sessionState.invalidate(userId);
   }
 
-  // --- OAuth (ver services/oauth-identity.service.ts) ---
+  // - OAuth (see services/oauth-identity.service.ts) ---
 
   resolveIdentity(data: OAuthProfileData): Promise<User> {
     return this.oauth.resolveIdentity(data);
@@ -209,7 +212,7 @@ export class AuthService {
     return this.oauth.disconnectGoogleCalendar(userId);
   }
 
-  // --- Email + password (ver services/password-auth.service.ts) ---
+  // - Email + password (see services/password-auth.service.ts) ---
 
   registerWithPassword(data: {
     email: string;
@@ -230,7 +233,7 @@ export class AuthService {
     return this.password.loginWithPassword(email, password);
   }
 
-  // --- 2FA (ver services/two-factor.service.ts) ---
+  // - 2FA (see services/two-factor.service.ts) ---
 
   requiresTwoFactor(user: Pick<User, 'twoFactorEnabledAt'>): boolean {
     return this.twoFactor.requiresChallenge(user);
@@ -264,7 +267,7 @@ export class AuthService {
     return this.twoFactor.disable(userId, code);
   }
 
-  // --- Verificação de email (ver services/email-verification.service.ts) ---
+  // - Email verification (see services/email-verification.service.ts) ---
 
   needsEmailVerification(user: Pick<User, 'emailVerifiedAt'>): boolean {
     return this.emailVerification.needsVerification(user);
@@ -282,9 +285,9 @@ export class AuthService {
     return this.password.forgotPassword(email);
   }
 
-  // Muda a password pelo token de recovery do Supabase e termina todas as
-  // sessoes da conta (E-02). Nao abre sessao: o utilizador entra a seguir
-  // pelo login normal (que continua a passar pelo 2FA).
+  // Changes the password using the Supabase recovery token and ends all sessions of
+  // the account (E-02). Does not open a session: the user then signs in through the
+  // normal login (which still goes through 2FA).
   async completePasswordReset(
     accessToken: string,
     newPassword: string,
@@ -304,7 +307,7 @@ export class AuthService {
     return this.password.setPassword(userId, newPassword, currentPassword);
   }
 
-  // --- Avatar (ver services/avatar.service.ts) ---
+  // - Avatar (see services/avatar.service.ts) ---
 
   uploadAvatar(userId: string, file: Express.Multer.File): Promise<User> {
     return this.avatars.uploadAvatar(userId, file);
@@ -314,7 +317,7 @@ export class AuthService {
     return this.avatars.removeAvatar(userId);
   }
 
-  // --- Tokens de sessao, CSRF e state OAuth (ver services/session-token.service.ts) ---
+  // - Session tokens, CSRF and OAuth state (see services/session-token.service.ts) ---
 
   verifyAccessTokenCookie(
     token: string | undefined,
@@ -355,7 +358,7 @@ export class AuthService {
     return this.tokens.getAccessSessionStatus(payload);
   }
 
-  // --- API Keys (ver services/api-key.service.ts) ---
+  // - API keys (see services/api-key.service.ts) ---
 
   listApiKeys(userId: string): ReturnType<ApiKeyService['listApiKeys']> {
     return this.apiKeys.listApiKeys(userId);

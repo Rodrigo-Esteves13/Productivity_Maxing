@@ -10,12 +10,12 @@ import AuthCard from '../components/Auth/AuthCard';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useI18n } from '../i18n/useI18n';
 
-// Página pública para onde o link do email de recuperação do Supabase
-// redireciona (ver redirectTo em AuthService.forgotPassword). O Supabase
-// coloca o access_token de recovery no fragmento da URL e o cliente
-// (detectSessionInUrl: true) processa-o automaticamente ao carregar - por
-// isso esperamos por onAuthStateChange/getSession antes de mostrar o
-// formulário, em vez de assumir logo que a sessão já está pronta.
+// Public page the Supabase recovery email link redirects
+// to (see redirectTo in AuthService.forgotPassword). Supabase
+// puts the recovery access_token in the URL fragment and the client
+// (detectSessionInUrl: true) processes it automatically on load, so
+// we wait for onAuthStateChange/getSession before showing the
+// form, instead of assuming right away that the session is ready.
 export default function ResetPassword() {
   const { t } = useI18n();
   useDocumentTitle(t('auth.reset.docTitle'));
@@ -40,9 +40,9 @@ export default function ResetPassword() {
       }
     });
 
-    // Cobre o caso de a sessão já ter sido processada antes deste efeito
-    // correr (ex: em StrictMode/re-render) - o evento acima pode não
-    // disparar de novo, por isso confirmamos diretamente.
+    // Covers the case where the session was already processed before this effect
+    // ran (e.g. in StrictMode/re-render). The event above may not
+    // fire again, so we check directly.
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
         readyRef.current = true;
@@ -50,9 +50,9 @@ export default function ResetPassword() {
       }
     });
 
-    // Se ao fim de alguns segundos nada tiver confirmado uma sessão, o
-    // link é inválido ou já expirou (os links de recovery do Supabase
-    // duram pouco tempo).
+    // If after a few seconds nothing has confirmed a session, the
+    // link is invalid or already expired (Supabase recovery links
+    // are short-lived).
     const timeout = setTimeout(() => {
       if (!readyRef.current) setLinkInvalid(true);
     }, 4000);
@@ -78,9 +78,9 @@ export default function ResetPassword() {
 
     setIsSubmitting(true);
     try {
-      // A password muda pelo backend (nao por supabase.auth.updateUser), para
-      // as sessoes antigas da conta terminarem tambem: um reset costuma vir
-      // de uma suspeita de conta comprometida.
+      // The password changes through the backend (not through supabase.auth.updateUser), so
+      // the old sessions of the account end too: a reset often comes
+      // from a suspected compromised account.
       const { data } = await supabase.auth.getSession();
       const accessToken = data.session?.access_token;
       if (!accessToken) {
@@ -89,8 +89,8 @@ export default function ResetPassword() {
       }
       await completePasswordResetRequest(accessToken, password);
 
-      // Não queremos deixar uma sessão Supabase viva no browser - a app
-      // usa sempre o nosso cookie HttpOnly, nunca a sessão do Supabase.
+      // We do not want to leave a live Supabase session in the browser. The app
+      // always uses our HttpOnly cookie, never the Supabase session.
       await supabase.auth.signOut();
       setSuccess(true);
       setTimeout(() => navigate('/login', { replace: true }), 2500);

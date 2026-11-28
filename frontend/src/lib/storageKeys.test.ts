@@ -54,7 +54,7 @@ const CACHE = [
 ];
 const PER_USER = ['greeting-prefs:u1', 'pmaxing:lastOverdueCheckDate:u1', 'pm-push-prompt-answered:u1'];
 const SESSION_CACHE = ['pmaxing:pending-notebook-entry'];
-// Trabalho irrecuperavel: fica no logout, sai quando entra outra conta.
+// Unrecoverable work: stays on logout, removed when another account signs in.
 const SESSION_DRAFT = 'pmaxing:notebook-unsaved:e1';
 
 let local = fakeStorage();
@@ -111,7 +111,7 @@ describe('storage cleanup', () => {
     expect(session.store.has(SESSION_DRAFT)).toBe(true);
     claimUserStorage('u2');
     expect(session.store.has(SESSION_DRAFT)).toBe(false);
-    // A tentativa de quiz fica na conta que a comecou; a outra nao a ve.
+    // The quiz attempt stays with the account that started it; the other one does not see it.
     expect(has('pm-quiz-session:u1')).toBe(true);
     expect(accountStorageKey(ACCOUNT_SCOPED_KEYS.quizSession)).toBe('pm-quiz-session:u2');
     expect(has('pm-quiz-session:u2')).toBe(false);
@@ -183,8 +183,8 @@ describe('storage registry', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  // Qualquer constante de chave num ficheiro que usa o armazenamento do browser
-  // tem de estar classificada no registo.
+  // Any key constant in a file that uses browser storage
+  // must be classified in the registry.
   it('classifies every storage key declared in the source', () => {
     const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.*', '!../i18n/messages/**'], {
       query: '?raw',
@@ -199,7 +199,7 @@ describe('storage registry', () => {
       for (const match of text.matchAll(declaration)) {
         seen += 1;
         const key = match[1];
-        // Valores em maiusculas sao codigos de dominio, nao chaves do browser.
+        // Uppercase values are domain codes, not browser keys.
         if (key === key.toUpperCase()) continue;
         const known = STORAGE_REGISTRY.some((e) => e.key === key || e.key === `${key}:`) || findStorageEntry(key);
         if (!known) missing.push(`${file}: ${key}`);

@@ -8,7 +8,7 @@ import { useI18n } from '../../i18n/useI18n';
 import type { BloodDonationChanges } from '../../api/wellbeingService';
 import type { BloodDonation, BloodDonationType } from '../../types/models';
 
-// Iguais aos limites do backend (wellbeing.constants.ts).
+// Same as the backend limits (wellbeing.constants.ts).
 const LOCATION_MAX_LENGTH = 120;
 const NOTE_MAX_LENGTH = 300;
 
@@ -44,7 +44,7 @@ function EditForm({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    // Texto vazio apaga o campo no backend.
+    // Empty text clears the field in the backend.
     void onSubmit(donation.id, { date, type, location: location.trim(), note: note.trim() });
   };
 
@@ -98,11 +98,12 @@ function EditForm({
   );
 }
 
-// Corrigir uma dadiva ja registada (data, tipo, local, nota) sem apagar e recriar.
+// Fix an already recorded donation (date, type, location, note) without
+// deleting and recreating it.
 export default function BloodDonationEditModal(props: BloodDonationEditModalProps) {
   const { t } = useI18n();
   const { donation, onClose } = props;
-  // Guarda a ultima dadiva para o conteudo nao mudar durante a animacao de saida.
+  // Keeps the last donation so the content does not change during the exit animation.
   const [shown, setShown] = useState(donation);
   if (donation && donation !== shown) setShown(donation);
   return (

@@ -31,8 +31,7 @@ import { runWithConcurrencyLimit } from '../common/concurrency.util';
 import { TaskMetaCacheService } from '../common/task-meta-cache.service';
 import { nextOccurrence } from './recurrence.util';
 import { bulkRescheduleTasks } from './bulk-reschedule.util';
-import { restoreTasks } from './restore-tasks.util';
-import type { RestoreTaskDto } from './dto/restore-tasks.dto';
+import { restoreCutoff } from '../soft-delete/soft-delete.constants';
 import {
   getLisbonNow,
   lisbonDayBounds,
@@ -57,12 +56,12 @@ import {
   hasFirmDate,
 } from '../common/task-readiness.util';
 
-// Limite de caracteres do titulo de uma task (subtasks e revisoes criadas
-// pelo servidor cortam aqui para nunca falhar a validacao ao gravar).
+// Character limit of a task title (subtasks and reviews created
+// by the server cut here so validation never fails on save).
 const TASK_TITLE_MAX_LENGTH = 200;
-// Peso estimado (em %) por ponto de dificuldade quando a task nao tem peso.
+// Estimated weight (in %) per difficulty point when the task has no weight.
 const DIFFICULTY_TO_WEIGHT_PERCENT = 10;
-// Campos do PATCH que nunca podem ser limpos com null (colunas obrigatórias).
+// PATCH fields that can never be cleared with null (required columns).
 const REQUIRED_TASK_FIELDS = [
   'areaId',
   'title',
@@ -81,10 +80,10 @@ const TASK_INCLUDE = {
   taskType: true,
   academicType: true,
   priority: true,
-  // Checklist da task, sempre ordenada - o frontend mostra "2/5" nos
-  // cards/linhas sem pedir nada extra.
+  // Task checklist, always sorted. The frontend shows "2/5" on
+  // cards/rows without requesting anything extra.
   subtasks: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
-  // So o numero de anexos (indicador de clipe nos cards), nunca as linhas.
+  // Only the number of attachments (paperclip indicator on cards), never the rows.
   _count: { select: { attachments: true } },
 } satisfies Prisma.TaskInclude;
 
@@ -100,16 +99,16 @@ type TaskWithIncludes = Prisma.TaskGetPayload<{
 // import at the same time.
 const IMPORT_CREATE_CONCURRENCY = 10;
 
-// Quantas alteracoes o historico de uma task devolve.
+// How many changes the history of a task returns.
 const TASK_CHANGES_PAGE_SIZE = 100;
 
-// Revisões espaçadas: quantos dias depois de concluir, e duração estimada.
+// Spaced reviews: how many days after completing, and estimated duration.
 const SPACED_REVIEW_OFFSETS_DAYS = [1, 3, 7];
 const SPACED_REVIEW_MINUTES = 20;
 
 /**
- * A data mudou sem tocar na entrega (adiar para amanha, atualizacao de um
- * pacote...): se a entrega ficasse depois da nova data, passa para esse dia.
+ * The date changed without touching the submission (postpone to tomorrow, pack
+ * update...): if the submission would end up after the new date, it moves to that day.
  */
 function clampedSubmission(
   current: Date | null,
@@ -124,9 +123,9 @@ function clampedSubmission(
 }
 
 /**
- * Entrega de um trabalho em duas fases: nunca depois da apresentacao
- * (`date`). Comparado pelo dia, para "entregar e apresentar no mesmo dia"
- * ser valido mesmo com horas diferentes.
+ * Submission of a two-phase assignment: never after the presentation
+ * (`date`). Compared by day, so "submit and present on the same day"
+ * is valid even with different times.
  */
 function checkedSubmissionDate(submission: string, presentation: string): Date {
   const value = new Date(submission);
@@ -141,19 +140,17 @@ function checkedSubmissionDate(submission: string, presentation: string): Date {
   return value;
 }
 
-/** Opcoes internas de create() (nao vem do cliente). */
+/** Internal options of create() (do not come from the client). */
 export interface CreateTaskExtra {
-  /** Liga a task ao item do pacote logo no insert (sem update extra). */
+  /** Links the task to the pack item right in the insert (no extra update). */
   packItem?: { id: string; version: number };
-  /** Tasks que vao ser apagadas a seguir: nao contam para o limite de 100%. */
+  /** Tasks that will be deleted next: they do not count toward the 100% limit. */
   weightExcludeTaskIds?: string[];
   /**
-   * Transacao do chamador (B-42): o lock, a validacao e o insert correm
-   * nela em vez de abrir uma transacao nova (nunca transacao aninhada).
+   * Caller transaction (B-42): the lock, validation and insert run
+   * inside it instead of opening a new one (never a nested transaction).
    */
   tx?: Prisma.TransactionClient;
-  /** Momento original de conclusao (reposicao de uma task apagada). */
-  completedAt?: Date;
 }
 
 @Injectable()
@@ -167,7 +164,7 @@ export class TasksService {
     private taskAttachments: TaskAttachmentsService,
   ) {}
 
-  /** periodId explicito (com posse verificada) ou o periodo ativo do user. */
+  /** Explicit periodId (ownership verified) or the active period of the user. */
   async resolvePeriodId(userId: string, periodId?: string): Promise<string> {
     return periodId
       ? (await this.periodsService.findOwnedOrThrow(userId, periodId)).id
@@ -190,34 +187,31 @@ export class TasksService {
       submissionDate,
       ...rest
     } = dto;
-    // A Area tem de ser oficial ou privada DESTE user: o FK sozinho aceita
-    // qualquer UUID existente, incluindo o de uma Area privada de outro.
+    // The Area must be official or private to THIS user: the FK alone accepts
+    // any existing UUID, including that of another user's private Area.
     await assertAreaAccessible(this.prisma, userId, dto.areaId);
     // Dependencia: valida o bloqueador e nasce bloqueada enquanto ele estiver aberto.
     const blockerPatch = await this.blockerPatch(userId, undefined, rest);
     const typeIds = await this.resolveTypes(type, academicType);
     const priorityId = await this.resolvePriorityId(priority);
 
-    // Se o cliente (frontend atual, ainda sem seletor de período) não
-    // mandar periodId, usa-se o período ativo do user - é isto que garante
-    // zero breaking change enquanto a UI da Fase 2 não existe. Se mandar
-    // um periodId explícito, validamos posse primeiro (defesa contra IDOR,
-    // mesmo padrão do resto do service).
+    // If the client (current frontend, still without a period selector) does not
+    // send periodId, the user's active period is used. This is what guarantees
+    // zero breaking change while the Phase 2 UI does not exist. If it sends
+    // an explicit periodId, ownership is validated first (defence against IDOR,
+    // same pattern as the rest of the service).
     const resolvedPeriodId = await this.resolvePeriodId(userId, periodId);
 
-    // Se a task já nasce como COMPLETED (ex: registo retroativo), o streak
-    // precisa de um completedAt real  não podemos depender só da "date"
-    // (que é o prazo/alvo, não o dia em que foi de facto concluída).
-    const completedAt =
-      rest.progressStatus === 'COMPLETED'
-        ? (extra.completedAt ?? new Date())
-        : null;
+    // If the task is born as COMPLETED (e.g. retroactive entry), the streak
+    // needs a real completedAt. We cannot rely only on "date"
+    // (which is the deadline/target, not the day it was actually completed).
+    const completedAt = rest.progressStatus === 'COMPLETED' ? new Date() : null;
 
     const data = {
       ...rest,
       ...blockerPatch,
       date: new Date(date),
-      userId, // Agora temos a certeza absoluta que o ID não está vazio!
+      userId, // Now we are absolutely sure the ID is not empty!
       periodId: resolvedPeriodId,
       completedAt,
       priorityId,
@@ -237,14 +231,14 @@ export class TasksService {
         : {}),
     };
 
-    // B-42: lock do user -> peso -> sortOrder -> insert, tudo na mesma
-    // transacao. Dois pedidos em paralelo nao passam os 100% da cadeira nem
-    // ficam com o mesmo sortOrder. Com extra.tx reutiliza a do chamador.
+    // B-42: user lock -> weight -> sortOrder -> insert, all in the same
+    // transaction. Two parallel requests do not exceed the course 100% nor
+    // get the same sortOrder. With extra.tx it reuses the caller's.
     const task = await runWithUserTaskLock(
       this.prisma,
       userId,
       async (tx) => {
-        // Cadeira nunca passa dos 100% (tasks + componentes de nota).
+        // A course never exceeds 100% (tasks + grade components).
         await assertWeightFits(
           tx,
           {
@@ -255,9 +249,9 @@ export class TasksService {
           },
           dto.weightPercentage,
         );
-        // Task nova entra sempre no fim da ordem manual, nunca a 0 (que
-        // saltaria para o topo da lista de alguém) - ver comentário em
-        // Task.sortOrder no schema.prisma.
+        // A new task always goes to the end of the manual order, never to 0 (which
+        // would jump to the top of someone's list), see the comment on
+        // Task.sortOrder in schema.prisma.
         const sortOrder = await nextTaskSortOrder(tx, userId);
         try {
           return await tx.task.create({
@@ -265,10 +259,10 @@ export class TasksService {
             include: TASK_INCLUDE,
           });
         } catch (error) {
-          // Fica só no terminal/log do backend, nunca no corpo da resposta -
-          // um erro do Prisma pode conter detalhes internos (nomes de coluna,
-          // constraints) que não devem ir para o cliente.
-          this.logger.error(`Erro ao criar task: ${safePrismaSummary(error)}`);
+          // Stays only in the backend terminal/log, never in the response body:
+          // a Prisma error may contain internal details (column names,
+          // constraints) that must not go to the client.
+          this.logger.error(`Error creating task: ${safePrismaSummary(error)}`);
           throw new InternalServerErrorException(
             'Failed to create task. Please try again.',
           );
@@ -286,17 +280,17 @@ export class TasksService {
     meta?: ListMeta,
     tag?: string,
   ) {
-    // 'all' = vista agregada ("Ver todos os períodos") - sem filtro nenhum.
-    // Omitido = usa o período ativo do user (declutter automático, é o que
-    // resolve a Fase 2 sem qualquer breaking change para quem ainda chama
-    // este endpoint sem saber que períodos existem). Um UUID explícito
-    // passa sempre por findOwnedOrThrow - defesa contra IDOR.
+    // 'all' = aggregated view ("See all periods"), no filter at all.
+    // Omitted = uses the user's active period (automatic declutter, which is what
+    // solves Phase 2 without any breaking change for those still calling
+    // this endpoint without knowing periods exist). An explicit UUID
+    // always goes through findOwnedOrThrow: defence against IDOR.
     const where: Prisma.TaskWhereInput = {
       userId,
       ...(tag ? { tags: { has: tag.trim().toLowerCase() } } : {}),
     };
     if (periodId === 'all') {
-      // sem filtro de periodId
+      // no periodId filter
     } else if (periodId) {
       where.periodId = (
         await this.periodsService.findOwnedOrThrow(userId, periodId)
@@ -310,18 +304,18 @@ export class TasksService {
         this.prisma.task.findMany({
           where,
           include: TASK_INCLUDE,
-          // sortOrder primeiro: é a ordem manual (drag-and-drop no TaskGrid,
-          // ver reorder() abaixo). `date` como desempate cobre tasks que
-          // nunca foram arrastadas (todas com sortOrder=0 por omissão) -
-          // sem isto, ficariam na ordem arbitrária em que o Postgres as
-          // devolvesse. `id` fecha o desempate (obrigatório p/ cursor).
+          // sortOrder first: it is the manual order (drag-and-drop in TaskGrid,
+          // see reorder() below). `date` as tiebreaker covers tasks that
+          // were never dragged (all with sortOrder=0 by default);
+          // without it, they would be in the arbitrary order Postgres
+          // returned them. `id` closes the tiebreak (required for the cursor).
           orderBy: [{ sortOrder: 'asc' }, { date: 'asc' }, { id: 'asc' }],
           ...args,
         }),
       page,
       {
         meta,
-        // Cursor so vale se a task existe no mesmo scope (user + periodo).
+        // The cursor is only valid if the task exists in the same scope (user + period).
         cursorExists: async (id) =>
           !!(await this.prisma.task.findFirst({
             where: { ...where, id },
@@ -337,11 +331,11 @@ export class TasksService {
   }
 
   /**
-   * Aplica uma nova ordem manual (drag-and-drop no TaskGrid) a um
-   * conjunto de tasks do próprio user - taskIds é a sequência completa
-   * tal como veio do frontend, sortOrder de cada uma vira o seu índice
-   * nessa lista. Tasks fora da lista (ex: arquivadas, escondidas da
-   * grid) vão para depois delas, pela mesma ordem relativa.
+   * Applies a new manual order (drag-and-drop in TaskGrid) to a
+   * set of the user's own tasks. taskIds is the full sequence
+   * as it came from the frontend, the sortOrder of each becomes its index
+   * in that list. Tasks outside the list (e.g. archived, hidden from the
+   * grid) go after them, in the same relative order.
    */
   async reorder(userId: string, taskIds: string[]): Promise<void> {
     const owned = await this.prisma.task.findMany({
@@ -349,66 +343,66 @@ export class TasksService {
       select: { id: true },
     });
 
-    // Defesa contra IDOR: se algum ID não pertence a este user (ou já
-    // não existe), o pedido inteiro é rejeitado - nunca aplicamos só a
-    // parte "válida" em silêncio, o frontend saberia que a operação
-    // falhou e o utilizador vê a lista voltar ao estado anterior.
+    // Defence against IDOR: if any ID does not belong to this user (or no
+    // longer exists), the whole request is rejected. We never silently apply only the
+    // "valid" part, the frontend learns that the operation
+    // failed and the user sees the list go back to the previous state.
     if (owned.length !== taskIds.length) {
       throw new BadRequestException(
         'One or more tasks in the list do not belong to you.',
       );
     }
 
-    // As tasks fora da lista (filtro ativo, arquivadas) passam para DEPOIS
-    // das reordenadas, mantendo a ordem relativa entre elas - é o que o
-    // frontend mostra. Sem isto, uma escondida com sortOrder 1 ficava
-    // intercalada entre as reordenadas depois de recarregar.
-    // Com o lock do user (B-42): um create em paralelo nao calcula o seu
-    // sortOrder a meio da renumeracao (empates).
+    // Tasks outside the list (active filter, archived) move AFTER the
+    // reordered ones, keeping their relative order, which is what the
+    // frontend shows. Without this, a hidden one with sortOrder 1 ended up
+    // interleaved among the reordered ones after reloading.
+    // With the user lock (B-42): a parallel create does not compute its
+    // sortOrder in the middle of the renumbering (ties).
     await runWithUserTaskLock(this.prisma, userId, async (tx) => {
       await tx.task.updateMany({
         where: { userId, id: { notIn: taskIds } },
         data: { sortOrder: { increment: taskIds.length } },
       });
-      // Um so UPDATE com unnest em vez de N updates (ate 2000 ids). A posse
-      // fica na propria escrita (t."userId").
+      // A single UPDATE with unnest instead of N updates (up to 2000 ids). Ownership
+      // stays in the write itself (t."userId").
       await tx.$executeRaw`
         UPDATE "Task" AS t
         SET "sortOrder" = v.ord
         FROM unnest(${taskIds}::text[], ${taskIds.map((_, index) => index)}::int[]) AS v(id, ord)
-        WHERE t.id = v.id AND t."userId" = ${userId}
+        WHERE t.id = v.id AND t."userId" = ${userId} AND t."deletedAt" IS NULL
       `;
     });
   }
 
   /**
-   * Tasks com prazo hoje, ainda não concluídas, ordenadas por prioridade -
-   * usado pelo widget "TodayPlan" na página Focus.
+   * Tasks due today, not yet completed, sorted by priority.
+   * Used by the "TodayPlan" widget on the Focus page.
    *
-   * Prioridade = weightPercentage (peso na nota final) quando existe,
-   * senão a dificuldade percebida como proxy - assume-se que uma task mais
-   * pesada/difícil merece ser atacada primeiro no dia. Isto é uma escolha
-   * de produto razoável, não uma verdade absoluta - fica fácil de trocar
-   * aqui se preferires outro critério mais tarde.
+   * Priority = weightPercentage (weight in the final grade) when it exists,
+   * otherwise the perceived difficulty as a proxy. It assumes a heavier/harder
+   * task deserves to be tackled first in the day. This is a reasonable product
+   * choice, not an absolute truth, and it is easy to swap
+   * here if you prefer another criterion later.
    */
   async findToday(userId: string) {
-    // "Hoje" em Lisboa, nao no fuso do servidor (UTC no Render): entre as
-    // 00:00 e a 01:00 de Lisboa no verao o servidor ainda esta no dia antes.
+    // "Today" in Lisbon, not in the server time zone (UTC on Render): between
+    // 00:00 and 01:00 Lisbon time in summer the server is still on the previous day.
     const { start, end } = lisbonDayBounds(toDateKey(getLisbonNow().today));
 
     const tasks = await this.prisma.task.findMany({
       where: {
         userId,
-        // Apresenta hoje ou, num trabalho em duas fases, entrega hoje.
+        // Presents today or, in a two-phase assignment, submits today.
         OR: [
           { date: { gte: start, lt: end } },
           { submissionDate: { gte: start, lt: end } },
         ],
         progressStatus: { not: 'COMPLETED' },
-        // Data por marcar/surpresa ou task bloqueada: nao e "para hoje".
+        // Unscheduled/surprise date or locked task: it is not "for today".
         ...ACTIONABLE_DEADLINE_WHERE,
-        // Um período arquivado (semestre antigo já fechado) nunca deve
-        // gerar alertas/plano do dia - ver regra de negócio da Fase 4.
+        // An archived period (old semester already closed) must never
+        // generate alerts/day plan, see the Phase 4 business rule.
         period: { isArchived: false },
       },
       include: TASK_INCLUDE,
@@ -432,8 +426,8 @@ export class TasksService {
     return this.toResponse(task);
   }
 
-  // countPostpone=false: a data mudou por outra pessoa (atualizacao de um
-  // pacote aceite), nao foi o user a adiar.
+  // countPostpone=false: the date was changed by someone else (accepted pack
+  // update), it was not the user postponing.
   async update(
     userId: string,
     id: string,
@@ -456,9 +450,9 @@ export class TasksService {
       ...rest
     } = dto;
 
-    // null no PATCH = "limpar o campo" (o formulário de edição manda null
-    // para campos esvaziados). Só faz sentido em colunas opcionais: nas
-    // obrigatórias devolvemos 400 em vez de deixar o Prisma rebentar (500).
+    // null in PATCH = "clear the field" (the edit form sends null
+    // for emptied fields). Only makes sense on optional columns: on
+    // required ones we return 400 instead of letting Prisma blow up (500).
     const clearedRequired = REQUIRED_TASK_FIELDS.filter(
       (key) => (dto as Record<string, unknown>)[key] === null,
     );
@@ -468,18 +462,18 @@ export class TasksService {
       );
     }
 
-    // Mesmo padrão condicional que periodIdUpdate/typeIds acima: só mexe
-    // em priorityId se `priority` vier explicitamente no PATCH. Sem isto,
-    // um PATCH que só muda o título, por exemplo, ia (por causa do
-    // `...rest` do spread) tentar reescrever priorityId com `undefined`
-    // sempre que o campo não fosse enviado - o Prisma trata um campo
-    // ausente no objeto `data` como "não mexer", mas só porque este bloco
-    // o retira explicitamente do objeto antes disso importar.
-    // `priority: ''` ou `null` (opção "Sem prioridade" do formulário) limpa
-    // a prioridade; antes caía em undefined e o valor antigo ficava.
-    // NOT_STARTED de uma task trancada e so o estado mostrado. O formulario
-    // de edicao devolve-o tal como o recebeu e isso apagava o estado guardado
-    // (ao desbloquear ficava NOT_STARTED para sempre): ignora-se o eco.
+    // Same conditional pattern as periodIdUpdate/typeIds above: only touches
+    // priorityId if `priority` comes explicitly in the PATCH. Without this,
+    // a PATCH that only changes the title, for example, would (because of the
+    // `...rest` spread) try to rewrite priorityId with `undefined`
+    // whenever the field was not sent. Prisma treats an absent
+    // field in the `data` object as "do not touch", but only because this block
+    // explicitly removes it from the object before that matters.
+    // `priority: ''` or `null` ("No priority" option of the form) clears
+    // the priority; before it fell to undefined and the old value stayed.
+    // NOT_STARTED of a locked task is only the displayed status. The edit
+    // form sends it back as received and that erased the stored status
+    // (on unlock it stayed NOT_STARTED forever): the echo is ignored.
     if (
       rest.progressStatus === ProgressStatus.NOT_STARTED &&
       effectiveProgressStatus(existing) === ProgressStatus.NOT_STARTED
@@ -487,7 +481,7 @@ export class TasksService {
       delete rest.progressStatus;
     }
 
-    // Concluida nao tem prioridade: se o estado final e COMPLETED, limpa.
+    // Completed has no priority: if the final status is COMPLETED, clear it.
     const finalStatus = rest.progressStatus ?? existing.progressStatus;
     const priorityIdUpdate =
       finalStatus === 'COMPLETED'
@@ -500,9 +494,9 @@ export class TasksService {
             }
           : {};
 
-    // Só mexemos em periodId se vier explicitamente no PATCH - e, tal como
-    // no create(), validamos sempre posse antes de aceitar (o user podia
-    // tentar mover a task para um período de outro user só adivinhando o
+    // We only touch periodId if it comes explicitly in the PATCH and, as
+    // in create(), we always validate ownership before accepting (the user could
+    // try to move the task into another user's period just by guessing the
     // UUID).
     const periodIdUpdate =
       periodId !== undefined
@@ -513,22 +507,22 @@ export class TasksService {
           }
         : {};
 
-    // Dependencia: so se valida quando o PATCH a traz.
-    // So quando o bloqueador MUDA: reenviar o mesmo nao volta a bloquear uma task que o user desbloqueou.
+    // Dependency: only validated when the PATCH brings it.
+    // Only when the blocker CHANGES: resending the same one does not lock again a task the user unlocked.
     const blockerPatch =
       rest.blockedByTaskId !== existing.blockedByTaskId
         ? await this.blockerPatch(userId, id, rest)
         : {};
 
-    // Mudar de Area: mesma regra do create() (oficial ou minha).
+    // Changing Area: same rule as create() (official or mine).
     if (rest.areaId !== undefined && rest.areaId !== existing.areaId) {
       await assertAreaAccessible(this.prisma, userId, rest.areaId);
     }
 
-    // Peso: so se valida quando sobe, ou quando a task muda de cadeira/
-    // periodo - editar o titulo de uma task numa cadeira ja cheia nao pode
-    // falhar por causa de pesos antigos.
-    // null = o user limpou o peso (nada a validar).
+    // Weight: only validated when it goes up, or when the task changes course/
+    // period. Editing the title of a task in an already full course must not
+    // fail because of old weights.
+    // null = the user cleared the weight (nothing to validate).
     const effectiveWeight =
       rest.weightPercentage !== undefined
         ? rest.weightPercentage
@@ -544,12 +538,12 @@ export class TasksService {
       rest.weightPercentage > (existing.weightPercentage ?? 0);
     const checkWeight = weightIncreased || (movedScope && !!effectiveWeight);
 
-    // Só mexemos em taskType/academicType se um dos dois vier no PATCH.
-    // Se só vier um dos dois, usamos o valor atual da task para o outro,
-    // para não apagar sem querer uma subcategoria já definida. Exceções:
-    // `academicType: null`/'' limpa a subcategoria, e se o tipo MUDA a
-    // subcategoria antiga nunca é reaproveitada (pertence ao tipo antigo e
-    // o resolveTypes rejeitava a troca com 400).
+    // We only touch taskType/academicType if either of the two comes in the PATCH.
+    // If only one comes, we use the current task value for the other,
+    // so as not to accidentally delete an already set subcategory. Exceptions:
+    // `academicType: null`/'' clears the subcategory, and if the type CHANGES the
+    // old subcategory is never reused (it belongs to the old type and
+    // resolveTypes rejected the swap with 400).
     let typeIds = {};
     if (type !== undefined || academicType !== undefined) {
       const effectiveType = type ?? existing.taskType.key;
@@ -563,10 +557,10 @@ export class TasksService {
       typeIds = await this.resolveTypes(effectiveType, effectiveAcademic);
     }
 
-    // Gestão automática de completedAt: só é tocado quando o progressStatus
-    // realmente muda de/para COMPLETED. Isto é o que torna o streak fiel
-    // guardamos o momento exato da conclusão em vez de usar a "date" (prazo)
-    // como proxy.
+    // Automatic completedAt management: only touched when progressStatus
+    // actually changes from/to COMPLETED. This is what keeps the streak faithful:
+    // we store the exact completion moment instead of using "date" (deadline)
+    // as a proxy.
     let completedAtUpdate: {
       completedAt?: Date | null;
       onTime?: null;
@@ -580,26 +574,26 @@ export class TasksService {
         completedAtUpdate = { completedAt: new Date() };
         justCompleted = true;
       } else if (wasCompleted && !willBeCompleted) {
-        // Reaberta: a resposta "acabaste a tempo?" deixa de valer e volta a
-        // ser perguntada quando se concluir de novo.
+        // Reopened: the answer "did you finish on time?" no longer applies and is
+        // asked again when completed again.
         completedAtUpdate = {
           completedAt: null,
           onTime: null,
           submissionOnTime: null,
         };
       }
-      // Se já estava COMPLETED e continua COMPLETED, não tocamos
-      // não queremos "reiniciar" a data de conclusão original.
+      // If it was already COMPLETED and stays COMPLETED, we do not touch it:
+      // we do not want to "reset" the original completion date.
     }
 
-    // "Adiada" = a nova data é MAIS TARDE que a que já lá estava. Uma
-    // task movida para uma data mais cedo (raro, mas acontece ao corrigir
-    // um erro de digitação) não conta - isto é uma contagem histórica de
-    // procrastinação, não "a data mudou". Comparação por getTime() em vez
-    // de string, para não depender do formato exato que o date-string do
-    // DTO vier a assumir.
+    // "Postponed" = the new date is LATER than the one already there. A
+    // task moved to an earlier date (rare, but happens when fixing
+    // a typo) does not count: this is a historical count of
+    // procrastination, not "the date changed". Compared by getTime() instead
+    // of string, so as not to depend on the exact format the DTO date-string
+    // may take.
     let postponedCountUpdate: { postponedCount?: { increment: number } } = {};
-    // Mexer no palpite de uma data por marcar/surpresa nao e adiar.
+    // Changing the guess of an unscheduled/surprise date is not postponing.
     if (date && countPostpone && hasFirmDate(existing.dateCertainty)) {
       const newDate = new Date(date);
       if (newDate.getTime() > existing.date.getTime()) {
@@ -607,12 +601,12 @@ export class TasksService {
       }
     }
 
-    // where: { id, userId } em vez de só { id } - o findFirst() acima já
-    // garante que a task é do utilizador antes de chegarmos aqui, mas
-    // repetir a condição de posse também no update final é defesa em
-    // profundidade sem custo: mesmo que um refactor futuro remova ou
-    // contorne o findFirst() de cima, isto continua sozinho a impedir um
-    // IDOR (um user a editar uma task de outro só por adivinhar o UUID).
+    // where: { id, userId } instead of just { id }: the findFirst() above already
+    // ensures the task belongs to the user before we get here, but
+    // repeating the ownership condition in the final update too is defence in
+    // depth at no cost: even if a future refactor removes or
+    // bypasses the findFirst() above, this alone still prevents an
+    // IDOR (a user editing another user's task just by guessing the UUID).
     const updateData = {
       ...rest,
       ...blockerPatch,
@@ -622,17 +616,17 @@ export class TasksService {
       ...periodIdUpdate,
       ...priorityIdUpdate,
       ...postponedCountUpdate,
-      // undefined = não mexe; null = tira o fim da série.
+      // undefined = do not touch; null = removes the end of the series.
       ...(recurrenceUntil !== undefined
         ? {
             recurrenceUntil: recurrenceUntil ? new Date(recurrenceUntil) : null,
           }
         : {}),
-      // undefined = não mexe; null = já está disponível.
+      // undefined = do not touch; null = already available.
       ...(availableFrom !== undefined
         ? { availableFrom: availableFrom ? new Date(availableFrom) : null }
         : {}),
-      // undefined = não mexe; null = volta a ser uma so fase.
+      // undefined = do not touch; null = back to a single phase.
       ...(submissionDate !== undefined
         ? {
             submissionDate: submissionDate
@@ -651,8 +645,8 @@ export class TasksService {
         include: TASK_INCLUDE,
       });
 
-    // B-42: quando o peso conta, validar e gravar com o lock do user na
-    // mesma transacao (dois PATCH em paralelo nao passam os 100%).
+    // B-42: when the weight counts, validate and write with the user lock in the
+    // same transaction (two parallel PATCHes do not exceed 100%).
     const task = checkWeight
       ? await runWithUserTaskLock(this.prisma, userId, async (tx) => {
           await assertWeightFits(
@@ -669,10 +663,10 @@ export class TasksService {
         })
       : await writeTask(this.prisma);
 
-    // Acabou de passar a COMPLETED: historico, próxima ocorrência (se
-    // repete), revisões espaçadas (se o user ativou) e desbloqueio dos
-    // dependentes. As tasks novas vão na resposta para o frontend as
-    // mostrar sem recarregar.
+    // Just became COMPLETED: history, next occurrence (if it
+    // repeats), spaced reviews (if the user enabled them) and unlocking of
+    // dependents. The new tasks go in the response so the frontend
+    // shows them without reloading.
     let spawnedTasks: ReturnType<TasksService['toResponse']>[] = [];
     if (justCompleted) {
       spawnedTasks = await this.applyCompletionSideEffects(userId, [
@@ -688,8 +682,8 @@ export class TasksService {
   }
 
   /**
-   * Valida o bloqueador pedido (se vier) e devolve o que acrescentar aos dados
-   * gravados: bloqueada enquanto o bloqueador estiver por concluir.
+   * Validates the requested blocker (if given) and returns what to add to the data
+   * written: locked while the blocker is not completed.
    */
   private async blockerPatch(
     userId: string,
@@ -707,8 +701,8 @@ export class TasksService {
   }
 
   /**
-   * Guarda no historico os campos que este PATCH mudou. Best-effort: falhar
-   * aqui nunca pode falhar a edicao que o user acabou de fazer.
+   * Stores in the history the fields this PATCH changed. Best-effort: a failure
+   * here must never fail the edit the user just made.
    */
   private async recordChanges(
     taskId: string,
@@ -723,12 +717,12 @@ export class TasksService {
       });
     } catch (error) {
       this.logger.warn(
-        `Historico da task ${taskId} nao gravado: ${(error as Error).message}`,
+        `History of task ${taskId} not saved: ${(error as Error).message}`,
       );
     }
   }
 
-  /** Alteracoes de uma task do user, mais recentes primeiro. */
+  /** Changes of a user task, most recent first. */
   async listChanges(userId: string, taskId: string) {
     const task = await this.prisma.task.findFirst({
       where: { id: taskId, userId },
@@ -750,9 +744,9 @@ export class TasksService {
   }
 
   /**
-   * Promove um passo da checklist a task própria: herda Area, tipo, período
-   * e prazo da task-mãe (fica sem peso, para o user ajustar), e o passo é
-   * removido da checklist. Tudo numa transação.
+   * Promotes a checklist step to its own task: inherits Area, type, period
+   * and deadline from the parent task (left without weight, for the user to adjust), and the step is
+   * removed from the checklist. All in one transaction.
    */
   async createFromSubtask(userId: string, taskId: string, subtaskId: string) {
     const parent = await this.prisma.task.findFirst({
@@ -764,7 +758,7 @@ export class TasksService {
     });
     if (!subtask) throw new NotFoundException('Subtask not found.');
 
-    // sortOrder calculado e usado com o lock do user (B-42): sem empates.
+    // sortOrder computed and used with the user lock (B-42): no ties.
     const created = await runWithUserTaskLock(
       this.prisma,
       userId,
@@ -776,7 +770,7 @@ export class TasksService {
             areaId: parent.areaId,
             title: subtask.title.slice(0, TASK_TITLE_MAX_LENGTH),
             date: parent.date,
-            // A data vem da task-mae, por isso a certeza sobre ela tambem.
+            // The date comes from the parent task, so the certainty about it does too.
             dateCertainty: parent.dateCertainty,
             sortOrder,
             taskTypeId: parent.taskTypeId,
@@ -784,7 +778,7 @@ export class TasksService {
             periodId: parent.periodId,
             difficulty: parent.difficulty,
             priorityId: parent.priorityId,
-            // Se o passo já estava feito, a task nasce concluída.
+            // If the step was already done, the task is born completed.
             ...(subtask.isDone
               ? {
                   progressStatus: 'COMPLETED' as const,
@@ -794,7 +788,7 @@ export class TasksService {
           },
           include: TASK_INCLUDE,
         });
-        // Posse na propria escrita (B-43), nao so no findFirst de cima.
+        // Ownership in the write itself (B-43), not only in the findFirst above.
         await tx.subtask.delete({
           where: { id: subtask.id, taskId, task: { userId } },
         });
@@ -805,8 +799,8 @@ export class TasksService {
   }
 
   /**
-   * Tasks criadas automaticamente quando uma task é concluída. Nunca lança:
-   * a conclusão já foi gravada e não deve falhar por causa disto.
+   * Tasks created automatically when a task is completed. Never throws:
+   * the completion is already saved and must not fail because of this.
    */
   private async spawnFollowUps(userId: string, task: TaskWithIncludes) {
     const spawned: ReturnType<TasksService['toResponse']>[] = [];
@@ -816,7 +810,7 @@ export class TasksService {
       spawned.push(...(await this.spawnSpacedReviews(userId, task)));
     } catch (error) {
       this.logger.error(
-        `Erro ao criar tasks automáticas: ${safePrismaSummary(error)}`,
+        `Error creating automatic tasks: ${safePrismaSummary(error)}`,
       );
     }
     return spawned;
@@ -836,7 +830,7 @@ export class TasksService {
     );
     if (!nextDate) return null;
 
-    // Concluir -> reabrir -> concluir outra vez não pode duplicar a próxima.
+    // Complete -> reopen -> complete again must not duplicate the next one.
     const duplicate = await this.prisma.task.findFirst({
       where: {
         userId,
@@ -849,7 +843,7 @@ export class TasksService {
     });
     if (duplicate) return null;
 
-    // sortOrder e insert com o lock do user (B-42).
+    // sortOrder and insert with the user lock (B-42).
     const created = await runWithUserTaskLock(this.prisma, userId, async (tx) =>
       tx.task.create({
         data: {
@@ -865,8 +859,8 @@ export class TasksService {
           periodId: task.periodId,
           weightPercentage: task.weightPercentage,
           difficulty: task.difficulty,
-          // O esforco repete-se; a certeza da data e o bloqueio nao (a proxima
-          // ocorrencia tem data calculada e comeca disponivel).
+          // Effort repeats; date certainty and locking do not (the next
+          // occurrence has a computed date and starts available).
           effort: task.effort,
           priorityId: task.priorityId,
           referenceLink: task.referenceLink,
@@ -875,7 +869,7 @@ export class TasksService {
           recurrenceFrequency: task.recurrenceFrequency,
           recurrenceInterval: task.recurrenceInterval,
           recurrenceUntil: task.recurrenceUntil,
-          // Duas fases: a entrega anda o mesmo que a data (mesma antecedência).
+          // Two phases: the submission moves the same as the date (same lead).
           ...(task.submissionDate
             ? {
                 submissionDate: new Date(
@@ -884,8 +878,8 @@ export class TasksService {
                 ),
               }
             : {}),
-          // notas e notas finais são desta ocorrência; a checklist volta
-          // toda por fazer.
+          // grades and final grades belong to this occurrence; the checklist comes back
+          // entirely undone.
           subtasks: {
             create: task.subtasks.map((s, index) => ({
               title: s.title,
@@ -899,8 +893,8 @@ export class TasksService {
     return this.toResponse(created);
   }
 
-  // Revisões leves a +1/+3/+7 dias depois de concluir uma task académica
-  // que NÃO é evento (testes/exames não se "revêem" depois de feitos).
+  // Light reviews at +1/+3/+7 days after completing an academic task
+  // that is NOT an event (tests/exams are not "reviewed" after being done).
   private async spawnSpacedReviews(userId: string, task: TaskWithIncludes) {
     if (task.spacedReviewOfTaskId) return [];
     if (!task.academicTypeId || task.academicType?.isEvent) return [];
@@ -919,7 +913,7 @@ export class TasksService {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
 
-    // sortOrder e inserts com o lock do user (B-42): as tres ou nenhuma.
+    // sortOrder and inserts with the user lock (B-42): all three or none.
     const created = await runWithUserTaskLock(
       this.prisma,
       userId,
@@ -956,10 +950,10 @@ export class TasksService {
   }
 
   /**
-   * Tasks que já passaram o prazo, ainda não marcadas como COMPLETED, e que
-   * ainda não foram "perguntadas" hoje (lastOverdueCheckAt é null ou é de
-   * um dia anterior a hoje). É a lista que alimenta o modal de "overdue
-   * check-in" no frontend, uma vez por dia por task, até responderes.
+   * Tasks past their deadline, not yet marked as COMPLETED, and not
+   * yet "asked about" today (lastOverdueCheckAt is null or from
+   * a day before today). It is the list that feeds the "overdue
+   * check-in" modal in the frontend, once a day per task, until you answer.
    */
   async findPendingOverdueCheckins(userId: string) {
     const { startOfToday, overdueCutoff } = computeOverdueWindow(new Date());
@@ -969,20 +963,20 @@ export class TasksService {
         userId,
         date: { lt: overdueCutoff },
         progressStatus: { not: 'COMPLETED' },
-        // Sem prazo real (por marcar/surpresa) ou bloqueada: nunca atrasada.
+        // No real deadline (unscheduled/surprise) or locked: never overdue.
         ...ACTIONABLE_DEADLINE_WHERE,
-        // Testes/exames (isEvent) nao sao entregas: ninguem "marca como feito"
-        // no proprio dia, por isso nunca geram a pergunta de atraso.
+        // Tests/exams (isEvent) are not submissions: nobody "marks as done"
+        // on the same day, so they never trigger the overdue question.
         NOT: { academicType: { isEvent: true } },
         OR: [
           { lastOverdueCheckAt: null },
           { lastOverdueCheckAt: { lt: startOfToday } },
         ],
-        // Uma task esquecida de um semestre já arquivado nunca deve voltar
-        // a perguntar "isto já está feito?" - ver regra de negócio da
-        // Fase 4 (isto é também o que o agente Go consulta para decidir
-        // bloqueios, já que corre pelo mesmo endpoint autenticado por
-        // API key, ver JwtOrApiKeyAuthGuard no controller).
+        // A forgotten task from an already archived semester must never
+        // ask "is this done already?" again, see the Phase 4
+        // business rule (this is also what the Go agent queries to decide
+        // blocks, since it runs through the same endpoint authenticated by
+        // API key, see JwtOrApiKeyAuthGuard in the controller).
         period: { isArchived: false },
       },
       include: TASK_INCLUDE,
@@ -993,17 +987,17 @@ export class TasksService {
   }
 
   /**
-   * Regista a resposta ao prompt de overdue check-in.
-   * - isCompleted true: a task passa mesmo a COMPLETED (mesma lógica de
-   *   completedAt do update() normal, para o streak continuar fiável), e
-   *   guarda a nota se vier (so quando concluida).
-   * - isCompleted false: só marcamos que já perguntámos - o progressStatus
-   *   fica como está. Por omissão a pergunta volta amanhã; com snoozeDays
-   *   só volta passados esses dias.
+   * Records the answer to the overdue check-in prompt.
+   * - isCompleted true: the task really becomes COMPLETED (same
+   *   completedAt logic as the normal update(), so the streak stays reliable), and
+   *   stores the grade if given (only when completed).
+   * - isCompleted false: we only mark that we already asked; progressStatus
+   *   stays as is. By default the question returns tomorrow; with snoozeDays
+   *   it only returns after those days.
    *
-   * Adiar N dias grava lastOverdueCheckAt no futuro (agora + N-1 dias): a
-   * query de findPendingOverdueCheckins só inclui tasks cuja marca seja
-   * anterior ao início de hoje, por isso uma marca futura esconde-a até lá.
+   * Snoozing N days stores lastOverdueCheckAt in the future (now + N-1 days): the
+   * findPendingOverdueCheckins query only includes tasks whose mark is
+   * before the start of today, so a future mark hides it until then.
    */
   async confirmOverdue(userId: string, id: string, dto: ConfirmOverdueDto) {
     const existing = await assertTaskOwned(this.prisma, userId, id);
@@ -1031,8 +1025,8 @@ export class TasksService {
       include: TASK_INCLUDE,
     });
 
-    // Concluir pelo check-in tem de fazer o mesmo que concluir pelo PATCH
-    // normal: proxima ocorrencia, revisoes espacadas e desbloquear dependentes.
+    // Completing via check-in has to do the same as completing via the normal
+    // PATCH: next occurrence, spaced reviews and unlocking dependents.
     const justCompleted =
       dto.isCompleted && existing.progressStatus !== 'COMPLETED';
     const spawnedTasks = justCompleted
@@ -1047,10 +1041,10 @@ export class TasksService {
   }
 
   /**
-   * Efeitos de uma task passar a COMPLETED, partilhados por update(),
-   * confirmOverdue() e bulkUpdateStatus() (S-01/B-29): historico, proximas
-   * ocorrencias/revisoes e desbloqueio das tasks que esperavam por ela.
-   * Nunca lanca (a conclusao ja esta gravada). Devolve as tasks criadas.
+   * Effects of a task becoming COMPLETED, shared by update(),
+   * confirmOverdue() and bulkUpdateStatus() (S-01/B-29): history, next
+   * occurrences/reviews and unlocking of the tasks waiting for it.
+   * Never throws (the completion is already saved). Returns the created tasks.
    */
   private async applyCompletionSideEffects(
     userId: string,
@@ -1070,7 +1064,7 @@ export class TasksService {
         );
       } catch (error) {
         this.logger.warn(
-          `Dependentes nao desbloqueados: ${(error as Error).message}`,
+          `Dependents not unlocked: ${(error as Error).message}`,
         );
       }
     }
@@ -1078,11 +1072,11 @@ export class TasksService {
   }
 
   /**
-   * Leva a mudanca de um prazo de classGroup para as tasks ligadas (de varios
-   * utilizadores), com as mesmas regras do update() (S-02): o peso so e
-   * aplicado se couber na cadeira de cada dono (senao a task mantem o peso
-   * antigo), adiar conta em postponedCount e fica historico. Cada escrita
-   * leva o userId do dono da task. Nunca lanca por causa de uma task.
+   * Carries a class group deadline change to the linked tasks (of several
+   * users), with the same rules as update() (S-02): the weight is only
+   * applied if it fits in each owner's course (otherwise the task keeps the old
+   * weight), postponing counts in postponedCount and history is recorded. Each write
+   * carries the userId of the task owner. Never throws because of one task.
    */
   async applyLinkedDeadlineChange(
     taskIds: string[],
@@ -1102,7 +1096,7 @@ export class TasksService {
         const postponed =
           hasFirmDate(existing.dateCertainty) &&
           changes.date.getTime() > existing.date.getTime();
-        // Validar o peso e gravar com o lock do dono da task (B-42).
+        // Validate the weight and write with the task owner lock (B-42).
         const task = await runWithUserTaskLock(
           this.prisma,
           existing.userId,
@@ -1153,7 +1147,7 @@ export class TasksService {
   }
 
   async remove(userId: string, id: string) {
-    // Existencia/posse sem carregar o TASK_INCLUDE todo (B-41).
+    // Existence/ownership without loading the whole TASK_INCLUDE (B-41).
     const owned = await this.prisma.task.findFirst({
       where: { id, userId },
       select: { id: true },
@@ -1161,12 +1155,12 @@ export class TasksService {
     if (!owned) {
       throw new NotFoundException(`Task not found or you don't have access.`);
     }
-    // O cascade apaga as linhas dos anexos, nao os ficheiros no bucket.
-    await this.taskAttachments.removeFilesForTasks(userId, [id]);
-    // deleteMany com { id, userId }: a posse fica na propria escrita e uma
-    // corrida (apagada entretanto) da 404 em vez de P2025.
-    const { count } = await this.prisma.task.deleteMany({
+    // Soft delete: attachments, history, study sessions and the Calendar link
+    // stay, so "Undo" brings everything back (SoftDeletePurgeService removes
+    // them later). updateMany: ownership stays in the write and a race gives 404.
+    const { count } = await this.prisma.task.updateMany({
       where: { id, userId },
+      data: { deletedAt: new Date() },
     });
     if (count === 0) {
       throw new NotFoundException(`Task not found or you don't have access.`);
@@ -1214,7 +1208,7 @@ export class TasksService {
         },
         data: { progressStatus, completedAt, priorityId: null },
       });
-      // Mesmos efeitos que concluir uma a uma (S-01/B-29).
+      // Same effects as completing one by one (S-01/B-29).
       await this.applyCompletionSideEffects(
         userId,
         pending.map((before) => ({
@@ -1231,7 +1225,7 @@ export class TasksService {
       return { count: result.count };
     }
 
-    // Duas escritas: ou ficam as duas ou nenhuma.
+    // Two writes: either both persist or neither.
     const [result, untouched] = await this.prisma.$transaction([
       this.prisma.task.updateMany({
         where: { id: { in: ids }, userId, progressStatus: 'COMPLETED' },
@@ -1266,38 +1260,46 @@ export class TasksService {
     return { count: result.count };
   }
 
-  /** Bulk reschedule - ver bulkRescheduleTasks (mesma regra de postponedCount do update()). */
+  /** Bulk reschedule, see bulkRescheduleTasks (same postponedCount rule as update()). */
   bulkReschedule(userId: string, ids: string[], date: Date) {
     return bulkRescheduleTasks(this.prisma, userId, ids, date);
   }
 
   /** Bulk delete - same ownership scoping as bulkUpdateStatus() above. */
   async bulkRemove(userId: string, ids: string[]) {
-    // removeFilesForTasks filtra por userId: ids de outra pessoa nao apagam nada.
-    await this.taskAttachments.removeFilesForTasks(userId, ids);
-    const result = await this.prisma.task.deleteMany({
+    const result = await this.prisma.task.updateMany({
       where: { id: { in: ids }, userId },
+      data: { deletedAt: new Date() },
     });
     return { count: result.count };
   }
 
-  /** "Anular" do apagar em massa - ver restoreTasks. */
-  bulkRestore(userId: string, items: RestoreTaskDto[]) {
-    return restoreTasks(
-      {
-        prisma: this.prisma,
-        create: (...args) => this.create(...args),
-        logger: this.logger,
-      },
-      userId,
-      items,
-    );
+  /** "Undo" of delete: brings soft-deleted tasks back, with the same id. */
+  async bulkRestore(userId: string, ids: string[]) {
+    const where = { userId, deletedAt: { gte: restoreCutoff() } };
+    const deleted = await this.prisma.task.findMany({
+      where: { ...where, id: { in: ids } },
+      select: { id: true },
+    });
+    const restoredIds = deleted.map((task) => task.id);
+    await this.prisma.task.updateMany({
+      where: { ...where, id: { in: restoredIds } },
+      data: { deletedAt: null },
+    });
+    const restored = await this.prisma.task.findMany({
+      where: { id: { in: restoredIds }, userId },
+      include: TASK_INCLUDE,
+    });
+    return {
+      restored: restored.map((task) => this.toResponse(task)),
+      failed: ids.filter((id) => !restoredIds.includes(id)),
+    };
   }
 
   /**
-   * Bulk delete dentro da transacao do chamador (import de pacote em modo
-   * substituir, B-27). Devolve os caminhos dos anexos: o chamador apaga-os
-   * do storage com removeAttachmentFiles so depois do commit.
+   * Bulk delete inside the caller's transaction (package import in replace
+   * mode, B-27). Returns the attachment paths: the caller deletes them
+   * from storage with removeAttachmentFiles only after the commit.
    */
   async bulkRemoveInTx(
     tx: Prisma.TransactionClient,
@@ -1370,25 +1372,25 @@ export class TasksService {
       await Promise.all([
         this.prisma.taskType.findMany({ where: { isActive: true } }),
         this.prisma.academicTaskType.findMany({ where: { isActive: true } }),
-        // Só Areas acessíveis a este user: uma Area privada de outro user
-        // fica fora do Map e a linha falha com "not found" (ver abaixo).
+        // Only Areas accessible to this user: another user's private Area
+        // is left out of the Map and the row fails with "not found" (see below).
         this.prisma.area.findMany({
           where: {
             id: { in: distinctAreaIds },
             ...accessibleAreaWhere(userId),
           },
         }),
-        // Sempre chamado, mesmo com distinctPeriodIds vazio (`in: []`
-        // devolve zero linhas, comportamento normal do Prisma - não é um
-        // caso especial). O ramo condicional que estava aqui antes
-        // (`? findMany(...) : Promise.resolve([])`) fazia o TypeScript
-        // perder a inferência do tipo do tuple inteiro devolvido por
-        // Promise.all (dois branches de Promise com tipos diferentes),
-        // o que degradava `ownedPeriods` (e por arrasto `areas` também)
-        // para `any[]` - a causa real dos 2 erros do `npm run lint`
+        // Always called, even with distinctPeriodIds empty (`in: []`
+        // returns zero rows, normal Prisma behaviour, not a special
+        // case). The conditional branch that was here before
+        // (`? findMany(...) : Promise.resolve([])`) made TypeScript
+        // lose the type inference of the whole tuple returned by
+        // Promise.all (two Promise branches with different types),
+        // which degraded `ownedPeriods` (and with it `areas` too)
+        // to `any[]`, the real cause of the 2 `npm run lint` errors
         // ("Unsafe member access .id on an any value" /
-        // "no-unsafe-assignment"). Uma query sempre-igual, sem ramo,
-        // resolve isto na origem em vez de apenas silenciar o aviso.
+        // "no-unsafe-assignment"). A query that is always the same, with no
+        // branch, fixes this at the source instead of only silencing the warning.
         this.prisma.academicPeriod.findMany({
           where: {
             id: { in: distinctPeriodIds },
@@ -1402,11 +1404,11 @@ export class TasksService {
     const areaById = new Map(areas.map((a) => [a.id, a]));
     const ownedPeriodById = new Map(ownedPeriods.map((p) => [p.id, p]));
 
-    // Orcamento de peso (100% por cadeira+periodo): chave de cada par.
+    // Weight budget (100% per course+period): key of each pair.
     const budgetKey = (areaId: string, periodId: string | null) =>
       `${areaId}|${periodId ?? ''}`;
-    // Cadeiras da folha agrupadas por periodo: um loadUsedWeightByArea
-    // (3 groupBy) por periodo em vez de um loadUsedWeight por cadeira (B-36).
+    // Sheet courses grouped by period: one loadUsedWeightByArea
+    // (3 groupBy) per period instead of one loadUsedWeight per course (B-36).
     const areasByPeriod = new Map<string | null, Set<string>>();
     for (const row of rows) {
       const periodId = row.periodId ?? activePeriodId ?? null;
@@ -1428,15 +1430,15 @@ export class TasksService {
     };
 
     const failed: FailedRow[] = [];
-    // Linhas validadas e ja com sortOrder, guardadas fora da transacao para o
-    // caminho linha a linha se o INSERT em lote falhar.
+    // Rows already validated and with sortOrder, kept outside the transaction for the
+    // row-by-row path if the batch INSERT fails.
     const plan: { ordered?: PreparedRow[] } = {};
 
     let createOutcomes: RowOutcome[];
     try {
-      // B-42: lock do user -> peso usado -> validacao -> sortOrder -> INSERT
-      // na mesma transacao. Dois imports (ou um import e um create) em
-      // paralelo nao passam os 100% da cadeira nem repetem sortOrder.
+      // B-42: user lock -> used weight -> validation -> sortOrder -> INSERT
+      // in the same transaction. Two imports (or one import and one create) in
+      // parallel do not exceed the course's 100% or repeat sortOrder.
       createOutcomes = await runWithUserTaskLock(
         this.prisma,
         userId,
@@ -1534,8 +1536,8 @@ export class TasksService {
             }
           });
 
-          // sortOrder (B-26): as importadas ficam no fim da ordem manual, como
-          // no create() (max atual + 1 + posicao na folha), em vez de todas a 0.
+          // sortOrder (B-26): imported tasks go to the end of the manual order, as
+          // in create() (current max + 1 + position in the sheet), instead of all at 0.
           const baseOrder = await nextTaskSortOrder(tx, userId);
           const ordered = prepared.map((item, index) => ({
             ...item,
@@ -1543,9 +1545,9 @@ export class TasksService {
           }));
           plan.ordered = ordered;
 
-          // Um so INSERT para a folha toda (B-26). A validacao ja foi feita em
-          // memoria, por isso so falhas raras (FK, BD) chegam aqui; nesse caso
-          // cai para o caminho linha a linha, que mantem o sucesso parcial.
+          // A single INSERT for the whole sheet (B-26). Validation was already done in
+          // memory, so only rare failures (FK, DB) reach this point; in that case it
+          // falls back to the row-by-row path, which keeps partial success.
           const createdRows =
             ordered.length > 0
               ? await tx.task.createManyAndReturn({
@@ -1561,12 +1563,12 @@ export class TasksService {
         },
       );
     } catch (error) {
-      // Falhou antes de haver linhas validadas (lock, leitura do peso): nao
-      // ha nada para tentar linha a linha.
+      // Failed before there were validated rows (lock, weight read): there is
+      // nothing to try row by row.
       const ordered = plan.ordered;
       if (!ordered) throw error;
-      // A transacao foi anulada pelo erro, por isso o caminho linha a linha
-      // corre fora dela (caso raro: FK ou BD).
+      // The transaction was rolled back by the error, so the row-by-row path
+      // runs outside it (rare case: FK or DB).
       this.logger.warn(
         `Task import bulk insert failed, retrying row by row: ${safePrismaSummary(error)}`,
       );
@@ -1637,11 +1639,11 @@ export class TasksService {
         orderBy: { order: 'asc' },
         include: { taskType: { select: { key: true } } },
       }),
-      // Já não é Object.values(Priority) - deixou de ser um enum, é um
-      // catálogo editável pelo admin (ver model Priority/PrioritiesModule).
-      // Mesma shape que taskTypes acima (key/label/colorHex), de propósito:
-      // o frontend trata as duas listas da mesma forma (PriorityBadge usa
-      // colorHex tal como as badges de TaskType).
+      // No longer Object.values(Priority): it stopped being an enum, it is a
+      // catalog editable by the admin (see model Priority/PrioritiesModule).
+      // Same shape as taskTypes above (key/label/colorHex), on purpose:
+      // the frontend treats both lists the same way (PriorityBadge uses
+      // colorHex like the TaskType badges).
       this.prisma.priority.findMany({
         where: { isActive: true },
         orderBy: { order: 'asc' },
@@ -1665,13 +1667,13 @@ export class TasksService {
     };
   }
 
-  // Resolve a key de Priority ("LOW", "HIGH", ou qualquer key nova que o
-  // admin venha a criar em /admin/priorities) para o id real na BD. Mesmo
-  // espírito do resolveTypes() logo abaixo, mas mais simples: sem
-  // hierarquia pai/filho para validar, e o campo é opcional (ver comentário
-  // em priorityId no schema.prisma) - omitido ou string vazia = sem
-  // priority definida, undefined passa direto para o Prisma como "não
-  // mexer neste campo".
+  // Resolves the Priority key ("LOW", "HIGH", or any new key that the
+  // admin may create in /admin/priorities) to the real DB id. Same
+  // spirit as resolveTypes() just below, but simpler: no parent/child
+  // hierarchy to validate, and the field is optional (see the comment
+  // on priorityId in schema.prisma). Omitted or empty string = no
+  // priority set, undefined goes straight to Prisma as "do not
+  // touch this field".
   private async resolvePriorityId(
     priorityKey: string | null | undefined,
   ): Promise<string | null | undefined> {
@@ -1688,9 +1690,9 @@ export class TasksService {
     return priority.id;
   }
 
-  // Resolve as keys ("ACADEMICO", "TRABALHO_PRATICO", ...) vindas do frontend
-  // para os IDs reais na BD, e valida que existem, estão ativas, e que a
-  // subcategoria académica pertence mesmo ao tipo indicado.
+  // Resolves the keys ("ACADEMICO", "TRABALHO_PRATICO", ...) coming from the frontend
+  // to the real DB IDs, and validates that they exist, are active, and that the
+  // academic subcategory really belongs to the given type.
   private async resolveTypes(typeKey: string, academicTypeKey?: string | null) {
     const taskType = await this.prisma.taskType.findUnique({
       where: { key: typeKey },
@@ -1760,7 +1762,7 @@ export class TasksService {
     return { taskTypeId: taskType.id, academicTypeId: academicType.id };
   }
 
-  // Substituímos o "any" pelo tipo gerado pelo Prisma
+  // We replaced "any" with the type generated by Prisma
   private toResponse(task: TaskWithIncludes) {
     const {
       taskType,
@@ -1773,9 +1775,9 @@ export class TasksService {
       ...rest
     } = task;
 
-    // A declaração "void" marca as variáveis como lidas pelo interpretador,
-    // o que previne o erro @typescript-eslint/no-unused-vars sem teres
-    // de apagar os IDs da desestruturação.
+    // The "void" statement marks the variables as read by the interpreter,
+    // which prevents the @typescript-eslint/no-unused-vars error without having
+    // to remove the IDs from the destructuring.
     void taskTypeId;
     void academicTypeId;
     void priorityId;
@@ -1784,10 +1786,10 @@ export class TasksService {
     const shownPriority = rest.progressStatus === 'COMPLETED' ? null : priority;
     return {
       ...rest,
-      // Bloqueada/ainda nao aberta nao se pode comecar: mostra NOT_STARTED
-      // sem tocar no estado guardado (ao desbloquear volta ao normal).
+      // Blocked/not open yet cannot be started: shows NOT_STARTED
+      // without touching the stored state (back to normal once unblocked).
       progressStatus: effectiveProgressStatus(rest, now),
-      // So uma sugestao (nunca aplicada sozinha); ver priority-suggestion.util.
+      // Only a suggestion (never applied on its own); see priority-suggestion.util.
       suggestedPriorityKey: suggestPriorityKey(
         rest,
         shownPriority?.key ?? null,
@@ -1796,21 +1798,21 @@ export class TasksService {
       attachmentCount: _count?.attachments ?? 0,
       type: taskType.key,
       academicType: academicType?.key ?? null,
-      // Tipos de data fixa (testes, exames): o momento em que se marca como
-      // feito nunca conta como atraso (ver wasCompletedOnTime no frontend).
+      // Fixed-date types (tests, exams): the moment it is marked as
+      // done never counts as late (see wasCompletedOnTime in the frontend).
       academicTypeIsEvent: academicType?.isEvent ?? false,
-      // priority.key mantém a mesma forma de string que o frontend já
-      // usava com o enum antigo (values.priority etc.) - zero mudança
-      // nos formulários. colorHex vai à parte para a PriorityBadge não
-      // precisar de repetir a lista de cores localmente, mesmo raciocínio
-      // que levou taskType a já incluir colorHex.
-      // Concluida nao mostra prioridade (tambem para dados antigos).
+      // priority.key keeps the same string form the frontend already
+      // used with the old enum (values.priority etc.): zero change
+      // in the forms. colorHex goes separately so PriorityBadge does not
+      // need to repeat the color list locally, the same reasoning
+      // that led taskType to already include colorHex.
+      // A completed task shows no priority (also for old data).
       priority: shownPriority?.key ?? null,
       priorityLabel: shownPriority?.label ?? null,
       priorityColorHex: shownPriority?.colorHex ?? null,
-      // Ordem definida em /admin/priorities (menor = mais prioritário, mesma
-      // convenção do resto dos catálogos) - null para tasks sem prioridade,
-      // usado pelo modo de ordenação "Priority" em Tasks.tsx.
+      // Order set in /admin/priorities (lower = higher priority, same
+      // convention as the other catalogs), null for tasks without priority,
+      // used by the "Priority" sort mode in Tasks.tsx.
       priorityOrder: shownPriority?.order ?? null,
     };
   }

@@ -15,7 +15,8 @@ interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   size?: SegmentedControlSize;
-  // Fundo do trilho: 'raised' em cima de paineis escuros, 'sunken' dentro de barras ja cinzentas.
+  // Track background: 'raised' on top of dark panels, 'sunken' inside bars
+  // that are already gray.
   surface?: 'raised' | 'sunken';
   className?: string;
 }
@@ -30,9 +31,9 @@ const SURFACE_CLASS = {
   sunken: 'bg-neutral-950',
 } as const;
 
-// Grupo de botoes em que so um esta ativo (tipo de entrada, ordenacao,
-// ferramenta de desenho). Antes havia uma copia em cada um. A pilula do
-// ativo desliza entre opcoes.
+// Button group where only one is active (entry type, sorting, drawing
+// tool). Before there was a copy in each one. The active pill slides
+// between options.
 export default function SegmentedControl<T extends string>({
   options,
   value,

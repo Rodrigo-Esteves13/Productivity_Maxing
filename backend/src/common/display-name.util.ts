@@ -1,7 +1,8 @@
 /**
- * Nome a mostrar em pushes e avisos: User.name e opcional (contas criadas
- * por email/password podem nao ter), por isso cai para a parte local do
- * email, como ja faziam os avisos do caderno. Nunca devolve so espacos.
+ * Name to show in pushes and notifications: User.name is optional (accounts
+ * created by email/password may not have one), so it falls back to the local
+ * part of the email, as the notebook notifications already did. Never returns
+ * only spaces.
  */
 export function pushDisplayName(
   user: { name?: string | null; email?: string | null } | null | undefined,

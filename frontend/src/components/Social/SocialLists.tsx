@@ -17,7 +17,7 @@ export type SocialListSection = 'incoming' | 'outgoing' | 'friends' | 'blocked';
 
 interface Props {
   data: SocialOverview;
-  /** Que listas mostrar (cada separador do Social mostra as suas). */
+  /** Which lists to show (each Social tab shows its own). */
   sections: SocialListSection[];
   onAccept: (friendshipId: string) => Promise<boolean>;
   onRemove: (friendshipId: string) => Promise<boolean>;
@@ -25,7 +25,7 @@ interface Props {
   onUnblock: (userId: string) => Promise<boolean>;
   outgoingGrants: OutgoingGrant[];
   onRequestNotes: (ownerId: string) => Promise<boolean>;
-  /** Cancela um pedido pendente ou deixa de ler um caderno aprovado. */
+  /** Cancels a pending request or stops reading an approved notebook. */
   onRemoveGrant: (grantId: string) => Promise<boolean>;
 }
 
@@ -65,8 +65,8 @@ export default function SocialLists({
 }: Props) {
   const { t, lang } = useI18n();
   const { notify, confirm: confirmDialog } = useFeedback();
-  // Acoes em curso (por id): o botao fica desativado ate a resposta chegar,
-  // para nao enviar duas vezes.
+  // Actions in progress (by id): the button stays disabled until the response arrives,
+  // so it does not send twice.
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [friendSort, setFriendSort] = useState<FriendSort>('name');
   const search = useListSearch(data.friends, (f) => [f.name]);
@@ -243,7 +243,7 @@ export default function SocialLists({
               {t('social.friend.open')}
             </Link>
             {notesControl(f.userId)}
-            {/* Remover e bloquear ficam no perfil: aqui so o que se usa no dia a dia. */}
+            {/* Remove and block stay in the profile: here only what is used day to day. */}
           </PersonRow>
         ))}
       </Section>

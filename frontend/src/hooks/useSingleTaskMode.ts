@@ -3,8 +3,8 @@ import { OFF_BY_DEFAULT, usePersistedState } from './usePersistedState';
 
 const STORAGE_KEY = STORAGE_KEYS.singleTaskMode;
 
-// Modo "uma so task" do Dashboard (ver lib/mostUrgentTask.ts). Preferencia
-// local do browser, desligada por omissao.
+// "Single task" mode of the Dashboard (see lib/mostUrgentTask.ts). Local
+// browser preference, off by default.
 export function useSingleTaskMode() {
   const [isSingleTaskMode, setIsSingleTaskMode] = usePersistedState(STORAGE_KEY, OFF_BY_DEFAULT);
 

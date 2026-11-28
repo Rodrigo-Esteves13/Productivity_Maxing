@@ -3,7 +3,7 @@ import { getSharedWithMe, respondToInvitation, type SharedWithMeItem } from '../
 import { useLivePolled } from './useLivePolled';
 import * as bus from '../lib/bus';
 
-/** ok=false se falhou; token da nota quando aceitou (para a abrir logo). */
+/** ok=false if it failed; note token when accepted (to open it right away). */
 export interface InvitationAnswer {
   ok: boolean;
   token: string | null;
@@ -13,16 +13,16 @@ export interface UseSharedWithMeResult {
   items: SharedWithMeItem[];
   isLoading: boolean;
   hasError: boolean;
-  /** Aceitar/recusar um convite. */
+  /** Accept/decline an invite. */
   respond: (requestId: string, accept: boolean) => Promise<InvitationAnswer>;
 }
 
-// Polling de seguranca por omissao (o push e voltar ao separador ja refrescam).
+// Default safety polling (push and returning to the tab already refresh).
 const DEFAULT_POLL_MS = 15000;
 const NO_ITEMS: SharedWithMeItem[] = [];
 
 export function useSharedWithMe({ intervalMs = DEFAULT_POLL_MS }: { intervalMs?: number } = {}): UseSharedWithMeResult {
-  // Um pedido pendente passa a aprovado sem F5 (push + polling).
+  // A pending request becomes approved without F5 (push + polling).
   const { data: items, isLoading, hasError, load } = useLivePolled({
     fetcher: getSharedWithMe,
     initial: NO_ITEMS,

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 interface LegalLinkProps {
   href: string;
   children: ReactNode;
-  /** false para rotas internas (usa <Link>), true (default) para externas/mailto */
+  /** false for internal routes (uses <Link>), true (default) for external/mailto */
   external?: boolean;
 }
 

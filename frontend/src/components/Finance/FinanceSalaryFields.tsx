@@ -15,21 +15,21 @@ const BADGE_REASONS = ['WITHHELD_FIRST', 'WITHHELD_RELEASE'];
 interface FinanceSalaryFieldsProps {
   value: SalaryState;
   onChange: (patch: Partial<SalaryState>) => void;
-  /** Pergunta "ja recebeste": so rendimento mensal. */
+  /** "Did you already receive" question: monthly income only. */
   showReceived: boolean;
-  /** Atraso no pagamento: so rendimento mensal. */
+  /** Payment delay: monthly income only. */
   showArrears: boolean;
-  /** Retencao do empregador: rendimento que se repete. */
+  /** Employer withholding: repeating income. */
   showWithheld: boolean;
-  /** Regra "primeiro dia util do mes seguinte" ja e um atraso de 1 mes. */
+  /** "First business day of next month" rule is already a 1 month delay. */
   stacksWithRule: boolean;
   preview: PreviewOccurrence[];
   currency: string;
   hasEndDate: boolean;
 }
 
-// Perguntas guiadas para um salario: ja recebeu este mes, pago com atraso e
-// retencao do empregador, com as proximas 3 ocorrencias estimadas.
+// Guided questions for a salary: already received this month, paid late and
+// employer withholding, with the next 3 estimated occurrences.
 export default function FinanceSalaryFields({
   value,
   onChange,

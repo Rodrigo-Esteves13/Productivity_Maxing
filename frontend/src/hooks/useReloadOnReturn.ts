@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 
-// true no separador visivel. Fora de um painel mantido montado vale sempre true.
+// true in the visible tab. Outside a kept-mounted panel it is always true.
 export const TabActiveContext = createContext(true);
 
-// Um separador que fica montado (components/UI/KeepAlivePanels) volta a ler os
-// dados quando o utilizador regressa a ele. `reload` tem de ser silencioso (o
-// do useLoadOnce e), para o conteudo nao voltar ao esqueleto.
+// A tab that stays mounted (components/UI/KeepAlivePanels) reads the data
+// again when the user returns to it. `reload` must be silent (the useLoadOnce
+// one is), so the content does not go back to the skeleton.
 export function useReloadOnReturn(...reloads: (() => void)[]): void {
   const isActive = useContext(TabActiveContext);
   const wasActiveRef = useRef(isActive);

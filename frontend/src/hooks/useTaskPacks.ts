@@ -47,7 +47,7 @@ export function useTaskPacks() {
     void load();
   }, [load]);
 
-  // null = criado; texto = mensagem de erro (da API quando ha) para o modal.
+  // null = created; text = error message (from the API when there is one) for the modal.
   const create = useCallback(async (name: string, taskIds: string[]): Promise<string | null> => {
     setIsSaving(true);
     try {
@@ -74,7 +74,7 @@ export function useTaskPacks() {
     }
   }, [notify]);
 
-  // Muda so o nome: o link partilhado nao muda.
+  // Changes only the name: the shared link does not change.
   const rename = useCallback(async (id: string, name: string): Promise<boolean> => {
     try {
       const updated = await renameTaskPack(id, name);
@@ -91,7 +91,7 @@ export function useTaskPacks() {
     setPacks((prev) => prev.map((p) => (p.id === id ? { ...p, itemCount } : p)));
   }, []);
 
-  // null = falhou (o componente mostra o erro).
+  // null = failed (the component shows the error).
   const publish = useCallback(async (id: string): Promise<PackSyncResult | null> => {
     try {
       return await publishTaskPack(id);

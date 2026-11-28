@@ -1,16 +1,16 @@
-// Helpers numéricos puros para a feature de previsão de duração (ver
-// PredictionService). Sem dependências - escrito à mão em vez de puxar
-// uma lib de álgebra linear, porque as matrizes aqui são sempre pequenas
-// (nº de features + bias, no máximo 5-6).
+// Pure numeric helpers for the duration prediction feature (see
+// PredictionService). No dependencies, handwritten instead of pulling in
+// a linear algebra lib, because the matrices here are always small
+// (number of features + bias, at most 5-6).
 
 export interface Scaler {
   mean: number;
   std: number;
 }
 
-// Standardização z-score: (x - mean) / std, com proteção contra uma
-// coluna de variância zero (ex: todas as tasks de treino calharem ter
-// exatamente a mesma dificuldade) que faria uma divisão por zero.
+// Z-score standardization: (x - mean) / std, with protection against a
+// zero variance column (e.g. all training tasks happening to have
+// exactly the same difficulty) which would cause a division by zero.
 export function fitScaler(values: number[]): Scaler {
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
   const variance =
@@ -27,21 +27,21 @@ export function invertScaler(scaledValue: number, scaler: Scaler): number {
   return scaledValue * scaler.std + scaler.mean;
 }
 
-// Ordinary Least Squares pelas equações normais: beta = (X^T X)^-1 X^T y.
-// X já vem com a coluna de bias incluída (um 1 no início de cada linha)
-// quando chega aqui. Resolvido por eliminação de Gauss-Jordan sobre a
-// matriz aumentada [X^T X | X^T y] - adequado para o nº de features
-// sempre pequeno desta feature, NÃO seria a escolha certa para nada de
-// dimensão mais alta.
+// Ordinary Least Squares via the normal equations: beta = (X^T X)^-1 X^T y.
+// X already includes the bias column (a 1 at the start of each row)
+// when it arrives here. Solved by Gauss-Jordan elimination on the
+// augmented matrix [X^T X | X^T y], suitable for the always small number of
+// features of this feature, it would NOT be the right choice for anything of
+// higher dimension.
 //
-// RIDGE_LAMBDA (regularização de Ridge, aplicada à diagonal, excluindo o
-// bias): com tão poucas linhas de treino quanto o mínimo de 10 e 5
-// colunas (bias + 4 features), X^T X pode ficar quase singular se duas
-// features calharem correlacionadas nos dados deste user em concreto
-// (ex: todas as tasks HARD também terem weightPercentage alto). Sem
-// isto, a eliminação de Gauss-Jordan explodiria ou devolveria
-// coeficientes absurdos numa matriz quase singular, em vez de só uma
-// previsão pouco precisa.
+// RIDGE_LAMBDA (Ridge regularization, applied to the diagonal, excluding the
+// bias): with as few training rows as the minimum of 10 and 5
+// columns (bias + 4 features), X^T X can become nearly singular if two
+// features happen to be correlated in the data of this specific user
+// (e.g. all HARD tasks also having high weightPercentage). Without
+// this, Gauss-Jordan elimination would blow up or return
+// absurd coefficients on a nearly singular matrix, instead of just an
+// imprecise prediction.
 const RIDGE_LAMBDA = 0.5;
 
 export function solveOls(X: number[][], y: number[]): number[] {
@@ -72,9 +72,9 @@ export function solveOls(X: number[][], y: number[]): number[] {
   return gaussJordanSolve(XtX, Xty);
 }
 
-// Resolve A * beta = b para beta, por eliminação de Gauss-Jordan com
-// pivotagem parcial. A matriz de entrada nunca é mutada - trabalha-se
-// sempre sobre uma cópia local aumentada [A | b].
+// Solves A * beta = b for beta, by Gauss-Jordan elimination with
+// partial pivoting. The input matrix is never mutated: work is always
+// done on a local augmented copy [A | b].
 function gaussJordanSolve(A: number[][], b: number[]): number[] {
   const n = A.length;
   const M = A.map((row, i) => [...row, b[i]]);
@@ -90,9 +90,9 @@ function gaussJordanSolve(A: number[][], b: number[]): number[] {
 
     const pivot = M[col][col];
     if (Math.abs(pivot) < 1e-10) {
-      // Singular mesmo depois da regularização de Ridge - extremamente
-      // improvável dado RIDGE_LAMBDA acima, mas falha em segurança em vez
-      // de dividir por quase-zero e devolver coeficientes de lixo.
+      // Singular even after Ridge regularization. Extremely
+      // unlikely given RIDGE_LAMBDA above, but fails safely instead
+      // of dividing by near zero and returning garbage coefficients.
       throw new Error('Matrix is singular, cannot solve for OLS coefficients.');
     }
 

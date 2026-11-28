@@ -13,10 +13,10 @@ import {
 import { useI18n } from '../i18n/useI18n';
 import { useUndoableDelete } from './useUndoableDelete';
 
-// Componentes de nota de UMA cadeira num periodo concreto. As funcoes de
-// escrita lancam o erro (o painel mostra a mensagem do servidor) e, quando
-// correm bem, substituem o componente pela versao devolvida (ja com a nota
-// agregada recalculada).
+// Grade components of ONE course in a specific period. Write functions throw
+// the error (the panel shows the server message) and, when they succeed,
+// replace the component with the returned version (already with the
+// aggregated grade recalculated).
 export function useGradeComponents(areaId: string, periodId: string | null) {
   const { t } = useI18n();
   const offerUndoDelete = useUndoableDelete();
@@ -45,7 +45,7 @@ export function useGradeComponents(areaId: string, periodId: string | null) {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- t muda com o idioma, nao deve refazer o pedido
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes with the language, must not redo the request
   }, [areaId, periodId]);
 
   const replace = useCallback((next: GradeComponent) => {

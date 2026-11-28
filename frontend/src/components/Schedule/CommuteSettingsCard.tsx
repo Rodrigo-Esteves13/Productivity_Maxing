@@ -17,8 +17,8 @@ interface CommuteSettingsCardProps {
   onUserUpdate: (user: User) => void;
 }
 
-// Nem todo o estudante tem carro - estas são as opções que a Distance
-// Matrix API aceita (ver ScheduleService.estimateCommute).
+// Not every student has a car. These are the options the Distance
+// Matrix API accepts (see ScheduleService.estimateCommute).
 const COMMUTE_MODE_OPTIONS: { value: CommuteMode; label: string }[] = [
   { value: 'WALKING', get label() { return translateNow('ui.commuteWalking'); } },
   { value: 'TRANSIT', get label() { return translateNow('ui.commuteTransit'); } },
@@ -26,8 +26,8 @@ const COMMUTE_MODE_OPTIONS: { value: CommuteMode; label: string }[] = [
   { value: 'DRIVING', get label() { return translateNow('ui.commuteCar'); } },
 ];
 
-// "480" -> "08:00", para popular um <input type="time">. Sem valor
-// (null/undefined) -> string vazia, o time-picker fica em branco.
+// "480" -> "08:00", to populate an <input type="time">. No value
+// (null/undefined) -> empty string, the time picker stays blank.
 function minutesToTimeValue(minutes: number | null): string {
   if (minutes == null) return '';
   const h = Math.floor(minutes / 60)
@@ -37,7 +37,7 @@ function minutesToTimeValue(minutes: number | null): string {
   return `${h}:${m}`;
 }
 
-// "08:00" -> 480. String vazia -> null (utilizador limpou o campo).
+// "08:00" -> 480. Empty string -> null (user cleared the field).
 function timeValueToMinutes(value: string): number | null {
   if (!value) return null;
   const [h, m] = value.split(':').map(Number);
@@ -62,8 +62,8 @@ export default function CommuteSettingsCard({ user, onUserUpdate }: CommuteSetti
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Se o user global mudar por fora (outro separador, outro componente),
-  // repõe os campos - mesma lógica do useEffect em EditProfileModal.
+  // If the global user changes from outside (another tab, another component),
+  // resets the fields. Same logic as the useEffect in EditProfileModal.
   useEffect(() => {
     setCommuteMinutes(user.commuteMinutes != null ? String(user.commuteMinutes) : '');
     setCommuteMode(user.commuteMode);
@@ -102,8 +102,8 @@ export default function CommuteSettingsCard({ user, onUserUpdate }: CommuteSetti
     setError('');
     setSuccessMessage('');
 
-    // Campo vazio -> null (limpa o valor guardado), nao undefined (que o
-    // backend trata como "nao mexer" e o "Saved." mentia).
+    // Empty field -> null (clears the saved value), not undefined (which the
+    // backend treats as "do not touch" and "Saved." would lie).
     const parsedCommute = commuteMinutes.trim() ? Number(commuteMinutes) : null;
     if (parsedCommute !== null && (Number.isNaN(parsedCommute) || parsedCommute < 0)) {
       setError(t('ui.commuteTimeMustBeA'));
@@ -124,7 +124,7 @@ export default function CommuteSettingsCard({ user, onUserUpdate }: CommuteSetti
         commuteMode,
         homeAddress: homeAddress.trim() || null,
         campusAddress: campusAddress.trim() || null,
-        // Os dois vazios (validado acima) -> null nos dois, remove a janela.
+        // Both empty (validated above) -> null in both, removes the window.
         quietHoursStart: startMinutes,
         quietHoursEnd: endMinutes,
       });

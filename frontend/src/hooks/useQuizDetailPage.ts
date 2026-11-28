@@ -40,19 +40,20 @@ import { useQuizCardsSent, useQuizFocusPrefs, useQuizLastExam, useQuizLastWrong,
 
 type View = 'home' | 'run' | 'results';
 
-// Tentativa guardada no ecra de resultados: so as respondidas, mais o que estava planeado.
+// Attempt stored for the results screen: only the answered ones, plus what was
+// planned.
 interface FinishedAttempt {
   session: QuizSession;
   planned: number;
 }
 
-// Estado e acoes da pagina de um quiz: carregar, fazer a tentativa e gerir.
+// State and actions of a quiz page: load, take the attempt and manage.
 export function useQuizDetailPage() {
   const { t } = useI18n();
   const { quizId = '' } = useParams<{ quizId: string }>();
   const navigate = useNavigate();
   const { notify } = useFeedback();
-  // ?share=1 (Social > As minhas partilhas) abre logo a partilha.
+  // ?share=1 (Social > As minhas partilhas) opens sharing right away.
   const [searchParams, setSearchParams] = useSearchParams();
   const isShareOpen = searchParams.get('share') === '1';
   const setShareOpen = (open: boolean) => setSearchParams(open ? { share: '1' } : {}, { replace: true });
@@ -64,7 +65,7 @@ export function useQuizDetailPage() {
   const lastExam = useQuizLastExam(quizId);
   const focusPrefs = useQuizFocusPrefs(quizId);
   const study = useActiveStudySession();
-  // Tentativa a espera da resposta do aviso de foco.
+  // Attempt waiting for the answer to the focus prompt.
   const [pendingStart, setPendingStart] = useState<{ mode: QuizMode; picked: QuizQuestion[] } | null>(null);
   const [view, setView] = useState<View>('home');
   const [finished, setFinished] = useState<FinishedAttempt | null>(null);
@@ -73,7 +74,8 @@ export function useQuizDetailPage() {
   const [isRenaming, setIsRenaming] = useState(false);
   const confirm = useConfirmAction(t('quizzes.deleteError'));
   const resetConfirm = useConfirmAction(t('quizzes.reset.error'));
-  // Titulo de uma linha: o ficheiro pode trazer **marcas** (de <b>) que aqui nao se desenham.
+  // Single line title: the file may bring **marks** (from <b>) that are not
+  // drawn here.
   const title = quiz ? stripQuizMarkdown(quiz.title) : t('quizzes.title');
   useDocumentTitle(title);
 
@@ -85,8 +87,8 @@ export function useQuizDetailPage() {
   }, [quizId]);
   useEffect(load, [load]);
 
-  // Geradores ligados e o quiz "jogavel": o guardado mais as perguntas geradas
-  // da tentativa em curso ou acabada (refeitas a partir dos ids).
+  // Generators on and the "playable" quiz: the saved one plus the generated
+  // questions of the ongoing or finished attempt (rebuilt from the ids).
   const kinds = useMemo(() => enabledKinds(quiz?.generators), [quiz]);
   const playQuiz = useMemo(() => {
     if (!quiz) return null;
@@ -94,7 +96,7 @@ export function useQuizDetailPage() {
     return withGenerated(quiz, ids, kinds, t);
   }, [quiz, storedSession, finished, kinds, t]);
 
-  // Sessao guardada que nao bate certo com este quiz (ids ou indices) e descartada.
+  // A stored session that does not match this quiz (ids or indices) is discarded.
   const session = useMemo(
     () => (playQuiz && storedSession && sessionFitsQuiz(storedSession, playQuiz) ? storedSession : null),
     [playQuiz, storedSession],
@@ -104,17 +106,17 @@ export function useQuizDetailPage() {
   }, [quiz, storedSession, session, clear]);
 
   const questions = useMemo(() => new Map((playQuiz?.questions ?? []).map((q) => [q.id, q])), [playQuiz]);
-  // Quizzes gravados antes das figuras nao trazem o campo.
+  // Quizzes saved before figures do not carry the field.
   const figures = useMemo(() => playQuiz?.figures ?? {}, [playQuiz]);
   const score = useMemo(() => (playQuiz && finished ? scoreSession(playQuiz, finished.session) : null), [playQuiz, finished]);
-  // So as erradas que ainda nao foram para as flashcards.
+  // Only the wrong ones that have not gone to the flashcards yet.
   const unsentWrong = useMemo(() => {
     const already = new Set(sent);
     return (score?.results ?? []).filter((r) => !r.right && !already.has(r.question.id)).map((r) => r.question);
   }, [score, sent]);
 
-  // Fazer um quiz e estudar: sem sessao de foco ativa, pergunta primeiro se
-  // quer contar o tempo para a cadeira/task (salvo "nao perguntar mais").
+  // Taking a quiz is studying: without an active focus session, asks first
+  // whether to count the time for the course/task (unless "do not ask again").
   const start = (mode: QuizMode, picked: QuizQuestion[]) => {
     if (!quiz || picked.length === 0) return;
     if (!study.activeSession && !focusPrefs.optedOut) {
@@ -131,7 +133,7 @@ export function useQuizDetailPage() {
     setView('run');
   };
 
-  // A sessao de foco que a tentativa abriu fecha com ela (pede a nota de foco).
+  // The focus session the attempt opened closes with it (asks for the focus rating).
   const stopQuizFocus = useCallback(() => {
     if (focusPrefs.sessionId && study.activeSession?.id === focusPrefs.sessionId) void study.stop();
     focusPrefs.setSessionId(null);
@@ -142,7 +144,7 @@ export function useQuizDetailPage() {
     const now = Date.now();
     const judged = judgeAttempt(playQuiz, session, now, countBlanks);
     if (!judged) {
-      // Sessao estragada: nao deixa uma promessa rejeitada nem a pagina presa.
+      // Broken session: does not leave a rejected promise or the page stuck.
       clear();
       stopQuizFocus();
       setView('home');
@@ -159,7 +161,8 @@ export function useQuizDetailPage() {
     }
     setFinished({ session: counted, planned: verdict.planned });
     setView('results');
-    // Geradas nao entram na area de erradas (cada uma e unica); contam por tipo nas estatisticas.
+    // Generated ones do not go into the wrong answers area (each is unique); they
+    // count by type in the statistics.
     lastWrong.record(
       result.results.filter((r) => !parseGeneratedId(r.question.id)).map((r) => ({ id: r.question.id, response: r.item.response, right: r.right })),
     );
@@ -194,7 +197,7 @@ export function useQuizDetailPage() {
     if (pending) beginAttempt(pending.mode, pending.picked);
   };
 
-  // O id da sessao so se sabe depois do start: liga a sessao nova a tentativa.
+  // The session id is only known after start: links the new session to the attempt.
   useEffect(() => {
     if (focusPrefs.sessionId === 'pending' && study.activeSession) focusPrefs.setSessionId(study.activeSession.id);
   }, [focusPrefs, study.activeSession]);
@@ -217,7 +220,7 @@ export function useQuizDetailPage() {
     }
   };
 
-  // Limpezas do historico e das estatisticas: confirmadas, depois recarrega o quiz.
+  // History and statistics cleanups: confirmed, then reloads the quiz.
   const requestReset = (kind: 'history' | 'stats' | 'wrong') =>
     resetConfirm.request({
       title: t(`quizzes.reset.${kind}.title`),

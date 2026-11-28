@@ -19,8 +19,8 @@ import {
   type FeedbackStatusFilter,
 } from '../feedback.constants';
 
-// Sem nenhum parametro, GET /feedback devolve o array de sempre; com algum,
-// devolve { total, items, counts, languages }.
+// Without any parameter, GET /feedback returns the array as always; with any,
+// returns { total, items, counts, languages }.
 export class QueryFeedbackDto {
   @ApiPropertyOptional()
   @IsOptional()

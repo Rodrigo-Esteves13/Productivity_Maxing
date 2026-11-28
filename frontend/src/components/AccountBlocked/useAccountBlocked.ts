@@ -12,24 +12,24 @@ export type LoadState =
   | { status: 'error' }
   | { status: 'loaded'; data: AccountStatusInfo };
 
-// Mesmo intervalo do poll em AccountStatusWatcher.tsx - aqui é o lado "já
-// estou no ecrã de bloqueio", para uma appeal resolvida (ou o
-// suspend/ban ser levantado diretamente) aparecer sozinha, sem precisar
-// de refresh manual. Também é o que faz a contagem decrescente abaixo
-// avançar sem precisar de um segundo timer só para isso.
+// Same interval as the poll in AccountStatusWatcher.tsx: this is the "I am
+// already on the block screen" side, so a resolved appeal (or the
+// suspension/ban being lifted directly) shows up on its own, without needing
+// a manual refresh. It is also what makes the countdown below
+// advance without needing a second timer just for that.
 const STATUS_POLL_INTERVAL_MS = POLL_MS.accountBlockedStatus;
 
-// Minimo de caracteres para um appeal ser enviado.
+// Minimum characters for an appeal to be sent.
 const APPEAL_MIN_LENGTH = 20;
 
-// Estado da conta (com poll), envio do appeal e logout.
+// Account status (with poll), appeal submission and logout.
 export function useAccountBlocked(bearerToken: string | undefined) {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // Sobrepõe-se ao que veio do fetch assim que o submit é bem sucedido,
-  // para o ecrã passar a "pendente" sem precisar de um segundo pedido.
+  // Overrides what came from the fetch as soon as the submit succeeds,
+  // so the screen switches to "pending" without needing a second request.
   const [justSubmittedAt, setJustSubmittedAt] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async () => {
@@ -71,9 +71,9 @@ export function useAccountBlocked(bearerToken: string | undefined) {
     try {
       await logoutRequest();
     } catch {
-      // A conta já está bloqueada - mesmo que o pedido de logout falhe,
-      // continuamos para /login. Não há aqui nada de novo para o user
-      // fazer sobre isso.
+      // The account is already blocked: even if the logout request fails,
+      // we continue to /login. There is nothing new here for the user
+      // to do about it.
     }
     clearUserStorage();
     window.location.href = '/login';

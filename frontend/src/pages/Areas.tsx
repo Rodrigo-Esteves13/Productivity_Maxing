@@ -72,8 +72,8 @@ export default function Areas() {
 
       {isLoading ? (
         <>
-          {/* Reserva o espaco da faixa de numeros e da barra de pesquisa para a
-              lista nao saltar quando os dados chegam. */}
+          {/* Reserves the space of the numbers strip and the search bar so the
+              list does not jump when the data arrives. */}
           <AreaSummaryStripSkeleton />
           <div aria-hidden="true" className="mb-6">
             <Skeleton className="h-10 w-full sm:max-w-sm" />

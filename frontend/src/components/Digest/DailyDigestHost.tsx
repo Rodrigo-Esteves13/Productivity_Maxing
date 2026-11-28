@@ -8,10 +8,10 @@ import DailyDigestCard from './DailyDigestCard';
 
 const DASHBOARD_PATH = '/dashboard';
 
-// A preferencia le-se a cada render (muda no Profile sem remontar isto).
-// Montado uma vez no AppRouter (precisa do Router). So existe no Dashboard,
-// com sessao iniciada, a preferencia ligada e a vaga de hoje por gastar. Ao
-// sair do Dashboard depois de mostrado, fica fechado ate amanha.
+// The preference is read on every render (changes in Profile without remounting this).
+// Mounted once in AppRouter (needs the Router). Only exists on the Dashboard,
+// with a signed-in session, the preference on and today's slot unused. On
+// leaving the Dashboard after being shown, it stays closed until tomorrow.
 export default function DailyDigestHost() {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();

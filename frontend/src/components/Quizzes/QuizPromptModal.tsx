@@ -37,12 +37,12 @@ const splitTopics = (text: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-// Monta o prompt para colar em qualquer IA. Nada sai do browser.
+// Builds the prompt to paste into any AI. Nothing leaves the browser.
 export default function QuizPromptModal({ onClose }: QuizPromptModalProps) {
   const { t } = useI18n();
   const [subject, setSubject] = useState('');
   const [topics, setTopics] = useState('');
-  // Texto do campo (pode estar vazio a meio da escrita); o valor usado e sempre limitado.
+  // Field text (may be empty mid typing); the value used is always clamped.
   const [countText, setCountText] = useState(String(DEFAULT_COUNT));
   const [difficulties, setDifficulties] = useState<QuizDifficulty[]>(DEFAULT_DIFFICULTIES);
   const [language, setLanguage] = useState(QUIZ_LANGUAGES[0].code);

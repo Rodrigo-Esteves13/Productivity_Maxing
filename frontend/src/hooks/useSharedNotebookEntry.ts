@@ -12,14 +12,14 @@ import type { SharedEntryContext, SharedNotebookEntry, SharedRole } from '../typ
 
 export type ShareGateStatus = 'login_required' | 'not_requested' | 'pending' | 'invited' | 'denied';
 
-// Os links das fotos/anexos expiram em 1 h (backend). Numa pagina aberta
-// muito tempo recarrega-se a entrada antes disso; a verificacao e barata e
-// so pede ao servidor quando a copia ja tem 50 min (cada leitura conta como
-// visita, por isso nunca a cada foco).
+// The photo/attachment links expire in 1 h (backend). On a page open for a long
+// time the entry is reloaded before that; the check is cheap and only requests
+// the server when the copy is already 50 min old (each read counts as a visit,
+// so never on every focus).
 const SIGNED_URL_REFRESH_MS = 50 * 60 * 1000;
 const SIGNED_URL_CHECK_MS = 60 * 1000;
 
-// Estado e acoes de uma nota aberta por link partilhado.
+// State and actions of a note opened via shared link.
 export function useSharedNotebookEntry() {
   const { t } = useI18n();
   const { token } = useParams<{ token: string }>();
@@ -42,8 +42,8 @@ export function useSharedNotebookEntry() {
   const [isRequesting, setIsRequesting] = useState(false);
   const loadedAtRef = useRef(0);
 
-  // silent = refresh em segundo plano (polling/push): sem spinner e sem
-  // mostrar erro por uma falha de rede passageira.
+  // silent = background refresh (polling/push): without spinner and without
+  // showing an error for a transient network failure.
   const load = (silent = false) => {
     if (!token) return;
     if (!silent) {
@@ -73,11 +73,11 @@ export function useSharedNotebookEntry() {
       });
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- load() so depende de `token`
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load() only depends on `token`
   useEffect(() => load(), [token]);
 
-  // Pedido pendente/negado: atualiza sozinho quando o dono decide (antes era
-  // preciso F5 para ver a aprovacao).
+  // Pending/denied request: updates on its own when the owner decides (before,
+  // F5 was needed to see the approval).
   useLiveRefresh(() => load(true), { enabled: gateStatus === 'pending', intervalMs: POLL_MS.sharedEntryGate });
   useLiveRefresh(
     () => {
@@ -96,13 +96,13 @@ export function useSharedNotebookEntry() {
       .then((csrfToken) => {
         setCsrfToken(csrfToken);
         setHasSession(true);
-        // O JWT de acesso (15 min) pode ter sido renovado agora mesmo: o
-        // primeiro pedido da entrada pode ter saido como anonimo. Volta a
-        // pedir em silencio para uma partilha so para contas abrir logo.
+        // The access JWT (15 min) may have just been renewed: the first request for the
+        // entry may have gone out as anonymous. Requests again silently so that an
+        // accounts-only share opens right away.
         load(true);
       })
       .catch(() => setHasSession(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- so no mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on mount
   }, []);
 
   useDocumentTitle(entry ? t('ui.sharedEntryTitle', { title: entry.title }) : t('ui.sharedLesson'));
@@ -121,7 +121,7 @@ export function useSharedNotebookEntry() {
     }
   };
 
-  // Convite do dono: aceitar abre a nota, recusar volta ao Social.
+  // Owner invite: accepting opens the note, declining goes back to Social.
   const respondInvitation = async (accept: boolean) => {
     if (!inviteRequestId) return;
     setIsRequesting(true);

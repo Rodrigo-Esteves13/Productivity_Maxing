@@ -4,12 +4,12 @@ import { translateNow } from '../i18n/translate';
 export interface RecurrenceValue {
   frequency: '' | RecurrenceFrequency;
   interval: string; // numero como texto (input)
-  until: string; // "YYYY-MM-DD" ou ''
+  until: string; // "YYYY-MM-DD" or ''
 }
 
 export const EMPTY_RECURRENCE: RecurrenceValue = { frequency: '', interval: '1', until: '' };
 
-// getters: lidos na lingua atual (ex: "day(s)" no seletor de repeticao).
+// getters: read in the current language (e.g. "day(s)" in the repeat selector).
 export const RECURRENCE_UNIT: Record<RecurrenceFrequency, string> = {
   get DAILY() { return translateNow('recurrence.unitDaily'); },
   get WEEKLY() { return translateNow('recurrence.unitWeekly'); },
@@ -26,8 +26,8 @@ export function recurrenceFromTask(task: Task): RecurrenceValue {
   };
 }
 
-// Campos para o corpo de POST/PATCH. `forEdit`: no PATCH tem de ir null
-// para DESLIGAR a repeticao; na criacao sem repeticao nao se manda nada.
+// Fields for the POST/PATCH body. `forEdit`: in PATCH null must be sent
+// to TURN OFF repetition; on creation without repetition nothing is sent.
 export function recurrencePayload(value: RecurrenceValue, forEdit: boolean) {
   if (!value.frequency) {
     return forEdit ? { recurrenceFrequency: null, recurrenceUntil: null } : {};
@@ -40,7 +40,7 @@ export function recurrencePayload(value: RecurrenceValue, forEdit: boolean) {
   };
 }
 
-// Texto curto para badge/detalhe: "Repeats every 2 weeks".
+// Short text for badge/detail: "Repeats every 2 weeks".
 export function recurrenceLabel(task: Pick<Task, 'recurrenceFrequency' | 'recurrenceInterval'>): string | null {
   if (!task.recurrenceFrequency) return null;
   const interval = task.recurrenceInterval ?? 1;

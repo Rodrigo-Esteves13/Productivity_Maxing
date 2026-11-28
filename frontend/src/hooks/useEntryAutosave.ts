@@ -5,34 +5,34 @@ import { getHttpStatus } from '../lib/httpError';
 import { EntryConflictError } from '../lib/notebookEntryConflict';
 import type { NotebookEntry } from '../types/models';
 
-// 'conflict' = alguem gravou a entrada depois de ela abrir aqui; nada e
-// gravado ate o utilizador escolher (ver EntryConflictBanner).
+// 'conflict' = someone saved the entry after it was opened here; nothing is
+// saved until the user chooses (see EntryConflictBanner).
 export type AutosaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error' | 'conflict';
 
-// Tempo sem mexer antes de gravar sozinho.
+// Idle time before saving automatically.
 const AUTOSAVE_DELAY_MS = 1500;
 
 interface UseEntryAutosaveOptions {
-  // So grava em modo edicao.
+  // Only saves in edit mode.
   enabled: boolean;
-  // false = o utilizador desligou o auto save: so grava com Ctrl+S, "Done"
-  // ou ao sair da entrada (rede de seguranca contra perder o que escreveu).
+  // false = the user turned auto save off: only saves with Ctrl+S, "Done" or
+  // when leaving the entry (safety net against losing what was written).
   auto: boolean;
-  // Tem de ser memoizado (useMemo): o efeito reage a mudancas da referencia.
+  // Must be memoized (useMemo): the effect reacts to reference changes.
   payload: NotebookEntrySavePayload;
-  // Impede gravar (ex.: texto acima do limite do backend).
+  // Prevents saving (e.g. text above the backend limit).
   blocked: boolean;
   textLength: number;
   onSave: (payload: NotebookEntrySavePayload) => Promise<void>;
-  // A gravacao ao sair da entrada falhou: o editor ja desmontou, por isso
-  // quem chama guarda a copia e avisa fora do editor.
+  // The save on leaving the entry failed: the editor has already unmounted, so
+  // the caller keeps the copy and warns outside the editor.
   onLeaveSaveFailed?: (payload: NotebookEntrySavePayload) => void;
 }
 
-// Auto save do Notebook. Compara o payload serializado com o ultimo que foi
-// gravado (baseline), por isso so vai ao servidor quando algo mudou mesmo.
-// O JSON.stringify so corre quando o temporizador dispara - nunca por cada
-// movimento da caneta no quadro.
+// Notebook auto save. Compares the serialized payload with the last saved
+// one (baseline), so it only goes to the server when something really
+// changed. JSON.stringify only runs when the timer fires - never on every
+// pen movement on the whiteboard.
 export function useEntryAutosave({
   enabled,
   auto,
@@ -45,7 +45,7 @@ export function useEntryAutosave({
   const [status, setStatusState] = useState<AutosaveStatus>('idle');
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState('');
-  // Versao atual do servidor quando ha conflito.
+  // Current server version when there is a conflict.
   const [conflict, setConflict] = useState<NotebookEntry | null>(null);
   const statusRef = useRef<AutosaveStatus>('idle');
   const setStatus = useCallback((next: AutosaveStatus | ((prev: AutosaveStatus) => AutosaveStatus)) => {
@@ -68,7 +68,7 @@ export function useEntryAutosave({
   textLengthRef.current = textLength;
   const savedAtRef = useRef<Date | null>(null);
 
-  // null = ainda nao ha baseline (fora de edicao, ou 1a render em edicao).
+  // null = no baseline yet (not editing, or 1st render in edit mode).
   const baselineRef = useRef<string | null>(null);
   const inFlightRef = useRef<Promise<boolean> | null>(null);
 
@@ -117,7 +117,7 @@ export function useEntryAutosave({
     })();
     inFlightRef.current = run;
     const ok = await run;
-    // Se o utilizador escreveu enquanto gravava, grava o resto ja.
+    // If the user typed while saving, saves the rest right away.
     if (ok && JSON.stringify(payloadRef.current) !== baselineRef.current) return flush();
     return ok;
   }, [setStatus]);
@@ -138,7 +138,8 @@ export function useEntryAutosave({
       baselineRef.current = JSON.stringify(payload);
       return;
     }
-    // Com conflito aberto nada grava sozinho (seria outro 409): espera pela escolha.
+    // With an open conflict nothing saves by itself (it would be another 409):
+    // waits for the choice.
     if (statusRef.current === 'conflict') return;
     setStatus((s) => (s === 'saving' ? s : 'pending'));
     if (!auto) return;
@@ -146,9 +147,9 @@ export function useEntryAutosave({
     return () => clearTimeout(timer);
   }, [enabled, auto, payload, setStatus]);
 
-  // Trocar de entrada / sair da pagina: grava o que ficou pendente. Se falhar
-  // (rede, 5xx, conflito) o erro ja nao tem onde aparecer: entrega a copia a
-  // quem chama em vez de a deitar fora.
+  // Switching entry / leaving the page: saves what was pending. If it fails
+  // (network, 5xx, conflict) the error has nowhere left to show: hands the
+  // copy to the caller instead of throwing it away.
   useEffect(
     () => () => {
       const leftWith = payloadRef.current;
@@ -159,8 +160,8 @@ export function useEntryAutosave({
     [],
   );
 
-  // Conflito: "manter a minha" grava por cima da versao atual (quem chama
-  // ja pos essa versao como base); "usar a outra" larga o rascunho.
+  // Conflict: "keep mine" saves over the current version (the caller has
+  // already set that version as base); "use the other" drops the draft.
   const keepMine = useCallback(async (): Promise<boolean> => {
     setConflict(null);
     setStatus('pending');
@@ -172,7 +173,7 @@ export function useEntryAutosave({
     setStatus('idle');
   }, [setStatus]);
 
-  // Aviso do browser so se houver mesmo algo por gravar.
+  // Browser warning only if there really is something unsaved.
   const hasUnsaved = status === 'pending' || status === 'saving' || status === 'error' || status === 'conflict';
   useEffect(() => {
     if (!hasUnsaved) return;

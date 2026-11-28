@@ -8,8 +8,9 @@ interface BurnoutAlertCardProps {
   burnout: BurnoutResult | undefined;
 }
 
-// So aparece quando o backend ve humor/energia a cair com a carga mantida ou
-// o stress a subir. Sem aviso (ou sem dados) nao ocupa espaco nenhum.
+// Only appears when the backend sees mood/energy dropping with the load
+// maintained or stress rising. Without a warning (or without data) it
+// takes up no space at all.
 export default function BurnoutAlertCard({ burnout }: BurnoutAlertCardProps) {
   const { t } = useI18n();
   if (burnout?.kind !== 'warning') return null;

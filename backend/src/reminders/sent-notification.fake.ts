@@ -4,9 +4,9 @@ import type { SentNotificationKind } from './sent-notification.constants';
 const KEY_SEPARATOR = '|';
 
 /**
- * Implementacao em memoria do SentNotificationService, so para testes: mesma
- * semantica (claim falha se ja existe, release apaga). Partilhar a mesma
- * instancia entre dois servicos simula um restart com a base de dados intacta.
+ * In-memory implementation of SentNotificationService, for tests only: same
+ * semantics (claim fails if it already exists, release deletes). Sharing the same
+ * instance between two services simulates a restart with the database intact.
  */
 export class FakeSentNotificationService implements Pick<
   SentNotificationService,

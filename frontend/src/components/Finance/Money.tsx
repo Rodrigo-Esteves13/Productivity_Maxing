@@ -8,17 +8,17 @@ type MoneyFormatter = (cents: number, currency: string) => string;
 
 interface PrivateTextProps {
   /**
-   * Monta o texto; `money` devolve o valor real ou a mascara. `masked` diz se
-   * o modo privacidade esta a esconder (para texto que nao e dinheiro, como
-   * o nome de uma subscricao).
+   * Builds the text; `money` returns the real value or the mask. `masked` tells
+   * whether privacy mode is hiding (for text that is not money, such as
+   * the name of a subscription).
    */
   render: (money: MoneyFormatter, masked: boolean) => string;
   className?: string;
 }
 
-// Unico ponto onde um valor de dinheiro vira texto no ecra. Com o modo
-// privacidade ligado mostra a mascara; clicar ou tocar revela ESTE valor
-// durante PRIVACY_REVEAL_MS.
+// Single point where a money value becomes text on screen. With privacy
+// mode on it shows the mask; clicking or tapping reveals THIS value
+// for PRIVACY_REVEAL_MS.
 export function PrivateText({ render, className = '' }: PrivateTextProps) {
   const { t, lang } = useI18n();
   const { enabled } = usePrivacyMode();
@@ -52,7 +52,7 @@ export function PrivateText({ render, className = '' }: PrivateTextProps) {
 interface MoneyProps {
   cents: number;
   currency: string;
-  /** Texto antes do valor, por exemplo "+" (fica escondido com ele). */
+  /** Text before the value, for example "+" (hidden together with it). */
   prefix?: string;
   className?: string;
 }

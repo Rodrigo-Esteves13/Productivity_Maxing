@@ -26,6 +26,7 @@ import { FeedbackService } from './feedback.service';
 import {
   CreateFeedbackDto,
   UpdateOwnFeedbackDto,
+  UserReplyFeedbackDto,
 } from './dto/create-feedback.dto';
 import {
   MuteFeedbackDto,
@@ -57,7 +58,7 @@ export class FeedbackController {
     return this.feedback.create(user.id, dto);
   }
 
-  // Rotas literais antes das que tem :id.
+  // Literal routes before those with :id.
   @UseGuards(JwtAuthGuard)
   @Get('mine')
   @ApiOperation({ summary: 'Feedback sent by the current user, with replies' })
@@ -88,6 +89,20 @@ export class FeedbackController {
     @Body() dto: UpdateOwnFeedbackDto,
   ) {
     return this.feedback.updateMine(user.id, id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle(perMinute(FEEDBACK_CREATE_PER_MINUTE))
+  @Patch('mine/:id/reply')
+  @ApiOperation({
+    summary: 'Writes or edits the author answer to the admin reply',
+  })
+  replyMine(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UserReplyFeedbackDto,
+  ) {
+    return this.feedback.replyAsAuthor(user.id, id, dto);
   }
 
   @UseGuards(JwtOrApiKeyAuthGuard, RolesGuard, ApiKeyScopeGuard)

@@ -69,7 +69,7 @@ function setup(times: number[]) {
       findFirst: jest.fn(() => Promise.resolve({ times: medication.times })),
     },
     medicationDose: {
-      // create com o unique [medicationId, date, slotMinutes]: duplicado = P2002.
+      // create with the unique [medicationId, date, slotMinutes]: duplicate = P2002.
       create: jest.fn(
         ({
           data,
@@ -157,7 +157,7 @@ function setup(times: number[]) {
 
 const FOLLOW_UP_KEY = 'medicationFollowUp';
 
-// Pushes enviados com uma chave (primeiro aviso vs segundo aviso).
+// Pushes sent with a key (first notice vs second notice).
 function pushesWith(
   push: { notifyUser: jest.Mock },
   match: (key: string) => boolean,
@@ -245,7 +245,7 @@ describe('medication reminders (regression, area d)', () => {
       await service.sendDueReminders();
     }
     expect(firstReminders(push)).toBe(1);
-    // E um unico segundo aviso, 15 min depois do primeiro.
+    // And a single second notice, 15 min after the first.
     expect(followUps(push)).toBe(1);
     expect(doses).toHaveLength(1);
     expect(doses[0].remindedAt).toBeInstanceOf(Date);
@@ -410,7 +410,7 @@ describe('medication reminders: claim before send', () => {
     expect(await Promise.all([first, second])).toEqual([1, 1]);
     expect(prisma.medication.findMany).toHaveBeenCalledTimes(1);
     expect(push.notifyUser).toHaveBeenCalledTimes(1);
-    // Terminada a execucao, a seguinte corre de novo (e nao reenvia).
+    // Once the run finishes, the next one runs again (and does not resend).
     await service.sendDueReminders();
     expect(prisma.medication.findMany).toHaveBeenCalledTimes(2);
     expect(push.notifyUser).toHaveBeenCalledTimes(1);
@@ -498,7 +498,7 @@ describe('medication reminders: follow-up (second and last push)', () => {
   it('no follow-up past the reminder window', async () => {
     const { service, push } = setup([8 * 60]);
     jest.useFakeTimers();
-    // Primeiro aviso tardio (50 min), o segundo cairia aos 65 min.
+    // Late first notice (50 min), the second would fall at 65 min.
     await runAt(service, ['08:50', '09:05', '09:10']);
     expect(firstReminders(push)).toBe(1);
     expect(followUps(push)).toBe(0);

@@ -4,13 +4,13 @@ import { getSocialPending, type SocialPendingCounts } from '../api/socialService
 import * as bus from '../lib/bus';
 import { useLiveRefresh } from './useLiveRefresh';
 
-// Polling de seguranca: o push e o regresso ao separador ja refrescam antes.
+// Safety polling: push and returning to the tab already refresh earlier.
 const SOCIAL_PENDING_POLL_MS = POLL_MS.socialPending;
 
 /**
- * Quantas coisas esperam por uma resposta tua no Social (pedidos de amizade,
- * convites para notas, pedidos para ler as tuas notas). Falhas ficam caladas:
- * o contador e so uma ajuda, nunca bloqueia a navbar.
+ * How many things are waiting for a response from you in Social (friend
+ * requests, note invites, requests to read your notes). Failures stay silent:
+ * the counter is only a hint, it never blocks the navbar.
  */
 export function useSocialPending(enabled: boolean): SocialPendingCounts | null {
   const [counts, setCounts] = useState<SocialPendingCounts | null>(null);
@@ -29,6 +29,6 @@ export function useSocialPending(enabled: boolean): SocialPendingCounts | null {
 
   useLiveRefresh(load, { enabled, intervalMs: SOCIAL_PENDING_POLL_MS });
 
-  // Depois de sair da conta nao fica o numero da sessao anterior.
+  // After signing out the previous session's number does not remain.
   return enabled ? counts : null;
 }

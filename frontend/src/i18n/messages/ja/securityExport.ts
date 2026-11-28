@@ -1,4 +1,4 @@
-// Export "Download my security activity" (pagina Devices).
+// "Download my security activity" export (Devices page).
 export const securityExport: Record<string, string> = {
   'securityExport.title': "セキュリティアクティビティ",
   'securityExport.description': "ログイン、終了したセッション、セキュリティイベントをスプレッドシートでダウンロードします。自分のアカウントのみで、パスワードやトークンは含まれません。",

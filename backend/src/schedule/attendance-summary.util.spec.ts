@@ -7,7 +7,7 @@ const row = (subject: string, attended: boolean | null, count: number) => ({
 });
 
 describe('summarizeAttendance', () => {
-  it('junta presenças, faltas e por marcar numa linha por disciplina', () => {
+  it('combines attendances, absences and unmarked into one row per subject', () => {
     expect(
       summarizeAttendance([
         row('PC', true, 5),
@@ -17,7 +17,7 @@ describe('summarizeAttendance', () => {
     ).toEqual([{ subject: 'PC', attended: 5, missed: 2, unmarked: 1 }]);
   });
 
-  it('põe primeiro as disciplinas com mais faltas, depois por nome', () => {
+  it('puts subjects with more absences first, then sorts by name', () => {
     const result = summarizeAttendance([
       row('Bases de Dados', true, 3),
       row('Algoritmos', true, 4),

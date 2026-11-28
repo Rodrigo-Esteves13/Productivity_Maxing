@@ -2,10 +2,10 @@ import { FULL_PERCENT } from './percent';
 import { MINUTES_PER_HOUR, MS_PER_DAY } from './timeConstants';
 import type { EctsWorkloadCourse } from '../types/models';
 
-// Carga de trabalho ECTS: horas reais (aulas + estudo) por cadeira contra as
-// horas esperadas ate hoje. Funcoes puras, sem React nem storage.
+// ECTS workload: real hours (classes + study) per course against the hours
+// expected to date. Pure functions, no React or storage.
 
-// Horas de trabalho por credito (valor de referencia comum: 25 a 30).
+// Work hours per credit (common reference value: 25 to 30).
 export const MIN_HOURS_PER_CREDIT = 25;
 export const MAX_HOURS_PER_CREDIT = 30;
 export const DEFAULT_HOURS_PER_CREDIT = 27;
@@ -14,7 +14,7 @@ export const DEFAULT_HOURS_PER_CREDIT = 27;
 export const BELOW_EXPECTED_RATIO = 0.75;
 export const ABOVE_EXPECTED_RATIO = 1.25;
 
-// Com menos desta fracao do periodo decorrida a amostra e pequena demais.
+// With less than this fraction of the period elapsed the sample is too small.
 export const MIN_ELAPSED_FRACTION = 0.1;
 
 export type WorkloadStatus = 'below' | 'onTrack' | 'above' | 'early';
@@ -27,11 +27,11 @@ export interface WorkloadRow {
   studyHours: number;
   realHours: number;
   expectedFullHours: number;
-  // null quando o periodo nao tem fim (sem escala temporal).
+  // null when the period has no end (no time scale).
   expectedSoFarHours: number | null;
-  // real / esperado ate hoje; null sem escala ou com esperado a zero.
+  // real / expected to date; null without a scale or with expected at zero.
   ratio: number | null;
-  // null sem escala temporal (so se mostram as horas reais).
+  // null without a time scale (only real hours are shown).
   status: WorkloadStatus | null;
 }
 
@@ -56,8 +56,8 @@ export function clampHoursPerCredit(value: number): number {
 }
 
 /**
- * Valor guardado das horas por credito -> numero valido. Vazio, so espacos,
- * NaN ou ausente dao o default (Number('') seria 0 e viraria o minimo).
+ * Stored hours per credit value -> valid number. Empty, whitespace only,
+ * NaN or missing give the default (Number('') would be 0 and become the minimum).
  */
 export function parseStoredHoursPerCredit(raw: string | null): number {
   if (raw === null || raw.trim() === '') return DEFAULT_HOURS_PER_CREDIT;
@@ -75,9 +75,9 @@ function dayStartMs(isoDate: string): number {
 }
 
 /**
- * Fracao (0..1) do periodo ja decorrida, com o motivo quando nao ha escala.
- * Datas ISO (so conta o dia). O dia de fim e inclusivo: o fim efetivo e o
- * inicio do dia seguinte.
+ * Fraction (0..1) of the period already elapsed, with the reason when there is no
+ * scale. ISO dates (only the day counts). The end day is inclusive: the effective
+ * end is the start of the following day.
  */
 export function elapsedFraction(startDate: string, endDate: string | null, nowMs: number): ElapsedResult {
   const startMs = dayStartMs(startDate);
@@ -97,8 +97,8 @@ export interface BarSegments {
 }
 
 /**
- * Larguras (% da barra inteira) dos segmentos. A escala e o maior entre real
- * e esperado ate hoje, por isso 50% do esperado ocupa 50% da barra.
+ * Widths (% of the whole bar) of the segments. The scale is the larger of real
+ * and expected to date, so 50% of expected takes up 50% of the bar.
  */
 export function barSegments(classHours: number, studyHours: number, expectedSoFarHours: number | null): BarSegments {
   const scale = Math.max(classHours + studyHours, expectedSoFarHours ?? 0);
@@ -126,12 +126,12 @@ function buildMetrics(expectedFullHours: number, realHours: number, fraction: nu
   }
   const expectedSoFarHours = expectedFullHours * fraction;
   const ratio = expectedSoFarHours > 0 ? realHours / expectedSoFarHours : null;
-  // Sem esperado ainda (fracao 0) conta como "cedo".
+  // No expected value yet (fraction 0) counts as "early".
   const status: WorkloadStatus = ratio === null ? 'early' : workloadStatus(ratio, fraction);
   return { expectedSoFarHours, ratio, status };
 }
 
-/** Linhas por cadeira (so com creditos) ordenadas por racio ascendente, e totais. */
+/** Rows per course (only with credits) sorted by ascending ratio, and totals. */
 export function computeEctsWorkload(
   courses: readonly EctsWorkloadCourse[],
   hoursPerCredit: number,

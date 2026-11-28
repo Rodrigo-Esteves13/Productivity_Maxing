@@ -20,7 +20,7 @@ describe('push prompt storage', () => {
     expect(wasPushPromptAnswered('u1')).toBe(false);
     markPushPromptAnswered('u1');
     expect(wasPushPromptAnswered('u1')).toBe(true);
-    // Outra conta no mesmo browser ainda nao respondeu.
+    // Another account in the same browser has not answered yet.
     expect(wasPushPromptAnswered('u2')).toBe(false);
   });
 

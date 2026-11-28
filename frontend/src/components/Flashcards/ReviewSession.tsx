@@ -13,7 +13,7 @@ interface GradeOption {
   variant: 'primary' | 'secondary';
 }
 
-// Desfazer a ultima classificacao: Backspace ou Z.
+// Undo the last rating: Backspace or Z.
 const UNDO_KEYS = ['Backspace', 'z', 'Z'];
 
 const GRADES: GradeOption[] = [
@@ -23,10 +23,10 @@ const GRADES: GradeOption[] = [
 ];
 
 interface ReviewSessionProps {
-  // Fila fixada ao iniciar: nao muda enquanto se estuda.
+  // Queue fixed at start: does not change while studying.
   queue: Flashcard[];
   onGrade: (id: string, grade: FlashcardGrade) => Promise<boolean>;
-  // Repoe a agenda que o cartao tinha antes de ser classificado.
+  // Restores the schedule the card had before being rated.
   onUndo: (id: string, schedule: FlashcardSchedule) => Promise<boolean>;
   onExit: () => void;
 }
@@ -48,7 +48,7 @@ export default function ReviewSession({ queue, onGrade, onUndo, onExit }: Review
     setIndex((i) => i + 1);
   };
 
-  // O cartao anterior da fila ainda guarda a agenda de antes de ser classificado.
+  // The previous card in the queue still holds the schedule from before it was rated.
   const previous = index > 0 ? queue[index - 1] : undefined;
 
   const undo = async () => {
@@ -63,12 +63,12 @@ export default function ReviewSession({ queue, onGrade, onUndo, onExit }: Review
     });
     busy.current = false;
     if (!ok) return;
-    // Volta ao cartao com a resposta a vista, pronto a classificar de novo.
+    // Goes back to the card with the answer visible, ready to rate again.
     setIndex((i) => i - 1);
     setRevealed(true);
   };
 
-  // Atalhos: Espaco mostra a resposta, 1/2/3 classificam, Backspace/Z desfaz.
+  // Shortcuts: Space shows the answer, 1/2/3 rate it, Backspace/Z undoes.
   const onKey = useRef<(e: KeyboardEvent) => void>(() => undefined);
   onKey.current = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

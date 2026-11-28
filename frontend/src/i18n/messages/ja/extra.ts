@@ -1,5 +1,5 @@
-// Textos que estavam fixos em hooks, constantes e frases com valores/negrito/ligacoes.
-// Textos novos: acrescenta a chave nas 8 linguas e usa t('chave') ou translateNow.
+// Texts that were hardcoded in hooks, constants and sentences with values/bold/links.
+// New texts: add the key in all 8 languages and use t('key') or translateNow.
 export const extra: Record<string, string> = {
   "hook.couldNotSaveTheConfigurationTry": "設定を保存できませんでした。もう一度お試しください。",
   "hook.errorLoadingAppeals": "異議申し立ての読み込み中にエラーが発生しました。",

@@ -8,8 +8,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
-// Tudo aqui é ADMIN only - estes logs mostram IPs e paths visados, dados
-// que só interessam a quem está a defender a plataforma.
+// Everything here is ADMIN only: these logs show IPs and targeted paths, data
+// that only matters to whoever is defending the platform.
 @ApiTags('Security (Admin)')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)

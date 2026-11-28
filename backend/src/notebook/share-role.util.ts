@@ -3,7 +3,7 @@ import { areFriends } from '../social/friendship.util';
 
 export type SharedRole = 'OWNER' | 'CO_OWNER' | 'EDITOR' | 'VIEWER';
 
-/** O que uma pessoa (ou visitante) pode fazer com uma partilha neste momento. */
+/** What a person (or visitor) can do with a share at this moment. */
 export type ShareAccess =
   | { state: 'ok'; role: SharedRole }
   | { state: 'login_required' }
@@ -19,10 +19,10 @@ interface ShareLike {
 }
 
 /**
- * Regra UNICA de acesso a uma partilha (usada por leitura e edicao).
- * - dono: OWNER; link PUBLIC: VIEWER para toda a gente.
- * - AUTHORIZED: precisa de sessao e de um pedido APPROVED; convites do dono
- *   (invitedByOwner) so valem enquanto forem amigos - remover/bloquear corta logo.
+ * SINGLE access rule for a share (used by read and edit).
+ * - owner: OWNER; PUBLIC link: VIEWER for everyone.
+ * - AUTHORIZED: needs a session and an APPROVED request; owner invites
+ *   (invitedByOwner) are only valid while they are friends, removing/blocking cuts immediately.
  */
 export async function resolveShareAccess(
   prisma: Pick<PrismaService, 'notebookShareAccessRequest' | 'friendship'>,

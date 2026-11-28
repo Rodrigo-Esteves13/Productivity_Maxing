@@ -1,6 +1,6 @@
-// Reordenar tipos de tarefa com subir/descer. O campo `order` pode ter empates
-// (todos a 0), por isso a troca e feita sobre a posicao na lista ordenada e so
-// devolve os itens cujo `order` muda de facto.
+// Reordering task types with up/down. The `order` field may have ties
+// (all at 0), so the swap is done on the position in the sorted list and only
+// returns the items whose `order` actually changes.
 
 export interface OrderedItem {
   id: string;
@@ -16,12 +16,12 @@ export interface OrderUpdate {
 
 const MOVE_STEP: Record<MoveDirection, number> = { up: -1, down: 1 };
 
-/** Lista ordenada por `order` (estavel: empates mantem a ordem recebida). */
+/** List sorted by `order` (stable: ties keep the received order). */
 export function sortByOrder<T extends OrderedItem>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => a.order - b.order);
 }
 
-/** true se o item pode andar nessa direcao dentro da lista ordenada. */
+/** true if the item can move in that direction within the sorted list. */
 export function canMove(items: readonly OrderedItem[], id: string, direction: MoveDirection): boolean {
   const sorted = sortByOrder(items);
   const index = sorted.findIndex((item) => item.id === id);
@@ -30,7 +30,7 @@ export function canMove(items: readonly OrderedItem[], id: string, direction: Mo
   return target >= 0 && target < sorted.length;
 }
 
-/** Novos `order` (= posicao) depois de mover `id` um lugar; so os que mudam. */
+/** New `order` values (= position) after moving `id` one place; only those that change. */
 export function moveUpdates(items: readonly OrderedItem[], id: string, direction: MoveDirection): OrderUpdate[] {
   if (!canMove(items, id, direction)) return [];
   const sorted = sortByOrder(items);

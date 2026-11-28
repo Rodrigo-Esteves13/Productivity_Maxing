@@ -1,5 +1,5 @@
-// "Quebra" de uma task em passos a partir dos topicos que o user escreveu:
-// um passo por topico. Puro, sem rede.
+// "Break down" a task into steps from the topics the user wrote:
+// one step per topic. Pure, no network.
 export const MAX_TOPIC_STEPS = 12;
 export const MAX_STEP_LENGTH = 80;
 export const MIN_TOPICS_FOR_SUGGESTION = 2;
@@ -18,7 +18,7 @@ export function topicsToSteps(topics: string): string[] {
   return steps;
 }
 
-/** Texto novo da checklist com os passos que ainda la nao estao (um por linha). */
+/** New checklist text with the steps not there yet (one per line). */
 export function mergeStepsIntoChecklist(current: string, steps: readonly string[]): string {
   const existing = current
     .split('\n')

@@ -71,8 +71,8 @@ const upperTrim = ({ value }: { value: unknown }) =>
 const DATE_MESSAGE = (field: string) =>
   `${field} must be formatted YYYY-MM-DD.`;
 
-// Idempotencia dos POST (tambem aceite no header Idempotency-Key). O mesmo
-// uuid repetido devolve a linha ja criada. So nos create: os Update omitem.
+// POST idempotency (also accepted in the Idempotency-Key header). The same
+// repeated uuid returns the already created row. Only on creates: Updates omit it.
 class ClientRequestDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
@@ -87,8 +87,8 @@ export class UpdateFinanceSettingsDto {
   @IsIn(FINANCE_CURRENCIES)
   currency?: string;
 
-  // Legado (antes das contas): pode ser negativo (a descoberto). Preferir
-  // FinanceAccount; ver finance.contract.ts.
+  // Legacy (before accounts): can be negative (overdraft). Prefer
+  // FinanceAccount; see finance.contract.ts.
   @ApiPropertyOptional({ example: 125000, deprecated: true })
   @IsOptional()
   @IsInt()
@@ -140,27 +140,27 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Matches(DATE_KEY_PATTERN, { message: 'date must be formatted YYYY-MM-DD.' })
   date: string;
 
-  // Legado: true = MONTHLY no dia de `date`. `frequency` ganha se vierem os dois.
+  // Legacy: true = MONTHLY on the day of `date`. `frequency` wins if both are sent.
   @ApiPropertyOptional({ deprecated: true })
   @IsOptional()
   @IsBoolean()
   recurring?: boolean;
 
-  // null/ausente = acontece uma vez.
+  // null/absent = happens once.
   @ApiPropertyOptional({ enum: FinanceFrequency, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsEnum(FinanceFrequency)
   frequency?: FinanceFrequency | null;
 
-  // So com frequency MONTHLY. null = mesmo dia de `date`.
+  // Only with frequency MONTHLY. null = same day as `date`.
   @ApiPropertyOptional({ enum: FinancePayDayRule, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsEnum(FinancePayDayRule)
   payDayRule?: FinancePayDayRule | null;
 
-  // So com payDayRule FIXED_DAY. Cortado ao fim de meses curtos.
+  // Only with payDayRule FIXED_DAY. Clipped to the end of short months.
   @ApiPropertyOptional({
     minimum: MIN_PAY_DAY,
     maximum: MAX_PAY_DAY,
@@ -173,7 +173,7 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Max(MAX_PAY_DAY)
   payDay?: number | null;
 
-  // Ultimo dia (inclusive) com ocorrencias. Cancelar uma subscricao = por fim.
+  // Last day (inclusive) with occurrences. Cancelling a subscription = setting an end.
   @ApiPropertyOptional({ example: '2027-06-30', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -181,15 +181,15 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Matches(DATE_KEY_PATTERN, { message: DATE_MESSAGE('endDate') })
   endDate?: string | null;
 
-  // So etiqueta: nao mexe no saldo da conta.
+  // Label only: does not touch the account balance.
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   accountId?: string | null;
 
-  // So com repeticao: as primeiras N ocorrencias nao contam (ex.: o salario
-  // deste mes ja foi recebido). `date` continua a ser a ancora.
+  // Only with repetition: the first N occurrences do not count (e.g. this
+  // month's salary was already received). `date` is still the anchor.
   @ApiPropertyOptional({ minimum: 0, maximum: MAX_SKIP_OCCURRENCES })
   @IsOptional()
   @IsInt()
@@ -197,7 +197,7 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Max(MAX_SKIP_OCCURRENCES)
   skipFirstOccurrences?: number;
 
-  // So MONTHLY: o mes M paga no mes M+N.
+  // MONTHLY only: month M pays in month M+N.
   @ApiPropertyOptional({ minimum: 0, maximum: MAX_PAID_IN_ARREARS_MONTHS })
   @IsOptional()
   @IsInt()
@@ -205,8 +205,8 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Max(MAX_PAID_IN_ARREARS_MONTHS)
   paidInArrearsMonths?: number;
 
-  // So INCOME com repeticao: retido na primeira ocorrencia, devolvido em
-  // endDate. null = sem retencao.
+  // Only INCOME with repetition: withheld on the first occurrence, returned at
+  // endDate. null = no withholding.
   @ApiPropertyOptional({ example: 40000, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -215,7 +215,7 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Max(MAX_AMOUNT_CENTS)
   withheldCents?: number | null;
 
-  // "Devem-me dinheiro": so INCOME de uma vez. Nao conta ate receivedAt.
+  // "Money owed to me": one-off INCOME only. Does not count until receivedAt.
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
@@ -229,7 +229,7 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @MaxLength(FINANCE_DEBTOR_NAME_MAX_LENGTH)
   debtorName?: string | null;
 
-  // Prazo. Obrigatorio quando ha juros.
+  // Due date. Required when there is interest.
   @ApiPropertyOptional({ example: '2027-01-31', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -237,7 +237,7 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Matches(DATE_KEY_PATTERN, { message: DATE_MESSAGE('expectedDate') })
   expectedDate?: string | null;
 
-  // Estimativa da pessoa de NAO ser pago a tempo (0-100).
+  // The person's estimate of NOT being paid on time (0-100).
   @ApiPropertyOptional({
     minimum: 0,
     maximum: MAX_LATE_RISK_PCT,
@@ -250,7 +250,7 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @Max(MAX_LATE_RISK_PCT)
   latePaymentRiskPct?: number | null;
 
-  // Taxa anual em %, ate 3 casas.
+  // Annual rate in %, up to 3 decimals.
   @ApiPropertyOptional({ example: 4.5, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -265,7 +265,7 @@ export class CreateFinanceEntryDto extends ClientRequestDto {
   @IsEnum(FinanceInterestKind)
   interestKind?: FinanceInterestKind | null;
 
-  // Marcar como recebido: passa a entrada normal nesse dia.
+  // Mark as received: becomes a normal entry on that day.
   @ApiPropertyOptional({ example: '2026-11-20', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -284,9 +284,9 @@ export class BulkDeleteFinanceEntriesDto {
   ids: string[];
 }
 
-// Um movimento apagado, tal como o bulk-delete o devolve. clientRequestId e o
-// id antigo (repetir o Anular nao duplica). Os ids de pagamentos so religam
-// pagamentos da propria pessoa que ficaram sem ligacao.
+// A deleted transaction, as bulk-delete returns it. clientRequestId is the
+// old id (repeating Undo does not duplicate). The payment ids only relink
+// the person's own payments that were left unlinked.
 export class RestoreFinanceEntryDto extends CreateFinanceEntryDto {
   @ApiPropertyOptional({
     type: [String],
@@ -336,9 +336,9 @@ export class UpdateFinanceEntryDto extends PartialType(
   OmitType(CreateFinanceEntryDto, CLIENT_REQUEST_FIELD),
 ) {}
 
-// Uma linha do CSV do export. Sem campos de divida nem regras de salario:
-// entra como entrada simples (com repeticao opcional). A conta vem pelo
-// nome e so liga a uma conta da propria pessoa.
+// A row of the export CSV. Without debt fields or salary rules:
+// goes in as a simple entry (with optional repetition). The account comes by
+// name and only links to the person's own account.
 export class ImportFinanceEntryRowDto {
   @ApiProperty({ enum: FinanceEntryKind })
   @IsEnum(FinanceEntryKind)
@@ -406,7 +406,7 @@ export class CreateFinanceAccountDto extends ClientRequestDto {
   @IsEnum(FinanceAccountType)
   type: FinanceAccountType;
 
-  // Dinheiro parado na conta (sem contar posicoes). Pode ser negativo.
+  // Money sitting in the account (not counting holdings). Can be negative.
   @ApiPropertyOptional({ example: 125000 })
   @IsOptional()
   @IsInt()
@@ -414,7 +414,7 @@ export class CreateFinanceAccountDto extends ClientRequestDto {
   @Max(MAX_AMOUNT_CENTS)
   balanceCents?: number;
 
-  // null = moeda das definicoes.
+  // null = settings currency.
   @ApiPropertyOptional({ enum: FINANCE_CURRENCIES, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -426,7 +426,7 @@ export class UpdateFinanceAccountDto extends PartialType(
   OmitType(CreateFinanceAccountDto, CLIENT_REQUEST_FIELD),
 ) {}
 
-// Anular o apagar de uma conta: recria-a e religa o que ficou sem conta.
+// Undo deleting an account: recreates it and relinks what was left without an account.
 export class RestoreFinanceAccountDto extends CreateFinanceAccountDto {
   @ApiPropertyOptional({ type: [String], maxItems: MAX_FINANCE_RELINK_IDS })
   @IsOptional()
@@ -443,9 +443,9 @@ export class RestoreFinanceAccountDto extends CreateFinanceAccountDto {
   holdingIds?: string[];
 }
 
-// Posicao: manda `quantity` OU `investedCents` (nunca os dois).
-// Com investedCents a quantidade = investedCents / preco (priceCents ou a
-// cotacao atual do fornecedor).
+// Holding: send `quantity` OR `investedCents` (never both).
+// With investedCents the quantity = investedCents / price (priceCents or the
+// current provider quote).
 export class CreateFinanceHoldingDto extends ClientRequestDto {
   @ApiProperty({ example: 'VWCE.DE' })
   @Transform(upperTrim)
@@ -454,7 +454,7 @@ export class CreateFinanceHoldingDto extends ClientRequestDto {
   @Matches(QUOTE_SYMBOL_PATTERN, { message: 'symbol is not valid.' })
   symbol: string;
 
-  // Vazio = o proprio simbolo.
+  // Empty = the symbol itself.
   @ApiPropertyOptional({ example: 'Vanguard FTSE All-World' })
   @IsOptional()
   @Transform(trim)
@@ -482,7 +482,7 @@ export class CreateFinanceHoldingDto extends ClientRequestDto {
   @Max(MAX_AMOUNT_CENTS)
   investedCents?: number;
 
-  // Preco de uma unidade, se a pessoa o souber. Sem isto usa a cotacao.
+  // Price of one unit, if the person knows it. Without this the quote is used.
   @ApiPropertyOptional({ example: 16840 })
   @IsOptional()
   @IsInt()
@@ -490,7 +490,7 @@ export class CreateFinanceHoldingDto extends ClientRequestDto {
   @Max(MAX_AMOUNT_CENTS)
   priceCents?: number;
 
-  // Quanto custou no total. Com investedCents e esse valor por omissao.
+  // How much it cost in total. With investedCents that value is the default.
   @ApiPropertyOptional({ example: 11218, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -567,7 +567,7 @@ export class CreateFinanceGoalDto extends ClientRequestDto {
   })
   deadline?: string | null;
 
-  // Quanto a pessoa planeia por de lado por mes. null = usa a sugestao.
+  // How much the person plans to set aside per month. null = uses the suggestion.
   @ApiPropertyOptional({ example: 15000, nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)

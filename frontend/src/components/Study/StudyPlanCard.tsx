@@ -13,7 +13,7 @@ import Card from '../UI/Card';
 const PLAN_WINDOW_DAYS = 7;
 
 interface StudyPlanCardProps {
-  /** Muda quando o horario muda: o plano refaz-se sem voltar ao esqueleto. */
+  /** Changes when the schedule changes: the plan is rebuilt without going back to the skeleton. */
   refreshKey?: number;
 }
 
@@ -21,8 +21,8 @@ export default function StudyPlanCard({ refreshKey }: StudyPlanCardProps) {
   const { t } = useI18n();
   const { plan, isLoading, error, refetch, setDailyLimit } = useStudyPlan(PLAN_WINDOW_DAYS, refreshKey);
 
-  // Mudar uma estimativa ou o limite diário muda os blocos de estudo, e
-  // por isso o que o Google Calendar devia mostrar.
+  // Changing an estimate or the daily limit changes the study blocks, and
+  // therefore what Google Calendar should show.
   const handleEstimateSaved = () => {
     void refetch();
     bus.emit('calendar:syncReview', { force: false });

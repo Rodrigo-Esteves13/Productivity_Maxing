@@ -23,13 +23,13 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       // assertRequiredEnvVars() in main.ts - no silent '' fallback here.
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
       callbackURL: process.env.GOOGLE_CALLBACK_URL as string,
-      // v1.0: só scopes non-sensitive (email/profile), para o login com
-      // Google não disparar o ecrã "app não verificada" nem consumir o
-      // limite de 100 novos utilizadores enquanto não estivermos
-      // verificados. O scope do Calendar volta aqui quando a sincronização
-      // (Fase 4 / v1.1) estiver pronta - nessa altura também é preciso
-      // submeter o projeto para verificação na Google (scope "sensitive",
-      // sem CASA/security assessment, porque não é restricted).
+      // v1.0: only non-sensitive scopes (email/profile), so that login with
+      // Google does not trigger the "unverified app" screen or consume the
+      // 100 new users limit while we are not verified.
+      // The Calendar scope comes back here when the sync (Phase 4 / v1.1)
+      // is ready. At that point the project also has to be submitted for
+      // Google verification ("sensitive" scope, without CASA/security
+      // assessment, because it is not restricted).
       scope: ['email', 'profile'],
       passReqToCallback: true,
     });
@@ -50,20 +50,20 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       const isVerified =
         (emailObj as { verified?: boolean } | undefined)?.verified === true;
 
-      // Scope efetivamente concedido pela Google neste consent (pode ser
-      // menor do que o pedido, se a pessoa desmarcar algo no consent
-      // screen). Guardado na Identity para o CalendarService saber, sem
-      // chamar a Google, se esta conta já tem acesso ao Calendar.
+      // Scope actually granted by Google in this consent (may be smaller
+      // than requested, if the person unchecks something on the consent
+      // screen). Stored on the Identity so that CalendarService knows,
+      // without calling Google, whether this account already has Calendar access.
       //
-      // NOTA: o @nestjs/passport wraps a validate() com ...params (rest
-      // parameter), o que faz _verify.length ser 0 - por isso o
-      // passport-oauth2 nunca entra no ramo de arity 6 (que injetaria os
-      // `params` do token exchange como 4º argumento) e chama sempre esta
-      // função com 5 argumentos. Confiar nesse 4º argumento fazia o profile
-      // real cair no parâmetro `params`, o done real cair no parâmetro
-      // `profile`, e o `done` declarado ficar undefined -> erro em cadeia.
-      // Por isso o scope tem de ser pedido à parte, ao endpoint tokeninfo,
-      // usando o accessToken que já recebemos de forma fiável.
+      // NOTE: @nestjs/passport wraps validate() with ...params (rest
+      // parameter), which makes _verify.length 0, so
+      // passport-oauth2 never enters the arity 6 branch (which would inject the
+      // token exchange `params` as the 4th argument) and always calls this
+      // function with 5 arguments. Relying on that 4th argument made the real
+      // profile land in the `params` parameter, the real done land in the
+      // `profile` parameter, and the declared `done` end up undefined -> chain of errors.
+      // So the scope has to be requested separately, from the tokeninfo endpoint,
+      // using the accessToken that we already receive reliably.
       const scope = await this.fetchGrantedScope(accessToken);
       const photo = profile.photos?.[0]?.value;
 
@@ -82,14 +82,14 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       let user: User | undefined;
 
       if (state) {
-        // Separado em dois passos de propósito: só cai para o fluxo de
-        // login se o `state` não for mesmo um link state válido (ex:
-        // expirado, ou é o state de login normal). Antes, um erro real
-        // dentro de linkIdentity() (ex: falha na BD) também caía neste
-        // catch e tentava assertLoginState() a seguir - que falha sempre
-        // aqui (não existe cookie de login state neste fluxo), mascarando
-        // o erro verdadeiro atrás de um "Invalid or missing OAuth state"
-        // sem nada no terminal a apontar para a causa real.
+        // Split into two steps on purpose: only fall back to the login flow
+        // if the `state` is really not a valid link state (e.g.
+        // expired, or it is the normal login state). Before, a real error
+        // inside linkIdentity() (e.g. DB failure) also landed in this
+        // catch and then tried assertLoginState(), which always fails
+        // here (there is no login state cookie in this flow), masking
+        // the true error behind an "Invalid or missing OAuth state"
+        // with nothing in the terminal pointing to the real cause.
         let linkUserId: string | undefined;
         try {
           linkUserId = await this.authService.consumeLinkState(
@@ -116,28 +116,28 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
 
       done(null, user);
     } catch (err) {
-      // Log explícito aqui: done(err) devolve sempre "Internal server
-      // error" genérico ao browser (não é um HttpException), por isso sem
-      // isto a causa real nunca aparecia em lado nenhum, nem no terminal.
+      // Explicit log here: done(err) always returns a generic "Internal server
+      // error" to the browser (it is not an HttpException), so without
+      // this the real cause never showed up anywhere, not even in the terminal.
       this.logger.error(
-        `Falha no callback OAuth Google: ${(err as Error).message}`,
+        `Google OAuth callback failed: ${(err as Error).message}`,
       );
       done(err as Error, undefined);
     }
   }
 
   /**
-   * Consulta o tokeninfo endpoint da Google com o accessToken recebido para
-   * saber exatamente que scope foi concedido neste consent. Nunca deve
-   * derrubar o login/link por si só - se a chamada falhar, seguimos sem
-   * scope (o CalendarService trata scope undefined como "sem acesso ao
-   * Calendar", o que é o comportamento seguro por omissão).
+   * Queries the Google tokeninfo endpoint with the received accessToken to
+   * know exactly which scope was granted in this consent. It must never
+   * break the login/link by itself: if the call fails, we carry on without a
+   * scope (CalendarService treats an undefined scope as "no Calendar
+   * access", which is the safe default behavior).
    */
   private async fetchGrantedScope(
     accessToken: string,
   ): Promise<string | undefined> {
     try {
-      // POST com o token no corpo: nunca vai para URLs nem logs de proxy.
+      // POST with the token in the body: it never goes into URLs or proxy logs.
       const res = await fetch(GOOGLE_TOKENINFO_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -146,7 +146,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       });
       if (!res.ok) {
         this.logger.warn(
-          `tokeninfo devolveu ${res.status} ao verificar o scope concedido`,
+          `tokeninfo returned ${res.status} while checking the granted scope`,
         );
         return undefined;
       }
@@ -154,7 +154,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       return data.scope;
     } catch (err) {
       this.logger.warn(
-        `Falha ao consultar tokeninfo para obter o scope: ${(err as Error).message}`,
+        `Failed to query tokeninfo to get the scope: ${(err as Error).message}`,
       );
       return undefined;
     }
@@ -163,7 +163,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   private assertLoginState(req: Request, state: string | undefined): void {
     const cookies = req.cookies as Record<string, string | undefined>;
     const expected = cookies?.[OAUTH_LOGIN_STATE_COOKIE];
-    // Comparação em tempo constante - ver isValidLoginState() em
+    // Constant-time comparison. See isValidLoginState() in
     // oauth-guard.helpers.ts.
     if (!isValidLoginState(expected, state)) {
       throw new UnauthorizedException('Invalid or missing OAuth state.');

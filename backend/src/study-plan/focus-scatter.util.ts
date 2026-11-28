@@ -1,10 +1,10 @@
-// Uma bolinha por task avaliada: foco medio das sessoes que lhe pertencem
-// (eixo X) contra a nota (eixo Y). As sessoes chegam ja atribuidas a cada
-// task (session-attribution.util.ts), as mesmas que o modelo do efeito do
-// foco usa. Funcoes puras.
+// One dot per graded task: average focus of the sessions belonging to it
+// (X axis) against the grade (Y axis). Sessions arrive already attributed to each
+// task (session-attribution.util.ts), the same ones the focus effect model
+// uses. Pure functions.
 import { roundTo } from '../common/round.util';
 
-// Maximo de bolinhas devolvidas (as tasks mais recentes).
+// Maximum number of dots returned (the most recent tasks).
 export const SCATTER_MAX_POINTS = 60;
 
 const FULL_PERCENT = 100;
@@ -14,11 +14,11 @@ export interface ScatterTask {
   id: string;
   title: string;
   areaName: string;
-  // Prazo da task.
+  // Task deadline.
   date: Date;
-  // Nota normalizada 0..1 na escala do curso.
+  // Grade normalized 0..1 on the program scale.
   fraction: number;
-  // Sessoes desta task (ligadas a ela ou da cadeira antes do prazo).
+  // Sessions of this task (linked to it or of the course before the deadline).
   sessions: { minutes: number; focus: number | null }[];
 }
 
@@ -26,14 +26,14 @@ export interface ScatterPoint {
   taskId: string;
   title: string;
   areaName: string;
-  // Prazo da task, "YYYY-MM-DD".
+  // Task deadline, "YYYY-MM-DD".
   date: string;
   avgFocus: number;
   ratedMinutes: number;
   gradePercent: number;
 }
 
-/** Tasks sem nenhuma sessao classificada ficam de fora (nao ha foco a mostrar). */
+/** Tasks without any rated session are left out (there is no focus to show). */
 export function buildFocusScatter(tasks: ScatterTask[]): ScatterPoint[] {
   const points: ScatterPoint[] = [];
   for (const task of tasks) {

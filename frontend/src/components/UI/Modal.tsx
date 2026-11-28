@@ -12,9 +12,9 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   action?: ReactNode;
-  // Largura maxima do painel; 'lg' e o formulario normal, 'wide' para previews.
+  // Maximum panel width; 'lg' is the normal form, 'wide' for previews.
   size?: ModalSize;
-  // Formulario com texto por gravar: fundo/Escape/X pedem confirmacao antes de fechar.
+  // Form with unsaved text: backdrop/Escape/X ask for confirmation before closing.
   isDirty?: boolean;
 }
 
@@ -41,8 +41,8 @@ export default function Modal({ isOpen, onClose, title, children, action, size =
   const [isAskingDiscard, setIsAskingDiscard] = useState(false);
   if (!isOpen && isAskingDiscard) setIsAskingDiscard(false);
 
-  // Guarda o elemento que abriu o Modal (ainda em foco durante o render, antes
-  // de qualquer autoFocus dos filhos) para lhe devolver o foco ao fechar.
+  // Keeps the element that opened the Modal (still focused during render,
+  // before any autoFocus of the children) to return focus to it on close.
   const [wasOpen, setWasOpen] = useState(false);
   const [trigger, setTrigger] = useState<Element | null>(null);
   if (isOpen !== wasOpen) {
@@ -55,11 +55,11 @@ export default function Modal({ isOpen, onClose, title, children, action, size =
     else onClose();
   };
 
-  // Escape: so a camada do topo reage (um ConfirmDialog por cima fica com ele).
+  // Escape: only the top layer reacts (a ConfirmDialog on top takes it).
   useEscapeLayer(isOpen, requestClose);
 
-  // Foco para dentro ao abrir (sem roubar o de um autoFocus dos filhos) e de
-  // volta ao gatilho ao fechar.
+  // Focus moves inside on open (without stealing it from a child autoFocus)
+  // and back to the trigger on close.
   useEffect(() => {
     if (!isOpen) return;
     const dialog = dialogRef.current;
@@ -74,7 +74,7 @@ export default function Modal({ isOpen, onClose, title, children, action, size =
     };
   }, [isOpen, trigger]);
 
-  // Tab fica preso dentro do dialogo.
+  // Tab is trapped inside the dialog.
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab') return;
     const dialog = dialogRef.current;
@@ -101,13 +101,13 @@ export default function Modal({ isOpen, onClose, title, children, action, size =
 
   return (
     <>
-    {/* Clicar no fundo escuro fecha o Modal */}
+    {/* Clicking the dark backdrop closes the Modal */}
     <div
       data-state={state}
       className="motion-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
       onClick={requestClose}
     >
-      {/* Evitamos que o clique no formulário feche o Modal acidentalmente */}
+      {/* Prevents a click on the form from closing the Modal by accident */}
       <div
         ref={dialogRef}
         role="dialog"
@@ -120,7 +120,7 @@ export default function Modal({ isOpen, onClose, title, children, action, size =
         onKeyDown={handleKeyDown}
       >
         
-        {/* Header do Modal */}
+        {/* Modal header */}
         <div className="flex items-center justify-between p-4 border-b border-neutral-800">
           <h2 id={titleId} className="text-lg font-bold text-white">{title}</h2>
           <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export default function Modal({ isOpen, onClose, title, children, action, size =
           </div>
         </div>
 
-        {/* Corpo do Modal (Scrollable) */}
+        {/* Modal body (scrollable) */}
         <div ref={bodyRef} className="p-4 overflow-y-auto">
           {children}
         </div>

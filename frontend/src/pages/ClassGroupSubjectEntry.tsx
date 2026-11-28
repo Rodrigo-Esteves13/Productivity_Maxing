@@ -12,8 +12,8 @@ import { useClassGroupDetail } from '../hooks/useClassGroups';
 import { useI18n } from '../i18n/useI18n';
 import { CLASS_GROUPS_PATH, classGroupPath } from '../lib/appLinks';
 
-// Entrada do caderno de um colega, de uma cadeira publicada na classGroup. So
-// leitura, com a mesma vista das notas partilhadas por amigos.
+// Notebook entry of a classmate, from a course published in the class group. Read
+// only, with the same view as the notes shared by friends.
 export default function ClassGroupSubjectEntry() {
   const { t } = useI18n();
   const { classGroupId = '', linkId = '', entryId = '' } = useParams<{ classGroupId: string; linkId: string; entryId: string }>();

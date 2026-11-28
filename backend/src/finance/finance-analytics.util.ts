@@ -1,4 +1,4 @@
-// Materializa as regras em ocorrencias e agrupa-as por semana/mes. Puro.
+// Materializes the rules into occurrences and groups them by week/month. Pure.
 
 import {
   FinanceEntryKind,
@@ -40,7 +40,7 @@ export type EntryRow = Pick<
 
 export interface FinanceOccurrence {
   entryId: string;
-  /** YYYY-MM-DD (dia de Lisboa). */
+  /** YYYY-MM-DD (Lisbon day). */
   date: string;
   kind: FinanceEntryKind;
   amountCents: number;
@@ -48,13 +48,13 @@ export interface FinanceOccurrence {
   note: string | null;
   accountId: string | null;
   frequency: FinanceFrequency | null;
-  /** true = ainda nao aconteceu (data depois de hoje). */
+  /** true = has not happened yet (date after today). */
   projected: boolean;
-  /** REGULAR, ou a primeira com retencao / a devolucao da retencao. */
+  /** REGULAR, or the first one with withholding / the withholding release. */
   reason: OccurrenceReason;
 }
 
-/** Ocorrencias de todas as entradas em [from, to), por data. */
+/** Occurrences of all entries in [from, to), by date. */
 export function materialize(
   entries: EntryRow[],
   from: Date,
@@ -63,7 +63,7 @@ export function materialize(
 ): FinanceOccurrence[] {
   const out: FinanceOccurrence[] = [];
   for (const e of entries) {
-    // Divida ainda por receber nao conta em nada (ver finance-owed.util).
+    // A debt still to be received counts for nothing (see finance-owed.util).
     if (e.isOwed && !e.receivedAt) continue;
     const frequency = resolveFrequency(e);
     for (const o of scheduleInRange(e, from, to)) {
@@ -106,7 +106,7 @@ interface BucketShape {
   key: (start: Date) => string;
 }
 
-// Semanas comecam a segunda (ISO). A chave da semana e a data da segunda.
+// Weeks start on Monday (ISO). The week key is the Monday date.
 const BUCKETS: Record<AnalyticsGranularity, BucketShape> = {
   week: {
     start: (d) =>
@@ -122,21 +122,21 @@ const BUCKETS: Record<AnalyticsGranularity, BucketShape> = {
 };
 
 export interface AnalyticsBucket {
-  /** YYYY-MM (mes) ou YYYY-MM-DD da segunda-feira (semana). */
+  /** YYYY-MM (month) or YYYY-MM-DD of the Monday (week). */
   key: string;
-  /** Primeiro e ultimo dia (inclusive) do balde, cortados a [from, to]. */
+  /** First and last day (inclusive) of the bucket, clipped to [from, to]. */
   start: string;
   end: string;
   incomeCents: number;
   expenseCents: number;
   netCents: number;
-  /** Parte de income/expense que ainda nao aconteceu. */
+  /** Part of income/expense that has not happened yet. */
   projectedIncomeCents: number;
   projectedExpenseCents: number;
   expensesByCategory: Record<string, number>;
 }
 
-/** Baldes de [from, to) (to exclusivo) com as somas das ocorrencias. */
+/** Buckets of [from, to) (to exclusive) with the occurrence sums. */
 export function bucketize(
   occurrences: FinanceOccurrence[],
   from: Date,
@@ -183,7 +183,7 @@ export function bucketize(
 export interface TopCategory {
   category: string;
   expenseCents: number;
-  /** Percentagem do total de despesas do intervalo (2 casas). */
+  /** Percentage of the total expenses of the range (2 decimals). */
   sharePercent: number;
 }
 
@@ -211,7 +211,7 @@ export function topCategories(
     }));
 }
 
-// Custo mensal equivalente por frequencia (semanal: 52/12 por mes).
+// Equivalent monthly cost per frequency (weekly: 52/12 per month).
 const MONTHLY_FACTOR: Record<FinanceFrequency, number> = {
   WEEKLY: WEEKS_PER_YEAR / MONTHS_PER_YEAR,
   MONTHLY: 1,

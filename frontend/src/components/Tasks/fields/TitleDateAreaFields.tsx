@@ -16,8 +16,8 @@ interface TitleDateAreaFieldsProps {
   date: string;
   areaId: string;
   areas: AreaOption[];
-  // Rotulo do campo de data (ex: "palpite" quando a data ainda nao esta
-  // marcada). Sem isto: "Date".
+  // Label of the date field (e.g. "palpite" when the date is not set yet).
+  // Without this: "Date".
   dateLabel?: string;
   onTitleChange: (value: string) => void;
   onDateChange: (value: string) => void;

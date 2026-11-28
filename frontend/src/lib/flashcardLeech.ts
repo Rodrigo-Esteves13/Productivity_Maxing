@@ -1,11 +1,11 @@
-// Cartoes "sanguessuga": falhados vezes demais. Puro, sem rede; o backend ja
-// guarda `lapses`.
+// "Leech" cards: failed too many times. Pure, no network; the backend already
+// stores `lapses`.
 import type { Flashcard } from '../types/models';
 
 export const LEECH_LAPSES = 8;
-// Versos mais longos que isto pedem para ser partidos em varios cartoes.
+// Backs longer than this ask to be split into several cards.
 export const LEECH_LONG_BACK = 200;
-// Frentes mais longas que isto costumam ser melhores como lacuna (cloze).
+// Fronts longer than this usually work better as a cloze.
 export const LEECH_LONG_FRONT = 80;
 
 export type LeechAdvice = 'rewrite' | 'split' | 'cloze';

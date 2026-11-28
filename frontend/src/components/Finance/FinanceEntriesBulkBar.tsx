@@ -23,7 +23,7 @@ interface FinanceEntriesBulkBarProps {
   onDelete: () => void;
 }
 
-// Ordenar a lista de movimentos e agir sobre os selecionados (exportar, apagar).
+// Sort the list of entries and act on the selected ones (export, delete).
 export default function FinanceEntriesBulkBar({
   sort,
   onSortChange,
@@ -39,7 +39,7 @@ export default function FinanceEntriesBulkBar({
   const [isExporting, setIsExporting] = useState(false);
   const count = selectedIds.length;
 
-  // Mesmo CSV do export completo, so com as linhas selecionadas.
+  // Same CSV as the full export, only with the selected rows.
   const exportSelected = async () => {
     setIsExporting(true);
     try {
@@ -54,7 +54,7 @@ export default function FinanceEntriesBulkBar({
         },
       );
       downloadTextFile(csv, `pmaxing_money_selection_${todayKey()}.csv`, 'text/csv;charset=utf-8');
-      // O export do servidor tem um teto: avisa se faltarem linhas.
+      // The server export has a cap: warns if rows are missing.
       const complete = entries.length === ids.size;
       notify(t(complete ? 'ux4fin.exportDone' : 'financeFixes.export.truncated'), complete ? 'success' : 'info');
     } catch {

@@ -9,11 +9,11 @@ import Avatar from '../Profile/Avatar';
 import { useI18n } from '../../i18n/useI18n';
 import { MODAL_EXIT_MS, usePresence } from '../../hooks/usePresence';
 
-// Lazy e montado so quando aberto: quase ninguem envia feedback numa visita.
+// Lazy and mounted only when open: hardly anyone sends feedback in a visit.
 const FeedbackModal = lazy(() => import('../Feedback/FeedbackModal'));
 
-// O que nao cabe na barra, pelas secoes do trilho e do rodape. Em duas
-// colunas para nao passar a altura de um portatil.
+// What does not fit in the bar, by the sections of the trail and the footer. In two
+// columns so it does not exceed the height of a laptop.
 const GROUPS = navGroups(BAR_PATHS);
 const ITEM_CLASS = 'block rounded-md px-3 py-1.5 text-sm break-words transition-colors hover:bg-neutral-800 hover:text-white';
 
@@ -39,10 +39,10 @@ export default function UserMenu({ user, onLogout }: UserMenuProps) {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  // Fica montado durante a animacao de saida (data-state="closed").
+  // Stays mounted during the exit animation (data-state="closed").
   const { mounted, state } = usePresence(isOpen, MODAL_EXIT_MS);
 
-  // Fecha o menu ao clicar fora dele ou com Escape
+  // Closes the menu on outside click or Escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -60,7 +60,7 @@ export default function UserMenu({ user, onLogout }: UserMenuProps) {
     };
   }, []);
 
-  // Ainda a carregar os dados reais do user: mostra um placeholder discreto
+  // Still loading the real user data: shows a discreet placeholder
   if (!user) {
     return <div className="ml-4 h-9 w-24 rounded-full bg-neutral-900 animate-pulse" />;
   }

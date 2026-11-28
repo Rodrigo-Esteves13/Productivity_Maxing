@@ -80,8 +80,8 @@ function IntakeRow({
   );
 }
 
-// Uma linha por toma: o que aconteceu ao lembrete de hoje. Neutro, ambar
-// so quando o lembrete falhou.
+// One line per intake: what happened to today's reminder. Neutral, amber
+// only when the reminder failed.
 function ReminderStatusLine({ slot }: { slot: MedicationReminderSlotStatus }) {
   const { t, lang } = useI18n();
   const clock = formatClock(slot.slotMinutes);
@@ -94,7 +94,7 @@ function ReminderStatusLine({ slot }: { slot: MedicationReminderSlotStatus }) {
         })
       : '';
   const sentAt = timeOf(slot.remindedAt);
-  // Segundo lembrete: so interessa enquanto a toma continua por tomar.
+  // Second reminder: only matters while the intake is still not taken.
   const followUp =
     slot.state === 'reminded' && slot.followUpRemindedAt
       ? ` · ${t('medFollowUp.sent', { time: timeOf(slot.followUpRemindedAt) })}`
@@ -117,7 +117,7 @@ function ReminderStatusLine({ slot }: { slot: MedicationReminderSlotStatus }) {
   );
 }
 
-// Linha de detalhe de um medicamento na lista de gestao.
+// Detail line of a medication in the management list.
 function scheduleSummary(m: Medication, t: ReturnType<typeof useI18n>['t']): string {
   const when = m.schedule === 'AS_NEEDED' ? t('wellbeing.meds.schedule.AS_NEEDED') : m.times.map(formatClock).join(', ');
   const parts = [when];
@@ -125,14 +125,15 @@ function scheduleSummary(m: Medication, t: ReturnType<typeof useI18n>['t']): str
   return parts.join(' · ');
 }
 
-// Medicacao: lembretes e registo das tomas. De proposito nao avalia doses,
-// combinacoes nem dependencia: so lembra, regista e manda falar com o medico.
+// Medication: reminders and intake records. On purpose it does not assess
+// doses, combinations or dependence: it only reminds, records and says to
+// talk to the doctor.
 export default function MedicationsCard({ meds }: MedicationsCardProps) {
   const { t, lang } = useI18n();
   const { notify, confirm } = useFeedback();
   const offerUndoDelete = useUndoableDelete();
-  // Formularios independentes: abrir a edicao de um medicamento nao fecha
-  // o de outro, nem o de "Adicionar" (U-B14).
+  // Independent forms: opening the edit of a medication does not close
+  // another one's, nor the "Adicionar" one (U-B14).
   const [adding, setAdding] = useState(false);
   const [editingIds, setEditingIds] = useState<string[]>([]);
   const [logging, setLogging] = useState<Medication | null>(null);
@@ -189,8 +190,8 @@ export default function MedicationsCard({ meds }: MedicationsCardProps) {
   const hasReminders = meds.medications.some((m) => m.active && m.schedule === 'DAILY' && m.remindersEnabled);
   const accepted = meds.disclaimer?.accepted ?? false;
   const reminderStatus = useMedicationReminderStatus(accepted && hasReminders, meds.version);
-  // Qualquer medicamento ativo aceita uma toma avulso (dose extra, ou duas
-  // seguidas), nao so os "se necessario".
+  // Any active medication accepts a one-off intake (extra dose, or two in a
+  // row), not only the "as needed" ones.
   const loggable = meds.medications.filter((m) => m.active);
 
   return (
@@ -261,7 +262,7 @@ export default function MedicationsCard({ meds }: MedicationsCardProps) {
           )}
           {hasDaily && (
             <>
-              {/* Setas para ir a um dia que passou e marcar a toma esquecida. */}
+              {/* Arrows to go to a past day and mark the forgotten intake. */}
               <div className="mb-2 flex items-center gap-1">
                 <IconButton
                   label={t('wellbeing.meds.prevDay')}
@@ -428,7 +429,7 @@ export default function MedicationsCard({ meds }: MedicationsCardProps) {
         </>
       )}
 
-      {/* Numeros de emergencia e apoio sempre visiveis, mesmo antes de aceitar. */}
+      {/* Emergency and support numbers always visible, even before accepting. */}
       <div className="mt-5">
         <SupportLinesPanel />
       </div>

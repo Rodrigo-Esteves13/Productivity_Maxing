@@ -13,34 +13,34 @@ function makeTask(overrides: Partial<Task>): Task {
 }
 
 describe('wasCompletedOnTime', () => {
-  it('uma entrega marcada como feita depois do dia conta como atrasada', () => {
+  it('a hand-in marked as done after the day counts as late', () => {
     expect(wasCompletedOnTime(makeTask({}))).toBe(false);
   });
 
-  it('um teste (evento) marcado como feito no dia seguinte conta como pontual', () => {
+  it('a test (event) marked as done the next day counts as on time', () => {
     expect(wasCompletedOnTime(makeTask({ academicTypeIsEvent: true }))).toBe(true);
   });
 
-  it('um evento sem completedAt tambem conta como pontual', () => {
+  it('an event without completedAt also counts as on time', () => {
     expect(
       wasCompletedOnTime(makeTask({ academicTypeIsEvent: true, completedAt: null })),
     ).toBe(true);
   });
 
-  it('entrega terminada durante o proprio dia (so data) e pontual', () => {
+  it('a hand-in finished during the day itself (date only) is on time', () => {
     expect(
       wasCompletedOnTime(makeTask({ completedAt: '2026-10-06T18:00:00.000Z' })),
     ).toBe(true);
   });
 
-  it('tarefas por concluir nao tem veredicto', () => {
+  it('unfinished tasks have no verdict', () => {
     expect(wasCompletedOnTime(makeTask({ progressStatus: 'ON_TRACK' }))).toBeNull();
     expect(
       wasCompletedOnTime(makeTask({ progressStatus: 'ON_TRACK', academicTypeIsEvent: true })),
     ).toBeNull();
   });
 
-  it('entrega concluida sem completedAt nao tem veredicto', () => {
+  it('a completed hand-in without completedAt has no verdict', () => {
     expect(wasCompletedOnTime(makeTask({ completedAt: null }))).toBeNull();
   });
 });

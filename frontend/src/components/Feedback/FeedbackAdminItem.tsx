@@ -18,7 +18,7 @@ const ACCOUNT_STATUS_KEY: Partial<Record<UserStatus, string>> = {
   SUSPENDED: 'ui.accountSuspended',
 };
 
-// Alvo de toque >=44px so em ecras de toque.
+// Touch target >=44px only on touch screens.
 const TOUCH_TARGET = 'pointer-coarse:min-h-11 pointer-coarse:px-2';
 const LINK_BUTTON = `text-xs text-violet-300 hover:text-violet-200 disabled:opacity-50 ${TOUCH_TARGET}`;
 const DANGER_LINK_BUTTON = `text-xs text-red-400 hover:text-red-300 disabled:opacity-50 ${TOUCH_TARGET}`;
@@ -33,8 +33,8 @@ interface FeedbackAdminItemProps {
   onReactivate: (author: FeedbackAuthor) => Promise<boolean>;
 }
 
-// Um feedback na lista do admin: ler, responder, recusar, resolver e moderar
-// o autor (bloquear feedback, suspender, banir).
+// One feedback in the admin list: read, reply, reject, resolve and moderate
+// the author (block feedback, suspend, ban).
 function FeedbackAdminItem({
   item,
   onToggleResolved,
@@ -50,7 +50,7 @@ function FeedbackAdminItem({
   const [isBusy, setIsBusy] = useState(false);
   const { user: me } = useAuth();
   const author = item.user;
-  // O backend recusa moderar a propria conta: nem mostrar os botoes.
+  // The backend refuses to moderate your own account: do not even show the buttons.
   const canModerateAuthor = author !== null && author.id !== me?.id;
   const accountStatusKey = author ? ACCOUNT_STATUS_KEY[author.status] : undefined;
 
@@ -114,10 +114,15 @@ function FeedbackAdminItem({
             {t('feedback.admin.muted')}
           </span>
         )}
+        {item.userReply && (
+          <span className="rounded-full border border-sky-700 px-2 py-0.5 text-sky-300">
+            {t('f8admin.feedback.userReplied')}
+          </span>
+        )}
         <span>{formatDateTime(item.createdAt, lang)}</span>
       </div>
 
-      {/* Texto de utilizador: nunca como HTML. */}
+      {/* User text: never as HTML. */}
       <p lang={item.language} className="mt-2 whitespace-pre-wrap break-words text-sm text-neutral-100">
         {item.message}
       </p>
@@ -129,6 +134,19 @@ function FeedbackAdminItem({
             {item.repliedAt && ` · ${formatDateTime(item.repliedAt, lang)}`}
           </p>
           <p className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-200">{item.adminReply}</p>
+        </div>
+      )}
+
+      {item.userReply && (
+        <div className="mt-2 ml-4 rounded-lg border-l-2 border-sky-700 bg-neutral-950/60 px-3 py-2">
+          <p className="text-xs text-neutral-400">
+            {t('f8admin.feedback.userReply')}
+            {item.userRepliedAt && ` · ${formatDateTime(item.userRepliedAt, lang)}`}
+          </p>
+          {/* User text: never as HTML. */}
+          <p lang={item.language} className="mt-1 whitespace-pre-wrap break-words text-sm text-neutral-200">
+            {item.userReply}
+          </p>
         </div>
       )}
 
@@ -197,6 +215,7 @@ function FeedbackAdminItem({
             aria-label={composer === 'reply' ? t('feedback.admin.reply') : t('feedback.admin.decline')}
           />
           {!author && <p className="text-xs text-neutral-500">{t('feedback.admin.noAuthorNotice')}</p>}
+          {item.userReply && <p className="text-xs text-amber-300">{t('f8admin.feedback.clearsUserReply')}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={() => setComposer(null)}>
               {t('ui.cancel')}

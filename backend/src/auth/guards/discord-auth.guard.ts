@@ -3,7 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import type { Request, Response } from 'express';
 import { buildLoginAuthenticateOptions } from './oauth-guard.helpers';
 
-// Ver oauth-guard.helpers.ts para a explicação da proteção de login CSRF.
+// See oauth-guard.helpers.ts for the explanation of the login CSRF protection.
 @Injectable()
 export class DiscordAuthGuard extends AuthGuard('discord') {
   getAuthenticateOptions(context: ExecutionContext) {

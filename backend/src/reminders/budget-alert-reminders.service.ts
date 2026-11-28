@@ -29,7 +29,7 @@ const KEY_SEPARATOR = '|';
 type BudgetScope = 'total' | 'leisure';
 type BudgetLevel = 'warn' | 'over';
 
-// Tipo do marcador duravel por limite e por nivel (periodo = mes).
+// Durable marker kind per limit and per level (period = month).
 const KINDS: Record<BudgetScope, Record<BudgetLevel, SentNotificationKind>> = {
   total: {
     warn: SENT_NOTIFICATION_KIND.BUDGET_TOTAL_WARN,
@@ -41,8 +41,8 @@ const KINDS: Record<BudgetScope, Record<BudgetLevel, SentNotificationKind>> = {
   },
 };
 
-// Texto por limite e por nivel (sem valores nem percentagens no ecra de
-// bloqueio).
+// Text per limit and per level (no amounts or percentages on the lock
+// screen).
 const PUSH_KEYS: Record<BudgetScope, Record<BudgetLevel, PushMessageKey>> = {
   total: { warn: 'budgetWarn', over: 'budgetOver' },
   leisure: { warn: 'leisureBudgetWarn', over: 'leisureBudgetOver' },
@@ -64,19 +64,19 @@ interface Limit {
 }
 
 /**
- * Aviso de orcamento: quando as despesas REAIS do mes (Lisboa) chegam a
- * BUDGET_ALERT_WARN_PCT e depois a BUDGET_ALERT_OVER_PCT do limite mensal (ou
- * do limite de lazer), um push por limite e por nivel e por mes. Se os dois
- * niveis forem cruzados antes do primeiro aviso, so sai o mais alto.
+ * Budget alert: when the REAL expenses of the month (Lisbon) reach
+ * BUDGET_ALERT_WARN_PCT and then BUDGET_ALERT_OVER_PCT of the monthly limit (or
+ * of the leisure limit), one push per limit and per level and per month. If both
+ * levels are crossed before the first notification, only the higher one is sent.
  *
- * - Conta so despesas ate hoje (inclusive): ocorrencias futuras de regras que
- *   se repetem nao contam; dividas (isOwed) nao sao despesas.
- * - Quem nao tem dispositivos push, limite definido ou esta banido nem entra na
- *   query; as horas de silencio e a janela 09:00-20:00 (Lisboa) sao respeitadas.
- * - Queries em lote por pagina de users (1 de users + 1 de entradas).
- * - Dedupe mensal duravel em SentNotification (um tipo por limite e nivel,
- *   periodo = mes), sobrevive a restarts. So fica marcado quando algum
- *   dispositivo recebeu.
+ * - Only counts expenses up to today (inclusive): future occurrences of repeating
+ *   rules do not count; debts (isOwed) are not expenses.
+ * - Users without push devices, without a limit set or banned do not even enter the
+ *   query; quiet hours and the 09:00-20:00 window (Lisbon) are respected.
+ * - Batched queries per page of users (1 for users + 1 for entries).
+ * - Durable monthly dedupe in SentNotification (one kind per limit and level,
+ *   period = month), survives restarts. Only marked when some
+ *   device received it.
  */
 @Injectable()
 export class BudgetAlertRemindersService {
@@ -88,7 +88,7 @@ export class BudgetAlertRemindersService {
     private readonly sentNotifications: SentNotificationService,
   ) {}
 
-  /** Utilizadores avisados nesta execucao. */
+  /** Users notified in this run. */
   async sendReminders(): Promise<number> {
     const { today, nowMinutes } = getLisbonNow();
     if (!isInMoneyReminderWindow(nowMinutes)) return 0;
@@ -97,7 +97,7 @@ export class BudgetAlertRemindersService {
     let sent = 0;
     let cursor: string | undefined;
     for (;;) {
-      // Pagina por `id > ultimo id` (ver MoneyRemindersService).
+      // Pages by `id > last id` (see MoneyRemindersService).
       const users = await this.prisma.user.findMany({
         where: {
           status: { not: UserStatus.BANNED },
@@ -126,9 +126,9 @@ export class BudgetAlertRemindersService {
       try {
         sent += await this.processPage(users, today, month, nowMinutes);
       } catch (err) {
-        // Uma pagina que falha nao pode abortar as seguintes. Log so com o nome.
+        // A failing page must not abort the following ones. Log only the name.
         this.logger.error(
-          `Aviso de orcamento: falhou uma pagina (${
+          `Budget alert: a page failed (${
             err instanceof Error ? err.name : 'erro'
           })`,
         );
@@ -137,7 +137,7 @@ export class BudgetAlertRemindersService {
       cursor = users[users.length - 1].id;
     }
     if (sent > 0) {
-      this.logger.log(`Aviso de orcamento: ${sent} utilizadores avisados`);
+      this.logger.log(`Budget alert: ${sent} users notified`);
     }
     return sent;
   }
@@ -150,7 +150,7 @@ export class BudgetAlertRemindersService {
   ): Promise<number> {
     const awake = users.filter((u) => !this.isQuietHour(u, nowMinutes));
     if (awake.length === 0) return 0;
-    // 1 query por tipo (4 por pagina): marcadores duraveis deste mes.
+    // 1 query per kind (4 per page): durable markers of this month.
     const claimed = await this.claimedKeys(
       awake.map((u) => u.id),
       month,
@@ -168,8 +168,8 @@ export class BudgetAlertRemindersService {
       Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1),
     );
     const tomorrow = addUtcDays(today, 1);
-    // 1 query para a pagina toda: despesas reais (nao dividas) que podem ter
-    // ocorrencias neste mes.
+    // 1 query for the whole page: real expenses (not debts) that may have
+    // occurrences this month.
     const entries = await this.prisma.financeEntry.findMany({
       where: {
         ...overlappingEntriesWhere(
@@ -195,7 +195,7 @@ export class BudgetAlertRemindersService {
       },
     });
 
-    // [monthStart, tomorrow) = ate hoje inclusive; o futuro fica de fora.
+    // [monthStart, tomorrow) = up to today inclusive; the future is left out.
     const spent = new Map<string, { total: number; leisure: number }>();
     for (const entry of entries) {
       let cents = 0;
@@ -218,9 +218,9 @@ export class BudgetAlertRemindersService {
         const level = this.levelOf(sums[limit.scope], limit.cents);
         if (!level) continue;
         if (claimed.has(this.keyOf(userId, limit.scope, level))) continue;
-        // Marcado ANTES do envio: uma execucao sobreposta ja o salta (o claim
-        // falha). Passar o "over" cobre tambem o "warn" (nunca avisa o nivel
-        // mais baixo depois do mais alto).
+        // Marked BEFORE sending: an overlapping run already skips it (the claim
+        // fails). Passing "over" also covers "warn" (never notifies the lower
+        // level after the higher one).
         const kind = KINDS[limit.scope][level];
         if (!(await this.sentNotifications.claim(userId, kind, month))) {
           continue;
@@ -240,8 +240,8 @@ export class BudgetAlertRemindersService {
             { url: FINANCE_PATH },
           );
         } finally {
-          // Sem dispositivo que tenha recebido: desmarca so o que marcou aqui,
-          // tenta outra vez na proxima execucao.
+          // No device received it: unmarks only what was marked here,
+          // tries again in the next run.
           if (count === 0) {
             for (const addedKind of added) {
               await this.sentNotifications.release(userId, addedKind, month);
@@ -258,7 +258,7 @@ export class BudgetAlertRemindersService {
   private limitsOf(user: CandidateUser): Limit[] {
     const settings = user.financeSettings;
     const limits: Limit[] = [];
-    // Limite 0 nao e um orcamento (evita avisar logo no primeiro cêntimo).
+    // Limit 0 is not a budget (avoids notifying at the very first cent).
     if (settings?.monthlyBudgetCents && settings.monthlyBudgetCents > 0) {
       limits.push({ scope: 'total', cents: settings.monthlyBudgetCents });
     }
@@ -268,7 +268,7 @@ export class BudgetAlertRemindersService {
     return limits;
   }
 
-  /** Nivel mais alto atingido (inteiros: sem erros de arredondamento). */
+  /** Highest level reached (integers: no rounding errors). */
   private levelOf(spentCents: number, limitCents: number): BudgetLevel | null {
     const scaled = spentCents * PERCENT_SCALE;
     if (scaled >= limitCents * BUDGET_ALERT_OVER_PCT) return 'over';
@@ -276,7 +276,7 @@ export class BudgetAlertRemindersService {
     return null;
   }
 
-  /** Chaves `userId|kind` dos marcadores deste mes, para os users dados. */
+  /** `userId|kind` keys of the markers of this month, for the given users. */
   private async claimedKeys(
     userIds: string[],
     month: string,

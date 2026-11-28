@@ -12,7 +12,7 @@ interface QuizSessionCardProps {
   onDiscard: () => void;
 }
 
-// Tentativa a meio: retomar, terminar ja ou deitar fora.
+// Unfinished attempt: resume, finish now or discard.
 export default function QuizSessionCard({ session, answered, onResume, onFinishNow, onDiscard }: QuizSessionCardProps) {
   const { t, lang } = useI18n();
   return (
@@ -31,7 +31,7 @@ export default function QuizSessionCard({ session, answered, onResume, onFinishN
         <Button variant="secondary" size="sm" onClick={onFinishNow}>
           {t('quizzes.home.finishNow')}
         </Button>
-        {/* Destrutivo e sem moldura: pesa menos que "Terminar agora" e nao se confunde com ele. */}
+        {/* Destructive and borderless: weighs less than "Finish now" and is not confused with it. */}
         <Button
           variant="secondary"
           size="sm"

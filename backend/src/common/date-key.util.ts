@@ -1,7 +1,7 @@
-// Chaves de dia "YYYY-MM-DD" e aritmética de dias, sempre em UTC. A app
-// guarda o "dia" de uma aula/turno/task como meia-noite UTC desse dia
-// (hora de Lisboa), por isso misturar getters locais aqui reintroduz o
-// bug do dia errado já documentado em useSchedule.ts (frontend).
+// Day keys "YYYY-MM-DD" and day arithmetic, always in UTC. The app
+// stores the "day" of a class/shift/task as midnight UTC of that day
+// (Lisbon time), so mixing local getters here reintroduces the
+// wrong day bug already documented in useSchedule.ts (frontend).
 
 import { lisbonWallClockToUtc } from '../calendar/feed/ics-feed.builder';
 import {
@@ -21,8 +21,8 @@ export function parseDateKey(key: string): Date {
   return new Date(`${key}T00:00:00.000Z`);
 }
 
-// "YYYY-MM-DD" que e mesmo um dia de calendario (rejeita 2026-13-01 e
-// 2026-02-31, que a regex sozinha deixa passar).
+// "YYYY-MM-DD" that really is a calendar day (rejects 2026-13-01 and
+// 2026-02-31, which the regex alone lets through).
 export function isRealDateKey(value: unknown): value is string {
   if (typeof value !== 'string' || !DATE_KEY_PATTERN.test(value)) return false;
   const parsed = parseDateKey(value);
@@ -40,9 +40,9 @@ export function diffUtcDays(from: Date, to: Date): number {
 }
 
 /**
- * "Agora" em hora de Lisboa via Intl (o processo corre em UTC no Render,
- * getHours() daria a hora errada metade do ano). `today` é a meia-noite
- * UTC desse dia de calendário, o mesmo formato guardado em aulas/turnos.
+ * "Now" in Lisbon time via Intl (the process runs in UTC on Render,
+ * getHours() would give the wrong hour half the year). `today` is midnight
+ * UTC of that calendar day, the same format stored in classes/shifts.
  */
 export function getLisbonNow(): { today: Date; nowMinutes: number } {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -66,8 +66,8 @@ export function getLisbonNow(): { today: Date; nowMinutes: number } {
   };
 }
 
-// Chave "YYYY-MM-DD" do dia de calendario em Lisboa de um instante concreto
-// (uma sessao as 00:30 de Lisboa no verao ainda e 23:30 UTC do dia antes).
+// "YYYY-MM-DD" key of the calendar day in Lisbon of a specific instant
+// (a session at 00:30 Lisbon in summer is still 23:30 UTC the day before).
 export function toLisbonDateKey(at: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: APP_TIME_ZONE,
@@ -77,8 +77,8 @@ export function toLisbonDateKey(at: Date): string {
   }).format(at);
 }
 
-// Dia da semana (0=Domingo..6=Sabado) e hora (0-23) de um instante em hora
-// de Lisboa. getDay()/getHours() leem o fuso do processo (UTC no Render).
+// Day of week (0=Sunday..6=Saturday) and hour (0-23) of an instant in Lisbon
+// time. getDay()/getHours() read the process timezone (UTC on Render).
 const LISBON_WEEKDAY_INDEX: Record<string, number> = {
   Sun: 0,
   Mon: 1,
@@ -105,8 +105,8 @@ export function toLisbonWeekdayHour(at: Date): {
   return { dayOfWeek: LISBON_WEEKDAY_INDEX[weekday] ?? 0, hour };
 }
 
-// Inicio e fim (exclusivo) de um dia de Lisboa como instantes UTC, para
-// filtrar "hoje" sem depender do fuso do servidor (UTC no Render).
+// Start and end (exclusive) of a Lisbon day as UTC instants, to
+// filter "today" without depending on the server timezone (UTC on Render).
 export function lisbonDayBounds(dateKey: string): { start: Date; end: Date } {
   const nextKey = toDateKey(addUtcDays(parseDateKey(dateKey), 1));
   return {

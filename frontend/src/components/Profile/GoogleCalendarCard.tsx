@@ -14,11 +14,11 @@ const apiUrl = API_BASE_URL;
 
 export default function GoogleCalendarCard() {
   const { t } = useI18n();
-  // Usa a mesma cache partilhada do CalendarSyncButton/TaskFormFields -
-  // antes este componente fazia o seu próprio getCalendarStatus() direto,
-  // o que duplicava o GET /calendar/status sempre que o Profile abria (a
-  // resposta nem sequer alimentava a cache dos outros componentes) e não
-  // atualizava se outro componente chamasse refreshCalendarStatus().
+  // Uses the same shared cache as CalendarSyncButton/TaskFormFields.
+  // Before, this component made its own direct getCalendarStatus(),
+  // which duplicated GET /calendar/status every time Profile opened (the
+  // response did not even feed the cache of the other components) and did not
+  // update if another component called refreshCalendarStatus().
   const connected = useCalendarStatus();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
@@ -29,8 +29,8 @@ export default function GoogleCalendarCard() {
     setError(null);
     try {
       await disconnectGoogleCalendar();
-      // Invalida a cache partilhada e avisa já todos os componentes
-      // montados (Dashboard incluído) - não é preciso reload nenhum.
+      // Invalidates the shared cache and notifies all mounted
+      // components right away (Dashboard included). No reload needed.
       refreshCalendarStatus();
       setIsConfirmOpen(false);
     } catch {
@@ -87,8 +87,8 @@ export default function GoogleCalendarCard() {
         </div>
       </div>
 
-      {/* Aviso de privacidade in-product (a Google exige que seja visivel junto
-          ao pedido de acesso, e que o link seja o mesmo do ecra de consentimento). */}
+      {/* In-product privacy notice (Google requires it to be visible next to
+          the access request, and the link to be the same as on the consent screen). */}
       <p className="mt-4 text-xs text-neutral-500 leading-relaxed">
         {fillNodes(t('ui.googleScopeNotice'), {
           scope: <code>calendar.app.created</code>,

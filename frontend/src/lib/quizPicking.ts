@@ -1,10 +1,10 @@
-// Escolha das perguntas: exame, pratica, erradas e conjuntos.
+// Question selection: exam, practice, wrong ones and sets.
 
 import type { Quiz, QuizKind, QuizQuestion } from './quizFormat';
 import { type QuestionStat, type QuizStats, statOf } from './quizSessionTypes';
 import { type Rand, shuffle } from './quizGrading';
 
-// Pesos da escolha do exame (como no quiz de exemplo).
+// Weights of the exam selection (as in the example quiz).
 export const EXAM_WEIGHT = {
   unseen: 1.2,
   lastWrong: 2.5,
@@ -15,15 +15,15 @@ export const EXAM_WEIGHT = {
 } as const;
 
 export interface ExamPickOptions {
-  // Da prioridade ao que falhaste e ao que ainda nao viste.
+  // Gives priority to what you missed and what you have not seen yet.
   weak?: boolean;
   stats?: QuizStats;
-  // Perguntas do exame anterior: ficam para o fim da fila.
+  // Questions from the previous exam: sent to the back of the queue.
   avoid?: readonly string[];
 }
 
-// Exame equilibrado por topico: vai buscar uma pergunta a cada topico a vez,
-// cada topico ordenado pelo peso (aleatorio, pontos fracos, exame anterior).
+// Exam balanced by topic: takes one question from each topic in turn,
+// each topic sorted by weight (random, weak points, previous exam).
 export function pickExam(quiz: Quiz, size: number, rand: Rand = Math.random, options: ExamPickOptions = {}): QuizQuestion[] {
   const stats = options.stats ?? {};
   const avoid = new Set(options.avoid ?? []);
@@ -67,8 +67,8 @@ export function pickPractice(quiz: Quiz, topics: string[], kinds: QuizKind[], si
 
 export const timesWrong = (s: QuestionStat | undefined): number => (s ? Math.max(0, s.seen - s.correct) : 0);
 
-// Area de erradas: falhada da ultima vez e nao tirada da lista. As que falhaste
-// mais vezes primeiro, depois as mais recentes.
+// Wrong-answers area: missed last time and not removed from the list. The ones you missed
+// most often first, then the most recent.
 export function wrongQuestions(quiz: Quiz, stats: QuizStats): QuizQuestion[] {
   const inList = quiz.questions.filter((q) => {
     const s = statOf(stats, q.id);
@@ -81,13 +81,13 @@ export function wrongQuestions(quiz: Quiz, stats: QuizStats): QuizQuestion[] {
   });
 }
 
-// Conjunto de perguntas de onde o exame e a pratica escolhem.
+// Question set the exam and practice pick from.
 export type QuestionPool = 'all' | 'unseen' | 'wrong' | 'unseenWrong';
 export const QUESTION_POOLS: QuestionPool[] = ['all', 'unseen', 'wrong', 'unseenWrong'];
 
 const isUnseen = (stats: QuizStats, id: string) => (statOf(stats, id)?.seen ?? 0) === 0;
 
-// Nunca vistas, so as erradas (area de erradas) ou as duas juntas.
+// Never seen, only the wrong ones (wrong-answers area) or both together.
 export function poolQuestions(quiz: Quiz, stats: QuizStats, pool: QuestionPool): QuizQuestion[] {
   if (pool === 'all') return quiz.questions;
   const wrong = new Set(wrongQuestions(quiz, stats).map((q) => q.id));

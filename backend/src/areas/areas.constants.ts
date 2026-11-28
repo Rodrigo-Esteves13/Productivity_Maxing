@@ -1,17 +1,17 @@
-/** Maximo de Areas privadas por user (trava abuso/spam de linhas). */
+/** Maximum private Areas per user (stops abuse/row spam). */
 export const MAX_PRIVATE_AREAS_PER_USER = 50;
-/** Maximo de propostas pendentes ao mesmo tempo por user. */
+/** Maximum pending proposals at the same time per user. */
 export const MAX_PENDING_PROPOSALS_PER_USER = 5;
-/** Codigo do 409 ao apagar uma Area que ainda tem dados (ver remove()). */
+/** Code of the 409 when deleting an Area that still has data (see remove()). */
 export const AREA_IN_USE_CODE = 'AREA_IN_USE';
 
-/** Creditos maximos de uma cadeira (ECTS ou equivalente). */
+/** Maximum credits of a course (ECTS or equivalent). */
 export const MAX_AREA_CREDITS = 100;
 
-/** Valor de `periodId` que desliga a anotacao usedInPeriod. */
+/** Value of `periodId` that turns off the usedInPeriod annotation. */
 export const ALL_PERIODS_QUERY_VALUE = 'all';
 
-// Limites de pedidos por minuto (por rota de escrita).
+// Request limits per minute (per write route).
 export const AREA_CREATE_PER_MINUTE = 20;
 export const AREA_VISIBILITY_ALL_PER_MINUTE = 20;
 export const AREA_VISIBILITY_ONE_PER_MINUTE = 60;

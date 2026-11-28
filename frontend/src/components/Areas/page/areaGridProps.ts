@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import type AreaGrid from '../AreaGrid';
 import type { AreasViewState } from '../../../hooks/useAreasView';
 
-// Props comuns as grelhas das duas seccoes.
+// Props common to the grids of both sections.
 export function areaGridProps(view: AreasViewState): Omit<ComponentProps<typeof AreaGrid>, 'areas' | 'onToggleHidden'> {
   return {
     canManage: view.canManage,

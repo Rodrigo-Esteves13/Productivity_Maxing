@@ -239,7 +239,7 @@ describe('FinanceService', () => {
     const result = await service.summary('me', '2026-10', today);
     expect(prisma.financeEntry.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        // Comeca 3 meses antes: historico dos planos dos objetivos.
+        // Starts 3 months before: history of the goal plans.
         where: overlappingEntriesWhere(
           'me',
           new Date('2026-07-01T00:00:00Z'),
@@ -270,7 +270,7 @@ describe('FinanceService', () => {
     const { service, prisma } = setup();
     prisma.financeEntry.findMany.mockResolvedValue([netflix]);
     const result = await service.summary('me', '2026-12', today);
-    // Oct 20, Nov 20 e Dec 20 ainda por acontecer.
+    // Oct 20, Nov 20 and Dec 20 still to happen.
     expect(result.projection.remainingExpenseCents).toBe(3 * 1299);
     expect(result.projection.untilDate).toBe('2026-12-31');
   });
@@ -618,7 +618,7 @@ describe('FinanceService idempotency and plans', () => {
       suggestedMonthlyCents: 20000,
       status: 'ON_TRACK',
     });
-    // Um so mes de dados (setembro, com a retencao): usa a regra mensal.
+    // A single month of data (September, with the withholding): uses the monthly rule.
     expect(result.goalPlanSummary.surplus).toEqual({
       monthlyCents: 80000,
       source: 'RECURRING',
@@ -771,7 +771,7 @@ describe('resolveRule income fields', () => {
       amountCents: 1000,
       withheldCents: 800,
     };
-    // Baixar o valor para menos do que o retido tambem e recusado.
+    // Lowering the value below the withheld amount is also rejected.
     expect(() => resolveRule({ amountCents: 500 }, existing)).toThrow(
       BadRequestException,
     );

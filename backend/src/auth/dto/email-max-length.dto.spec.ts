@@ -5,8 +5,8 @@ import { ForgotPasswordDto } from './forgot-password.dto';
 import { ResendVerificationDto } from './verify-email.dto';
 import { InviteToClassGroupDto } from '../../class-groups/dto/class-group.dto';
 
-// Email sintaticamente valido (partes dentro dos limites do RFC) mas com mais
-// de EMAIL_MAX_LENGTH caracteres no total.
+// Syntactically valid email (parts within the RFC limits) but with more than
+// EMAIL_MAX_LENGTH characters in total.
 const LOCAL_PART_MAX = 64;
 const DOMAIN_LABEL_MAX = 63;
 const LONG_EMAIL = [

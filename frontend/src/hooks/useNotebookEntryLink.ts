@@ -7,21 +7,21 @@ import { clearPendingNotebookEntry } from '../lib/pendingNotebookEntry';
 import { rememberSharePanelOpen } from './useEntryShare';
 import type { NotebookEntry } from '../types/models';
 
-// Abre a nota pedida no URL (?entry=<id>).
+// Opens the note requested in the URL (?entry=<id>).
 export function useNotebookEntryLink(onOpen: (entry: NotebookEntry) => void): void {
   const { t } = useI18n();
   const { notify } = useFeedback();
 
-  // Sobra de versoes antigas: o Command Palette deixava a entrada em
-  // sessionStorage. Agora usa ?entry=<id>; limpa um snapshot que tenha
-  // ficado para nunca abrir uma copia velha.
+  // Leftover from old versions: the Command Palette left the entry in
+  // sessionStorage. Now it uses ?entry=<id>; clears any leftover snapshot so
+  // an old copy is never opened.
   useEffect(() => {
     clearPendingNotebookEntry();
   }, []);
 
-  // ?entry=<id>(&share=1): vindo do Social, de uma nota partilhada ou de um
-  // aviso push. Abre a nota (e o painel de partilha) e limpa o URL, para um
-  // F5 depois de mudar de nota nao voltar a esta.
+  // ?entry=<id>(&share=1): coming from Social, from a shared note or from a
+  // push notice. Opens the note (and the share panel) and clears the URL, so
+  // an F5 after switching note does not go back to this one.
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedEntryId = searchParams.get('entry');
   const linkedShare = searchParams.get('share') === '1';
@@ -34,7 +34,7 @@ export function useNotebookEntryLink(onOpen: (entry: NotebookEntry) => void): vo
         if (cancelled) return;
         onOpen(entry);
       })
-      // Nota apagada (ou sem acesso): avisa em vez de ficar tudo calado.
+      // Deleted note (or no access): warns instead of staying silent.
       .catch(() => {
         if (!cancelled) notify(t('ux4notes.notebook.entryNotFound'), 'error');
       })
@@ -44,6 +44,6 @@ export function useNotebookEntryLink(onOpen: (entry: NotebookEntry) => void): vo
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- so reage ao link
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reacts to the link
   }, [linkedEntryId, linkedShare]);
 }

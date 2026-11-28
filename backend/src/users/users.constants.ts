@@ -1,17 +1,17 @@
-// Export RGPD completo: ~45 queries sem take por chamada, por isso o limite
-// e baixo (o export de finanças tem o seu em finance.constants.ts).
+// Full GDPR export: ~45 queries without take per call, so the limit
+// is low (the finance export has its own in finance.constants.ts).
 export const DATA_EXPORT_PER_MINUTE = 2;
 
-// Pesquisa do admin (GET /users?q=): tamanho maximo do texto.
+// Admin search (GET /users?q=): maximum text size.
 export const USER_SEARCH_MAX_LENGTH = 100;
-// Ordem por data de adesao (GET /users?order=). 'desc' e a de omissao.
+// Order by join date (GET /users?order=). 'desc' is the default.
 export const USER_JOINED_ORDERS = ['asc', 'desc'] as const;
 export type UserJoinedOrder = (typeof USER_JOINED_ORDERS)[number];
-// Coluna de ordenacao (GET /users?sort=). 'joined' e a de omissao.
+// Sort column (GET /users?sort=). 'joined' is the default.
 export const USER_SORT_FIELDS = ['joined', 'name'] as const;
 export type UserSortField = (typeof USER_SORT_FIELDS)[number];
 
-// Providers de login aceites no path /users/:id/providers/:provider.
+// Login providers accepted in the path /users/:id/providers/:provider.
 export const AUTH_PROVIDER = {
   google: 'google',
   github: 'github',

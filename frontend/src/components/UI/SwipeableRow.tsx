@@ -3,18 +3,18 @@ import { SWIPE_TRIGGER_PX, useSwipe } from '../../hooks/useSwipe';
 
 interface SwipeableRowProps {
   children: ReactNode;
-  // Arrastar para a direita / esquerda (so no telemovel, ver useSwipe).
+  // Swipe right / left (only on mobile, see useSwipe).
   onSwipeRight?: () => void;
   onSwipeLeft?: () => void;
-  // O que aparece por baixo enquanto se arrasta (icone + texto curto).
+  // What appears underneath while swiping (icon + short text).
   rightHint?: ReactNode;
   leftHint?: ReactNode;
   className?: string;
 }
 
-// Envolve um cartao para lhe dar swipe com as acoes reveladas por baixo.
-// Sem nenhuma acao comporta-se como uma div normal. As acoes tem de existir
-// tambem noutro sitio (botao, menu): o swipe e so um atalho.
+// Wraps a card to give it swipe with the actions revealed underneath.
+// Without any action it behaves like a normal div. The actions must also
+// exist somewhere else (button, menu): the swipe is only a shortcut.
 export default function SwipeableRow({
   children,
   onSwipeRight,

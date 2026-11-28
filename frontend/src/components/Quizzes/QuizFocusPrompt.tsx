@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n/useI18n';
 
 interface QuizFocusPromptProps {
   isOpen: boolean;
-  // Cadeira/task ligadas ao quiz (pre-escolhidas).
+  // Course/task linked to the quiz (preselected).
   link: QuizLinkValue;
   isStarting: boolean;
   onStartWithFocus: (link: QuizLinkValue, neverAsk: boolean) => void;
@@ -15,8 +15,8 @@ interface QuizFocusPromptProps {
   onCancel: () => void;
 }
 
-// Antes de comecar uma tentativa sem sessao de foco ativa: fazer um quiz e
-// estudar, por isso pergunta se quer contar o tempo para a cadeira/task.
+// Before starting an attempt with no active focus session: doing a quiz is
+// studying, so it asks whether to count the time for the course/task.
 export default function QuizFocusPrompt({ isOpen, link, isStarting, onStartWithFocus, onQuizOnly, onCancel }: QuizFocusPromptProps) {
   const { t } = useI18n();
   const [value, setValue] = useState<QuizLinkValue>(link);

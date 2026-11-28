@@ -24,9 +24,9 @@ interface ClassGroupPacksTabProps {
   isRepresentative: boolean;
 }
 
-// Pacotes de tasks da classGroup: quem tem um pacote partilha-o aqui e os outros
-// importam pelo fluxo normal (/packs/:code), com escolha de cadeira e o modo
-// substituir. As atualizacoes do dono chegam como em qualquer pacote.
+// ClassGroup task packages: whoever has a package shares it here and the others
+// import it through the normal flow (/packs/:code), with course choice and the
+// replace mode. The owner's updates arrive as in any package.
 export default function ClassGroupPacksTab({ classGroupId, isRepresentative }: ClassGroupPacksTabProps) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -94,7 +94,7 @@ interface SharePackFormProps {
   onShared: () => void;
 }
 
-// So os pacotes que o proprio criou (o backend tambem so aceita esses).
+// Only the packages the user created (the backend also only accepts those).
 function SharePackForm({ classGroupId, sharedPackIds, onShared }: SharePackFormProps) {
   const { t } = useI18n();
   const { data: myPacks, reload: reloadMyPacks } = useLoadOnce(listTaskPacks);

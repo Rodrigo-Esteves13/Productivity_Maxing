@@ -4,7 +4,7 @@ import { updateTask } from '../../../api/tasksService';
 import { useI18n } from '../../../i18n/useI18n';
 
 const MIN_HOURS = 0.25;
-const MAX_HOURS = 15; // alinhado com MAX_TASK_MINUTES (900) no backend
+const MAX_HOURS = 15; // aligned with MAX_TASK_MINUTES (900) in the backend
 const MINUTES_PER_HOUR = 60;
 
 interface EstimateEditorProps {
@@ -14,9 +14,9 @@ interface EstimateEditorProps {
   onCancel: () => void;
 }
 
-// Define a estimativa manual da task (Task.estimatedMinutes) sem sair do
-// plano: é a forma mais direta de corrigir um palpite que não bate certo
-// com a realidade, e passa a mandar sobre previsão e valores por defeito.
+// Sets the manual estimate of the task (Task.estimatedMinutes) without leaving the
+// plan: it is the most direct way to fix a guess that does not match
+// reality, and it takes precedence over forecast and default values.
 export default function EstimateEditor({ taskId, currentMinutes, onSaved, onCancel }: EstimateEditorProps) {
   const { t } = useI18n();
   const [hours, setHours] = useState(String(Math.round((currentMinutes / MINUTES_PER_HOUR) * 4) / 4));

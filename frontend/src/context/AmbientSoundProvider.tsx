@@ -11,10 +11,11 @@ import {
   type AmbientSessionState,
 } from '../lib/ambientSession';
 
-// Montado uma vez (App.tsx, dentro do StudySessionProvider): e dono do motor
-// de audio, por isso o som nao morre ao sair da pagina Focus. O AudioContext
-// so e criado dentro de play() (um clique) e fecha-se em stop(), ao acabar a
-// sessao, ao sair da conta ou ao desmontar. Nunca toca sozinho ao carregar.
+// Mounted once (App.tsx, inside StudySessionProvider): it owns the audio
+// engine, so the sound does not die when leaving the Focus page. The
+// AudioContext is only created inside play() (a click) and is closed in
+// stop(), when the session ends, on sign out or on unmount. It never
+// plays by itself on load.
 export function AmbientSoundProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const { activeSession } = useActiveStudySession();
@@ -39,7 +40,7 @@ export function AmbientSoundProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
-  // A sessao acabou (ou mudou) / saiu da conta: para o som.
+  // The session ended (or changed) / signed out: stops the sound.
   useEffect(() => {
     const next = apply(isAuthenticated ? { type: 'session', sessionId } : { type: 'signedOut' });
     if (!next.playing) engineRef.current?.stop();
@@ -64,7 +65,7 @@ export function AmbientSoundProvider({ children }: { children: ReactNode }) {
         apply({ type: 'start', sessionId });
         setFailed(false);
       } catch {
-        // Browser sem Web Audio (muito antigo) ou bloqueado.
+        // Browser without Web Audio (very old) or blocked.
         engineRef.current?.stop();
         apply({ type: 'stop' });
         setFailed(true);

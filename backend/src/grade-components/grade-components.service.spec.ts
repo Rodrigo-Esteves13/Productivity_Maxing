@@ -1,5 +1,5 @@
-// B-36 (weightBudgets com groupBy), B-44 (entradas validadas numa query),
-// B-42 (create com o lock por user) e B-43. Prisma mockado: sem BD.
+// B-36 (weightBudgets with groupBy), B-44 (entries validated in one query),
+// B-42 (create with the per-user lock) and B-43. Mocked Prisma: no DB.
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { GradeComponentsService } from './grade-components.service';
 import { loadUsedWeightByArea } from './weight-budget';
@@ -70,12 +70,12 @@ describe('GradeComponentsService.weightBudgets (B-36)', () => {
   it('builds every course budget from 3 groupBy queries, not one per course', async () => {
     const { prisma, service } = setup();
     prisma.task.groupBy
-      // tasks normais por cadeira
+      // normal tasks per course
       .mockResolvedValueOnce([
         { areaId: 'a1', _sum: { weightPercentage: 30 } },
         { areaId: 'a2', _sum: { weightPercentage: 50 } },
       ])
-      // series recorrentes: o peso conta uma vez por titulo
+      // recurring series: the weight counts once per title
       .mockResolvedValueOnce([
         { areaId: 'a1', title: 'Quiz', _max: { weightPercentage: 10 } },
       ]);
@@ -152,7 +152,7 @@ describe('GradeComponentsService entries (B-44)', () => {
     expect(prisma.gradeEntry.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: scope }),
     );
-    // So o recarregar do componente (antes eram duas leituras).
+    // Only the component reload (before there were two reads).
     expect(prisma.gradeComponent.findFirst).toHaveBeenCalledTimes(1);
   });
 

@@ -28,11 +28,11 @@ import type { CourseRiskOverview, CourseRiskOverviewRow } from '../types/models'
 
 type Translate = RiskTranslate;
 
-// Casas decimais dos pesos e da nota necessaria mostrados na pagina.
+// Decimal places of the weights and required grade shown on the page.
 const WEIGHT_FRACTION_DIGITS = 1;
 const GRADE_FRACTION_DIGITS = 2;
 
-// wide: ocupa a largura toda em ecras pequenos, para o 5.o bloco nao ficar sozinho.
+// wide: takes the full width on small screens, so the 5th block is not left alone.
 function Tile({ label, value, hint, wide = false }: { label: string; value: string; hint?: string; wide?: boolean }) {
   return (
     <div className={`${wide ? 'col-span-2 lg:col-span-1 ' : ''}rounded-xl border border-neutral-800 bg-neutral-900/50 p-4`}>
@@ -208,8 +208,8 @@ function Content({ overview }: { overview: CourseRiskOverview }) {
   );
 }
 
-// Chance de passar em todas as cadeiras do periodo escolhido no topo (ou de
-// todos na vista agregada). E uma estimativa heuristica, nao uma previsao.
+// Chance of passing all courses of the period chosen at the top (or of
+// all of them in the aggregate view). It is a heuristic estimate, not a prediction.
 export default function CourseRisk() {
   const { t } = useI18n();
   useDocumentTitle(t('courseRisk.page.title'));

@@ -12,7 +12,7 @@ export interface ApprovalRulesPreset {
   rules: ApprovalRules;
 }
 
-// Tolera o servidor devolver as regras diretamente ou embrulhadas em { rules }.
+// Tolerates the server returning the rules directly or wrapped in { rules }.
 type MaybeWrapped<T> = T | { rules: T };
 
 function withCustomRules(rules: ApprovalRules): ApprovalRules {
@@ -53,14 +53,14 @@ export const saveApprovalRules = async (
   return withCustomRules(unwrap(response.data));
 };
 
-/** Programa: volta ao preset generico. Cadeira: remove o override. */
+/** Program: back to the generic preset. Course: removes the override. */
 export const resetApprovalRules = async (scope: ApprovalRulesScope, id: string): Promise<void> => {
   await api.delete(`${SCOPE_PATH[scope]}/${id}`);
 };
 
 /**
- * Grava as mesmas regras como override nas cadeiras indicadas. Sem areaIds
- * aplica a todas as cadeiras do user.
+ * Saves the same rules as an override on the given courses. Without areaIds
+ * applies to all the user's courses.
  */
 export const applyApprovalRulesToAreas = async (
   rules: ApprovalRules,
@@ -71,6 +71,6 @@ export const applyApprovalRulesToAreas = async (
   return response.data.count;
 };
 
-/** Grava as mesmas regras como override em todas as cadeiras do user. */
+/** Saves the same rules as an override on all the user's courses. */
 export const applyApprovalRulesToAllAreas = (rules: ApprovalRules): Promise<number> =>
   applyApprovalRulesToAreas(rules);

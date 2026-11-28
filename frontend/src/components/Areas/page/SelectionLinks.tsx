@@ -9,7 +9,7 @@ interface SelectionLinksProps {
   onDeselect: (ids: string[]) => void;
 }
 
-// "Select all" / "None" de uma seccao (ou de todas, na barra fixa).
+// "Select all" / "None" of a section (or of all, in the fixed bar).
 export default function SelectionLinks({ ids, selected, onSelect, onDeselect }: SelectionLinksProps) {
   const { t } = useI18n();
   const { allSelected, anySelected } = selectionState(ids, selected);

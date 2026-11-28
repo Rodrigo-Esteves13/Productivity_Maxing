@@ -20,13 +20,13 @@ function formatAverage(average: number | null, scale: string): string {
   return `${average.toFixed(2)} / ${scale.split('-')[1] ?? scale}`;
 }
 
-// recharts so e preciso para este grafico (e so com 2+ periodos): fica num
-// chunk a parte em vez de atrasar o primeiro desenho do Dashboard.
+// recharts is only needed for this chart (and only with 2+ periods): it goes in a
+// separate chunk instead of delaying the first Dashboard paint.
 const GpaTrendChart = lazy(() => import('./GpaTrendChart'));
 
-// Cor de cada cartao (linha do sparkline + brilho de fundo), sempre tokens
-// do Tailwind em vez de hex. O brilho e um gradiente radial (antes era um
-// circulo com filter: blur(40px), com o mesmo aspeto mas pesado no Firefox).
+// Color of each card (sparkline line + background glow), always Tailwind
+// tokens instead of hex. The glow is a radial gradient (before it was a
+// circle with filter: blur(40px), with the same look but heavy in Firefox).
 const STAT_ACCENTS = {
   violet: { line: 'text-violet-400', glow: 'from-violet-400/8' },
   indigo: { line: 'text-indigo-400', glow: 'from-indigo-400/8' },
@@ -34,9 +34,9 @@ const STAT_ACCENTS = {
 type StatAccent = keyof typeof STAT_ACCENTS;
 
 // Glassmorphic stat card: translucent background, soft border, glow blob
-// behind it that picks up the accent color. Sem backdrop-blur: sobre o fundo
-// liso da pagina o blur nao se via, mas o GPU tinha de o refazer a cada
-// frame do scroll (medido: era a causa do Dashboard lento a fazer scroll).
+// behind it that picks up the accent color. No backdrop-blur: over the flat
+// page background the blur was not visible, but the GPU had to redo it on every
+// scroll frame (measured: it was the cause of the Dashboard scrolling slowly).
 function StatCard({
   icon,
   label,
@@ -99,7 +99,7 @@ interface GpaSummaryProps {
 
 export default function GpaSummary({ showCreditSimulator = true }: GpaSummaryProps) {
   const { activeProgram, activePeriod, isViewingAllPeriods } = useAcademic();
-  // Modo plano: medias como se tudo corresse segundo o plano.
+  // Plan mode: averages as if everything went according to plan.
   const { scenario } = usePlanMode();
   const { t } = useI18n();
 
@@ -109,8 +109,8 @@ export default function GpaSummary({ showCreditSimulator = true }: GpaSummaryPro
   const [isLoading, setIsLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
 
-  // Tasks ou notas gravadas noutro sitio refazem as medias em silencio; "a
-  // carregar" so quando muda o que se esta a ver.
+  // Tasks or grades saved elsewhere recompute the averages silently; "loading"
+  // only when what is being viewed changes.
   const version = useDomainVersion(GRADE_DOMAINS);
   const loadedForRef = useRef<string | null>(null);
 

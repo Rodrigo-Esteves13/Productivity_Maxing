@@ -4,7 +4,7 @@ import type { OverdueAnswer } from '../../api/tasksService';
 import { getRemainingTimeLabel } from '../../utils/taskDateStatus';
 import { useI18n } from '../../i18n/useI18n';
 
-// Dias que "Remind me later" adia a pergunta (o backend limita a 30).
+// Days that "Remind me later" postpones the question (the backend limits to 30).
 const SNOOZE_DAYS = 7;
 const GRADE_MIN = 0;
 const GRADE_MAX = 20;
@@ -14,17 +14,17 @@ interface OverdueCheckinModalProps {
   queueLength: number;
   isAnswering: boolean;
   onAnswer: (answer: OverdueAnswer) => void;
-  // A ultima resposta falhou: mostra o erro e a saida "Perguntar mais tarde".
+  // The last answer failed: shows the error and the "Ask later" exit.
   hasError?: boolean;
   onDismiss?: () => void;
 }
 
-// Prompt para tasks já fora de prazo: pergunta se já está feita, para não
-// depender de o utilizador se lembrar de marcar cada task manualmente.
-// Avaliações (tasks com peso) pedem logo a nota, que é o que de facto se
-// quer registar depois de um teste. Deliberadamente não tem X nem fecha com
-// Escape/clique no fundo: responder (ou adiar) é a única saída. Se a
-// resposta falhar, aparece o erro e "Perguntar mais tarde".
+// Prompt for already overdue tasks: asks whether it is done, so it does not
+// depend on the user remembering to mark each task manually.
+// Assessments (tasks with weight) immediately ask for the grade, which is what one actually
+// wants to record after a test. Deliberately has no X and does not close with
+// Escape/backdrop click: answering (or postponing) is the only way out. If the
+// answer fails, the error and "Ask later" appear.
 export default function OverdueCheckinModal({
   task,
   queueLength,

@@ -13,15 +13,15 @@ import { PADS_PATH, padPath } from '../lib/appLinks';
 import { isValidPadSlug, toPadSlug } from '../lib/padSlug';
 import { clearPadRecents, loadPadRecents } from '../lib/padRecents';
 
-// Pads: a ideia do dontpad dentro da app. /pad escolhe um nome, /pad/<nome>
-// abre o texto partilhado com esse nome.
+// Pads: the dontpad idea inside the app. /pad picks a name, /pad/<name>
+// opens the shared text with that name.
 export default function Pad() {
   const { t } = useI18n();
   const { slug: rawSlug } = useParams<{ slug?: string }>();
   const slug = rawSlug ? rawSlug.toLowerCase() : '';
-  // Muda a key do editor para voltar a pedir o pad depois de um erro.
+  // Changes the editor key to request the pad again after an error.
   const [attempt, setAttempt] = useState(0);
-  // Publica, mas nunca indexada (o _headers do Netlify manda o mesmo noindex).
+  // Public, but never indexed (the Netlify _headers sends the same noindex).
   useSeo({
     title: slug ? `${slug} - ${t('nav.pads')}` : t('nav.pads'),
     description: t('pad.description'),

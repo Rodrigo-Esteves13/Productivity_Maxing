@@ -4,7 +4,7 @@ import { ACADEMIC_TASK_TYPE_KEY } from '../lib/constants';
 import { EFFORTS } from '../lib/taskReadiness';
 import { translateNow } from '../i18n/translate';
 
-// Rotulos da app que nao coincidem com o valor do enum.
+// App labels that do not match the enum value.
 const EFFORT_ALIASES: Record<string, Effort> = { EXHAUSTING: 'EXHAUSTIVE' };
 
 // Accepted column headers, case-insensitive, with a couple of common
@@ -226,7 +226,7 @@ export function mapImportRows(
     }
 
     const rawEffort = toEnumKey(findColumnValue(rawRow, 'effort'));
-    // O rotulo mostrado na app e "Exhausting"; o valor guardado e EXHAUSTIVE.
+    // The label shown in the app is "Exhausting"; the stored value is EXHAUSTIVE.
     const effortKey = rawEffort ? (EFFORT_ALIASES[rawEffort] ?? rawEffort) : undefined;
     if (effortKey && !EFFORTS.includes(effortKey as Effort)) {
       errors.push({ row: rowNumber, message: translateNow('import.unknownEffort', { value: effortKey }) });

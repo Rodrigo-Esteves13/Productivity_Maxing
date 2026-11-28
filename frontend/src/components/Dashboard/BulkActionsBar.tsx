@@ -15,15 +15,15 @@ import { TASK_UNDO_MAX } from '../../lib/batch';
 interface BulkActionsBarProps {
   selectedCount: number;
   onMarkDone: () => Promise<void>;
-  // Recebe o dia ("YYYY-MM-DD") e devolve quantas tasks mudaram de data.
+  // Receives the day ("YYYY-MM-DD") and returns how many tasks changed date.
   onReschedule: (dateKey: string) => Promise<number>;
-  // Define (ou limpa, com null) o esforco das selecionadas; devolve quantas mudaram.
+  // Sets (or clears, with null) the effort of the selected ones; returns how many changed.
   onSetEffort: (effort: Effort | null) => Promise<number>;
-  // removeFromCalendar: true quando o user aceitou remover tambem os eventos
-  // ligados no Google Calendar.
+  // removeFromCalendar: true when the user agreed to also remove the linked
+  // events in Google Calendar.
   onDelete: (removeFromCalendar: boolean) => Promise<void>;
   onClear: () => void;
-  // Quantas das selecionadas estao sincronizadas com o Google Calendar.
+  // How many of the selected ones are synced with Google Calendar.
   syncedCount?: number;
 }
 
@@ -32,12 +32,12 @@ interface BulkActionsBarProps {
 // that are actually useful in bulk - marking several tasks done at once
 // and deleting several at once - rather than trying to bulk-edit every
 // field, which would need its own modal and isn't a real use case.
-// "Move to" (hoje, amanha ou um dia) junta-se a esses dois: e o caso real
-// de varias tasks em atraso que so precisam de nova data.
-// Valor da opcao que limpa o esforco (o select so trabalha com strings).
+// "Move to" (today, tomorrow or a day) joins those two: it is the real case
+// of several overdue tasks that only need a new date.
+// Value of the option that clears the effort (the select only works with strings).
 const CLEAR_EFFORT = 'CLEAR';
 
-// Ate TASK_UNDO_MAX ha "Anular"; acima disso avisa que nao ha volta.
+// Up to TASK_UNDO_MAX there is "Undo"; above that it warns there is no way back.
 function deleteMessageKey(count: number): string {
   if (count > TASK_UNDO_MAX) return 'ui.deleteSelectedTasksMany';
   return count === 1 ? 'ux4global.tasks.confirmOne' : 'ux4global.tasks.confirmMany';
@@ -110,8 +110,8 @@ export default function BulkActionsBar({
       tone: 'danger',
     });
     if (!confirmed) return;
-    // Mesmo comportamento do apagar individual: so pergunta se houver
-    // eventos ligados, e "remover" e a resposta por omissao.
+    // Same behavior as individual delete: only asks if there are
+    // linked events, and "remove" is the default answer.
     const removeFromCalendar =
       syncedCount > 0 &&
       (await confirm({
@@ -131,9 +131,9 @@ export default function BulkActionsBar({
   };
 
   return (
-    // Preso ao fundo do ecra (acima da area segura do iPhone). Vem depois da
-    // tabela, por isso fica visivel enquanto se percorre a lista e o fim da
-    // pagina nunca fica tapado; sem selecao nao ocupa espaco nenhum.
+    // Pinned to the bottom of the screen (above the iPhone safe area). It comes after the
+    // table, so it stays visible while scrolling the list and the end of the
+    // page is never covered; with no selection it takes no space at all.
     <div className="print-hide motion-toast sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-800/50 bg-neutral-900/95 px-4 py-3 shadow-lg backdrop-blur">
       <p className="text-sm text-neutral-200">
         {fillNodes(t('ui.selectedCount'), {

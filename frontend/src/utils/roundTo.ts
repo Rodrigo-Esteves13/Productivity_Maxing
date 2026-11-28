@@ -1,5 +1,5 @@
-// Arredonda para N casas decimais (por omissao 1). Um so sitio para isto,
-// em vez de `Math.round(n * 10) / 10` repetido pelos ficheiros.
+// Rounds to N decimal places (default 1). A single place for this,
+// instead of `Math.round(n * 10) / 10` repeated across files.
 const DEFAULT_DECIMALS = 1;
 
 export function roundTo(value: number, decimals: number = DEFAULT_DECIMALS): number {

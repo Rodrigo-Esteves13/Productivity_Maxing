@@ -11,7 +11,7 @@ import { UpsertApprovalRulesDto } from './upsert-approval-rules.dto';
 
 export const APPLY_RULES_AREA_IDS_MAX = 500;
 
-/** Mesmo corpo das regras + escolha opcional das cadeiras (omitido = todas). */
+/** Same body as the rules plus an optional choice of courses (omitted = all). */
 export class ApplyApprovalRulesToAreasDto extends UpsertApprovalRulesDto {
   @ApiPropertyOptional({
     type: [String],

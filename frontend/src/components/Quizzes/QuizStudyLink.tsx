@@ -11,8 +11,8 @@ interface QuizStudyLinkProps {
   onSave: (link: QuizLinkValue) => void;
 }
 
-// Cartao "Estudo para": liga o quiz a uma cadeira e, se quiser, a uma task
-// (ex.: frequencia). O tempo das tentativas vai para essa sessao de foco.
+// "Studying for" card: links the quiz to a course and, if wanted, to a task
+// (e.g. midterm test). The attempt time goes to that focus session.
 export default function QuizStudyLink({ areaName, taskTitle, link, onSave }: QuizStudyLinkProps) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);

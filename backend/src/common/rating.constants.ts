@@ -1,4 +1,4 @@
-// Escala de classificacao de 1 a 5 usada no foco das sessoes e no
-// interesse por cadeira.
+// Rating scale from 1 to 5 used for session focus and
+// course interest.
 export const RATING_MIN = 1;
 export const RATING_MAX = 5;

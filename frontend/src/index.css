@@ -17,7 +17,7 @@
   --color-neutral-200: #d7c5ef;
   --color-neutral-300: #b99cdf;
   --color-neutral-400: #a288cf;
-  --color-neutral-500: #9582bb; /* >= 4.5:1 sobre neutral-900 e cartoes por cima de neutral-800 (WCAG AA) */
+  --color-neutral-500: #9582bb; /* >= 4.5:1 on neutral-900 and cards on top of neutral-800 (WCAG AA) */
   --color-neutral-600: #644d87;
   --color-neutral-700: #4a3966;
   --color-neutral-800: #2e2249;
@@ -40,21 +40,21 @@
   /* Used once, in the wordmark gradient, pulled into the same family */
   --color-fuchsia-400: #ef6bf5;
 
-  /* Easing por defeito de tudo o que abre/fecha/desliza (ease-smooth-out) */
+  /* Default easing for everything that opens/closes/slides (ease-smooth-out) */
   --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Qualquer utilitario transition-* do Tailwind herda a escala de movimento */
+  /* Any Tailwind transition-* utility inherits the motion scale */
   --default-transition-timing-function: var(--ease-smooth-out);
   --default-transition-duration: var(--duration-quick);
 }
 
-/* Escala de movimento (transitions.dev). Usar var(--...) em vez de valores
-   soltos; Menos movimento (themes.css) continua a anular tudo. */
+/* Motion scale (transitions.dev). Use var(--...) instead of loose
+   values; Reduce motion (themes.css) still cancels everything. */
 :root {
-  --duration-stagger: 40ms; /* atraso por item numa lista */
-  --duration-micro: 80ms; /* atraso de intencao, stagger grande */
+  --duration-stagger: 40ms; /* delay per item in a list */
+  --duration-micro: 80ms; /* intent delay, large stagger */
   --duration-quick: 150ms; /* fechar modal/dropdown, hover */
-  --duration-fast: 250ms; /* abrir modal/dropdown, troca de icone */
+  --duration-fast: 250ms; /* open modal/dropdown, icon swap */
   --duration-medium: 350ms; /* fechar painel/toast */
   --duration-slow: 400ms; /* abrir painel, revelar conteudo */
   --distance-micro: 4px;
@@ -75,14 +75,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Titulos equilibrados e paragrafos sem palavras orfas. */
+/* Balanced titles and paragraphs without orphan words. */
 @layer base {
   h1, h2, h3 {
     text-wrap: balance;
   }
 
-  /* Alvo de toque de 44px nas caixas de selecao com rotulo: cresce a area
-     clicavel, nao a caixa. Rotulos so com a caixa tratam a largura no sitio. */
+  /* 44px touch target on labelled checkboxes: grows the clickable
+     area, not the box. Labels with only the box handle the width in place. */
   @media (pointer: coarse) {
     label:has(> input:is([type='checkbox'], [type='radio'])) {
       min-height: --spacing(11);
@@ -109,9 +109,9 @@ body {
   overflow-x: clip;
 }
 
-/* Texto branco sobre um fundo de destaque que nao e o proprio elemento nem
-   o pai (ex: o indicador que desliza no SegmentedControl). O tema claro
-   escurece o text-white normal, o que ali dava texto escuro sobre violeta. */
+/* White text on an accent background that is neither the element itself nor
+   its parent (e.g. the sliding indicator in SegmentedControl). The light theme
+   darkens the normal text-white, which there gave dark text on violet. */
 @utility text-on-accent {
   color: #fff;
 }
@@ -186,8 +186,8 @@ html {
     display: none !important;
   }
 
-  /* Paginas pensadas para imprimir (ex: boletim): texto escuro em fundo
-     branco, mesmo com as classes text-white/neutral do tema escuro. */
+  /* Pages designed for printing (e.g. report card): dark text on a white
+     background, even with the dark theme text-white/neutral classes. */
   .print-ink,
   .print-ink * {
     color: #000000 !important;
@@ -221,11 +221,11 @@ html {
   }
 }
 
-/* --- Idiomas CJK ---------------------------------------------------------
-   Sem webfont (500 KB+ por peso): usa as fontes de sistema de cada
-   plataforma, escolhidas pelo <html lang> que o I18nProvider define.
-   Sem isto, o browser pode escolher a variante errada dos caracteres Han
-   (chinês vs japonês) para o mesmo texto. */
+/* --- CJK languages -------------------------------------------------------
+   No webfont (500 KB+ per weight): uses each platform's system fonts,
+   chosen by the <html lang> that I18nProvider sets.
+   Without this, the browser may pick the wrong variant of Han characters
+   (Chinese vs Japanese) for the same text. */
 html:lang(zh) {
   font-family: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
 }
@@ -234,17 +234,17 @@ html:lang(ja) {
 }
 html:lang(ko) {
   font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', 'Noto Sans KR', sans-serif;
-  /* coreano usa espaços entre palavras: não partir a meio de uma palavra */
+  /* Korean uses spaces between words: do not break in the middle of a word */
   word-break: keep-all;
 }
 html:lang(zh) body,
 html:lang(ja) body,
 html:lang(ko) body {
-  /* chinês/japonês não têm espaços: deixa quebrar linha em qualquer caractere */
+  /* Chinese/Japanese have no spaces: allow line breaks at any character */
   overflow-wrap: anywhere;
   line-break: strict;
 }
-/* Letras maiúsculas forçadas e tracking largo não fazem sentido em CJK */
+/* Forced uppercase and wide tracking make no sense in CJK */
 html:lang(zh) .uppercase,
 html:lang(ja) .uppercase,
 html:lang(ko) .uppercase {
@@ -259,17 +259,17 @@ html:lang(ko) .tracking-widest {
   letter-spacing: normal;
 }
 
-/* --- Texto que passava as bordas -----------------------------------------
-   Palavras longas (alemão, francês, URLs) e frases CJK não podem empurrar o
-   layout. break-word parte só quando não cabe. (Sem regra global de
-   min-width em flex/grid: encolhia itens que dependem do tamanho natural.) */
+/* --- Text that overflowed the edges --------------------------------------
+   Long words (German, French, URLs) and CJK sentences must not push the
+   layout. break-word only breaks when it does not fit. (No global min-width
+   rule on flex/grid: it shrank items that depend on their natural size.) */
 body {
   overflow-wrap: break-word;
 }
 
-/* Animacao ao concluir tasks (CompletionBurst.tsx). Com menos movimento o
-   componente nem aparece; as regras de data-motion em themes.css cobrem o
-   resto. */
+/* Animation on completing tasks (CompletionBurst.tsx). With reduced motion the
+   component does not even show; the data-motion rules in themes.css cover the
+   rest. */
 @keyframes completion-pop {
   0% { transform: scale(0.4); opacity: 0; }
   35% { transform: scale(1.12); opacity: 1; }
@@ -280,10 +280,10 @@ body {
   animation: completion-pop 900ms ease-out forwards;
 }
 
-/* --- Entrar/sair de superficies -------------------------------------------
-   Entrada so com CSS (@starting-style: o browser anima a partir destes
-   valores quando o elemento aparece). Saida: o componente mantem-se
-   montado com data-state="closed" durante a animacao (usePresence). */
+/* --- Surfaces entering/leaving --------------------------------------------
+   Entry with CSS only (@starting-style: the browser animates from these
+   values when the element appears). Exit: the component stays mounted
+   with data-state="closed" during the animation (usePresence). */
 @layer components {
   .motion-backdrop {
     transition: opacity var(--duration-fast) var(--ease-smooth-out);
@@ -340,7 +340,7 @@ body {
     }
   }
 
-  /* Fechar e mais rapido e discreto que abrir. */
+  /* Closing is faster and more discreet than opening. */
   .motion-backdrop[data-state='closed'],
   .motion-modal[data-state='closed'] {
     opacity: 0;
@@ -357,8 +357,8 @@ body {
     pointer-events: none;
   }
 
-  /* Troca de icones (ex: copiar -> visto): os dois ficam no DOM, um por
-     cima do outro, e o escondido encolhe e desfoca. */
+  /* Icon swap (e.g. copy -> check): both stay in the DOM, one on top of
+     the other, and the hidden one shrinks and blurs. */
   .icon-swap {
     display: inline-grid;
   }
@@ -374,7 +374,7 @@ body {
     filter: blur(4px);
   }
 
-  /* Feedback ao carregar em botoes (Button, IconButton, ...). */
+  /* Feedback on pressing buttons (Button, IconButton, ...). */
   .press {
     transition-property: color, background-color, border-color, opacity, scale;
     transition-duration: var(--duration-quick);

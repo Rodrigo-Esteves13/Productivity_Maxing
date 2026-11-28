@@ -12,8 +12,8 @@ import { useI18n } from '../../i18n/useI18n';
 const SEARCH_DEBOUNCE_MS = 250;
 const MAX_RESULTS = 8;
 const HTTP_CONFLICT = 409;
-// Codigos que o backend poe nos 409 do convite (notebook-invite.service.ts).
-// Sem codigo (backend antigo) assume-se o caso do link publico.
+// Codes the backend puts in the invite 409s (notebook-invite.service.ts).
+// Without a code (old backend) the public link case is assumed.
 const INVITE_CONFLICT_KEY: Record<string, string> = {
   INVITE_NOTE_FULL: 'friend.share.noteFull',
   INVITE_DECLINED_RECENTLY: 'friend.share.declinedRecently',
@@ -28,13 +28,13 @@ const ROLE_KEY: Record<ShareAccessRole, string> = {
 interface ShareNoteWithFriendProps {
   friendId: string;
   friendName: string;
-  /** Notas que este amigo ja ve (nao aparecem outra vez na pesquisa). */
+  /** Notes this friend already sees (do not appear again in search). */
   alreadySharedIds: string[];
   onInvited: () => void;
 }
 
-// "Partilhar uma nota com a Ana" a partir da pagina do amigo: procura nas
-// tuas notas, escolhe o papel e convida - sem ter de ir ao caderno.
+// "Share a note with Ana" from the friend page: search your
+// notes, pick the role and invite, without having to go to the notebook.
 export default function ShareNoteWithFriend({ friendId, friendName, alreadySharedIds, onInvited }: ShareNoteWithFriendProps) {
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
@@ -82,8 +82,8 @@ export default function ShareNoteWithFriend({ friendId, friendName, alreadyShare
       bus.emit('social:changed');
       onInvited();
     } catch (caught) {
-      // 409: link publico (os papeis so existem em Autorizado), nota cheia ou
-      // recusou ha pouco. So o primeiro caso leva o link para o caderno.
+      // 409: public link (roles only exist in Authorized), full note or
+      // declined recently. Only the first case takes the link to the notebook.
       const conflictKey = INVITE_CONFLICT_KEY[getApiCode(caught) ?? ''];
       if (getHttpStatus(caught) !== HTTP_CONFLICT) {
         setError({ text: t('friend.share.error'), entryId: null });

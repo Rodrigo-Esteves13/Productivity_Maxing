@@ -1,33 +1,33 @@
-// Tempos de vida dos tokens de sessao (ver UserSessionsService e
-// SessionTokenService). Num so sitio para o cookie, o JWT e a BD nunca
-// discordarem.
+// Session token lifetimes (see UserSessionsService and
+// SessionTokenService). In a single place so that the cookie, the JWT and the
+// DB never disagree.
 
 import { MS_PER_DAY, MS_PER_SECOND } from '../common/time.constants';
 
 const SECONDS_PER_MINUTE = 60;
 
-// JWT de acesso: curto, porque nao e consultado na BD a cada pedido (so a
-// cache de 30s do SessionStateService). Expirado, o frontend pede um novo em
-// POST /auth/refresh sem o utilizador dar por nada.
+// Access JWT: short, because it is not looked up in the DB on every request
+// (only the 30s cache of SessionStateService). Once expired, the frontend asks
+// for a new one at POST /auth/refresh without the user noticing anything.
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * SECONDS_PER_MINUTE;
 
-// Refresh token: validade deslizante (cada refresh adia o fim). Um
-// dispositivo parado mais do que isto tem de voltar a fazer login.
+// Refresh token: sliding validity (each refresh pushes the end back). A
+// device idle for longer than this has to log in again.
 export const REFRESH_TOKEN_TTL_MS = 30 * MS_PER_DAY;
 
-// Linhas revogadas ficam este tempo (auditoria curta, ex: perceber uma
-// reutilizacao de token) antes da limpeza periodica as apagar.
+// Revoked rows are kept for this long (short audit, e.g. to understand a
+// token reuse) before the periodic cleanup deletes them.
 export const REVOKED_SESSION_RETENTION_MS = 7 * MS_PER_DAY;
 
-// Tolerancia a uma resposta de refresh perdida (separador fechado, rede
-// caiu depois do commit): durante este tempo, o token IMEDIATAMENTE anterior
-// de uma sessao ainda roda uma vez em vez de contar como reutilizacao. Ver
-// UserSessionsService (memoria so desta instancia, perde-se num restart).
+// Tolerance for a lost refresh response (tab closed, network dropped after
+// the commit): during this time, the IMMEDIATELY previous token of a session
+// still rotates once instead of counting as reuse. See
+// UserSessionsService (memory of this instance only, lost on restart).
 export const GRACE_WINDOW_MS = 2 * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
-// Teto de sessoes lembradas para essa tolerancia. Cheio, esquece a rotacao
-// mais antiga (que volta ao comportamento estrito, nunca ao contrario).
+// Cap on sessions remembered for that tolerance. When full, it forgets the
+// oldest rotation (which goes back to strict behavior, never the opposite).
 export const MAX_GRACE_ENTRIES = 5_000;
 
-// Limites do que se guarda sobre o dispositivo (ver session-client.util.ts).
+// Limits on what is stored about the device (see session-client.util.ts).
 export const USER_AGENT_MAX_LENGTH = 255;

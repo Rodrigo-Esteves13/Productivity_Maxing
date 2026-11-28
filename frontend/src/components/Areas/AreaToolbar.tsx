@@ -14,10 +14,10 @@ interface AreaToolbarProps {
   onSortChange: (value: AreaSort) => void;
   shownCount: number;
   totalCount: number;
-  // Pesquisa ou filtro a esconder areas: mostra a contagem e o "limpar".
+  // Search or filter hiding areas: shows the count and the "clear".
   isNarrowed: boolean;
   onResetFilters: () => void;
-  // Ordem manual personalizada (so faz sentido com a ordenacao manual).
+  // Custom manual order (only makes sense with manual sorting).
   showResetOrder: boolean;
   onResetOrder: () => void;
 }
@@ -38,7 +38,7 @@ const SORT_LABEL_KEY: Record<AreaSort, string> = {
 const LINK_BUTTON_CLASS =
   'inline-flex min-h-10 items-center rounded px-1 text-xs font-medium text-violet-400 transition-colors duration-[var(--duration-quick)] hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400';
 
-// Pesquisa, filtro Ligadas/Desligadas e ordenacao da pagina Areas.
+// Search, On/Off filter and sorting of the Areas page.
 export default function AreaToolbar({
   search,
   onSearchChange,

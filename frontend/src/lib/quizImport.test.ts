@@ -12,10 +12,10 @@ const RLO = String.fromCharCode(0x202e);
 const BELL = String.fromCharCode(7);
 const ZWJ = String.fromCodePoint(0x200d);
 const FENCE = '```';
-// Tempo maximo (folgado) para procurar o bloco ``` em ~1 MB de texto hostil.
-// Folga para runners de CI lentos; o caso vulneravel demorava segundos.
+// Maximum (generous) time to find the ``` block in ~1 MB of hostile text.
+// Margin for slow CI runners; the vulnerable case took seconds.
 const FENCE_SCAN_MAX_MS = 1000;
-// Invisiveis e de formatacao que a limpeza tira (o ZWJ fica, junta emoji).
+// Invisible and formatting characters the cleanup removes (ZWJ stays, it joins emoji).
 const HIDDEN_CODE_POINTS = [
   0xad, 0x34f, 0x61c, 0x115f, 0x1160, 0x200b, 0x200c, 0x200e, 0x200f, 0x2060, 0x2064, 0x206a, 0x206f, 0x3164, 0xffa0,
   0xe0000, 0xe0041, 0xe007f,
@@ -37,8 +37,8 @@ const diagram = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-// Entradas "sujas" que o cliente aceita (com avisos). Cada uma tem de dar um
-// quiz canonico que o servidor aceita tal como esta.
+// "Dirty" inputs the client accepts (with warnings). Each must give a canonical
+// quiz that the server accepts exactly as is.
 const MESSY_INPUTS: Record<string, string> = {
   shortKeys: JSON.stringify({
     title: '  <i>Net</i>works\n\n101 ',
@@ -105,7 +105,7 @@ describe('client canonical output always passes the strict server re-check', () 
     const report = checkQuizText(input);
     expect(report.ok).toBe(true);
     const canonical = report.quiz!;
-    // Como o servidor o recebe: o texto canonico lido com JSON.parse.
+    // As the server receives it: the canonical text read with JSON.parse.
     const text = canonicalQuizText(canonical);
     const sent = JSON.parse(text) as object;
     expect(recheckCanonicalQuiz(sent)).toEqual(canonical);
@@ -181,7 +181,7 @@ describe('fenced JSON', () => {
 
 describe('sanitizeQuizText is a fixpoint', () => {
   const FRAGMENTS = ['<', '>', '&', 'amp;', 'lt;', 'gt;', '#60;', '#x3C;', 'script', 'b', '/', ' ', '\n', '\t', '\r', 'javascript', ':', 'on', 'click', '=', 'x', '<br>', 'svg', LONE_HIGH, RLO, BELL, 'data', 'text/html', 'nbsp;', '*', 'foo', 'img', ZWJ, ...HIDDEN_CODE_POINTS.map((code) => String.fromCodePoint(code))];
-  // Gerador deterministico (nao depende de Math.random).
+  // Deterministic generator (does not depend on Math.random).
   const seeded = (seed: number) => {
     let s = seed;
     return () => {

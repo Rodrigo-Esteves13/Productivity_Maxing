@@ -1,18 +1,18 @@
 import { MS_PER_DAY } from '../common/time.constants';
 import { MINUTES_PER_DAY } from './study-plan.constants';
 
-// Lógica pura do planeamento: sem Prisma, sem relógio, sem I/O. O
-// StudyPlanService trata de carregar dados e passa-os já preparados,
-// o que também torna isto testável sem base de dados.
+// Pure planning logic: no Prisma, no clock, no I/O.
+// StudyPlanService handles loading the data and passes it already prepared,
+// which also makes this testable without a database.
 
 export interface Interval {
-  start: number; // minutos desde a meia-noite
+  start: number; // minutes since midnight
   end: number;
 }
 
 export interface SchedulerDay {
-  key: string; // YYYY-MM-DD, ordem crescente no array
-  dayOfWeek: number; // 0=Dom..6=Sáb
+  key: string; // YYYY-MM-DD, ascending order in the array
+  dayOfWeek: number; // 0=Sun..6=Sat
   classMinutes: number;
   workMinutes: number;
   freeSlots: Interval[];
@@ -22,25 +22,25 @@ export interface SchedulerTask {
   taskId: string;
   areaId: string;
   deadlineKey: string;
-  // Primeiro dia em que a task pode ser estudada (ainda nao abriu). Ausente
-  // = ja disponivel. Nunca se planeia nada antes disto.
+  // First day on which the task can be studied (not open yet). Absent
+  // = already available. Nothing is ever planned before this.
   firstUsableKey?: string;
   weightPercentage: number | null;
   difficultyRank: number;
   neededMinutes: number;
-  // Teste/exame/apresentação: a data é o evento, por isso o último dia de
-  // estudo é o anterior (estudar NO dia do exame não conta).
+  // Test/exam/presentation: the date is the event, so the last study
+  // day is the previous one (studying ON the exam day does not count).
   isEvent: boolean;
 }
 
-// Cadeira "ativa" que merece estudo de consolidação mesmo sem prazo à
-// vista (ver planReviewBlocks).
+// "Active" course that deserves consolidation study even with no deadline in
+// sight (see planReviewBlocks).
 export interface ReviewCourse {
   areaId: string;
-  // Há uma avaliação (com peso ou evento) nas próximas semanas.
+  // There is an assessment (weighted or event) in the coming weeks.
   hasNearGradedDeadline: boolean;
-  // Dias desde a última vez que estudaste esta cadeira (null = sem registo
-  // recente). Conta sessões e blocos de tasks da cadeira.
+  // Days since you last studied this course (null = no recent
+  // record). Counts sessions and task blocks of the course.
   daysSinceStudied: number | null;
 }
 
@@ -48,7 +48,7 @@ export interface SchedulerConfig {
   dailyLimitMinutes: number;
   overtimeExtraMinutes: number;
   minBlockMinutes: number;
-  // Estudo de consolidação (revisão leve) para cadeiras ativas.
+  // Consolidation study (light review) for active courses.
   reviewBlockMinutes?: number;
   reviewBlockMinutesNearDeadline?: number;
   reviewMaxPerDay?: number;
@@ -61,7 +61,7 @@ export interface SchedulerBlock {
   date: string;
   startMinutes: number;
   endMinutes: number;
-  // null nos blocos de revisão (kind 'review'): pertencem a uma cadeira.
+  // null in review blocks (kind 'review'): they belong to a course.
   taskId: string | null;
   areaId: string;
   kind: 'task' | 'review';
@@ -77,7 +77,7 @@ export interface SchedulerTaskResult {
 export interface SchedulerDayResult {
   date: string;
   studyMinutes: number;
-  // Parte de studyMinutes que é revisão de consolidação.
+  // Part of studyMinutes that is consolidation review.
   reviewMinutes: number;
   overtimeMinutes: number;
   freeMinutes: number;
@@ -91,14 +91,14 @@ export interface SchedulerOutput {
 
 interface DayState {
   day: SchedulerDay;
-  slots: Interval[]; // cópias mutáveis: consumidas à medida que se agenda
+  slots: Interval[]; // mutable copies: consumed as things get scheduled
   usedMinutes: number;
   overtimeMinutes: number;
   reviewMinutes: number;
 }
 
-// Duas passagens em vez de um if: primeiro tudo o que cabe no limite
-// diário; só depois se abre a margem de overtime para o que sobrou.
+// Two passes instead of an if: first everything that fits in the daily
+// limit; only then is the overtime margin opened for what is left.
 const PASS_CAPACITY: ((config: SchedulerConfig) => number)[] = [
   (config) => config.dailyLimitMinutes,
   (config) => config.dailyLimitMinutes + config.overtimeExtraMinutes,
@@ -139,10 +139,10 @@ export function complement(busy: Interval[], total: number): Interval[] {
 }
 
 /**
- * Slots livres de um dia. `busy` já traz os buffers de viagem/preparação
- * aplicados a cada lado (aulas e turnos têm buffers diferentes, por isso
- * quem chama é que os expande). As horas de sono suportam virar a
- * meia-noite (ex: 23:00-07:00).
+ * Free slots of a day. `busy` already has the travel/preparation buffers
+ * applied to each side (classes and shifts have different buffers, so
+ * the caller expands them). Sleep hours may cross
+ * midnight (e.g. 23:00-07:00).
  */
 export function buildFreeSlots(
   busy: Interval[],
@@ -161,7 +161,7 @@ export function buildFreeSlots(
     }
   }
 
-  // Nunca sugerir no passado de hoje.
+  // Never suggest in the past of today.
   if (minMinute > 0) blocked.push({ start: 0, end: minMinute });
 
   return complement(mergeIntervals(blocked), MINUTES_PER_DAY);
@@ -180,7 +180,7 @@ function sumSlots(slots: Interval[]): number {
   return slots.reduce((sum, s) => sum + Math.max(0, s.end - s.start), 0);
 }
 
-// 1 = o último dia pesa o dobro do primeiro.
+// 1 = the last day weighs twice the first.
 const DEADLINE_RAMP = 1;
 
 function dayDiff(laterKey: string, earlierKey: string): number {
@@ -195,7 +195,7 @@ function shiftKey(key: string, days: number): string {
     .slice(0, 10);
 }
 
-// Estado partilhado pelos passos do planeamento.
+// State shared by the planning steps.
 interface PlanContext {
   states: DayState[];
   config: SchedulerConfig;
@@ -204,10 +204,10 @@ interface PlanContext {
 }
 
 /**
- * Coloca até `target` minutos num dia, nos melhores slots livres (heatmap
- * primeiro, empate pelo mais cedo), sem passar de `capacity` minutos de
- * estudo nesse dia. Devolve quanto foi mesmo colocado. Cada bloco consome o
- * slot para nada o sobrepor.
+ * Places up to `target` minutes on a day, in the best free slots (heatmap
+ * first, ties broken by the earliest), without exceeding `capacity` study
+ * minutes on that day. Returns how much was actually placed. Each block consumes the
+ * slot so nothing overlaps it.
  */
 function placeMinutes(
   ctx: PlanContext,
@@ -263,22 +263,22 @@ function placeMinutes(
 }
 
 /**
- * Planeamento em 4 passos (tudo sobre o horizonte `days`, tipicamente 4
- * semanas; prazos mais longe também entram no ritmo):
+ * Planning in 4 steps (all over the `days` horizon, typically 4
+ * weeks; farther deadlines also enter the pace):
  *
- * 1. RITMO - cada task reparte o que falta pelos dias até ao prazo, mais nos
- *    dias com mais tempo livre e menos nos carregados, em vez de gastar tudo
- *    logo ou só no fim. Estudar pouco e várias vezes consolida melhor do que
- *    uma maratona, e mantém o ritmo mesmo quando o prazo ainda está longe.
- *    Fatias pequenas demais viram uma sessão a cada poucos dias (espaçamento).
- * 2. RECUPERAÇÃO - o que o ritmo não conseguiu (dias cheios) preenche os
- *    primeiros dias livres, dentro do limite diário.
- * 3. OVERTIME - o resto, acima do limite diário, marcado como overtime.
- * 4. CONSOLIDAÇÃO - cadeiras ativas sem estudo recente ganham sessões leves
- *    de revisão nos dias com folga, mesmo sem prazos próximos.
+ * 1. PACE - each task spreads what is left over the days until the deadline, more on
+ *    days with more free time and less on busy ones, instead of spending it all
+ *    right away or only at the end. Studying little and often consolidates better than
+ *    a marathon, and keeps the pace even when the deadline is still far.
+ *    Slices that are too small become one session every few days (spacing).
+ * 2. RECOVERY - what the pace could not fit (full days) fills the
+ *    first free days, within the daily limit.
+ * 3. OVERTIME - the rest, above the daily limit, marked as overtime.
+ * 4. CONSOLIDATION - active courses without recent study get light review
+ *    sessions on days with slack, even without nearby deadlines.
  *
- * Tasks cujo prazo cai depois do horizonte só entram no ritmo (passo 1); não
- * são recuperadas nem contam como falta de tempo.
+ * Tasks whose deadline falls after the horizon only enter the pace (step 1); they
+ * are not recovered and do not count as lack of time.
  */
 export function planStudyBlocks(
   days: SchedulerDay[],
@@ -311,20 +311,20 @@ export function planStudyBlocks(
   const firstKey = days[0]?.key ?? '';
   const lastKey = days[days.length - 1]?.key ?? '';
 
-  // Último dia de estudo de cada task (índice na lista de dias; pode ficar
-  // para além do horizonte) e se cai fora do horizonte.
+  // Last study day of each task (index in the day list; may be
+  // beyond the horizon) and whether it falls outside the horizon.
   const lastUsableKey = new Map<string, string>();
   const lastUsableIndex = new Map<string, number>();
-  // Primeiro dia de estudo (task que ainda nao abriu); 0 = hoje.
+  // First study day (task not open yet); 0 = today.
   const firstUsableKeyOf = new Map<string, string>();
   const firstUsableIndex = new Map<string, number>();
   const beyondHorizon = new Set<string>();
   for (const task of sortedTasks) {
     let key = task.deadlineKey;
     if (task.isEvent && key > firstKey) key = shiftKey(key, -1);
-    // Task atrasada continua a precisar de tempo: usa-se hoje.
+    // An overdue task still needs time: today is used.
     if (key < firstKey) key = firstKey;
-    // Abre depois do prazo calculado: estuda-se pelo menos no dia em que abre.
+    // Opens after the computed deadline: study at least on the day it opens.
     const opensKey =
       task.firstUsableKey && task.firstUsableKey > firstKey
         ? task.firstUsableKey
@@ -337,8 +337,8 @@ export function planStudyBlocks(
     if (key > lastKey) beyondHorizon.add(task.taskId);
   }
 
-  // Capacidade diária "normal" (sem overtime) de cada dia, e a média, usada
-  // para os dias para além do horizonte que ainda não se conhecem.
+  // "Normal" daily capacity (no overtime) of each day, and the average, used
+  // for days beyond the horizon that are not known yet.
   const dailyCapacity = days.map((d) =>
     Math.min(sumSlots(d.freeSlots), config.dailyLimitMinutes),
   );
@@ -349,10 +349,10 @@ export function planStudyBlocks(
       : 0,
   );
 
-  // Peso de estudo do dia j para uma task com último dia `lastIndex`: a
-  // capacidade do dia, com um aumento gradual até ao prazo (quem estuda de
-  // forma saudável aperta o ritmo perto da avaliação, o último dia pesa o
-  // dobro do primeiro). Dias fora do horizonte contam com a capacidade média.
+  // Study weight of day j for a task with last day `lastIndex`: the
+  // capacity of the day, with a gradual increase up to the deadline (healthy
+  // studying tightens the pace near the assessment, the last day weighs
+  // twice the first). Days outside the horizon count with the average capacity.
   const dayWeight = (j: number, lastIndex: number): number => {
     const capacity =
       j < dailyCapacity.length ? dailyCapacity[j] : averageCapacity;
@@ -388,7 +388,7 @@ export function planStudyBlocks(
 
       let target: number;
       if (i === lastIndex) {
-        target = needed; // último dia: o que falta
+        target = needed; // last day: what is left
       } else {
         const totalWeight = weightUntil(i, lastIndex);
         const share =
@@ -397,8 +397,8 @@ export function planStudyBlocks(
       }
       if (target <= 0) continue;
 
-      // Fatia pequena demais para uma sessão: espaça (uma sessão de bloco
-      // mínimo a cada poucos dias, em vez de migalhas todos os dias).
+      // Slice too small for a session: space it out (one minimum block
+      // session every few days, instead of crumbs every day).
       if (target < config.minBlockMinutes && needed > target) {
         const gap = Math.min(7, Math.ceil(config.minBlockMinutes / target));
         const last = lastPlacedIndex.get(task.taskId);
@@ -422,12 +422,12 @@ export function planStudyBlocks(
     }
   }
 
-  // ---- 2. RECUPERAÇÃO e 3. OVERTIME ------------------------------------
+  // -- 2. RECOVERY and 3. OVERTIME -------------------------------------
   for (const capacityFor of PASS_CAPACITY) {
     const capacity = capacityFor(config);
 
     for (const task of sortedTasks) {
-      // Prazos para lá do horizonte só seguem o ritmo.
+      // Deadlines beyond the horizon only follow the pace.
       if (beyondHorizon.has(task.taskId)) continue;
       const lastUsable = lastUsableKey.get(task.taskId) ?? firstKey;
       const firstUsable = firstUsableKeyOf.get(task.taskId) ?? firstKey;
@@ -451,13 +451,13 @@ export function planStudyBlocks(
     }
   }
 
-  // ---- 4. CONSOLIDAÇÃO --------------------------------------------------
+  // -- 4. CONSOLIDATION -------------------------------------------------
   planReviewBlocks(ctx, tasks, reviewCourses);
 
   for (const task of sortedTasks) {
     const result = byTask.get(task.taskId);
     if (!result) continue;
-    // Para lá do horizonte não há "falta": ainda há dias para estudar.
+    // Beyond the horizon there is no "shortfall": there are still days to study.
     result.shortfallMinutes = beyondHorizon.has(task.taskId)
       ? 0
       : Math.max(0, remaining.get(task.taskId) ?? 0);
@@ -488,19 +488,19 @@ const DEFAULT_REVIEW_MINUTES = 30;
 const DEFAULT_REVIEW_MINUTES_NEAR = 45;
 const DEFAULT_REVIEW_MAX_PER_DAY = 2;
 const DEFAULT_REVIEW_DAILY_CAP = 90;
-// Dias sem tocar na cadeira antes de sugerir nova revisão: mais seguido
-// quando há avaliação à vista (~3x/semana), senão ~2x/semana.
+// Days without touching the course before suggesting a new review: more often
+// when an assessment is in sight (~3x/week), otherwise ~2x/week.
 const REVIEW_GAP_DAYS_NEAR = 2;
 const REVIEW_GAP_DAYS = 3;
-// Revisões só usam o tempo que sobra: nunca empurram o dia para overtime e
-// deixam sempre esta folga livre.
+// Reviews only use the leftover time: they never push the day into overtime and
+// always leave this slack free.
 const REVIEW_KEEP_FREE_MINUTES = 30;
 
 /**
- * Consolidação: uma cadeira que não estudas há uns dias esquece-se, tenhas ou
- * não um prazo próximo. Para cada cadeira ativa, sugere uma sessão leve
- * quando já passaram dias suficientes desde a última vez que lhe tocaste
- * (estudo registado OU bloco de task planeado), só nos dias com folga.
+ * Consolidation: a course you have not studied for some days gets forgotten, whether
+ * or not you have a nearby deadline. For each active course, suggests a light session
+ * when enough days have passed since you last touched it
+ * (logged study OR planned task block), only on days with slack.
  */
 function planReviewBlocks(
   ctx: PlanContext,
@@ -515,12 +515,12 @@ function planReviewBlocks(
   const maxPerDay = config.reviewMaxPerDay ?? DEFAULT_REVIEW_MAX_PER_DAY;
   const dailyCap = config.reviewDailyCapMinutes ?? DEFAULT_REVIEW_DAILY_CAP;
 
-  // Último "toque" por cadeira (índice de dia; negativo = no passado).
+  // Last "touch" per course (day index; negative = in the past).
   const lastTouch = new Map<string, number>(
     courses.map((c) => [c.areaId, -(c.daysSinceStudied ?? 30)]),
   );
 
-  // Dias em que cada cadeira já tem estudo de task planeado.
+  // Days on which each course already has planned task study.
   const taskAreaById = new Map(tasks.map((t) => [t.taskId, t.areaId]));
   const touchedByDay = states.map((state) => {
     const areas = new Set<string>();
@@ -533,7 +533,7 @@ function planReviewBlocks(
     return areas;
   });
 
-  // Mais urgentes primeiro: avaliação à vista, depois a há mais tempo sem estudo.
+  // Most urgent first: assessment in sight, then the longest without study.
   const ordered = [...courses].sort(
     (a, b) =>
       Number(b.hasNearGradedDeadline) - Number(a.hasNearGradedDeadline) ||
@@ -557,7 +557,7 @@ function planReviewBlocks(
         ? nearMinutes
         : normalMinutes;
       if (state.reviewMinutes + minutes > dailyCap) continue;
-      // Só com folga real: nunca overtime, e sobra margem no dia.
+      // Only with real slack: never overtime, and margin remains in the day.
       const capacity = config.dailyLimitMinutes - REVIEW_KEEP_FREE_MINUTES;
       if (state.usedMinutes + minutes > capacity) continue;
 

@@ -1,5 +1,5 @@
-// Formatacao do historico de alteracoes de uma task. Puro: recebe as
-// funcoes de traducao e de data em vez de as importar.
+// Formatting of a task change history. Pure: receives the
+// translation and date functions instead of importing them.
 export interface TaskChange {
   id: string;
   field: string;
@@ -8,7 +8,7 @@ export interface TaskChange {
   createdAt: string;
 }
 
-// Espelha TRACKED_TASK_FIELDS do backend (tasks/task-change-diff.ts).
+// Mirrors the backend TRACKED_TASK_FIELDS (tasks/task-change-diff.ts).
 export const TRACKED_FIELDS = [
   'title',
   'date',
@@ -26,7 +26,7 @@ export const TRACKED_FIELDS = [
 const DATE_FIELDS: readonly string[] = ['date', 'availableFrom'];
 const BOOLEAN_FIELDS: readonly string[] = ['isBlocked', 'isPinned'];
 const ENUM_FIELDS: readonly string[] = ['progressStatus', 'dateCertainty'];
-// Ids que nao dizem nada ao user: so se mostra que mudou.
+// Ids that mean nothing to the user: only shows that it changed.
 const OPAQUE_FIELDS: readonly string[] = ['areaId'];
 
 export interface FormatDeps {

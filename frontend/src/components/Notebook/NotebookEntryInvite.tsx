@@ -15,8 +15,8 @@ const ROLE_KEY: Record<ShareAccessRole, string> = {
 const SELECT_CLASS =
   'min-w-0 rounded-md border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-200 focus:border-violet-500 focus:outline-none disabled:opacity-50';
 
-// Convidar um AMIGO para esta nota com um papel. O amigo tem de aceitar
-// (aparece em Social > Shared with me) e o acesso so vale enquanto forem amigos.
+// Invite a FRIEND to this note with a role. The friend has to accept
+// (appears in Social > Shared with me) and access only holds while they are friends.
 export default function NotebookEntryInvite({ share }: { share: UseEntryShareResult }) {
   const { t } = useI18n();
   const { friends, isLoading } = useFriendOptions(true);
@@ -24,7 +24,7 @@ export default function NotebookEntryInvite({ share }: { share: UseEntryShareRes
   const [role, setRole] = useState<ShareAccessRole>('EDITOR');
   const [isSending, setIsSending] = useState(false);
 
-  // Quem ja tem acesso/convite nao aparece na lista.
+  // Whoever already has access/invite does not appear in the list.
   const taken = new Set(share.requests.map((r) => r.requestingUser.id));
   const options = friends.filter((f) => !taken.has(f.userId));
 

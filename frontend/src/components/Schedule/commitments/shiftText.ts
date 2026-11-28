@@ -5,7 +5,7 @@ import { todayKey } from '../../../lib/dateKey';
 
 export { weekdayLabel };
 
-// Segunda primeiro (como a WeekGrid), mas o valor é o dayOfWeek do JS (0=Dom).
+// Monday first (like WeekGrid), but the value is the JS dayOfWeek (0=Sun).
 
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0].map((value) => ({
   value,
@@ -14,7 +14,7 @@ export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0].map((value) => ({
   },
 }));
 
-// "Sat, Sun" a partir dos valores 0-6, na ordem Seg..Dom.
+// "Sat, Sun" from the values 0-6, in Mon..Sun order.
 export function describeDaysOff(daysOff: readonly number[]): string {
   return WEEKDAYS.filter((d) => daysOff.includes(d.value))
     .map((d) => d.label)
@@ -29,7 +29,7 @@ export function describeShift(shift: WorkShift): string {
         ? formatDayLabel(shift.date.slice(0, 10))
         : '';
   const time = `${formatClock(shift.startMinutes)}-${formatClock(shift.endMinutes)}`;
-  // So vale a pena dizer quando comeca se ainda nao comecou.
+  // Only worth saying when it starts if it has not started yet.
   const startsKey = shift.dayOfWeek !== null && shift.startsOn ? shift.startsOn.slice(0, 10) : null;
   return startsKey && startsKey > todayKey()
     ? `${when} · ${time} · ${translateNow('shift.startsOnLine', { date: formatDayLabel(startsKey) })}`

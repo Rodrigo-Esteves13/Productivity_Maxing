@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { clearAreaTeacher, getAreaTeachers, setAreaTeacher } from '../api/areaTeachersService';
 
-// Nome do docente (nota privada) de uma cadeira.
+// Teacher name (private note) of a course.
 export function useAreaTeacher(areaId: string) {
   const [teacherName, setTeacherName] = useState('');
-  // Nome vindo do horario. Gravar manualmente passa a manual.
+  // Name coming from the timetable. Saving manually switches it to manual.
   const [autoFromSchedule, setAutoFromSchedule] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -30,7 +30,7 @@ export function useAreaTeacher(areaId: string) {
     };
   }, [areaId]);
 
-  // Texto vazio apaga a nota.
+  // Empty text deletes the note.
   const save = useCallback(
     async (value: string) => {
       const trimmed = value.trim();

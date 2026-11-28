@@ -11,7 +11,7 @@ interface ApprovalRulesActionsProps {
   onClose: () => void;
 }
 
-// Botoes do fundo do modal (gravar e uma submissao do formulario).
+// Buttons at the bottom of the modal (saving is a form submission).
 export default function ApprovalRulesActions({
   scope,
   isBulk,

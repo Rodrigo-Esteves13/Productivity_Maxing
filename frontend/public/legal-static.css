@@ -1,5 +1,5 @@
-/* Estilos das paginas legais estaticas (/privacy e /terms).
-   Servidas como HTML puro para o verificador da Google (que nao corre JS). */
+/* Styles of the static legal pages (/privacy and /terms).
+   Served as pure HTML for the Google verifier (which does not run JS). */
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #0a0a0f; color: #e5e5e5; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }

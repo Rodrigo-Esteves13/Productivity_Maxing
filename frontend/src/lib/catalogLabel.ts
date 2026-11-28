@@ -1,8 +1,8 @@
-// Prioridades, tipos de task e subtipos academicos vem de catalogos geridos
-// pelo admin (/task-types), com o rotulo guardado em ingles. Os que os seeds
-// criam (backend/prisma/scripts/seed-priorities.ts e seed-task-types.ts) sao
-// traduzidos enquanto o admin nao lhes mudar o nome; um item novo ou
-// renomeado mostra exatamente o texto que o admin escreveu.
+// Priorities, task types and academic subtypes come from admin managed
+// catalogs (/task-types), with the label stored in English. The ones the seeds
+// create (backend/prisma/scripts/seed-priorities.ts and seed-task-types.ts) are
+// translated while the admin has not renamed them; a new or renamed item
+// shows exactly the text the admin wrote.
 const SEEDED_LABELS = {
   priority: {
     LOW: 'Low',
@@ -27,7 +27,7 @@ const SEEDED_LABELS = {
 
 export type CatalogKind = keyof typeof SEEDED_LABELS;
 
-/** Chave i18n do item se for um dos semeados e com o nome original; senao null. */
+/** i18n key of the item if it is a seeded one with the original name; otherwise null. */
 export function seededCatalogKey(
   kind: CatalogKind,
   key: string,

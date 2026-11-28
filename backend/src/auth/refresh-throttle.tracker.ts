@@ -2,11 +2,11 @@ import { REFRESH_TOKEN_COOKIE } from './cookie.config';
 import { RefreshTokenCodec } from './refresh-token.codec';
 import { NON_IP_TRACKER_PREFIX } from '../common/throttle.util';
 
-// Prefixo da chave do throttler quando conta por sessao de dispositivo.
+// Prefix of the throttler key when counting per device session.
 export const REFRESH_SESSION_TRACKER_PREFIX = `${NON_IP_TRACKER_PREFIX}refresh-session:`;
 
-// Codec criado a primeira vez que e preciso (o JWT_SECRET ja esta carregado
-// nessa altura) e recriado se a secret mudar (testes).
+// Codec created the first time it is needed (JWT_SECRET is already loaded by then)
+// and recreated if the secret changes (tests).
 let cached: { secret: string; codec: RefreshTokenCodec } | undefined;
 
 function codecFor(secret: string): RefreshTokenCodec {
@@ -22,13 +22,13 @@ interface TrackedRequest {
 }
 
 /**
- * Chave do rate limit do POST /auth/refresh: a sessao do dispositivo do
- * cookie de refresh, so se o HMAC do token bater certo (emitido por este
- * servidor). Sem isto, muitos estudantes atras do mesmo NAT do campus
- * partilhavam um so limite por IP e levavam 429. Cookie em falta, mal
- * formado ou forjado: volta ao IP (o mesmo do tracker por omissao), por isso
- * inventar ids de sessao nao da limites novos. O teto por IP da rota (ver
- * ThrottleIpCeiling) continua a limitar o total vindo de um so IP.
+ * Rate limit key of POST /auth/refresh: the device session of the refresh
+ * cookie, only if the token HMAC matches (issued by this server). Without this,
+ * many students behind the same campus NAT shared a single per-IP limit and got
+ * 429. Missing, malformed or forged cookie: falls back to the IP (the same as
+ * the default tracker), so inventing session ids gives no new limits. The route
+ * per-IP ceiling (see ThrottleIpCeiling) still limits the total coming from a
+ * single IP.
  */
 export function refreshThrottleTracker(req: TrackedRequest): string {
   const ip = req.ip ?? '';

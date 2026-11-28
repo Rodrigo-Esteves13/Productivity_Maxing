@@ -74,7 +74,7 @@ describe('occurrencesInRange', () => {
   });
 
   it('first business day skips the weekend', () => {
-    // 1 de agosto de 2026 e sabado.
+    // August 1, 2026 is a Saturday.
     const r = rule({ payDayRule: FinancePayDayRule.FIRST_BUSINESS_DAY });
     expect(keys(r, '2026-08-01', '2026-09-01')).toEqual(['2026-08-03']);
   });
@@ -84,17 +84,17 @@ describe('occurrencesInRange', () => {
       date: parseDateKey('2026-07-01'),
       payDayRule: FinancePayDayRule.FIRST_BUSINESS_DAY_NEXT_MONTH,
     });
-    // Julho paga a 3 de agosto (segunda); agosto paga a 1 de setembro.
+    // July pays on August 3 (Monday); August pays on September 1.
     expect(keys(r, '2026-07-01', '2026-10-01')).toEqual([
       '2026-08-03',
       '2026-09-01',
     ]);
-    // A ocorrencia do mes anterior a `from` tambem e encontrada.
+    // The occurrence of the month before `from` is also found.
     expect(keys(r, '2026-09-01', '2026-09-02')).toEqual(['2026-09-01']);
   });
 
   it('last business day steps back from a weekend', () => {
-    // 31 de outubro de 2026 e sabado.
+    // October 31, 2026 is a Saturday.
     const r = rule({ payDayRule: FinancePayDayRule.LAST_BUSINESS_DAY });
     expect(keys(r, '2026-10-01', '2026-11-01')).toEqual(['2026-10-30']);
   });
@@ -132,7 +132,7 @@ describe('occurrencesInRange', () => {
 
 describe('skipFirstOccurrences', () => {
   it('drops the first N occurrences counted from date', () => {
-    // Ja recebeu o salario de janeiro antes de usar a app.
+    // Already received the January salary before using the app.
     const r = rule({
       date: parseDateKey('2026-01-25'),
       skipFirstOccurrences: 1,
@@ -144,7 +144,7 @@ describe('skipFirstOccurrences', () => {
   });
 
   it('counts from the first valid pay day, not the calendar month', () => {
-    // Dia 5 antes de 20 de janeiro: a primeira ocorrencia e fevereiro.
+    // Day 5 before January 20: the first occurrence is February.
     const r = rule({
       date: parseDateKey('2026-01-20'),
       payDayRule: FinancePayDayRule.FIXED_DAY,
@@ -183,7 +183,7 @@ describe('paidInArrearsMonths', () => {
       paidInArrearsMonths: 1,
       endDate: parseDateKey('2026-09-30'),
     });
-    // Julho paga a 31 de agosto; setembro (ultimo mes) paga a 30 de outubro.
+    // July pays on August 31; September (last month) pays on October 30.
     expect(keys(r, '2026-07-01', '2027-01-01')).toEqual([
       '2026-08-31',
       '2026-09-30',

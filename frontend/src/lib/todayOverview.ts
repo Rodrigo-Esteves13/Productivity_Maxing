@@ -2,20 +2,20 @@ import type { AgendaItem } from './agenda';
 import type { StudyPlanSuggestion } from '../types/models';
 import { MINUTES_PER_HOUR } from './timeConstants';
 
-// Escolhas do cartao "Hoje" do Dashboard, separadas do componente para se
-// poderem testar sem relogio nem pedidos.
+// Choices of the Dashboard "Today" card, separated from the component so they
+// can be tested without a clock or requests.
 
-/** Minutos desde a meia-noite no relogio de quem esta a ver. */
+/** Minutes since midnight on the viewer's clock. */
 export function minutesSinceMidnight(date: Date): number {
   return date.getHours() * MINUTES_PER_HOUR + date.getMinutes();
 }
 
-/** Aula ou turno a decorrer agora, senao o proximo de hoje. null = ja nao ha mais. */
+/** Class or shift happening now, otherwise the next one today. null = none left. */
 export function currentOrNextAgendaItem(items: AgendaItem[], nowMinutes: number): AgendaItem | null {
   return items.find((item) => item.endMinutes > nowMinutes) ?? null;
 }
 
-/** Bloco de estudo de hoje a decorrer ou o proximo (sugestoes do plano de estudo). */
+/** Study block of today that is in progress or the next one (study plan suggestions). */
 export function nextStudyBlock(
   suggestions: StudyPlanSuggestion[],
   todayKey: string,

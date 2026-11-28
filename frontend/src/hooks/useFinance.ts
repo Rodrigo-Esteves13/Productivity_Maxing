@@ -39,23 +39,25 @@ import { accountToInput, goalToInput, holdingToInput, isUndoGone, undoResultKey 
 import { newRequestId } from '../lib/idempotency';
 import { useUndoableDelete } from './useUndoableDelete';
 
-// Separador Finance de um mes. Depois de cada alteracao volta a pedir o
-// resumo: as somas, saldos e projecoes sao feitos no backend.
+// Finance tab of a month. After each change requests the summary again: sums,
+// balances and projections are computed in the backend.
 export function useFinance(month: string) {
   const { notify } = useFeedback();
   const offerUndoDelete = useUndoableDelete();
   const [loaded, setLoaded] = useState<{ month: string; summary: FinanceSummary } | null>(null);
   const [error, setError] = useState(false);
-  // Pedido mais recente ganha: um mes antigo que responde tarde nao pisa o atual.
+  // Most recent request wins: an old month responding late does not overwrite
+  // the current one.
   const requestIdRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
-  // Dados so do mes pedido: ao mudar de mes ficam null (skeleton) em vez de
-  // mostrar os valores do mes anterior sob o titulo do novo.
+  // Data only of the requested month: when changing month it becomes null
+  // (skeleton) instead of showing the previous month values under the new
+  // title.
   const data = loaded && loaded.month === month ? loaded.summary : null;
   const [isRefreshing, setIsRefreshing] = useState(false);
-  // Muda a cada escrita, para a analitica voltar a pedir os dados.
+  // Changes on each write, so analytics requests the data again.
   const [version, setVersion] = useState(0);
-  // So muda quando uma escrita pode tocar nas dividas/pagamentos (nao a cada escrita).
+  // Only changes when a write may touch debts/payments (not on every write).
   const [owedVersion, setOwedVersion] = useState(0);
 
   const reload = useCallback(async () => {
@@ -79,7 +81,7 @@ export function useFinance(month: string) {
     return () => controllerRef.current?.abort();
   }, [reload]);
 
-  // Historico de pagamentos recebidos; so volta a pedir quando as dividas mudam (owedVersion).
+  // History of received payments; only requests again when debts change (owedVersion).
   const [owedPayments, setOwedPayments] = useState<FinanceOwedPaymentRow[]>([]);
   useEffect(() => {
     let active = true;
@@ -93,8 +95,8 @@ export function useFinance(month: string) {
     };
   }, [owedVersion]);
 
-  // true quando correu bem (para o formulario limpar).
-  // `quiet`: sem toast de sucesso (o apagar ja mostra o seu, com Anular).
+  // true when it went well (so the form clears).
+  // `quiet`: no success toast (delete already shows its own, with Undo).
   const run = useCallback(
     async (action: () => Promise<unknown>, touchesDebts = false, quiet = false): Promise<boolean> => {
       try {
@@ -112,8 +114,9 @@ export function useFinance(month: string) {
     [notify, reload],
   );
 
-  // Criacao com Idempotency-Key: 409 (chave ja usada) nao e erro para a pessoa,
-  // devolve KEY_CONFLICT para o formulario gerar chave nova e repetir.
+  // Creation with Idempotency-Key: 409 (key already used) is not an error for
+  // the person, returns KEY_CONFLICT so the form generates a new key and
+  // retries.
   const runCreate = useCallback(
     async (action: () => Promise<unknown>): Promise<SubmitOutcome> => {
       try {
@@ -131,8 +134,9 @@ export function useFinance(month: string) {
     [notify, reload],
   );
 
-  // Pagamento parcial: 409 aqui e "a divida mudou" (outro separador ja pagou),
-  // nao chave gasta, por isso NAO repete com chave nova; recarrega e avisa.
+  // Partial payment: 409 here means "the debt changed" (another tab already
+  // paid), not a spent key, so it does NOT retry with a new key; reloads and
+  // warns.
   const runPayment = useCallback(
     async (action: () => Promise<unknown>): Promise<boolean> => {
       try {
@@ -156,8 +160,8 @@ export function useFinance(month: string) {
     [notify, reload],
   );
 
-  // Desfazer pagamento: o erro sobe para o dialogo de confirmacao mostrar.
-  // 404 (ja desfeito noutro separador) tambem recarrega a lista.
+  // Undo payment: the error propagates so the confirmation dialog shows it.
+  // 404 (already undone in another tab) also reloads the list.
   const undoOwedPayment = useCallback(
     async (paymentId: string): Promise<void> => {
       try {
@@ -179,7 +183,7 @@ export function useFinance(month: string) {
     [notify, reload],
   );
 
-  // 429 = o limite de pedidos de precos; mensagem propria em vez do erro generico.
+  // 429 = the price request limit; its own message instead of the generic error.
   const refreshPrices = useCallback(async () => {
     setIsRefreshing(true);
     try {
@@ -201,7 +205,7 @@ export function useFinance(month: string) {
     setOwedVersion((v) => v + 1);
   }, [reload]);
 
-  // Apaga e oferece Anular (recria o registo com os mesmos dados).
+  // Deletes and offers Undo (recreates the record with the same data).
   const removeWithUndo = useCallback(
     async <T,>(
       action: () => Promise<T>,
@@ -230,8 +234,8 @@ export function useFinance(month: string) {
     [run, offerUndoDelete, refresh],
   );
 
-  // Um ou varios movimentos; o backend devolve o necessario para anular
-  // (incluindo as ligacoes a pagamentos de dividas).
+  // One or several transactions; the backend returns what is needed to undo
+  // (including the links to debt payments).
   const removeEntries = (ids: string[]) =>
     removeWithUndo(
       () => bulkDeleteFinanceEntries(ids),
@@ -246,13 +250,13 @@ export function useFinance(month: string) {
   return {
     data,
     error,
-    /** Volta a pedir o mes atual (botao "Tentar de novo"). */
+    /** Requests the current month again ("Tentar de novo" button). */
     retry: reload,
     version,
     owedPayments,
     isRefreshing,
     refreshPrices,
-    // Depois de uma escrita feita fora destas acoes (importacao CSV).
+    // After a write made outside these actions (CSV import).
     refresh,
     saveSettings: (changes: Partial<FinanceSettings>) => run(() => updateFinanceSettings(changes)),
     addEntry: (input: FinanceEntryInput, key: string) => runCreate(() => createFinanceEntry(input, key)),

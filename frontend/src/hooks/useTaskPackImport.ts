@@ -20,7 +20,7 @@ export function useTaskPackImport(code: string | undefined) {
   const [isImporting, setIsImporting] = useState(false);
   const [result, setResult] = useState<ImportTaskPackResult | null>(null);
   const [importError, setImportError] = useState(false);
-  // Substituir: apaga as tasks atuais nas mesmas cadeiras antes de importar.
+  // Replace: deletes the current tasks in the same courses before importing.
   const [replaceExisting, setReplaceExisting] = useState(false);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function useTaskPackImport(code: string | undefined) {
         if (cancelled) return;
         setPreview(pack);
         setAreas(areaList);
-        // Por defeito: tudo marcado, menos o que o utilizador ja tem.
+        // By default: everything checked, except what the user already has.
         setSelected(new Set(pack.items.filter((i) => !i.alreadyHave).map((i) => i.id)));
         setAreaChoice(
           Object.fromEntries(
@@ -73,7 +73,7 @@ export function useTaskPackImport(code: string | undefined) {
     setAreaChoice((prev) => ({ ...prev, [itemId]: areaId }));
   }, []);
 
-  // Um item de cadeira pessoal so se pode importar com cadeira escolhida.
+  // A personal course item can only be imported with a course chosen.
   const missingArea = useMemo(
     () =>
       (preview?.items ?? []).some(

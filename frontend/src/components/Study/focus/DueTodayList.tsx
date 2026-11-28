@@ -4,12 +4,12 @@ import { TASK_DOMAINS } from '../../../lib/domainEvents';
 import PriorityBadge from '../../UI/PriorityBadge';
 import { useI18n } from '../../../i18n/useI18n';
 
-// Tasks com prazo hoje, dentro do cartao "Today" do Focus. Antes era um
-// cartao proprio que, vazio, ficava esticado pelo masonry ate ao fundo da
-// coluna: um bloco enorme so com "No tasks due today".
+// Tasks due today, inside the Focus "Today" card. Before it was its own
+// card that, when empty, was stretched by the masonry to the bottom of the
+// column: a huge block with only "No tasks due today".
 export default function DueTodayList() {
   const { t } = useI18n();
-  // Uma task concluida ou apagada noutro sitio sai da lista sem F5.
+  // A task completed or deleted elsewhere leaves the list without F5.
   const tasksKey = useDomainKey(TASK_DOMAINS);
   const { tasks, isLoading, error } = useTodayPlan(tasksKey);
 

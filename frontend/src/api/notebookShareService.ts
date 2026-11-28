@@ -1,5 +1,5 @@
 // src/api/notebookShareService.ts
-// Partilha de aulas: link, pedidos de acesso, propostas, convites.
+// Class sharing: link, access requests, proposals, invites.
 import axios from 'axios';
 import api from './client';
 import type {
@@ -13,7 +13,7 @@ import type {
 } from '../types/models';
 import { API_BASE_URL } from './apiBaseUrl';
 
-// --- Partilha (link público só de leitura) --------------------------------
+// - Sharing (public read-only link) --------------------------------
 
 export interface ShareStatus {
   shared: boolean;
@@ -41,8 +41,8 @@ export const revokeShare = async (entryId: string): Promise<ShareStatus> => {
   return response.data;
 };
 
-// Toggle PUBLIC <-> AUTHORIZED - só disponível depois de já haver uma
-// partilha (createShare acima), não recria/altera o token.
+// Toggle PUBLIC <-> AUTHORIZED: only available after a share already
+// exists (createShare above), does not recreate/change the token.
 export const updateShareVisibility = async (
   entryId: string,
   visibility: NotebookShareVisibility,
@@ -54,7 +54,7 @@ export const updateShareVisibility = async (
   return response.data;
 };
 
-// Lado do dono: quem pediu acesso a esta entry (partilha AUTHORIZED).
+// Owner side: who requested access to this entry (AUTHORIZED share).
 export const getShareAccessRequests = async (
   entryId: string,
 ): Promise<ShareAccessRequest[]> => {
@@ -106,16 +106,16 @@ export const editSharedEntry = async (
   return response.data;
 };
 
-// Sem `api` (que injeta o Authorization/CSRF de uma sessão autenticada por
-// omissão) - a maioria de quem abre um link partilhado não tem sessão
-// nenhuma nesta app, e uma partilha PUBLIC nem precisa que tenha. Um
-// cliente axios à parte, mas com `withCredentials: true`: ao contrário do
-// que este comentário dizia antes de existirem partilhas AUTHORIZED, os
-// cookies TÊM de ir - é assim que o backend (OptionalJwtAuthGuard, ver
-// NotebookShareController) reconhece uma pessoa já autenticada e decide
-// entre login_required/not_requested/pending/denied/ok. Sem sessão
-// nenhuma, os cookies simplesmente não têm nada para enviar - continua
-// a funcionar normalmente para uma partilha PUBLIC.
+// Without `api` (which injects by default the Authorization/CSRF of an authenticated
+// session): most people who open a shared link have no session
+// in this app, and a PUBLIC share does not even require one. A
+// separate axios client, but with `withCredentials: true`: contrary to what
+// this comment said before AUTHORIZED shares existed, the
+// cookies MUST go: that is how the backend (OptionalJwtAuthGuard, see
+// NotebookShareController) recognizes an already authenticated person and decides
+// between login_required/not_requested/pending/denied/ok. Without any
+// session, the cookies simply have nothing to send: it still
+// works normally for a PUBLIC share.
 export const getSharedNotebookEntry = async (token: string): Promise<SharedEntryResult> => {
   const baseURL = API_BASE_URL;
   const response = await axios.get<SharedEntryResult>(`${baseURL}/notebook/shared/${token}`, {
@@ -124,11 +124,11 @@ export const getSharedNotebookEntry = async (token: string): Promise<SharedEntry
   return response.data;
 };
 
-// Chamado pela pessoa DE FORA, já autenticada (ver Login.tsx: o redirect
-// depois do login volta para esta página). Usa `api`, não o axios cru
-// acima - isto MUTA estado (cria/atualiza um pedido) e precisa mesmo do
-// CSRF token; ver SharedNotebookEntry.tsx, que chama fetchCsrfToken()
-// antes disto se ainda não houver um token em memória.
+// Called by the OUTSIDE person, already authenticated (see Login.tsx: the redirect
+// after login returns to this page). Uses `api`, not the raw axios
+// above: this MUTATES state (creates/updates a request) and really needs the
+// CSRF token; see SharedNotebookEntry.tsx, which calls fetchCsrfToken()
+// before this if there is no token in memory yet.
 export const requestShareAccess = async (
   token: string,
 ): Promise<{ status: ShareAccessRequestStatus }> => {
@@ -145,7 +145,7 @@ export interface SharedWithMeItem {
   token: string;
   status: SharedWithMeStatus;
   role: SharedWithMeRole;
-  // Convite do dono a espera de resposta tua.
+  // Owner invite waiting for your reply.
   invited: boolean;
   requestId: string | null;
   title: string | null;
@@ -155,14 +155,14 @@ export interface SharedWithMeItem {
   lastActivityAt: string;
 }
 
-// Aulas que outras pessoas partilharam comigo (pedidos meus + links publicos
-// que abri com sessao). Titulo/dono so vem preenchido com acesso aprovado.
+// Classes other people shared with me (my requests + public links
+// I opened with a session). Title/owner are only filled with approved access.
 export const getSharedWithMe = async (): Promise<SharedWithMeItem[]> => {
   const response = await api.get<SharedWithMeItem[]>('/notebook/shared/with-me');
   return response.data;
 };
 
-// --- Convites de amigos para UMA nota -------------------------------------
+// - Friend invites to ONE note -------------------------------------
 
 export const inviteFriendToEntry = async (
   entryId: string,
@@ -176,12 +176,12 @@ export const inviteFriendToEntry = async (
   return response.data;
 };
 
-/** Dono: tira o acesso a uma pessoa (ou cancela um convite pendente). */
+/** Owner: removes a person's access (or cancels a pending invite). */
 export const removeShareAccess = async (entryId: string, requestId: string): Promise<void> => {
   await api.delete(`/notebook/entries/${entryId}/share/access/${requestId}`);
 };
 
-/** Convidado: aceita ou recusa. `token` vem preenchido quando aceita. */
+/** Invitee: accepts or declines. `token` is filled when accepting. */
 export const respondToInvitation = async (
   requestId: string,
   accept: boolean,

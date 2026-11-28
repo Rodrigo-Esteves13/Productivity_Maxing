@@ -1,14 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
 import type { CursorPaginationDto } from './dto/cursor-pagination.dto';
 
-// Limite por omissão quando o cliente pede o envelope sem `limit`.
+// Default limit when the client asks for the envelope without `limit`.
 export const DEFAULT_PAGE_LIMIT = 100;
-// Teto do array simples (cliente sem cursor/paginated): generoso para não
-// mudar o comportamento de quem hoje recebe a lista toda, mas finito.
+// Cap of the plain array (client without cursor/paginated): generous so as not
+// to change the behavior for those who get the whole list today, but finite.
 export const LEGACY_LIST_CAP = 1000;
-// Header de resposta que avisa que o array simples foi cortado no teto.
+// Response header that warns that the plain array was cut at the cap.
 export const RESULT_TRUNCATED_HEADER = 'x-result-truncated';
-// Mensagem unica para cursor desconhecido, apagado ou de outro user.
+// Single message for an unknown, deleted or another user's cursor.
 export const INVALID_CURSOR_MESSAGE = 'Invalid cursor';
 
 export interface CursorArgs {
@@ -22,14 +22,14 @@ export interface Page<T> {
   nextCursor: string | null;
 }
 
-// Preenchido por listOrPage no modo array: o controller transforma
-// `truncated` no header X-Result-Truncated.
+// Filled by listOrPage in array mode: the controller turns
+// `truncated` into the X-Result-Truncated header.
 export interface ListMeta {
   truncated?: boolean;
 }
 
 export interface ListOptions {
-  // true se o id existe DENTRO do where do user (o mesmo where da lista).
+  // true if the id exists INSIDE the user's where (the same where as the list).
   cursorExists: (id: string) => Promise<boolean>;
   meta?: ListMeta;
 }
@@ -37,14 +37,14 @@ export interface ListOptions {
 type Pager = Pick<CursorPaginationDto, 'limit' | 'cursor'>;
 
 /**
- * Cursor pagination sobre Prisma. `find` recebe { take, skip, cursor } para
- * espalhar no findMany; o orderBy da query TEM de acabar com `{ id: 'asc' }`
- * (desempate estável) e o where TEM de levar o userId (o cursor só
- * posiciona, nunca alarga o acesso). `cursorExists` valida que o cursor
- * pertence ao âmbito do pedido: senão 400 (cursor desconhecido, apagado
- * entre páginas ou de outro user).
- * Pede limit+1 linhas: se vier a mais, há próxima página e nextCursor é o id
- * da última linha devolvida; na última página é null.
+ * Cursor pagination over Prisma. `find` receives { take, skip, cursor } to
+ * spread into findMany; the query orderBy MUST end with `{ id: 'asc' }`
+ * (stable tie-break) and the where MUST include the userId (the cursor only
+ * positions, never widens access). `cursorExists` validates that the cursor
+ * belongs to the request scope: otherwise 400 (unknown cursor, deleted
+ * between pages or from another user).
+ * Asks for limit+1 rows: if the extra one comes, there is a next page and
+ * nextCursor is the id of the last returned row; on the last page it is null.
  */
 export async function paginate<T extends { id: string }>(
   find: (args: CursorArgs) => Promise<T[]>,
@@ -68,13 +68,14 @@ export async function paginate<T extends { id: string }>(
 }
 
 /**
- * Compatibilidade com o frontend atual:
- *  - sem `cursor` nem `paginated=true` -> array simples (como antes), só com
- *    teto (`limit` ou LEGACY_LIST_CAP). Sem `limit` pedem-se cap+1 linhas para
- *    detetar corte: meta.truncated=true quando havia mais do que o teto;
- *  - com `cursor` ou `paginated=true` -> { items, nextCursor }. O cliente
- *    pede a 1ª página com paginated=true para obter o primeiro nextCursor e
- *    as seguintes com cursor=<nextCursor>.
+ * Compatibility with the current frontend:
+ *  - without `cursor` or `paginated=true` -> plain array (as before), only
+ *    with a cap (`limit` or LEGACY_LIST_CAP). Without `limit`, cap+1 rows are
+ *    requested to detect truncation: meta.truncated=true when there were more
+ *    than the cap;
+ *  - with `cursor` or `paginated=true` -> { items, nextCursor }. The client
+ *    asks for the 1st page with paginated=true to get the first nextCursor and
+ *    the following ones with cursor=<nextCursor>.
  */
 export async function listOrPage<T extends { id: string }>(
   find: (args: CursorArgs) => Promise<T[]>,

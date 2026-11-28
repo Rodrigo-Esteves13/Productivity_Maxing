@@ -11,30 +11,30 @@ import { todayKey } from '../../lib/dateKey';
 import { useI18n } from '../../i18n/useI18n';
 import { API_BASE_URL } from '../../api/apiBaseUrl';
 
-// Setup num único clique: gera uma API key nova (nomeada automaticamente,
-// ex: "agent-desktop-2026-07-16") e cola-a ao fim do .exe vanilla antes de
-// disparar o download - o utilizador nunca vê nem copia a key à mão, e
-// fica só com um ficheiro (não dois). Isto é complementar ao
-// "Manage API keys" (que continua a viver em /developer para gestão/
-// revoke) e ao download manual do .exe + "-set-key" (ver
-// SetupInstructions), que continuam a existir como alternativa para quem
-// preferir.
+// One-click setup: generates a new API key (named automatically,
+// e.g. "agent-desktop-2026-07-16") and appends it to the end of the vanilla .exe before
+// triggering the download: the user never sees or copies the key by hand, and
+// gets only one file (not two). This complements
+// "Manage API keys" (which still lives in /developer for management/
+// revoke) and the manual download of the .exe + "-set-key" (see
+// SetupInstructions), which still exist as an alternative for those who
+// prefer them.
 //
-// Técnica: o Windows ignora dados anexados a seguir ao fim lógico de um
-// .exe ao correr o binário, mas o próprio agente sabe procurar por esses
-// bytes (ver internal/config/embedded.go no código do agente) - por
-// isso basta concatenar [exe vanilla] + [marcador início] + [JSON com a
-// key] + [marcador fim] num Blob e descarregar isso como o .exe final.
-// Os marcadores TÊM de ser byte-a-byte idênticos aos definidos em
-// embedded.go - se um dos lados mudar, o outro tem de mudar também.
+// Technique: Windows ignores data appended after the logical end of an
+// .exe when running the binary, but the agent itself knows how to look for those
+// bytes (see internal/config/embedded.go in the agent code), so
+// it is enough to concatenate [vanilla exe] + [start marker] + [JSON with the
+// key] + [end marker] into a Blob and download that as the final .exe.
+// The markers MUST be byte-for-byte identical to those defined in
+// embedded.go: if one side changes, the other must change too.
 const VANILLA_EXE_URL = AGENT_EXE_DOWNLOAD_PATH;
-// V2: o payload entre os marcadores passou a ir em base64 em vez de JSON em
-// claro (ver embedded.go no agente) - a key deixa de aparecer literalmente
-// num "strings pmaxing-agent.exe" ou num hex editor. Isto é ofuscação, não
-// encriptação real: quem sabe o esquema continua a conseguir descodificar.
-// A defesa forte (ideal a prazo) é ligar a key a um device id validado no
-// servidor em vez de um bearer token estático embutido no binário - ver a
-// nota em agent-config.controller.ts sobre o mesmo tema.
+// V2: the payload between the markers is now sent in base64 instead of plain
+// JSON (see embedded.go in the agent): the key no longer appears literally
+// in a "strings pmaxing-agent.exe" or a hex editor. This is obfuscation, not
+// real encryption: whoever knows the scheme can still decode it.
+// The strong defense (ideal in time) is to bind the key to a device id validated on the
+// server instead of a static bearer token embedded in the binary: see the
+// note in agent-config.controller.ts on the same topic.
 const MARKER_START = AGENT_EMBED_MARKER_START;
 const MARKER_END = AGENT_EMBED_MARKER_END;
 
@@ -47,16 +47,16 @@ export default function DownloadSetupButton() {
     setIsGenerating(true);
     setError(null);
     try {
-      // Primeiro o .exe vanilla, só depois a key: se o download falhar (ou o
-      // binário for antigo e não souber ler a config embutida), não fica
-      // uma API key órfã criada a cada clique.
+      // First the vanilla .exe, only then the key: if the download fails (or the
+      // binary is old and cannot read the embedded config), no orphan API key
+      // is created on every click.
       //
-      // fetch(VANILLA_EXE_URL) fica de propósito fora de `api` (axios) e
-      // de `rawFetch` (api/client.ts): VANILLA_EXE_URL é um caminho
-      // relativo para um ficheiro estático servido pelo próprio Netlify
-      // (public/downloads/), não um endpoint do backend - rawFetch
-      // prefixa sempre a base URL da API, o que apontaria isto para o
-      // sítio errado.
+      // fetch(VANILLA_EXE_URL) is on purpose outside `api` (axios) and
+      // `rawFetch` (api/client.ts): VANILLA_EXE_URL is a relative
+      // path to a static file served by Netlify itself
+      // (public/downloads/), not a backend endpoint; rawFetch
+      // always prefixes the API base URL, which would point this to the
+      // wrong place.
       const exeResponse = await fetch(VANILLA_EXE_URL);
       if (!exeResponse.ok) {
         throw new Error(`Failed to download base executable (HTTP ${exeResponse.status})`);
@@ -73,26 +73,26 @@ export default function DownloadSetupButton() {
 
       const configJson = JSON.stringify({
         api: {
-          // Nunca hardcoded: a mesma variável de ambiente que o resto da
-          // app usa para falar com o backend (ver src/api/client.ts) -
-          // assim o .exe gerado aponta sempre para o backend real desta
-          // build do frontend (produção, staging, ou local), nunca para
-          // um domínio fixo que ignora onde este site está mesmo a correr.
+          // Never hardcoded: the same environment variable the rest of the
+          // app uses to talk to the backend (see src/api/client.ts),
+          // so the generated .exe always points to the real backend of this
+          // frontend build (production, staging, or local), never to
+          // a fixed domain that ignores where this site is actually running.
           baseUrl: API_BASE_URL,
           apiKey: keyResult.apiKey,
         },
       });
 
-      // base64, não JSON em claro - ver comentário junto de MARKER_START.
-      // btoa() só aceita Latin1, por isso passamos primeiro por
-      // encodeURIComponent/unescape para lidar em segurança com qualquer
-      // caracter fora de ASCII que algum dia apareça no payload (ex: nome
-      // do plano do backend numa mensagem de erro incluída aqui no futuro).
+      // base64, not plain JSON: see the comment next to MARKER_START.
+      // btoa() only accepts Latin1, so we first go through
+      // encodeURIComponent/unescape to safely handle any
+      // non-ASCII character that may one day appear in the payload (e.g. the
+      // backend plan name in an error message included here in the future).
       const configPayload = btoa(unescape(encodeURIComponent(configJson)));
 
-      // Blob aceita uma lista de partes (ArrayBuffer/string/Blob) e
-      // concatena-as pela ordem dada - o browser trata a codificação
-      // UTF-8 das partes em string automaticamente.
+      // Blob accepts a list of parts (ArrayBuffer/string/Blob) and
+      // concatenates them in the given order: the browser handles the UTF-8
+      // encoding of the string parts automatically.
       const finalBlob = new Blob([exeBytes, MARKER_START, configPayload, MARKER_END], {
         type: 'application/octet-stream',
       });

@@ -5,9 +5,9 @@ import { Request } from 'express';
 import { AuthService } from '../auth.service';
 import { buildLinkAuthenticateOptions } from './oauth-guard.helpers';
 
-// Aplicado depois do JwtAuthGuard na rota /auth/google/link, por isso
-// req.user já existe (vem do JWT) quando getAuthenticateOptions corre.
-// Ver oauth-guard.helpers.ts para a lógica partilhada com os outros *LinkGuard.
+// Applied after JwtAuthGuard on the /auth/google/link route, so req.user already
+// exists (from the JWT) when getAuthenticateOptions runs.
+// See oauth-guard.helpers.ts for the logic shared with the other *LinkGuard.
 @Injectable()
 export class GoogleLinkGuard extends AuthGuard('google') {
   constructor(private authService: AuthService) {
@@ -26,13 +26,12 @@ export class GoogleLinkGuard extends AuthGuard('google') {
         Provider.GOOGLE,
         ['email', 'profile'],
       ),
-      // v1.0: mesmo scope do login (email/profile), o scope do Calendar
-      // volta aqui quando a sincronização (Fase 4 / v1.1) estiver pronta.
-      // Manter o Calendar só aqui e não no login já tinha sido corrigido
-      // parcialmente; o Google avalia o projeto OAuth como um todo, por
-      // isso pedir aqui o scope "sensitive" continua a arriscar o mesmo
-      // ecrã de app não verificada / limite de 100 utilizadores que se
-      // tentou evitar ao tirá-lo do login.
+      // v1.0: same scope as login (email/profile), the Calendar scope comes back here
+      // when the sync (Phase 4 / v1.1) is ready. Keeping the Calendar only here and not
+      // on login had already been partially fixed; Google evaluates the OAuth project as
+      // a whole, so requesting the "sensitive" scope here still risks the same
+      // unverified app screen / 100 user limit that was meant to be avoided by removing
+      // it from login.
       accessType: 'offline',
       prompt: 'consent',
     };

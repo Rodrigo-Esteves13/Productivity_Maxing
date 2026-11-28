@@ -9,7 +9,7 @@ import SectionLabel from '../UI/SectionLabel';
 import PackItemRow from './PackItemRow';
 import PackAddTasks from './PackAddTasks';
 
-// Igual ao limite do backend (MAX_PACK_ITEMS).
+// Same as the backend limit (MAX_PACK_ITEMS).
 const MAX_PACK_ITEMS = 50;
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
   areas: Area[];
   onClose: () => void;
   onItemCount: (id: string, count: number) => void;
-  // Editar um item muda a task de origem: a lista de tasks tem de ser relida.
+  // Editing an item changes the source task: the task list must be reread.
   onTasksChanged: () => Promise<void>;
 }
 

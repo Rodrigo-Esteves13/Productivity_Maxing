@@ -9,18 +9,18 @@ import {
 import { loadComponentGradedItems } from '../grade-components/grade-component-items';
 
 export interface AreaGradeAverage {
-  /** Media ponderada da cadeira normalizada 0-1. */
+  /** Weighted average of the course normalized 0-1. */
   average: number;
-  /** Quantos itens avaliados (tasks + componentes) entraram na media. */
+  /** How many assessed items (tasks + components) went into the average. */
   count: number;
 }
 
 /**
- * Media final por cadeira do user (tasks avaliadas + componentes de nota),
- * normalizada para 0-1 pela escala do programa de cada periodo, para poder
- * misturar programas com escalas diferentes. Com periodIds, so conta o que
- * pertence a esses periodos. Cadeiras sem nota ficam de fora.
- * Partilhado por AreaTeachersService (N45) e AreaRatingsStatsService (N48).
+ * Final average per course of the user (assessed tasks + grade components),
+ * normalized to 0-1 by the scale of the program of each period, so that programs
+ * with different scales can be mixed. With periodIds, only what belongs to those
+ * periods counts. Courses without a grade are left out.
+ * Shared by AreaTeachersService (N45) and AreaRatingsStatsService (N48).
  */
 export async function loadAreaGradeFractions(
   prisma: PrismaService,
@@ -49,8 +49,8 @@ export async function loadAreaGradeFractions(
   const scaleByPeriod = new Map(
     periods.map((p) => [p.id, parseGradeScale(p.program.gradeScale)]),
   );
-  // Opcao do programa de cada periodo: nota intercalar arredondada na escala
-  // original, antes de normalizar para 0-1.
+  // Option of the program of each period: intermediate grade rounded on the
+  // original scale, before normalizing to 0-1.
   const roundByPeriod = new Map(
     periods.map((p) => [p.id, p.program.roundInterimGrades]),
   );

@@ -5,10 +5,10 @@ import { useFetch } from './useFetch';
 
 const NO_SESSIONS: StudySession[] = [];
 
-// Sessoes terminadas dos ultimos `days` dias. `refreshKey` volta a buscar
-// quando muda (ex: o id da sessao ativa, para a lista atualizar ao parar).
-// Mudar `days` ou `refreshKey` cancela o pedido anterior. `reload`: para
-// recarregar depois de editar/apagar.
+// Ended sessions of the last `days` days. `refreshKey` fetches again when it
+// changes (e.g. the active session id, so the list updates on stop). Changing
+// `days` or `refreshKey` cancels the previous request. `reload`: to reload
+// after editing/deleting.
 export function useSessionHistory(days: number, refreshKey?: string | null) {
   const fetcher = useCallback((signal: AbortSignal) => getSessionHistory(days, signal), [days]);
   const { data, isLoading, hasError, reload } = useFetch(fetcher, { refreshKey });

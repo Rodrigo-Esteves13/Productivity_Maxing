@@ -48,7 +48,7 @@ function setup(owed: typeof debt | null = debt) {
   };
   const prisma = {
     ...tx,
-    // Interativa: o callback recebe os mesmos mocks como `tx`.
+    // Interactive: the callback receives the same mocks as `tx`.
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
     ),
@@ -120,7 +120,7 @@ describe('FinanceService.addOwedPayment', () => {
         amountCents: 2500,
       }) as unknown,
     });
-    // Divida continua aberta: sem copia para repor.
+    // Debt still open: no copy to restore.
     const [[call]] = prisma.financeOwedPayment.create.mock.calls as [
       [{ data: Record<string, unknown> }],
     ];
@@ -170,7 +170,7 @@ describe('FinanceService.addOwedPayment', () => {
         }) as unknown,
       }) as unknown,
     });
-    // Pagamentos anteriores lidos antes de apagar a divida (SetNull).
+    // Previous payments read before deleting the debt (SetNull).
     expect(prisma.financeOwedPayment.findMany).toHaveBeenCalledWith({
       where: { userId: 'u1', entryId: 'd1' },
       select: { id: true },
@@ -180,7 +180,7 @@ describe('FinanceService.addOwedPayment', () => {
 
   it('race: the second concurrent payment gets 409 and creates no income', async () => {
     const { prisma, service } = setup();
-    // Os dois leram o mesmo principal; so o primeiro encontra a linha igual.
+    // Both read the same principal; only the first finds the row unchanged.
     prisma.financeEntry.updateMany
       .mockResolvedValueOnce({ count: 1 })
       .mockResolvedValueOnce({ count: 0 });
@@ -233,7 +233,7 @@ describe('FinanceService.addOwedPayment', () => {
   it('stores the Idempotency-Key on the income entry', async () => {
     const { prisma, service } = setup();
     prisma.financeEntry.findFirst
-      .mockResolvedValueOnce(null) // chave ainda nao usada
+      .mockResolvedValueOnce(null) // key not used yet
       .mockResolvedValueOnce(debt);
     await service.addOwedPayment(
       'u1',
@@ -259,7 +259,7 @@ describe('FinanceService.addOwedPayment', () => {
   it('replayed Idempotency-Key does not pay again, returns current principal', async () => {
     const { prisma, service } = setup();
     prisma.financeEntry.findFirst
-      .mockResolvedValueOnce({ createdAt: new Date() }) // ja paga
+      .mockResolvedValueOnce({ createdAt: new Date() }) // already paid
       .mockResolvedValueOnce({ amountCents: 7500 });
     const res = await service.addOwedPayment(
       'u1',

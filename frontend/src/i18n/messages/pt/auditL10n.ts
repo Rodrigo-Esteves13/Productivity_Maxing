@@ -1,4 +1,4 @@
-// Textos que estavam fixos em ingles (auditoria de ineficiencias, grupo 4).
+// Texts that were hardcoded in English (inefficiency audit, group 4).
 export const auditL10n: Record<string, string> = {
   'hook.tasksSpawnedOne': "Foi criada 1 tarefa nova (próxima repetição ou revisão).",
   'hook.tasksSpawnedMany': "Foram criadas {count} tarefas novas (repetições ou revisões).",

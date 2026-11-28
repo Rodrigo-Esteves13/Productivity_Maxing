@@ -35,7 +35,7 @@ function TaskLink({ id, title, areaName }: { id: string; title: string; areaName
   );
 }
 
-// Revisao dos ultimos 7 dias + o que vem nos proximos 7. So leitura.
+// Review of the last 7 days + what comes in the next 7. Read only.
 export default function WeeklyReview() {
   const { t, lang } = useI18n();
   useDocumentTitle(t('review.title'));
@@ -70,9 +70,9 @@ export default function WeeklyReview() {
             <Stat label={t('review.focus')} value={data.focusAverage === null ? '-' : `${data.focusAverage}/5`} />
           </div>
 
-          {/* Duas colunas a partir de lg (antes uma coluna de 896px com o
-              resto do ecra vazio). Sem esticar: listas curtas ficavam com
-              fundo vazio. */}
+          {/* Two columns from lg up (before, an 896px column with the
+              rest of the screen empty). No stretching: short lists were left with
+              an empty background. */}
           <MasonryGrid stretchLast={false}>
             <DashboardCard>
               <CardHeading className="mb-3">{t('review.completedThisWeek')}</CardHeading>

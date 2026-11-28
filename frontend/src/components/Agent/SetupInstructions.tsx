@@ -5,13 +5,13 @@ import { AGENT_EXE_DOWNLOAD_PATH } from '../../lib/agentConstants';
 import { useI18n } from '../../i18n/useI18n';
 import { fillNodes } from '../../i18n/fillNodes';
 
-// href aponta para o binário VANILLA (sem key nenhuma) servido a partir de
-// public/downloads/ - ver AGENT_EXE_DOWNLOAD_PATH em lib/agentConstants.ts,
-// a mesma constante usada pelo DownloadSetupButton para buscar este ficheiro
-// por fetch() e colar a key ao fim antes do download.
+// href points to the VANILLA binary (no key at all) served from
+// public/downloads/: see AGENT_EXE_DOWNLOAD_PATH in lib/agentConstants.ts,
+// the same constant DownloadSetupButton uses to fetch this file
+// via fetch() and append the key before the download.
 // Build: GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -H=windowsgui"
-// -H=windowsgui é importante: sem isso volta a abrir uma janela de
-// consola preta ao correr.
+// -H=windowsgui is important: without it a black console window
+// opens again when running.
 const DOWNLOAD_URL = AGENT_EXE_DOWNLOAD_PATH;
 const SET_KEY_COMMAND = 'pmaxing-agent.exe -set-key PASTE_YOUR_KEY_HERE';
 const DEBUG_COMMAND = 'pmaxing-agent.exe -debug';

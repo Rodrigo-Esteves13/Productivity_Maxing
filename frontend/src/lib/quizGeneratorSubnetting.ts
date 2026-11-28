@@ -1,4 +1,4 @@
-// Geradores de enderecamento: wildcard, comandos network, sub-redes, resumo e binario.
+// Addressing generators: wildcard, network commands, subnets, summary and binary.
 
 import { HALF, randInt, pickOne, shuffleWith } from './quizGeneratorRandom';
 import {
@@ -37,12 +37,12 @@ export const genWildcard: Generator = (r, t) => {
   return typed(t('quizGen.wildcard.promptToPrefix', { wildcard }), prefixAnswers(prefix), t('quizGen.wildcard.explainToPrefix', { wildcard, mask, prefix }));
 };
 
-// ---------------------------------------------------------------------------
-// networkCmd: comando network certo para o IP de uma interface.
+// -------------------------------------------------------------------------
+// networkCmd: correct network command for the IP of an interface.
 const NETWORK_CMD_PREFIXES = [22, 23, 24, 25, 26, 27, 28, 29, 29, 30, 30, 30];
 const SHORT_INTERFACES = ['G0/0/0', 'G0/0/1', 'G0/0/2', 'S0/1/0', 'S0/1/1'];
 export const DISTRACTORS = 3;
-// Erros tipicos: sub-rede vizinha (1 ou 2 blocos ao lado) ou wildcard de um prefixo mais longo.
+// Typical mistakes: neighboring subnet (1 or 2 blocks away) or wildcard of a longer prefix.
 const NEIGHBOR_STEP = 1;
 const FAR_STEP = 2;
 const LONGER_ONE = 1;
@@ -84,8 +84,8 @@ export const genNetworkCmd: Generator = (r, t) => {
   return choice(r, [cmd(right)], wrong.map(cmd), t('quizGen.networkCmd.prompt', params), explanation);
 };
 
-// ---------------------------------------------------------------------------
-// networkMatch: que IPs de interface um comando network apanha.
+// -------------------------------------------------------------------------
+// networkMatch: which interface IPs a network command catches.
 const MATCH_PREFIX_MIN = 22;
 const MATCH_PREFIX_MAX = 29;
 const MATCH_OPTIONS = 5;
@@ -95,7 +95,7 @@ const MATCH_OUT_ATTEMPTS = 400;
 const MATCH_OUT_KINDS = 3;
 const MATCH_FAR_MIN = 2;
 const MATCH_FAR_MAX = 5;
-// Um IP de interface nunca acaba em .0 nem .255 (pareceria um erro).
+// An interface IP never ends in .0 or .255 (it would look like a mistake).
 const looksLikeHost = (ip: number) => {
   const last = ip & OCTET_MAX;
   return last !== 0 && last !== OCTET_MAX;
@@ -122,7 +122,7 @@ export const genNetworkMatch: Generator = (r, t) => {
     used.add(h);
     outside.push(h);
   };
-  // Erros tipicos: logo a seguir ao bloco, logo antes, ou uns blocos mais a frente.
+  // Typical mistakes: right after the block, right before, or a few blocks further ahead.
   const limit = Math.min(size, OCTET_MAX);
   for (let g = 0; g < MATCH_OUT_ATTEMPTS && outside.length < MATCH_OPTIONS - count; g += 1) {
     const kind = randInt(r, 0, MATCH_OUT_KINDS - 1);
@@ -130,7 +130,7 @@ export const genNetworkMatch: Generator = (r, t) => {
     else if (kind === 1) addOutside(network - randInt(r, 1, limit));
     else addOutside(network + size * randInt(r, MATCH_FAR_MIN, MATCH_FAR_MAX) + randInt(r, 1, Math.max(1, size - 2)));
   }
-  // Rede de seguranca (nunca acontece na pratica): hosts dos blocos seguintes.
+  // Safety net (never happens in practice): hosts of the following blocks.
   for (let k = 1; outside.length < MATCH_OPTIONS - count; k += 1) addOutside(network + size * k + 1);
   const command = cmd(networkCommand(network, wildcard));
   const prompt = count > 1 ? t('quizGen.networkMatch.promptMulti', { command, count }) : t('quizGen.networkMatch.promptSingle', { command });
@@ -144,8 +144,8 @@ export const genNetworkMatch: Generator = (r, t) => {
   return choice(r, inside.map(numberToIp), outside.map(numberToIp), prompt, explanation);
 };
 
-// ---------------------------------------------------------------------------
-// subnetInfo: rede, broadcast, primeiro e ultimo host de um IP/prefixo (escrita).
+// -------------------------------------------------------------------------
+// subnetInfo: network, broadcast, first and last host of an IP/prefix (typed).
 const SUBNET_PREFIXES = [20, 21, 22, 23, 24, 24, 25, 26, 26, 27, 27, 28, 28, 29, 30];
 const SUBNET_FIELDS = ['network', 'broadcast', 'first', 'last'] as const;
 
@@ -157,7 +157,7 @@ export const genSubnetInfo: Generator = (r, t) => {
   const field = pickOne(r, SUBNET_FIELDS);
   const values = { network, broadcast: network + size - 1, first: network + 1, last: network + size - 2 };
   const answer = numberToIp(values[field]);
-  // Octeto interessante: onde a mascara deixa de ser 255; as redes andam em passos de `step`.
+  // Interesting octet: where the mask stops being 255; networks advance in steps of `step`.
   const octet = Math.ceil(prefix / OCTET_BITS);
   const step = 2 ** (OCTET_BITS * octet - prefix);
   const mask = numberToIp(prefixMask(prefix));
@@ -177,14 +177,14 @@ export const genSubnetInfo: Generator = (r, t) => {
   return typed(t(`quizGen.subnetInfo.prompt.${field}`, { address, prefix }), accepted, explanation);
 };
 
-// ---------------------------------------------------------------------------
-// usableHosts: hosts num prefixo, ou o prefixo mais longo para N hosts (escrita).
+// -------------------------------------------------------------------------
+// usableHosts: hosts in a prefix, or the longest prefix for N hosts (typed).
 const RESERVED_ADDRESSES = 2;
 const HOSTS_PREFIX_MIN = 16;
 const HOSTS_PREFIX_MAX = 30;
 const HOST_BITS_MIN = 2;
 const HOST_BITS_MAX = 12;
-// Valores no limite (2^h - 2 e 2^(h-1) - 1) apanham quem esquece o "- 2".
+// Boundary values (2^h - 2 and 2^(h-1) - 1) catch those who forget the "- 2".
 const HOSTS_EDGE_CHANCE = 0.4;
 const usable = (bits: number) => Math.max(0, 2 ** bits - RESERVED_ADDRESSES);
 const THOUSANDS = /\B(?=(\d{3})+(?!\d))/g;
@@ -218,15 +218,15 @@ export const genUsableHosts: Generator = (r, t) => {
   return typed(t('quizGen.usableHosts.promptPrefix', { hosts }), prefixAnswers(prefix), explanation);
 };
 
-// ---------------------------------------------------------------------------
-// summarize: rota sumario de 2..4 redes contiguas (escrita).
+// -------------------------------------------------------------------------
+// summarize: summary route of 2..4 contiguous networks (typed).
 const SUMMARY_PREFIXES = [20, 22, 23, 24, 24, 24, 24, 25, 26];
 const SUMMARY_COUNT_MIN = 2;
 const SUMMARY_COUNT_MAX = 4;
-// O sumario nunca fica mais de 4 bits acima das redes (evita /8 por atravessar 10.255 -> 11.0).
+// The summary is never more than 4 bits above the networks (avoids /8 from crossing 10.255 -> 11.0).
 const SUMMARY_MAX_SPAN = 4;
 const SUMMARY_ATTEMPTS = 100;
-// Metade das vezes o inicio fica alinhado a um grupo de 4 (sumario "limpo").
+// Half of the time the start is aligned to a group of 4 ("clean" summary).
 const SUMMARY_ALIGNED_CHANCE = 0.5;
 const SUMMARY_ALIGN_BITS = 2;
 
@@ -273,7 +273,7 @@ export const genSummarize: Generator = (r, t) => {
 // ---------------------------------------------------------------------------
 // binaryDecimal: octeto binario <-> decimal (escrita).
 const PLACE_VALUES = Array.from({ length: OCTET_BITS }, (_, i) => 2 ** (OCTET_BITS - 1 - i));
-// Octetos de mascara (0, 128, 192, ... 255) aparecem mais vezes: sao os que mais se usam.
+// Mask octets (0, 128, 192, ... 255) appear more often: they are the most used.
 const MASK_OCTETS = Array.from({ length: OCTET_BITS + 1 }, (_, i) => OCTET_VALUES - 2 ** (OCTET_BITS - i));
 const MASK_OCTET_CHANCE = 0.3;
 const NIBBLE = 4;

@@ -21,8 +21,8 @@ import {
 import { type Generator, choice, typed } from './quizGeneratorDraft';
 import { DISTRACTORS } from './quizGeneratorSubnetting';
 
-// ---------------------------------------------------------------------------
-// ospfCost: custo de uma interface com a largura de banda de referencia (escrita).
+// -------------------------------------------------------------------------
+// ospfCost: cost of an interface with the reference bandwidth (typed).
 const COST_INTERFACES: readonly [string, number][] = [
   ['serialT1', 1544],
   ['serialE1', 2048],
@@ -56,8 +56,8 @@ export const genOspfCost: Generator = (r, t) => {
   return typed(prompt, [String(cost)], explanation);
 };
 
-// ---------------------------------------------------------------------------
-// routerId: eleicao do router ID OSPF a partir de uma tabela de interfaces.
+// -------------------------------------------------------------------------
+// routerId: OSPF router ID election from an interface table.
 const RID_FIRST_OCTETS = [10, 64, 172, 192, 198, 203, 209];
 const RID_PHYSICAL_MIN = 2;
 const RID_PHYSICAL_MAX = 4;
@@ -65,7 +65,7 @@ const RID_LOOPBACK_COUNTS = [0, 0, 1, 1, 2];
 const RID_DOWN_CHANCE = 0.3;
 const RID_CONFIG_CHANCE = 0.25;
 const RID_CONFIGURED = ['1.1.1.1', '2.2.2.2', '3.3.3.3', '4.4.4.4', '5.5.5.5', '9.9.9.9'];
-// Respostas erradas classicas quando a tabela nao chega para 3 distratores.
+// Classic wrong answers when the table is not enough for 3 distractors.
 const RID_FILLERS = ['0.0.0.0', '1.1.1.1', '127.0.0.1'];
 const PHYSICAL_PORTS = ['GigabitEthernet0/0/0', 'GigabitEthernet0/0/1', 'Serial0/1/0', 'Serial0/1/1'];
 const LOOPBACK = 'Loopback';
@@ -73,7 +73,7 @@ const OSPF_PROCESS_ID = 10;
 const RID_ROUTER = 'R5';
 const HOST_MIN = 1;
 const HOST_MAX = 254;
-// Colunas do `show ip interface brief`.
+// Columns of `show ip interface brief`.
 const COL_IFACE = 23;
 const COL_ADDRESS = 16;
 const COL_OK = 4;
@@ -150,8 +150,8 @@ export const genRouterId: Generator = (r, t) => {
   return { ...choice(r, [answer], wrong, prompt, explanation), code: interfaceBrief(rows, configured) };
 };
 
-// ---------------------------------------------------------------------------
-// drBdr: eleicao DR/BDR a partir de prioridades e RIDs.
+// -------------------------------------------------------------------------
+// drBdr: DR/BDR election from priorities and RIDs.
 const DR_ROUTERS = 4;
 const DR_RID_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const DR_PRIORITIES = [0, 1, 1, 1, 1, 10, 50, 100, 200, 255];
@@ -170,7 +170,7 @@ function drRouters(r: Rand): DrCandidate[] {
       .map((d, i) => ({ name: `R${i + 1}`, routerId: Array(OCTET_COUNT).fill(d).join('.'), priority: pickOne(r, DR_PRIORITIES) }));
     if (electDrBdr(routers).length >= DR_MIN_ELIGIBLE) return routers;
   }
-  // Rede de seguranca: os primeiros passam a elegiveis.
+  // Safety net: the first ones become eligible.
   return routers.map((x, i) => (i < DR_MIN_ELIGIBLE && x.priority === 0 ? { ...x, priority: DR_FALLBACK_PRIORITY } : x));
 }
 
@@ -180,8 +180,8 @@ export const genDrBdr: Generator = (r, t) => {
   const [dr, bdr] = elected;
   const label = (a: DrCandidate, b: DrCandidate) => t('quizGen.drBdr.option', { dr: a.name, bdr: b.name });
   const right = label(dr, bdr);
-  // Erros tipicos: trocar DR e BDR, so olhar para o RID (esquece a prioridade
-  // e o 0), desempatar pelo RID mais baixo, e depois pares ao acaso.
+  // Typical mistakes: swapping DR and BDR, only looking at the RID (forgets the priority
+  // and the 0), breaking ties by the lowest RID, and then random pairs.
   const ridDesc = (a: DrCandidate, b: DrCandidate) => ipToNumber(b.routerId) - ipToNumber(a.routerId);
   const byRid = [...routers].sort(ridDesc);
   const byPriority = [...routers].sort((a, b) => b.priority - a.priority || -ridDesc(a, b));
@@ -207,8 +207,8 @@ export const genDrBdr: Generator = (r, t) => {
   return { ...choice(r, [right], wrong, t('quizGen.drBdr.prompt'), explanation), code };
 };
 
-// ---------------------------------------------------------------------------
-// longestMatch: prefixo mais longo numa tabela de encaminhamento.
+// -------------------------------------------------------------------------
+// longestMatch: longest prefix in a routing table.
 const NEXT_HOPS: readonly [string, string][] = [
   ['172.16.3.2', 'Serial0/0/0'],
   ['192.168.10.6', 'Serial0/0/1'],
@@ -232,7 +232,7 @@ const DEFAULT_NETWORK = '0.0.0.0';
 const CODE_OSPF = 'O   ';
 const CODE_DEFAULT = 'O*E2';
 const COL_ROUTE_PREFIX = 19;
-// Caso do destino -> rota que ganha (indices de routes abaixo).
+// Destination case -> winning route (indices of routes below).
 const LPM_CASES = 4;
 const LPM_WINNER = [2, 1, 0, 3];
 const MINUTES = 60;

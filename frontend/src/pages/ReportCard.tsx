@@ -73,7 +73,7 @@ function ReportCardTable({ card, isArchived }: { card: PeriodReportCard; isArchi
                         className="inline-flex items-center gap-1 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400 pointer-coarse:min-h-11"
                       >
                         {t(label)}
-                        {/* Sempre ocupa espaco, para a coluna nao saltar. */}
+                        {/* Always takes up space, so the column does not jump. */}
                         <span aria-hidden="true" className={`print-hide text-xs ${active ? 'text-violet-400' : 'text-neutral-700'}`}>
                           {SORT_MARK[active ? sort.direction : 'asc']}
                         </span>
@@ -121,8 +121,8 @@ function ReportCardTable({ card, isArchived }: { card: PeriodReportCard; isArchi
   );
 }
 
-// Boletim imprimivel de um periodo (semestre/ano). Usa o @media print que ja
-// existe: navbar/rodape/botoes tem print-hide.
+// Printable report card of a period (semester/year). Uses the existing @media print:
+// navbar/footer/buttons have print-hide.
 export default function ReportCard() {
   const { t } = useI18n();
   useDocumentTitle(t('reportCard.title'));

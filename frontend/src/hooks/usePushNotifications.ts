@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/useI18n';
 
 export type PushState = 'loading' | 'unsupported' | 'unconfigured' | 'blocked' | 'off' | 'on';
 
-// A chave VAPID vem em base64url; o browser quer bytes.
+// The VAPID key comes in base64url; the browser wants bytes.
 function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64.length % 4)) % 4);
   const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
@@ -21,9 +21,9 @@ const isSupported = () =>
 
 const WORKER_TIMEOUT_MS = 8000;
 
-// `serviceWorker.ready` nunca resolve se nao houver service worker registado
-// (ex: `npm run dev`, onde o SW esta desligado): sem limite, o botao ficava
-// preso em "a processar" para sempre e sem erro na consola.
+// `serviceWorker.ready` never resolves if there is no registered service
+// worker (e.g. `npm run dev`, where the SW is off): without a limit, the
+// button stayed stuck at "processing" forever and with no console error.
 async function getActiveRegistration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration();
   if (existing?.active) return existing;
@@ -40,8 +40,9 @@ async function getActiveRegistration(): Promise<ServiceWorkerRegistration> {
 
 export type PushError = 'generic' | 'noWorker';
 
-// Ultima subscricao enviada ao backend neste separador (conta|endpoint|lingua).
-// Evita repetir o POST a cada ecra que monta o hook.
+// Last subscription sent to the backend in this tab
+// (account|endpoint|language). Avoids repeating the POST on every screen that
+// mounts the hook.
 let lastSyncedKey: string | null = null;
 
 const syncKey = (userId: string, endpoint: string, lang: string) => `${userId}|${endpoint}|${lang}`;
@@ -52,11 +53,12 @@ async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 /**
- * Volta a enviar ao backend a subscricao que o browser ja tem. A linha no
- * backend passa a ser desta conta (o mesmo browser pode ter estado noutra
- * conta), fica com a lingua atual da app e e recriada se o backend a apagou
- * (404/410 passageiro, troca de chave do browser, pushsubscriptionchange).
- * Sem isto o cartao dizia "ligado" e nenhum aviso chegava.
+ * Sends the subscription the browser already has to the backend again. The
+ * backend row becomes this account's (the same browser may have been on
+ * another account), takes the current app language and is recreated if the
+ * backend deleted it (transient 404/410, browser key change,
+ * pushsubscriptionchange). Without this the card said "ligado" and no notice
+ * arrived.
  */
 export async function syncPushSubscription(userId: string, lang: string, force = false): Promise<void> {
   if (!isSupported() || Notification.permission !== 'granted') return;
@@ -69,11 +71,12 @@ export async function syncPushSubscription(userId: string, lang: string, force =
 }
 
 /**
- * Ao terminar sessao: este dispositivo deixa de receber os avisos desta
- * conta (titulos de prazos, nomes de amigos, lembretes). Remove a linha no
- * backend (precisa da sessao, por isso corre antes do logout) e cancela a
- * subscricao no browser mesmo que o pedido falhe: o endpoint morto da 410 e
- * o backend apaga-o no proximo envio. Devolve se havia subscricao.
+ * On sign out: this device stops receiving this account's notifications
+ * (deadline titles, friend names, reminders). Removes the backend row (needs
+ * the session, so it runs before logout) and cancels the browser
+ * subscription even if the request fails: the dead endpoint returns 410 and
+ * the backend deletes it on the next send. Returns whether there was a
+ * subscription.
  */
 export async function unsubscribeThisDevice(): Promise<boolean> {
   lastSyncedKey = null;
@@ -112,8 +115,8 @@ export function usePushNotifications() {
     void refresh();
   }, [refresh]);
 
-  // Devolve o estado final (null se falhou): o pedido a entrada na app
-  // precisa de saber se fecha ou mostra o erro.
+  // Returns the final state (null if it failed): the prompt on app entry needs
+  // to know whether to close or show the error.
   const enable = useCallback(async (): Promise<PushState | null> => {
     setIsBusy(true);
     setError(null);
@@ -124,7 +127,7 @@ export function usePushNotifications() {
     try {
       const key = await getPushPublicKey();
       if (!key) return finish('unconfigured');
-      // O pedido de permissão TEM de nascer de um clique do utilizador.
+      // The permission request MUST originate from a user click.
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') return finish(permission === 'denied' ? 'blocked' : 'off');
       const registration = await getActiveRegistration();
@@ -138,7 +141,7 @@ export function usePushNotifications() {
       lastSyncedKey = null;
       return finish('on');
     } catch (err) {
-      console.error('Falha ao ativar notificacoes:', err);
+      console.error('Failed to enable notifications:', err);
       setError(err instanceof Error && err.message === 'service-worker-timeout' ? 'noWorker' : 'generic');
       return null;
     } finally {
@@ -159,7 +162,7 @@ export function usePushNotifications() {
       lastSyncedKey = null;
       setState('off');
     } catch (err) {
-      console.error('Falha ao desativar notificacoes:', err);
+      console.error('Failed to disable notifications:', err);
       setError('generic');
     } finally {
       setIsBusy(false);

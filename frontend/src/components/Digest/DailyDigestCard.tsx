@@ -9,8 +9,8 @@ interface DailyDigestCardProps {
   onDismiss: () => void;
 }
 
-// Cartao pequeno no topo do Dashboard: 1 a 3 linhas do dia. Sem nada a dizer
-// nao desenha nada nem gasta a vaga do dia (onShown so corre com linhas).
+// Small card at the top of the Dashboard: 1 to 3 lines about the day. With nothing to say
+// it draws nothing and does not use up the day's slot (onShown only runs with lines).
 export default function DailyDigestCard({ now, onShown, onDismiss }: DailyDigestCardProps) {
   const { t } = useI18n();
   const lines = useDailyDigest(now);

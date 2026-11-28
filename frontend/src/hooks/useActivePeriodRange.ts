@@ -2,11 +2,11 @@ import { useAcademic } from '../context/useAcademic';
 import { toDateKey, todayKey } from '../lib/dateKey';
 import { addUtcDays, todayUtcAnchored } from '../lib/weekDates';
 
-// Sem periodo ativo (vista "todos os periodos"): ultimos ~6 meses.
+// No active period ("all periods" view): last ~6 months.
 const FALLBACK_DAYS = 183;
 
-// Intervalo "YYYY-MM-DD" do periodo ativo, usado pelos cartoes do Schedule
-// que resumem o semestre (presencas, estudo vs aulas).
+// "YYYY-MM-DD" range of the active period, used by the Schedule cards
+// that summarize the semester (attendance, study vs classes).
 export function useActivePeriodRange(): { from: string; to: string } {
   const { activePeriod } = useAcademic();
   const from = activePeriod

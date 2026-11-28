@@ -3,8 +3,8 @@ import { TaskPacksService } from './task-packs.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { TasksService } from '../tasks/tasks.service';
 
-// TasksService -> TaskAttachmentsService puxa o file-type (ESM puro, o jest
-// nao o carrega) e o cliente do Supabase; nenhum e usado aqui.
+// TasksService -> TaskAttachmentsService pulls in file-type (pure ESM, jest
+// does not load it) and the Supabase client; neither is used here.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),
@@ -55,12 +55,12 @@ function setup() {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue({ id: 'ok' }),
     },
-    // Lock por utilizador do modo substituir (runWithUserTaskLock).
+    // Per-user lock of replace mode (runWithUserTaskLock).
     $executeRaw: jest.fn().mockResolvedValue(0),
     $transaction: jest.fn(),
   };
-  // A transacao corre o callback com o proprio mock como tx; um throw la
-  // dentro rejeita a transacao, como no Prisma (rollback).
+  // The transaction runs the callback with the mock itself as tx; a throw
+  // inside it rejects the transaction, as in Prisma (rollback).
   prisma.$transaction.mockImplementation(
     (fn: (tx: typeof prisma) => Promise<unknown>) => fn(prisma),
   );
@@ -87,7 +87,7 @@ function setup() {
 }
 
 describe('TaskPacksService', () => {
-  it('so aceita tarefas do proprio dono (ids alheios => 404)', async () => {
+  it('only accepts tasks of the owner (foreign ids => 404)', async () => {
     const { service, prisma } = setup();
     prisma.task.findMany.mockResolvedValue([task('a', null)]);
     await expect(
@@ -99,7 +99,7 @@ describe('TaskPacksService', () => {
     expect(findArgs.where.userId).toBe('me');
   });
 
-  it('guarda areaId so de Areas oficiais; pessoais ficam sem id', async () => {
+  it('stores areaId only for official Areas; personal ones get no id', async () => {
     const { service, prisma } = setup();
     prisma.task.findMany.mockResolvedValue([task('a', null), task('b', 'me')]);
     await service.create('me', { name: 'x', taskIds: ['a', 'b'] });
@@ -147,7 +147,7 @@ describe('TaskPacksService', () => {
       ],
     };
 
-    it('data/peso/tipo vem do pacote e a Area oficial nao pode ser trocada', async () => {
+    it('date/weight/type come from the pack and the official Area cannot be swapped', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       const res = await service.import('u2', 'code', {
@@ -168,12 +168,12 @@ describe('TaskPacksService', () => {
           weightExcludeTaskIds: [],
         }),
       );
-      // packItemId vai no proprio create: sem update extra.
+      // packItemId goes in the create itself: no extra update.
       expect(prisma.task.update).not.toHaveBeenCalled();
       expect(prisma.taskPack.update).toHaveBeenCalledTimes(1);
     });
 
-    it('Area pessoal exige escolha; item de outro pacote e ignorado com erro', async () => {
+    it('personal Area requires a choice; an item of another pack is ignored with an error', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       const res = await service.import('u2', 'code', {
@@ -185,7 +185,7 @@ describe('TaskPacksService', () => {
       expect(prisma.taskPack.update).not.toHaveBeenCalled();
     });
 
-    it('um erro de regra (peso>100%) nao impede as outras tarefas', async () => {
+    it('a rule error (weight>100%) does not block the other tasks', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       tasks.create.mockRejectedValueOnce(
@@ -198,7 +198,7 @@ describe('TaskPacksService', () => {
       expect(res.results[0].error).toBe('Weight over 100%');
     });
 
-    it('substituir: apaga so as tasks do user nas cadeiras do import, guarda as com nota e liga-as', async () => {
+    it('replace: deletes only the user tasks in the import courses, keeps graded ones and links them', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       prisma.task.findMany.mockResolvedValue([
@@ -245,7 +245,7 @@ describe('TaskPacksService', () => {
       });
     });
 
-    it('substituir (B-27): tudo numa transacao com o lock do user; anexos so saem depois do commit', async () => {
+    it('replace (B-27): all in one transaction with the user lock; attachments only removed after commit', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       prisma.task.findMany.mockResolvedValue([
@@ -263,7 +263,7 @@ describe('TaskPacksService', () => {
       });
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-      // Os dois creates correm dentro da mesma transacao.
+      // Both creates run inside the same transaction.
       for (const call of tasks.create.mock.calls as unknown[][]) {
         expect(call[2]).toMatchObject({ tx: prisma });
       }
@@ -273,7 +273,7 @@ describe('TaskPacksService', () => {
       );
     });
 
-    it('substituir (B-27): uma falha parcial volta tudo atras e nada e apagado', async () => {
+    it('replace (B-27): a partial failure rolls everything back and nothing is deleted', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       prisma.task.findMany.mockResolvedValue([
@@ -310,7 +310,7 @@ describe('TaskPacksService', () => {
       });
     });
 
-    it('substituir: um erro interno no create vira mensagem generica', async () => {
+    it('replace: an internal error in create becomes a generic message', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       prisma.task.findMany.mockResolvedValue([]);
@@ -322,7 +322,7 @@ describe('TaskPacksService', () => {
       expect(res.results[0].error).toBe('Could not create this task.');
     });
 
-    it('substituir: se todos os creates falham, as tasks antigas nao sao apagadas', async () => {
+    it('replace: if all creates fail, the old tasks are not deleted', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       prisma.task.findMany.mockResolvedValue([
@@ -343,7 +343,7 @@ describe('TaskPacksService', () => {
       expect(res).toMatchObject({ created: 0, failed: 1, replaced: 0 });
     });
 
-    it('substituir: apaga as antigas so depois dos creates e exclui-as do limite de peso', async () => {
+    it('replace: deletes the old ones only after the creates and excludes them from the weight limit', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       prisma.task.findMany.mockResolvedValue([
@@ -372,7 +372,7 @@ describe('TaskPacksService', () => {
       );
     });
 
-    it('substituir: cadeira sem acesso nao apaga nada', async () => {
+    it('replace: a course without access deletes nothing', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       prisma.area.findFirst.mockResolvedValue(null);
@@ -384,7 +384,7 @@ describe('TaskPacksService', () => {
       expect(tasks.bulkRemoveInTx).not.toHaveBeenCalled();
     });
 
-    it('sem substituir nunca apaga', async () => {
+    it('without replace never deletes', async () => {
       const { service, prisma, tasks } = setup();
       prisma.taskPack.findUnique.mockResolvedValue(pack);
       await service.import('u2', 'code', { items: [{ itemId: 'i1' }] });
@@ -403,7 +403,7 @@ describe('TaskPacksService', () => {
   });
 
   describe('rename', () => {
-    it('renomeia so do dono (where inclui ownerId) e devolve o resumo', async () => {
+    it('renames only for the owner (where includes ownerId) and returns the summary', async () => {
       const { service, prisma } = setup();
       prisma.taskPack.updateMany.mockResolvedValue({ count: 1 });
       prisma.taskPack.findFirst.mockResolvedValue({
@@ -423,7 +423,7 @@ describe('TaskPacksService', () => {
       expect(out.itemCount).toBe(3);
     });
 
-    it('pack de outro utilizador => 404 e nada lido', async () => {
+    it('pack of another user => 404 and nothing read', async () => {
       const { service, prisma } = setup();
       prisma.taskPack.updateMany.mockResolvedValue({ count: 0 });
       await expect(

@@ -30,11 +30,11 @@ export function useDeleteAccount() {
     const userId = user?.id;
     try {
       await deleteAccount();
-      // O backend já limpou o cookie de sessão; logout() trata do estado
-      // local (csrf token em memória, user, isAuthenticated) e não faz mal
-      // nenhum voltar a chamar /auth/logout com um cookie já inexistente.
+      // The backend has already cleared the session cookie; logout() handles the
+      // local state (csrf token in memory, user, isAuthenticated) and calling
+      // /auth/logout again with a cookie that no longer exists does no harm.
       await logout();
-      // Conta apagada: saem tambem as chaves com o id dela.
+      // Account deleted: the keys with its id also go away.
       if (userId) removeAccountStorage(userId);
       navigate('/login', { replace: true });
     } catch {

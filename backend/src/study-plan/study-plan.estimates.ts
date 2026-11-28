@@ -14,11 +14,11 @@ import { clamp } from './study-plan.scheduler';
 export interface EstimateInput {
   manualMinutes: number | null;
   predictedMinutes: number | null;
-  // Média real das tuas tasks concluídas desta cadeira (mesmo tipo de
-  // peso: com nota ou sem nota). null sem histórico.
+  // Real average of your completed tasks in this course (same kind of
+  // weight: graded or ungraded). null without history.
   courseHistoryMinutes: number | null;
   difficulty: Difficulty;
-  // null = MODERATE (sem escala).
+  // null = MODERATE (no scaling).
   effort: Effort | null;
   isGraded: boolean;
 }
@@ -61,9 +61,9 @@ const fromDifficulty: EstimateStrategy = (input) => {
   return { minutes: table[input.difficulty], source: 'default' };
 };
 
-// Ordem = confiança: o que o utilizador escreveu (ajustado pelo seu
-// histórico), depois o modelo treinado nas suas sessões, depois a média
-// do que ele já gastou nesta cadeira, e só por fim o palpite genérico.
+// Order = confidence: what the user wrote (adjusted by their
+// history), then the model trained on their sessions, then the average
+// of what they already spent on this course, and only last the generic guess.
 const STRATEGIES: EstimateStrategy[] = [
   fromManual,
   fromPrediction,
@@ -71,8 +71,8 @@ const STRATEGIES: EstimateStrategy[] = [
   fromDifficulty,
 ];
 
-// O que o user escreveu ja tem em conta o trabalho que a task da; so os
-// palpites (modelo, historico da cadeira, tabela) levam a escala do esforco.
+// What the user wrote already accounts for the work the task requires; only the
+// guesses (model, course history, table) get the effort scaling.
 const USER_WRITTEN_SOURCES: ReadonlySet<EstimateSource> = new Set([
   'manual',
   'manual_calibrated',
@@ -95,11 +95,11 @@ export function resolveEstimate(
       };
     }
   }
-  // Inalcançável (fromDifficulty devolve sempre), mas mantém o tipo fechado.
+  // Unreachable (fromDifficulty always returns), but keeps the type closed.
   return { minutes: MIN_TASK_MINUTES, source: 'default' };
 }
 
-/** Tempo que ainda falta estudar, dado o já registado nas sessões. */
+/** Study time still remaining, given what is already logged in sessions. */
 export function computeNeededMinutes(
   estimateMinutes: number,
   loggedMinutes: number,

@@ -2,19 +2,19 @@ import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import { loadFullForActiveLanguage } from '../i18n/dictionaries';
 
 export type PreloadableComponent<P extends object> = LazyExoticComponent<ComponentType<P>> & {
-  // Descarrega (e avalia) o chunk antes de ser preciso: hover num link,
-  // tempo livre do browser. Chamar varias vezes faz um so pedido.
+  // Downloads (and evaluates) the chunk before it is needed: hovering a link,
+  // browser idle time. Calling several times makes a single request.
   preload: () => Promise<unknown>;
 };
 
-// React.lazy com preload(): a pagina ou o componente pesado ja esta pronto
-// quando a pessoa clica, em vez de mostrar o esqueleto enquanto o JS chega.
-// Se o import falhar (rede), a proxima tentativa volta a pedir o chunk.
+// React.lazy with preload(): the page or heavy component is already ready
+// when the person clicks, instead of showing the skeleton while the JS arrives.
+// If the import fails (network), the next attempt requests the chunk again.
 //
-// Tambem espera pelo dicionario INTEIRO da lingua (F-43): o I18nProvider so
-// garante o nucleo, e as chaves do codigo carregado por aqui ficam no resto
-// (scripts/i18n-split.ts conta com esta espera). Chunk e dicionario descarregam
-// em paralelo.
+// Also waits for the WHOLE language dictionary (F-43): I18nProvider only
+// guarantees the core, and the keys of code loaded here are in the rest
+// (scripts/i18n-split.ts relies on this wait). Chunk and dictionary download
+// in parallel.
 export function lazyWithPreload<P extends object>(
   factory: () => Promise<{ default: ComponentType<P> }>,
 ): PreloadableComponent<P> {
@@ -36,15 +36,15 @@ interface NetworkInformationLike {
   effectiveType?: string;
 }
 
-// Rede lenta ou "poupar dados" ligado: nada de downloads especulativos.
+// Slow network or "data saver" on: no speculative downloads.
 export function canPrefetch(): boolean {
   const connection = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
   if (!connection) return true;
   return !connection.saveData && !/(^|-)2g$/.test(connection.effectiveType ?? '');
 }
 
-// Corre `task` quando o browser estiver livre (Safari nao tem
-// requestIdleCallback: usa um timeout curto). Devolve o cancelamento.
+// Runs `task` when the browser is idle (Safari has no
+// requestIdleCallback: uses a short timeout). Returns the cancellation.
 export function whenIdle(task: () => void, timeoutMs = 2000): () => void {
   if ('requestIdleCallback' in window) {
     const id = window.requestIdleCallback(task, { timeout: timeoutMs });

@@ -33,7 +33,7 @@ interface ClassGroupMembersTabProps {
   onChanged: () => void;
 }
 
-// Membros, convite e (para o representative) definicoes da classGroup.
+// Members, invite and (for the representative) classGroup settings.
 export default function ClassGroupMembersTab({ classGroup, onChanged }: ClassGroupMembersTabProps) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -151,8 +151,8 @@ export default function ClassGroupMembersTab({ classGroup, onChanged }: ClassGro
   );
 }
 
-// Liga os Membros ao Social: abrir o perfil de um amigo, ou adicionar um
-// colega sem precisar do codigo de amigo (estao na mesma classGroup).
+// Links Members to Social: open a friend's profile, or add a
+// classmate without needing the friend code (they are in the same classGroup).
 function ClassmateFriendAction({
   classGroupId,
   member,

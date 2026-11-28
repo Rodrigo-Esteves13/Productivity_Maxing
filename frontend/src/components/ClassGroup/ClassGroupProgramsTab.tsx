@@ -28,8 +28,8 @@ interface ClassGroupProgramsTabProps {
   isRepresentative: boolean;
 }
 
-// Licenciatura da classGroup: quem ja montou o Grades com os semestres todos
-// partilha uma copia (sem notas) e os colegas importam-na com um clique.
+// ClassGroup degree: whoever already set up Grades with all semesters
+// shares a copy (no grades) and classmates import it with one click.
 export default function ClassGroupProgramsTab({ classGroupId, isRepresentative }: ClassGroupProgramsTabProps) {
   const { t } = useI18n();
   const { user } = useAuth();

@@ -1,5 +1,5 @@
-// Ownership (userId) e casos limite dos bulk ops, reorder e
-// applyCompletionSideEffects. Prisma mockado: sem base de dados.
+// Ownership (userId) and edge cases of the bulk ops, reorder and
+// applyCompletionSideEffects. Prisma mocked: no database.
 import { BadRequestException } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -122,7 +122,7 @@ describe('TasksService.bulkUpdateStatus ownership', () => {
       userId: 'u1',
       id: { in: ['mine'] },
     });
-    // O desbloqueio dos dependentes tambem leva o userId.
+    // Unlocking the dependents also carries the userId.
     expect(whereOf(prisma.task.updateMany, 1)).toMatchObject({
       userId: 'u1',
       blockedByTaskId: { in: ['mine'] },
@@ -161,17 +161,37 @@ describe('TasksService.bulkUpdateStatus ownership', () => {
 });
 
 describe('TasksService.bulkRemove / bulkReschedule ownership', () => {
-  it('bulkRemove scopes the delete and the storage cleanup by userId', async () => {
+  it('bulkRemove soft deletes, scoped by userId, and keeps the files', async () => {
     const { prisma, service, removeFilesForTasks } = setup();
-    prisma.task.deleteMany.mockResolvedValue({ count: 1 });
+    prisma.task.updateMany.mockResolvedValue({ count: 1 });
 
     const result = await service.bulkRemove('u1', ['mine', 'foreign']);
 
     expect(result).toEqual({ count: 1 });
-    expect(removeFilesForTasks).toHaveBeenCalledWith('u1', ['mine', 'foreign']);
-    expect(whereOf(prisma.task.deleteMany)).toEqual({
-      id: { in: ['mine', 'foreign'] },
-      userId: 'u1',
+    expect(prisma.task.deleteMany).not.toHaveBeenCalled();
+    expect(removeFilesForTasks).not.toHaveBeenCalled();
+    expect(prisma.task.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['mine', 'foreign'] }, userId: 'u1' },
+      data: { deletedAt: expect.any(Date) as Date },
+    });
+  });
+
+  it('bulkRestore only revives rows of the user inside the undo window', async () => {
+    const { prisma, service } = setup();
+    prisma.task.findMany
+      .mockResolvedValueOnce([{ id: 'mine' }])
+      .mockResolvedValueOnce([]);
+
+    const result = await service.bulkRestore('u1', ['mine', 'foreign']);
+
+    expect(result.failed).toEqual(['foreign']);
+    expect(prisma.task.updateMany).toHaveBeenCalledWith({
+      where: {
+        userId: 'u1',
+        deletedAt: { gte: expect.any(Date) as Date },
+        id: { in: ['mine'] },
+      },
+      data: { deletedAt: null },
     });
   });
 
@@ -203,7 +223,7 @@ describe('TasksService.bulkRemove / bulkReschedule ownership', () => {
       id: { in: ['mine', 'foreign'] },
       userId: 'u1',
     });
-    // O storage so e limpo pelo chamador depois do commit.
+    // Storage is only cleaned by the caller after the commit.
     expect(removeFilesForTasks).not.toHaveBeenCalled();
   });
 
@@ -240,7 +260,7 @@ describe('TasksService.bulkUpdateEffort edge cases', () => {
 describe('TasksService.reorder ownership', () => {
   it('rejects a list that repeats an owned id (count mismatch) without writing', async () => {
     const { prisma, service } = setup();
-    // O findMany devolve 1 linha para 'a' mas a lista tem 2 entradas.
+    // findMany returns 1 row for 'a' but the list has 2 entries.
     prisma.task.findMany.mockResolvedValueOnce([{ id: 'a' }]);
     await expect(service.reorder('u1', ['a', 'a'])).rejects.toBeInstanceOf(
       BadRequestException,

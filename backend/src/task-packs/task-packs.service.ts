@@ -42,19 +42,19 @@ export interface TaskPackPreviewItem {
   date: string;
   weightPercentage: number | null;
   areaName: string;
-  /** Area oficial fixa (igual para todos); null = quem importa escolhe. */
+  /** Fixed official Area (same for everyone); null = the importer chooses. */
   fixedAreaId: string | null;
-  /** Sugestao para areas pessoais: Area do importador com o mesmo nome. */
+  /** Suggestion for personal areas: Area of the importer with the same name. */
   suggestedAreaId: string | null;
   taskType: string;
   effort: Effort | null;
   dateCertainty: DateCertainty;
-  /** Dia em que a task abre (ainda nao da para comecar); null = ja aberta. */
+  /** Day the task opens (cannot be started yet); null = already open. */
   availableFrom: string | null;
   isBlocked: boolean;
-  /** Entrega antes da apresentacao (`date`); null = uma so fase. */
+  /** Submission before the presentation (`date`); null = single phase. */
   submissionDate: string | null;
-  /** O importador ja tem uma task com este titulo e data. */
+  /** The importer already has a task with this title and date. */
   alreadyHave: boolean;
 }
 
@@ -73,9 +73,9 @@ export interface ImportItemResult {
 export interface ImportTaskPackResult {
   created: number;
   failed: number;
-  /** Modo substituir: tasks apagadas antes de importar. */
+  /** Replace mode: tasks deleted before importing. */
   replaced: number;
-  /** Modo substituir: tasks com nota/concluidas mantidas e ligadas ao pacote. */
+  /** Replace mode: graded/completed tasks kept and linked to the pack. */
   kept: number;
   results: ImportItemResult[];
 }
@@ -96,13 +96,13 @@ interface ImportOutcome {
   kept: number;
 }
 
-// Modo substituir e tudo ou nada: os itens que nao falharam levam esta
-// mensagem, o que falhou leva o motivo real.
+// Replace mode is all or nothing: the items that did not fail get this
+// message, the one that failed gets the real reason.
 const REPLACE_ABORTED_MESSAGE =
   'Not imported: another task in this pack failed, so nothing was replaced.';
 const IMPORT_GENERIC_ERROR = 'Could not create this task.';
 
-// Lancado dentro da transacao do modo substituir para a fazer voltar atras.
+// Thrown inside the replace mode transaction to roll it back.
 class ReplaceAbortedError extends Error {
   constructor(
     readonly itemId: string,
@@ -112,15 +112,15 @@ class ReplaceAbortedError extends Error {
   }
 }
 
-// Mensagens de regra de negocio (peso>100%, area invalida...) sao seguras;
-// erros internos viram uma mensagem generica.
+// Business rule messages (weight>100%, invalid area...) are safe;
+// internal errors become a generic message.
 function importErrorMessage(error: unknown): string {
   return error instanceof HttpException && error.getStatus() < 500
     ? error.message
     : IMPORT_GENERIC_ERROR;
 }
 
-// Data, peso, titulo, tipo, esforco e certeza da data vem SEMPRE do item.
+// Date, weight, title, type, effort and date certainty ALWAYS come from the item.
 function packItemTaskDto(
   item: TaskPackItem,
   areaId: string,
@@ -147,7 +147,7 @@ const COMPLETED_STATUS = 'COMPLETED';
 const titleKey = (areaId: string, title: string) =>
   `${areaId}|${title.trim().toLowerCase()}`;
 
-// Codigo curto mas nao adivinhavel (96 bits). Nunca derivado de ids/nomes.
+// Short but unguessable code (96 bits). Never derived from ids/names.
 const newCode = () => randomBytes(12).toString('base64url');
 
 @Injectable()
@@ -196,7 +196,7 @@ export class TaskPacksService {
     return packs.map((p) => this.toSummary(p));
   }
 
-  // So o nome: o codigo partilhado e os itens ficam iguais.
+  // Name only: the shared code and the items stay the same.
   async rename(
     ownerId: string,
     id: string,
@@ -263,11 +263,11 @@ export class TaskPacksService {
   }
 
   /**
-   * Cria as tarefas escolhidas na conta de quem importa, UMA a uma e pela
-   * mesma TasksService.create de sempre (posse da Area, limite de 100% de peso,
-   * periodo...). Data, peso, titulo, tipo, esforco e certeza da data vêm
-   * SEMPRE do pacote, nunca do pedido; do cliente só vêm o item, a Area (se
-   * pessoal) e o período.
+   * Creates the chosen tasks in the importer account, ONE by one and through the
+   * same usual TasksService.create (Area ownership, 100% weight limit,
+   * period...). Date, weight, title, type, effort and date certainty ALWAYS come
+   * from the pack, never from the request; the client only provides the item, the Area
+   * (if personal) and the period.
    */
   async import(
     userId: string,
@@ -331,7 +331,7 @@ export class TaskPacksService {
     };
   }
 
-  /** Modo normal: cada task e independente, uma falha nao trava as outras. */
+  /** Normal mode: each task is independent, a failure does not stop the others. */
   private async importAdding(
     userId: string,
     periodId: string,
@@ -340,8 +340,8 @@ export class TaskPacksService {
     const results: ImportItemResult[] = [];
     for (const { item, areaId } of resolved) {
       try {
-        // packItem liga a task ao item para receber as atualizacoes do dono
-        // (sempre com pedido de autorizacao, ver TaskPackSyncService).
+        // packItem links the task to the item to receive the owner updates
+        // (always with an authorization request, see TaskPackSyncService).
         await this.tasksService.create(
           userId,
           packItemTaskDto(item, areaId, periodId),
@@ -363,11 +363,11 @@ export class TaskPacksService {
   }
 
   /**
-   * Modo substituir (B-27): tudo ou nada, numa so transacao com o lock de
-   * escrita de tasks do user. Creates, ligacao das tasks mantidas e o
-   * apagar das antigas fazem commit juntos; ao primeiro item que falha a
-   * transacao volta atras e o user fica exatamente com o que tinha. Os
-   * anexos das tasks apagadas so saem do storage depois do commit.
+   * Replace mode (B-27): all or nothing, in a single transaction with the user's
+   * task write lock. Creates, linking of the kept tasks and
+   * deletion of the old ones commit together; at the first failing item the
+   * transaction rolls back and the user keeps exactly what they had. The
+   * attachments of deleted tasks only leave storage after the commit.
    */
   private async importReplacing(
     userId: string,
@@ -423,7 +423,7 @@ export class TaskPacksService {
     try {
       const keptTaskId = plan.keptByItem.get(item.id);
       if (keptTaskId) {
-        // A task com nota fica como esta, so passa a seguir o pacote.
+        // The graded task stays as is, it only starts following the pack.
         await tx.task.update({
           where: { id: keptTaskId, userId },
           data: { packItemId: item.id, packItemVersion: item.version },
@@ -445,14 +445,14 @@ export class TaskPacksService {
   }
 
   /**
-   * Modo substituir: decide que tasks do user, no periodo e nas cadeiras que
-   * o import vai preencher, saem para o pacote ficar no lugar delas (o limite
-   * de 100% de peso ignora-as). NAO apaga: quem chama apaga depois dos creates. Tasks com nota ou concluidas sao
-   * historia e ficam; se o titulo bater com um item, passam a ser essa task
-   * do pacote em vez de se criar uma copia.
+   * Replace mode: decides which user tasks, in the period and courses that
+   * the import will fill, go away so the pack can take their place (the 100%
+   * weight limit ignores them). Does NOT delete: the caller deletes after the creates. Graded or completed tasks are
+   * history and stay; if the title matches an item, they become that pack
+   * task instead of a copy being created.
    *
-   * Cadeiras a que o user nao tem acesso saem antes de apagar: esses itens
-   * iam falhar no create e nao se apaga nada que nao vai ser substituido.
+   * Courses the user has no access to are excluded before deleting: those items
+   * would fail on create and nothing that will not be replaced gets deleted.
    */
   private async planReplace(
     userId: string,
@@ -465,7 +465,7 @@ export class TaskPacksService {
         await assertAreaAccessible(this.prisma, userId, areaId);
         areaIds.push(areaId);
       } catch {
-        // fica de fora: o item correspondente falha no create com a mensagem certa
+        // left out: the corresponding item fails on create with the right message
       }
     }
     if (areaIds.length === 0) return { toDelete: [], keptByItem: new Map() };

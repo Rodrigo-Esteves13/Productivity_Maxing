@@ -1,5 +1,5 @@
-// B-23 (sessao ativa unica) e B-31 (nome de Area oficial unico): a corrida
-// que o findFirst nao apanha chega como P2002 e vira 409.
+// B-23 (single active session) and B-31 (unique official Area name): the race
+// that findFirst does not catch arrives as P2002 and becomes 409.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),
@@ -55,7 +55,10 @@ describe('AreasService official name uniqueness (B-31)', () => {
       },
       taskType: { findUnique: jest.fn().mockResolvedValue(null) },
     };
-    const service = new AreasService(prisma as unknown as PrismaService);
+    const service = new AreasService(
+      prisma as unknown as PrismaService,
+      {} as never,
+    );
     await expect(
       service.createOfficial(admin.id, { name: 'Calculo' } as never),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -71,7 +74,10 @@ describe('AreasService official name uniqueness (B-31)', () => {
         updateMany: jest.fn().mockRejectedValue(p2002),
       },
     };
-    const service = new AreasService(prisma as unknown as PrismaService);
+    const service = new AreasService(
+      prisma as unknown as PrismaService,
+      {} as never,
+    );
     await expect(service.approve(admin.id, 'a1')).rejects.toBeInstanceOf(
       ConflictException,
     );

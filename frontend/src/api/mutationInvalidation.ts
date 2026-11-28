@@ -4,17 +4,17 @@ import { invalidateQueries, trackWrite } from './queryCache';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
-    // 'patched': o servico corrige ele proprio o "ultimo conhecido" da cache
-    // depois de a escrita correr bem (ver catalogCache.ts). A cache normal e
-    // invalidada na mesma.
+    // 'patched': the service itself corrects the cache "last known"
+    // after the write succeeds (see catalogCache.ts). The normal cache is
+    // invalidated anyway.
     cacheEffect?: 'patched';
   }
 }
 
-// Escritas que de certeza nao mudam tasks, areas, metadados nem o cartao
-// "Hoje" (agenda, turnos, plano de estudo). Tudo o que nao esta aqui
-// invalida a cache inteira: uma rota nova fica segura por omissao, no
-// maximo custa um pedido a mais.
+// Writes that certainly do not change tasks, areas, metadata or the "Today"
+// card (agenda, shifts, study plan). Everything not here
+// invalidates the whole cache: a new route is safe by default, at
+// most it costs one extra request.
 const CACHE_NEUTRAL_PREFIXES: readonly string[] = [
   '/telemetry',
   '/feedback',
@@ -47,13 +47,13 @@ const CACHE_NEUTRAL_PREFIXES: readonly string[] = [
   '/auth/forgot-password',
 ];
 
-// Pulsos da sessao de estudo ativa (a cada minuto e a cada distracao): so
-// mexem na propria sessao.
+// Pulses of the active study session (every minute and every distraction): only
+// touch the session itself.
 const CACHE_NEUTRAL_PATTERNS: readonly RegExp[] = [/^\/study-sessions\/[^/]+\/(heartbeat|distraction)$/];
 
 const SAFE_METHODS = new Set(['get', 'head', 'options']);
 
-// Caminho do pedido sem query, sem origem e com "/" no inicio.
+// Request path without query, without origin and with "/" at the start.
 export function mutationPath(url: string | undefined): string {
   if (!url) return '/';
   let path = url;
@@ -76,13 +76,13 @@ export function isCacheNeutralMutation(path: string): boolean {
 }
 
 /**
- * Envolve o adapter: cada escrita (POST, PATCH, PUT, DELETE) que nao e
- * neutra invalida a cache de GETs no inicio (ninguem le dados de antes da
- * escrita enquanto ela corre) e outra vez no fim, com sucesso ou erro (um
- * pedido iniciado durante a escrita nunca fica guardado, ver trackWrite). O
- * aviso aos outros separadores sai so no fim, quando a escrita ja esta gravada.
- * Qualquer escrita, neutra ou nao, solta tambem no inicio e no fim os GETs em
- * voo (dedupeGets.ts): mesmo uma rota neutra muda os seus proprios GETs.
+ * Wraps the adapter: each write (POST, PATCH, PUT, DELETE) that is not
+ * neutral invalidates the GET cache at the start (nobody reads data from before the
+ * write while it runs) and again at the end, on success or error (a
+ * request started during the write is never stored, see trackWrite). The
+ * notice to other tabs only goes out at the end, when the write is already saved.
+ * Any write, neutral or not, also releases the in-flight GETs at the start and
+ * end (dedupeGets.ts): even a neutral route changes its own GETs.
  */
 export function invalidateOnWrite(network: AxiosAdapter): AxiosAdapter {
   return (config) => {
@@ -103,7 +103,7 @@ export function invalidateOnWrite(network: AxiosAdapter): AxiosAdapter {
       (error: unknown) => {
         endWrite();
         forgetInFlightGets();
-        // Sem resposta fiavel, a correcao do servico nao corre: esquece tudo.
+        // Without a reliable response, the service correction does not run: forget everything.
         invalidateQueries(undefined, { keepLastKnown: false });
         throw error;
       },

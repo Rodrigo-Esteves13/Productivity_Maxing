@@ -1,6 +1,6 @@
-// Logica pura do quiz: correcao por tipo, montar sessoes (exame,
-// pratica, erradas), baralhar opcoes por tentativa e estatisticas.
-// Implementacao nos ficheiros reexportados abaixo.
+// Pure quiz logic: grading by type, building sessions (exam,
+// practice, wrong ones), shuffling options per attempt and statistics.
+// Implemented in the files re-exported below.
 export type {
   QuizMode,
   SessionItem,

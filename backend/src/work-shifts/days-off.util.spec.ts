@@ -1,16 +1,16 @@
 import { isDayOff } from './days-off.util';
 
 describe('isDayOff', () => {
-  it('é folga quando o dia está na lista', () => {
+  it('is a day off when the day is in the list', () => {
     expect(isDayOff([0, 6], 6)).toBe(true);
     expect(isDayOff([0, 6], 0)).toBe(true);
   });
 
-  it('não é folga fora da lista', () => {
+  it('is not a day off outside the list', () => {
     expect(isDayOff([0, 6], 3)).toBe(false);
   });
 
-  it('sem lista ou sem dia (turno pontual) nunca é folga', () => {
+  it('without a list or a day (one-off shift) it is never a day off', () => {
     expect(isDayOff(undefined, 1)).toBe(false);
     expect(isDayOff(null, 1)).toBe(false);
     expect(isDayOff([1], null)).toBe(false);

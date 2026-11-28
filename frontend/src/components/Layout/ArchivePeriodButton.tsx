@@ -29,7 +29,7 @@ export default function ArchivePeriodButton() {
     setIsArchiving(true);
     try {
       await archivePeriod(activePeriod.id, forceConfirm);
-      // Era o periodo ativo: o refresh tem de passar para outro periodo ativo.
+      // It was the active period: the refresh has to move to another active period.
       await refresh({ leavePeriodId: activePeriod.id });
     } catch (err: unknown) {
       const status = getHttpStatus(err);

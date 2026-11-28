@@ -17,7 +17,7 @@ interface Row {
   frequency?: 'WEEKLY' | 'MONTHLY' | 'YEARLY' | null;
 }
 
-// Despesa unica ja paga este mes.
+// One-off expense already paid this month.
 const spend = (
   userId: string,
   amountCents: number,
@@ -121,7 +121,7 @@ describe('BudgetAlertRemindersService', () => {
     rows.push(spend('u1', 2_000));
     push.notifyUser.mockResolvedValueOnce(0);
     expect(await service.sendReminders()).toBe(0);
-    // O "over" volta a tentar; o "warn" ja enviado nunca se repete.
+    // "over" tries again; an already sent "warn" is never repeated.
     expect(await service.sendReminders()).toBe(1);
     const keys = (push.notifyUser.mock.calls as [string, string][]).map(
       (c) => c[1],
@@ -165,9 +165,9 @@ describe('BudgetAlertRemindersService', () => {
   it('ignores projected future occurrences of a recurring expense', async () => {
     const { service, push } = setup({
       rows: [
-        // Mensal, comecou em outubro: a ocorrencia deste mes e dia 20 (futura).
+        // Monthly, started in October: the occurrence of this month is on the 20th (future).
         { ...spend('u1', 9_000, 'FOOD', '2026-10-20'), frequency: 'MONTHLY' },
-        // Despesa unica marcada para mais tarde.
+        // One-off expense set for later.
         spend('u1', 9_000, 'FOOD', '2026-11-20'),
       ],
     });
@@ -258,7 +258,7 @@ describe('BudgetAlertRemindersService', () => {
     expect(push.notifyUser).toHaveBeenCalledWith('u1', 'budgetOver', {
       url: '/finance',
     });
-    // Mais tarde nao volta a avisar o nivel mais baixo.
+    // Later it does not notify the lower level again.
     jest.setSystemTime(new Date('2026-11-06T15:15:00.000Z'));
     expect(await service.sendReminders()).toBe(0);
     expect(push.notifyUser).toHaveBeenCalledTimes(1);

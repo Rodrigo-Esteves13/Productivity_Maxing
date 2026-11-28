@@ -6,7 +6,7 @@ interface UseDeviceSessionsReturn {
   sessions: DeviceSession[];
   isLoading: boolean;
   loadError: boolean;
-  // Id da sessao a ser terminada agora (desliga o botao dessa linha).
+  // Id of the session being ended now (disables the button of that row).
   revokingId: string | null;
   isRevokingOthers: boolean;
   reload: () => Promise<void>;
@@ -14,8 +14,8 @@ interface UseDeviceSessionsReturn {
   revokeOthers: () => Promise<boolean>;
 }
 
-// Dados da pagina Devices: sessoes por dispositivo (GET /auth/sessions) e as
-// duas acoes de terminar sessao. A pagina so desenha.
+// Data of the Devices page: sessions per device (GET /auth/sessions) and
+// the two end-session actions. The page only renders.
 export function useDeviceSessions(): UseDeviceSessionsReturn {
   const [sessions, setSessions] = useState<DeviceSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);

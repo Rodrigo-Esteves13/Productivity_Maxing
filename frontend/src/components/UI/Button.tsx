@@ -1,8 +1,8 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger';
-// Sem size fica o padding base (p-2, o tamanho de formulario); 'sm' para
-// barras e prompts, 'lg' para chamadas a acao em paginas soltas.
+// Without size it keeps the base padding (p-2, the form size); 'sm' for
+// bars and prompts, 'lg' for calls to action on standalone pages.
 type ButtonSize = 'sm' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

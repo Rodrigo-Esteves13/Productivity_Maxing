@@ -1,6 +1,6 @@
-// Cor de destaque da app. O violeta e o valor por defeito e nao leva atributo
-// no <html>; as restantes ativam um bloco de styles/accents.css que redefine
-// as variaveis --color-violet-*. Sem verde de proposito.
+// App accent color. Violet is the default and takes no attribute
+// on <html>; the others activate a block in styles/accents.css that redefines
+// the --color-violet-* variables. No green on purpose.
 export const ACCENT_IDS = ['violet', 'blue', 'cyan', 'pink', 'orange', 'red', 'amber', 'fuchsia'] as const;
 export type AccentId = (typeof ACCENT_IDS)[number];
 
@@ -8,7 +8,7 @@ export const DEFAULT_ACCENT: AccentId = 'violet';
 export const ACCENT_STORAGE_KEY = 'accent-color';
 export const ACCENT_ATTRIBUTE = 'data-accent';
 
-// Cor da amostra no seletor (o tom 500 de cada escala; violet = Nightshade).
+// Swatch color in the picker (shade 500 of each scale; violet = Nightshade).
 export const ACCENT_SWATCHES: Record<AccentId, string> = {
   violet: '#a52ff0',
   blue: '#3b82f6',
@@ -20,14 +20,14 @@ export const ACCENT_SWATCHES: Record<AccentId, string> = {
   fuchsia: '#d946ef',
 };
 
-// Cores extra desbloqueadas por tasks concluidas (ver lib/avatarTier.ts):
-// valor = minimo de tasks concluidas. As restantes estao sempre livres.
+// Extra colors unlocked by completed tasks (see lib/avatarTier.ts):
+// value = minimum completed tasks. The others are always free.
 export const ACCENT_UNLOCK_COMPLETED: Partial<Record<AccentId, number>> = {
   amber: 100,
   fuchsia: 500,
 };
 
-// Admins tem tudo desbloqueado, sem depender do numero de tasks.
+// Admins have everything unlocked, regardless of the number of tasks.
 export function isAccentUnlocked(id: AccentId, completed: number, isAdmin = false): boolean {
   return isAdmin || completed >= (ACCENT_UNLOCK_COMPLETED[id] ?? 0);
 }
@@ -36,7 +36,7 @@ export function isAccentId(value: unknown): value is AccentId {
   return typeof value === 'string' && (ACCENT_IDS as readonly string[]).includes(value);
 }
 
-// Valor guardado desconhecido, corrompido ou vazio cai no violeta.
+// Unknown, corrupted or empty stored value falls back to violet.
 export function parseStoredAccent(raw: string | null | undefined): AccentId {
   return isAccentId(raw) ? raw : DEFAULT_ACCENT;
 }
@@ -54,7 +54,7 @@ export function saveAccent(accent: AccentId): void {
     if (accent === DEFAULT_ACCENT) localStorage.removeItem(ACCENT_STORAGE_KEY);
     else localStorage.setItem(ACCENT_STORAGE_KEY, accent);
   } catch {
-    // Sem storage a preferencia so nao sobrevive a recargas.
+    // Without storage the preference just does not survive reloads.
   }
 }
 
@@ -64,7 +64,7 @@ export function applyAccent(accent: AccentId): void {
   else root.setAttribute(ACCENT_ATTRIBUTE, accent);
 }
 
-// Chamado antes do primeiro render (main.tsx) para nao haver flash de violeta.
+// Called before the first render (main.tsx) so there is no violet flash.
 export function applyStoredAccent(): void {
   applyAccent(loadAccent());
 }

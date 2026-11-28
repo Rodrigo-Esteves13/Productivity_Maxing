@@ -29,7 +29,7 @@ function setup({ owned = true, areaOk = true } = {}) {
 }
 
 describe('NotebookService.move', () => {
-  it('entrada de outro user: 404 e nada muda', async () => {
+  it('entry of another user: 404 and nothing changes', async () => {
     const { service, prisma } = setup({ owned: false });
     await expect(service.move('intruso', 'e1', 'new')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -40,13 +40,13 @@ describe('NotebookService.move', () => {
     expect(prisma.notebookEntry.update).not.toHaveBeenCalled();
   });
 
-  it('cadeira a que nao tem acesso: recusa sem escrever', async () => {
+  it('course without access: refuses without writing', async () => {
     const { service, prisma } = setup({ areaOk: false });
     await expect(service.move('u1', 'e1', 'alheia')).rejects.toThrow();
     expect(prisma.notebookEntry.update).not.toHaveBeenCalled();
   });
 
-  it('muda a cadeira, solta a aula do horario e filtra pelo dono', async () => {
+  it('changes the course, detaches the timetable class and filters by owner', async () => {
     const { service, prisma } = setup();
     const moved = await service.move('u1', 'e1', 'new');
     expect(moved.areaId).toBe('new');
@@ -58,7 +58,7 @@ describe('NotebookService.move', () => {
     );
   });
 
-  it('mesma cadeira nao escreve nada', async () => {
+  it('same course writes nothing', async () => {
     const { service, prisma } = setup();
     await service.move('u1', 'e1', 'old');
     expect(prisma.notebookEntry.update).not.toHaveBeenCalled();

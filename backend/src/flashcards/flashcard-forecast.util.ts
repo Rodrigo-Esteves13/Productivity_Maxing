@@ -17,7 +17,7 @@ export interface ForecastDay {
   byArea: Record<string, number>;
 }
 
-// Chaves "YYYY-MM-DD" consecutivas, a primeira e o dia de Lisboa de `now`.
+// Consecutive "YYYY-MM-DD" keys, the first is the Lisbon day of `now`.
 export function forecastDayKeys(now: Date, days: number): string[] {
   const first = parseDateKey(toLisbonDateKey(now));
   return Array.from({ length: days }, (_, i) =>
@@ -25,8 +25,8 @@ export function forecastDayKeys(now: Date, days: number): string[] {
   );
 }
 
-// Reparte cartoes por dia (Lisboa). Atrasados entram no dia 0; alem do
-// ultimo dia sao ignorados.
+// Splits cards by day (Lisbon). Overdue ones go into day 0; those beyond
+// the last day are ignored.
 export function bucketForecast(
   cards: ForecastCard[],
   now: Date,

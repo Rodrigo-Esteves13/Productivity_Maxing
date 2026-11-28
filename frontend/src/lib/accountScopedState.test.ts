@@ -1,5 +1,5 @@
-// Metas de nota, ordem das Areas e estado local dos quizzes: cada conta ve so
-// o seu, e o valor antigo (sem id) passa para a ultima conta que entrou.
+// Grade targets, Area order and local quiz state: each account sees only
+// its own, and the old value (without id) moves to the last account that signed in.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBrowserStubs, renderHook } from '../test/hookHarness';
 

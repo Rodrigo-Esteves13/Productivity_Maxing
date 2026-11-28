@@ -11,7 +11,7 @@ import { useI18n } from '../../i18n/useI18n';
 
 interface DeleteClassesRangePanelProps {
   disabled?: boolean;
-  // Depois de apagar: a grelha refaz o fetch e propoe limpar o Google Calendar.
+  // After deleting: the grid refetches and offers to clean up Google Calendar.
   onDeleted: () => void;
 }
 
@@ -22,8 +22,8 @@ function thisWeekRange(): { from: string; to: string } {
   return { from: toDateKey(start), to: toDateKey(addUtcDays(start, DAYS_IN_WEEK_AFTER_START)) };
 }
 
-// Apagar so as aulas de um intervalo (esta semana, ou datas escolhidas),
-// sem tocar nas restantes nem em turnos ou apontamentos do caderno.
+// Delete only the classes of a range (this week, or chosen dates),
+// without touching the rest, shifts or notebook notes.
 export default function DeleteClassesRangePanel({ disabled = false, onDeleted }: DeleteClassesRangePanelProps) {
   const { t, lang } = useI18n();
   const { confirm, notify } = useFeedback();
@@ -37,7 +37,7 @@ export default function DeleteClassesRangePanel({ disabled = false, onDeleted }:
 
   const changeFrom = (value: string) => {
     setFrom(value);
-    // `to` acompanha `from` para o intervalo nunca ficar ao contrario.
+    // `to` follows `from` so the range is never reversed.
     if (to < value) setTo(value);
   };
 

@@ -10,6 +10,7 @@ import { CreateAcademicTaskTypeDto } from './dto/create-academic-task-type.dto';
 import { UpdateAcademicTaskTypeDto } from './dto/update-academic-task-type.dto';
 import { slugifyToKey } from './utils/generate-key';
 import { TaskMetaCacheService } from '../common/task-meta-cache.service';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
 @Injectable()
 export class TaskTypesService {
@@ -20,14 +21,17 @@ export class TaskTypesService {
 
   // TaskType
 
-  // taskCount (U-A17): tasks de todos os users com este tipo, para o aviso de
-  // impacto antes de desativar. Um COUNT por tipo pelo indice Task(taskTypeId);
-  // o catalogo tem poucas linhas.
+  // taskCount (U-A17): tasks of all users with this type, for the impact
+  // warning before deactivating. One COUNT per type via the Task(taskTypeId) index;
+  // the catalog has few rows.
   async findAllTaskTypes(onlyActive: boolean) {
     const types = await this.prisma.taskType.findMany({
       where: onlyActive ? { isActive: true } : undefined,
       orderBy: { order: 'asc' },
-      include: { academicTaskTypes: true, _count: { select: { tasks: true } } },
+      include: {
+        academicTaskTypes: true,
+        _count: { select: { tasks: { where: NOT_DELETED } } },
+      },
     });
     return types.map(({ _count, ...type }) => ({
       ...type,
@@ -44,17 +48,17 @@ export class TaskTypesService {
     const created = await this.prisma.taskType.create({
       data: { ...dto, key },
     });
-    // Só invalida DEPOIS do write ter sucesso - se o create falhar (ex:
-    // validação), a cache existente continua válida, não há razão para a
-    // deitar fora por uma escrita que nunca aconteceu.
+    // Only invalidates AFTER the write succeeds. If the create fails (e.g.
+    // validation), the existing cache stays valid, there is no reason to
+    // throw it away for a write that never happened.
     this.taskMetaCache.invalidate();
     return created;
   }
 
   async updateTaskType(id: string, dto: UpdateTaskTypeDto) {
     await this.getTaskTypeOrThrow(id);
-    // "key" nunca está no dto (nem existe no DTO) - não há risco de a
-    // update tentar tocar-lhe, mesmo por engano.
+    // "key" is never in the dto (nor exists in the DTO), so there is no risk of the
+    // update trying to touch it, even by mistake.
     const updated = await this.prisma.taskType.update({
       where: { id },
       data: dto,
@@ -63,8 +67,8 @@ export class TaskTypesService {
     return updated;
   }
 
-  // Soft delete: nunca apagamos a sério. Apagar de facto partiria todas as
-  // Tasks que já usam este tipo (FK), por isso só desativamos.
+  // Soft delete: we never really delete. Actually deleting would break all the
+  // Tasks that already use this type (FK), so we only deactivate.
   async removeTaskType(id: string) {
     await this.getTaskTypeOrThrow(id);
     const removed = await this.prisma.taskType.update({
@@ -83,12 +87,15 @@ export class TaskTypesService {
 
   // AcademicTaskType
 
-  // taskCount: como em findAllTaskTypes, pelo indice Task(academicTypeId).
+  // taskCount: as in findAllTaskTypes, via the Task(academicTypeId) index.
   async findAllAcademicTaskTypes(onlyActive: boolean) {
     const types = await this.prisma.academicTaskType.findMany({
       where: onlyActive ? { isActive: true } : undefined,
       orderBy: { order: 'asc' },
-      include: { taskType: true, _count: { select: { tasks: true } } },
+      include: {
+        taskType: true,
+        _count: { select: { tasks: { where: NOT_DELETED } } },
+      },
     });
     return types.map(({ _count, ...type }) => ({
       ...type,
@@ -162,10 +169,10 @@ export class TaskTypesService {
     return item;
   }
 
-  // Gera a key a partir do label (ver utils/generate-key.ts) e, se já
-  // existir (dois tipos com nomes que dão origem à mesma key, ex: "Física"
-  // e "FISICA"), acrescenta um sufixo numérico até encontrar uma livre.
-  // O admin nunca vê isto acontecer - só escreve o nome.
+  // Generates the key from the label (see utils/generate-key.ts) and, if it already
+  // exists (two types with names that yield the same key, e.g. "Física"
+  // and "FISICA"), appends a numeric suffix until a free one is found.
+  // The admin never sees this happen: they only type the name.
   private async generateUniqueKey(
     label: string,
     exists: (candidate: string) => Promise<boolean>,

@@ -1,4 +1,4 @@
-// Mini-calendario do humor: os ultimos dias, do mais antigo para hoje.
+// Mood mini calendar: the last days, from the oldest to today.
 import { toDateKey } from './dateKey';
 import { MS_PER_DAY } from './timeConstants';
 

@@ -17,7 +17,7 @@ export type GoalPlanStatus = 'ON_TRACK' | 'AT_RISK' | 'UNREALISTIC' | 'NO_DEADLI
 export type GoalPlanSource = 'USER' | 'SUGGESTED';
 export type OccurrenceReason = 'REGULAR' | 'WITHHELD_FIRST' | 'WITHHELD_RELEASE';
 
-// Mesmas listas do backend (finance.constants.ts).
+// Same lists as the backend (finance.constants.ts).
 export const FINANCE_CATEGORIES = [
   'SALARY',
   'ALLOWANCE',
@@ -55,10 +55,10 @@ export const FINANCE_MAX_PAY_DAY = 31;
 export const FINANCE_NOTE_MAX_LENGTH = 120;
 export const FINANCE_ACCOUNT_NAME_MAX_LENGTH = 60;
 export const FINANCE_MAX_AMOUNT_CENTS = 2_000_000_000;
-// Categoria das entradas criadas ao corrigir um saldo (diferenca = gastos pequenos nao registados).
+// Category of the entries created when correcting a balance (difference = small unrecorded expenses).
 export const FINANCE_ADJUSTMENT_CATEGORY = 'OTHER';
 export const FINANCE_MAX_ENTRIES_PER_USER = 5000;
-// POST /finance/import: linhas por pedido (MAX_FINANCE_IMPORT_ROWS no backend).
+// POST /finance/import: rows per request (MAX_FINANCE_IMPORT_ROWS in the backend).
 export const FINANCE_IMPORT_MAX_ROWS = 1000;
 export const FINANCE_SYMBOL_MAX_LENGTH = 20;
 export const HTTP_TOO_MANY_REQUESTS = 429;
@@ -69,14 +69,14 @@ export const FINANCE_INTEREST_KINDS: FinanceInterestKind[] = ['NONE', 'SIMPLE', 
 export const FINANCE_GOAL_STATUSES: GoalPlanStatus[] = ['ON_TRACK', 'AT_RISK', 'UNREALISTIC', 'NO_DEADLINE', 'DONE'];
 export const FINANCE_MAX_ARREARS_MONTHS = 3;
 export const FINANCE_MAX_SKIP_OCCURRENCES = 60;
-// Mesmos limites do backend: movimentos por apagar em massa e ids religados
-// por pedido ao anular o apagar de uma conta.
+// Same limits as the backend: transactions to bulk delete and ids relinked
+// per request when undoing an account deletion.
 export const FINANCE_BULK_MAX_ENTRIES = 100;
 export const FINANCE_RELINK_MAX_IDS = 1000;
 export const FINANCE_DEBTOR_NAME_MAX_LENGTH = 80;
 export const FINANCE_MAX_RATE_PCT = 100;
 
-// Valores sempre em centimos.
+// Values always in cents.
 export interface FinanceSettings {
   currency: string;
   balanceCents: number;
@@ -104,7 +104,7 @@ export interface FinanceEntry {
   debtorName: string | null;
   expectedDate: string | null;
   latePaymentRiskPct: number | null;
-  /** Decimal do Prisma: vem como texto ("4.5"). */
+  /** Prisma Decimal: comes as text ("4.5"). */
   interestRatePct: string | null;
   interestKind: FinanceInterestKind | null;
   receivedAt: string | null;
@@ -120,7 +120,7 @@ export interface FinanceOccurrence {
   note: string | null;
   accountId: string | null;
   frequency: FinanceFrequency | null;
-  /** true = ainda nao aconteceu. */
+  /** true = has not happened yet. */
   projected: boolean;
   reason: OccurrenceReason;
 }
@@ -156,7 +156,7 @@ export interface FinanceHolding {
   accountId: string | null;
   symbol: string;
   name: string;
-  /** Texto decimal com 6 casas. */
+  /** Decimal text with 6 places. */
   quantity: string;
   lastPriceCents: number | null;
   priceCurrency: string | null;
@@ -267,7 +267,7 @@ export interface FinanceSummary {
   holdings: FinanceHolding[];
   balances: FinanceBalances;
   projection: FinanceProjection;
-  /** Linha separada: nunca somar a `projection`. */
+  /** Separate line: never add to `projection`. */
   projectionWithOwed: FinanceProjection & { owedRiskWeightedCents: number };
   owed: FinanceOwed;
   heldByEmployer: FinanceHeldByEmployer;
@@ -341,7 +341,7 @@ export interface FinanceAccountInput {
   currency?: string | null;
 }
 
-/** Manda quantity OU investedCents, nunca os dois. */
+/** Send quantity OR investedCents, never both. */
 export interface FinanceHoldingInput {
   symbol: string;
   name?: string;
@@ -377,7 +377,7 @@ export interface AnalyticsQuery {
 
 const enc = encodeURIComponent;
 
-// Um uuid por intencao de criar; o backend devolve a mesma linha se repetir.
+// One uuid per create intent; the backend returns the same row if repeated.
 const idempotent = (key: string) => ({ headers: { [IDEMPOTENCY_HEADER]: key } });
 
 export const getFinance = async (month: string, signal?: AbortSignal): Promise<FinanceSummary> =>
@@ -458,7 +458,7 @@ export interface FinanceExport {
 
 export const getFinanceExport = async (): Promise<FinanceExport> => (await api.get<FinanceExport>('/finance/export')).data;
 
-/** Uma linha do CSV para POST /finance/import (campos vazios omitidos). */
+/** One CSV row for POST /finance/import (empty fields omitted). */
 export interface FinanceImportRow {
   kind: FinanceEntryKind;
   amountCents: number;
@@ -478,7 +478,7 @@ export interface FinanceImportResult {
 export const importFinanceEntries = async (rows: FinanceImportRow[], requestId: string): Promise<FinanceImportResult> =>
   (await api.post<FinanceImportResult>('/finance/import', { rows }, idempotent(requestId))).data;
 
-/** Movimento apagado, tal como o backend o aceita de volta. */
+/** Deleted transaction, as the backend accepts it back. */
 export type DeletedFinanceEntry = FinanceEntryInput & {
   clientRequestId: string;
   debtPaymentIds: string[];
@@ -498,7 +498,7 @@ export const createFinanceAccount = async (input: FinanceAccountInput, requestId
 export const updateFinanceAccount = async (id: string, changes: Partial<FinanceAccountInput>): Promise<FinanceAccount> =>
   (await api.patch<FinanceAccount>(`/finance/accounts/${enc(id)}`, changes)).data;
 
-/** O que estava ligado a uma conta apagada. */
+/** What was linked to a deleted account. */
 export interface FinanceAccountLinks {
   entryIds: string[];
   holdingIds: string[];
@@ -507,8 +507,8 @@ export interface FinanceAccountLinks {
 export const deleteFinanceAccount = async (id: string): Promise<FinanceAccountLinks> =>
   (await api.delete<FinanceAccountLinks>(`/finance/accounts/${enc(id)}`)).data;
 
-// Recria a conta e religa. A chave (id antigo) torna os pedidos repetidos
-// seguros, por isso listas grandes vao em varios lotes.
+// Recreates the account and relinks. The key (old id) makes repeated requests
+// safe, so large lists go in several batches.
 export const restoreFinanceAccount = async (
   oldId: string,
   input: FinanceAccountInput,

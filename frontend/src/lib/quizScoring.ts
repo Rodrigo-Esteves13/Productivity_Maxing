@@ -1,4 +1,4 @@
-// Pontuacao, estatisticas e dominio por topico.
+// Scoring, statistics and mastery by topic.
 
 import type { Quiz, QuizQuestion } from './quizFormat';
 import { type SessionItem, type QuizSession, type QuizStats, statOf } from './quizSessionTypes';
@@ -39,10 +39,10 @@ export function scoreByTopic(score: SessionScore): TopicScore[] {
   return [...map.values()];
 }
 
-// So conta perguntas respondidas (as que ficaram em branco no exame contam
-// como erradas, como no exemplo).
+// Only counts answered questions (the ones left blank in the exam count
+// as wrong, as in the example).
 export function applyScore(stats: QuizStats, score: SessionScore): QuizStats {
-  // Map + fromEntries: um id como "__proto__" nunca mexe no prototipo.
+  // Map + fromEntries: an id such as "__proto__" never touches the prototype.
   const next = new Map(Object.entries(stats));
   score.results.forEach(({ question, right }) => {
     const prev = next.get(question.id) ?? { seen: 0, correct: 0, last: false };

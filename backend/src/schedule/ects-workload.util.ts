@@ -6,14 +6,14 @@ import {
 } from '../common/date-key.util';
 import { MS_PER_DAY } from '../common/time.constants';
 
-// Maximo de dias (inclusive) que um pedido de carga ECTS pode cobrir: poe
-// um teto ao trabalho de BD por pedido.
+// Maximum number of days (inclusive) an ECTS workload request may cover: caps
+// the DB work per request.
 export const ECTS_MAX_RANGE_DAYS = 400;
 
-// Reexportado para nao partir imports antigos (vive em common/date-key.util).
+// Re-exported to avoid breaking old imports (lives in common/date-key.util).
 export { isRealDateKey };
 
-// Numero de dias do intervalo, inclusive nas duas pontas.
+// Number of days in the range, inclusive at both ends.
 export function ectsRangeDays(fromKey: string, toKey: string): number {
   return (
     Math.round(
@@ -28,7 +28,7 @@ export interface EctsClassSlice {
   startMinutes: number;
   endMinutes: number;
   cancelled: boolean;
-  // null = ainda por marcar; conta como aula dada.
+  // null = not marked yet; counts as a class held.
   attended: boolean | null;
 }
 
@@ -57,9 +57,9 @@ export interface EctsWorkloadResult {
   unlinkedSubjects: string[];
 }
 
-// Janela [start, end) em instantes UTC que cobre os dias de calendario de
-// Lisboa de fromKey a toKey (inclusive). Nao e meia-noite UTC: no verao a
-// meia-noite de Lisboa e 23:00 UTC do dia anterior.
+// [start, end) window in UTC instants covering the Lisbon calendar days from
+// fromKey to toKey (inclusive). It is not UTC midnight: in summer
+// Lisbon midnight is 23:00 UTC of the previous day.
 export function ectsStudyWindow(
   fromKey: string,
   toKey: string,
@@ -70,8 +70,8 @@ export function ectsStudyWindow(
   };
 }
 
-// Hoje so contam as aulas que ja acabaram (fim <= agora, em minutos de
-// Lisboa); dias anteriores contam inteiros.
+// Today only classes that have already ended count (end <= now, in Lisbon
+// minutes); previous days count in full.
 export function keepFinishedClasses<T extends { endMinutes: number }>(
   rows: Array<T & { dateKey: string }>,
   todayKey: string,
@@ -82,8 +82,8 @@ export function keepFinishedClasses<T extends { endMinutes: number }>(
   );
 }
 
-// Junta aulas dadas (nao canceladas, presenca != false) e estudo terminado
-// por cadeira com creditos. Cadeiras sem creditos (>0) ficam de fora.
+// Combines classes held (not cancelled, attendance != false) and finished study
+// per course with credits. Courses without credits (>0) are left out.
 export function buildEctsWorkload(
   classes: EctsClassSlice[],
   sessions: EctsStudySlice[],

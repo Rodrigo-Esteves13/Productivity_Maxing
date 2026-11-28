@@ -12,13 +12,13 @@ interface MissingGradeCardProps {
   areas: Area[];
 }
 
-// "Falta 10%": cadeiras do periodo cujos pesos (tasks + componentes de
-// nota) ainda nao somam o maximo, e as que o passam. Fica visivel no topo
-// do Dashboard e desaparece sozinho quando tudo esta completo.
+// "Missing 10%": courses of the period whose weights (tasks + grade
+// components) do not yet add up to the maximum, and those that exceed it. Stays visible at
+// the top of the Dashboard and disappears on its own when everything is complete.
 export default function MissingGradeCard({ areas }: MissingGradeCardProps) {
   const { t } = useI18n();
   const { activePeriod } = useAcademic();
-  // Refaz o pedido sozinho quando tasks ou componentes de nota mudam.
+  // Refetches on its own when tasks or grade components change.
   const data = useWeightBudgets(activePeriod?.id);
   if (!data) return null;
 

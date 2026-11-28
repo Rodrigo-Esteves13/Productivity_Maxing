@@ -1,7 +1,7 @@
 import type { Difficulty, Task } from '../types/models';
 
-// Sugestao de dificuldade com base nas tasks ja concluidas da mesma cadeira
-// e do mesmo tipo. Puro e sem rede; so sugere quando ha amostra suficiente.
+// Difficulty suggestion based on already completed tasks of the same course
+// and type. Pure and without network; only suggests with a large enough sample.
 export const MIN_SIMILAR_TASKS = 3;
 
 export interface DifficultySuggestion {
@@ -25,7 +25,7 @@ export function suggestDifficulty(
     total += 1;
   }
   if (total < MIN_SIMILAR_TASKS) return null;
-  // Mais frequente; empate resolve-se pela ordem do catalogo (primeira).
+  // Most frequent; a tie is resolved by catalog order (first).
   let best: Difficulty | null = null;
   for (const key of allowed) {
     const count = counts.get(key as Difficulty) ?? 0;

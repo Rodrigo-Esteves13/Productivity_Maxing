@@ -1,15 +1,15 @@
-// Pre-visualizacao local das proximas ocorrencias de uma regra (formulario de
-// salario). Espelha backend/src/finance/finance-schedule.util.ts (dias uteis =
-// segunda a sexta, sem feriados). E uma estimativa: o backend e a fonte final.
+// Local preview of the next occurrences of a rule (salary form).
+// Mirrors backend/src/finance/finance-schedule.util.ts (business days =
+// Monday to Friday, no holidays). It is an estimate: the backend is the final source.
 import type { FinanceFrequency, FinancePayDayRule, OccurrenceReason } from '../api/financeService';
 
 export interface PreviewRule {
-  /** YYYY-MM-DD da primeira data. */
+  /** YYYY-MM-DD of the first date. */
   date: string;
   frequency: FinanceFrequency;
   payDayRule: FinancePayDayRule | null;
   payDay: number | null;
-  /** YYYY-MM-DD ou null. */
+  /** YYYY-MM-DD or null. */
   endDate: string | null;
   skipFirstOccurrences: number;
   paidInArrearsMonths: number;
@@ -74,17 +74,17 @@ function slotAt(rule: PreviewRule, start: Date, i: number): Slot {
   return { anchor: at(base), pay: at(base + rule.paidInArrearsMonths) };
 }
 
-/** Proximas `count` ocorrencias com dia de pagamento a partir de `today` (YYYY-MM-DD). */
+/** Next `count` occurrences with pay day from `today` (YYYY-MM-DD) on. */
 export function previewOccurrences(rule: PreviewRule, today: string, count: number): PreviewOccurrence[] {
   const start = parseKey(rule.date);
   const end = rule.endDate ? parseKey(rule.endDate) : null;
   const slots: Slot[] = [];
-  // Ocorrencias contadas (depois do skip) com pagamento a partir de hoje.
+  // Counted occurrences (after the skip) paid from today onwards.
   let upcoming = 0;
   for (let i = 0; i < MAX_SLOTS && upcoming < count; i++) {
     const slot = slotAt(rule, start, i);
     if (end && slot.anchor > end) break;
-    // Com NEXT_MONTH a ancora do primeiro mes pode ser antes de `date`: so conta depois.
+    // With NEXT_MONTH the first month anchor may be before `date`: only counts after.
     if (slot.anchor < start) continue;
     slots.push(slot);
     if (slots.length > rule.skipFirstOccurrences && toKey(slot.pay) >= today) upcoming++;

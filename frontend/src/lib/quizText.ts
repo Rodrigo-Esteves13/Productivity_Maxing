@@ -1,31 +1,31 @@
-// Limpeza de texto dos quizzes, partilhada pela verificacao do import
-// (quizImport.ts) e pelos diagramas (quizDiagram.ts).
-// Copia em backend/src/quizzes/quiz-text.ts: manter as duas iguais.
+// Quiz text cleaning, shared by the import check
+// (quizImport.ts) and the diagrams (quizDiagram.ts).
+// Copy in backend/src/quizzes/quiz-text.ts: keep both identical.
 //
-// O resultado e sempre um ponto fixo: limpar outra vez o texto limpo nao muda
-// nada (nem conta como perigoso). O servidor depende disto para aceitar so
-// quizzes que ja chegam na forma canonica (ver recheckCanonicalQuiz).
+// The result is always a fixed point: cleaning the clean text again changes
+// nothing (nor counts as dangerous). The server relies on this to accept only
+// quizzes that already arrive in canonical form (see recheckCanonicalQuiz).
 
-// O markup e tirado por um leitor de uma so passagem (stripMarkup), nunca por
-// .replace(regex, ''): cada '<' e lido uma vez, os regex com flag 'y' so
-// testam o que comeca exatamente nesse '<', e o resultado e construido a parte.
+// Markup is removed by a single-pass reader (stripMarkup), never by
+// .replace(regex, ''): each '<' is read once, the regexes with the 'y' flag only
+// test what starts exactly at that '<', and the result is built separately.
 
-// Etiquetas HTML conhecidas: so estas sao removidas, para nao comer texto
-// como "<interface>" ou "a < b" em perguntas tecnicas.
+// Known HTML tags: only these are removed, so as not to eat text
+// such as "<interface>" or "a < b" in technical questions.
 const HTML_TAGS =
   'a|abbr|audio|b|base|blockquote|body|br|button|code|del|details|div|em|embed|form|frame|frameset|h[1-6]|head|hr|html|i|iframe|img|input|ins|kbd|label|li|link|mark|math|meta|object|ol|option|p|pre|s|script|select|small|source|span|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|th|thead|tr|u|ul|video';
-// Etiqueta conhecida (aberta ou fechada, qualquer caixa). Acaba no primeiro
-// '>': as aspas nao sao lidas, por isso em '<b title="a>b">' a etiqueta e
-// '<b title="a>' e 'b">' fica como texto (inofensivo: sem '<' nao abre nada).
-// [^<>] (e nao [^>]) para que "<b<b<b..." nao faca a procura ir ao fim do
-// texto a cada "<".
+// Known tag (opening or closing, any case). Ends at the first
+// '>': quotes are not read, so in '<b title="a>b">' the tag is
+// '<b title="a>' and 'b">' stays as text (harmless: without '<' it opens nothing).
+// [^<>] (and not [^>]) so that "<b<b<b..." does not make the search run to the end of the
+// text at every "<".
 const KNOWN_TAG = new RegExp(`<(\\/?)(${HTML_TAGS})\\b[^<>]*>`, 'iy');
-// Blocos cujo conteudo tambem sai (codigo ou estilos, nunca texto util), ate a
-// etiqueta de fecho; sem fecho, ate ao fim do texto.
+// Blocks whose content is also removed (code or styles, never useful text), up to the
+// closing tag; without a closing tag, up to the end of the text.
 const DROP_BLOCK_NAMES = ['script', 'style', 'iframe', 'object', 'embed', 'template', 'svg', 'math'];
 const BLOCK_CLOSE = new Map(DROP_BLOCK_NAMES.map((name) => [name, new RegExp(`<\\/${name}\\b[^<>]*>`, 'gi')]));
 const BREAK_TAG = 'br';
-// <b>, <i> e <code> passam a markdown minimo (com markdown ligado).
+// <b>, <i> and <code> become minimal markdown (with markdown enabled).
 const MARKDOWN_TAGS = new Map([
   ['b', '**'],
   ['strong', '**'],
@@ -33,27 +33,27 @@ const MARKDOWN_TAGS = new Map([
   ['em', '*'],
   ['code', '`'],
 ]);
-// Comentarios HTML saem inteiros; sem fecho, ate ao fim do texto.
+// HTML comments are removed whole; without a closing, up to the end of the text.
 const COMMENT_OPEN = '<!--';
 const COMMENT_CLOSE = '-->';
 const DANGER_TAG_NAMES = 'script|iframe|object|embed|style|svg|img|link|meta|form|base|frame';
-// Conteudo perigoso (conta no aviso 'content'). Cada parte tem a sua
-// neutralizacao abaixo, por isso o texto limpo nunca volta a corresponder.
+// Dangerous content (counts towards the 'content' warning). Each part has its
+// neutralization below, so the clean text never matches again.
 const DANGER = new RegExp(
   `<\\s*(?:\\/\\s*)?(?:${DANGER_TAG_NAMES})\\b|javascript\\s*:|vbscript\\s*:|data\\s*:\\s*text\\/html|<\\/?[a-z][a-z0-9-]*[\\s/][^<>]*\\bon[a-z]+\\s*=`,
   'i',
 );
-// "<" de uma etiqueta perigosa que nao saiu como etiqueta conhecida (ex.:
-// "< script", sem ">"): o '<' sai. "\s*(?:\/\s*)?" (e nao "\s*\/?\s*", que e
-// ambiguo) para que "<" seguido de muitos espacos nao custe tempo quadratico.
+// "<" of a dangerous tag that was not removed as a known tag (e.g.
+// "< script", without ">"): the '<' is removed. "\s*(?:\/\s*)?" (and not "\s*\/?\s*", which is
+// ambiguous) so that "<" followed by many spaces does not cost quadratic time.
 const DANGER_TAG_START = new RegExp(`<\\s*(?:\\/\\s*)?(?:${DANGER_TAG_NAMES})\\b`, 'iy');
-// "<" de uma etiqueta com atributo de evento (ex.: "<foo onerror=x>"): o '<'
-// sai. Texto como "a < b; x.onclick = f" fica igual.
+// "<" of a tag with an event attribute (e.g. "<foo onerror=x>"): the '<'
+// is removed. Text such as "a < b; x.onclick = f" stays unchanged.
 const HANDLER_TAG_START = /<\/?[a-z][a-z0-9-]*[\s/][^<>]*\bon[a-z]+\s*=/iy;
-// Rede final: nenhum '<' fica colado a uma letra, '!', '?' ou '/', por isso
-// nenhuma etiqueta, comentario ou atributo de HTML sobrevive. O '<' passa ao
-// sinal de largura total (mesmo numero de code points), e '<interface>'
-// continua legivel.
+// Final safety net: no '<' stays attached to a letter, '!', '?' or '/', so
+// no HTML tag, comment or attribute survives. The '<' becomes the
+// full-width sign (same number of code points), and '<interface>'
+// remains readable.
 const TAG_OPENER = /<[a-z!/?]/iy;
 const SAFE_LESS_THAN = '＜';
 const LESS_THAN = '<';
@@ -64,17 +64,17 @@ const MAX_CODE_POINT = 0x10ffff;
 const HEX_RADIX = 16;
 const DECIMAL_RADIX = 10;
 
-// Passagens maximas ate o texto estabilizar ("&amp;amp;lt;..." perde um nivel
-// por passagem). Se nao estabilizar, o texto sai inteiro.
+// Maximum passes until the text stabilizes ("&amp;amp;lt;..." loses one level
+// per pass). If it does not stabilize, the whole text is removed.
 const CLEAN_MAX_PASSES = 8;
-// Antes de limpar, o texto e cortado a max * este fator (unidades UTF-16): um
-// campo enorme nunca custa mais do que um campo grande.
+// Before cleaning, the text is cut to max * this factor (UTF-16 units): a
+// huge field never costs more than a large field.
 const CLEAN_INPUT_FACTOR = 8;
 
-// Controlo (menos tab e nova linha), zero-width, marcas de direcao (texto trocado),
-// carateres invisiveis (hifen suave, preenchimentos Hangul, formatacao) e tags
-// Unicode ("ASCII smuggling"), em intervalos de code points para nao por
-// caracteres invisiveis no codigo. O U+200D (ZWJ) fica: junta os emoji compostos.
+// Control (except tab and newline), zero-width, direction marks (swapped text),
+// invisible characters (soft hyphen, Hangul fillers, formatting) and Unicode
+// tags ("ASCII smuggling"), as code point ranges so as not to put
+// invisible characters in the code. U+200D (ZWJ) stays: it joins compound emoji.
 const UNSAFE_CHAR_RANGES: [number, number][] = [
   [0x00, 0x08],
   [0x0b, 0x1f],
@@ -116,8 +116,8 @@ function decodeEntities(text: string): string {
   });
 }
 
-// Espacos e tabs no fim de cada linha, sem regex (um regex aqui seria quadratico
-// numa linha so de espacos).
+// Spaces and tabs at the end of each line, without regex (a regex here would be quadratic
+// on a line made only of spaces).
 function trimLineEnds(text: string): string {
   return text
     .split('\n')
@@ -130,25 +130,25 @@ function trimLineEnds(text: string): string {
 }
 
 export interface QuizTextOptions {
-  // Mantem quebras de linha (enunciados, explicacoes, codigo).
+  // Keeps line breaks (question text, explanations, code).
   multiline: boolean;
-  // <b>, <i> e <code> passam a markdown minimo; sem isto saem como as outras.
+  // <b>, <i> and <code> become minimal markdown; without this they are removed like the others.
   markdown: boolean;
 }
 
 export interface QuizTextResult {
   text: string;
-  // Havia HTML perigoso, esquemas ou eventos (ou o texto nao estabilizou).
+  // There was dangerous HTML, schemes or events (or the text did not stabilize).
   dangerous: boolean;
 }
 
-// O que um '<' (e o que se lhe segue) produz, e onde a leitura continua.
+// What a '<' (and what follows it) produces, and where reading continues.
 interface MarkupStep {
   emit: string;
   next: number;
 }
 
-// Regex com flag 'y': so corresponde se comecar exatamente em `index`.
+// Regex with the 'y' flag: only matches if it starts exactly at `index`.
 function matchAt(pattern: RegExp, text: string, index: number): RegExpExecArray | null {
   pattern.lastIndex = index;
   return pattern.exec(text);
@@ -169,7 +169,7 @@ function readKnownTag(text: string, tag: RegExpExecArray, markdown: boolean): Ma
   return { emit: markdown && mark ? mark : '', next: end };
 }
 
-// Le o markup que comeca no '<' em `at`.
+// Reads the markup that starts at the '<' at `at`.
 function readAngle(text: string, at: number, markdown: boolean): MarkupStep {
   if (text.startsWith(COMMENT_OPEN, at)) {
     const close = text.indexOf(COMMENT_CLOSE, at + COMMENT_OPEN.length);
@@ -182,11 +182,11 @@ function readAngle(text: string, at: number, markdown: boolean): MarkupStep {
   return { emit: LESS_THAN, next: at + 1 };
 }
 
-// Tira o markup numa so passagem, da esquerda para a direita. Nunca aumenta o
-// numero de code points: etiquetas, blocos e comentarios saem ou encolhem
-// ('<b>' passa a '**', '<br>' a '\n') e '<' passa a '＜' (um por um). Tirar
-// uma etiqueta pode juntar '<' e texto ("<<b>script>"): a passagem seguinte
-// (ver converge) trata disso.
+// Strips the markup in a single pass, left to right. Never increases the
+// number of code points: tags, blocks and comments are removed or shrink
+// ('<b>' becomes '**', '<br>' becomes '\n') and '<' becomes '＜' (one for one). Removing
+// a tag can join '<' and text ("<<b>script>"): the next pass
+// (see converge) handles that.
 function stripMarkup(text: string, markdown: boolean): string {
   const parts: string[] = [];
   let pos = 0;
@@ -200,7 +200,7 @@ function stripMarkup(text: string, markdown: boolean): string {
   return parts.join('');
 }
 
-// Tira "javascript:", "vbscript:" e "data:text/html", tambem sem .replace.
+// Removes "javascript:", "vbscript:" and "data:text/html", also without .replace.
 function stripSchemes(text: string): string {
   const parts: string[] = [];
   let pos = 0;
@@ -213,7 +213,7 @@ function stripSchemes(text: string): string {
   return parts.join('');
 }
 
-// Uma passagem de limpeza. Nunca aumenta o numero de code points.
+// One cleaning pass. Never increases the number of code points.
 function cleanPass(text: string, options: QuizTextOptions, flag: { dangerous: boolean }): string {
   let out = stripUnsafeChars(decodeEntities(stripUnsafeChars(text)));
   if (DANGER.test(out)) flag.dangerous = true;
@@ -223,7 +223,7 @@ function cleanPass(text: string, options: QuizTextOptions, flag: { dangerous: bo
   return out.trim();
 }
 
-// Repete a passagem ate o texto nao mudar; null se nao estabilizar.
+// Repeats the pass until the text stops changing; null if it does not stabilize.
 function converge(text: string, options: QuizTextOptions, flag: { dangerous: boolean }): string | null {
   let current = text;
   for (let pass = 0; pass < CLEAN_MAX_PASSES; pass += 1) {
@@ -239,8 +239,8 @@ export function cleanQuizText(raw: unknown, max: number, options: QuizTextOption
   if (typeof raw !== 'string' && typeof raw !== 'number') return { text: '', dangerous: false };
   const flag = { dangerous: false };
   let text = converge(String(raw).slice(0, max * CLEAN_INPUT_FACTOR), options, flag);
-  // Corta por code point (um slice podia partir um par de surrogates) e volta a
-  // estabilizar: o corte pode deixar espacos no fim ou um "<script" sem fim.
+  // Cuts by code point (a slice could split a surrogate pair) and stabilizes
+  // again: the cut can leave trailing spaces or an unfinished "<script".
   if (text !== null && Array.from(text).length > max) text = converge(Array.from(text).slice(0, max).join(''), options, flag);
   if (text === null) return { text: '', dangerous: true };
   return { text, dangerous: flag.dangerous };

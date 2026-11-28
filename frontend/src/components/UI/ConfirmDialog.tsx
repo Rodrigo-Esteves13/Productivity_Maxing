@@ -8,15 +8,17 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel: string;
   tone: 'default' | 'danger';
-  // A acao em curso: desativa os botoes (e o Esc/clique fora nao cancelam).
+  // The action in progress: disables the buttons (and Esc/outside click do
+  // not cancel).
   isBusy?: boolean;
   error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-// Dialogo de confirmacao centrado. Foco inicial em "Cancel" quando a acao
-// e destrutiva (Enter nao apaga por engano) e em "Confirm" nos restantes.
+// Centered confirmation dialog. Initial focus on "Cancel" when the action
+// is destructive (Enter does not delete by mistake) and on "Confirm" in
+// the others.
 export default function ConfirmDialog({
   title,
   message,
@@ -33,12 +35,12 @@ export default function ConfirmDialog({
   };
   const initialFocusRef = useRef<HTMLDivElement>(null);
 
-  // Escape: so a camada do topo reage (o Modal por baixo fica aberto).
+  // Escape: only the top layer reacts (the Modal underneath stays open).
   useEscapeLayer(true, () => {
     if (!isBusy) onCancel();
   });
 
-  // Devolve o foco ao que o tinha antes de o dialogo abrir.
+  // Returns focus to whatever had it before the dialog opened.
   useEffect(() => {
     const previous = document.activeElement;
     return () => {

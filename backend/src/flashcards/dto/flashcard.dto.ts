@@ -79,7 +79,7 @@ export class UpdateFlashcardDto {
   @MaxLength(FLASHCARD_BACK_MAX)
   back?: string;
 
-  // null desliga a cadeira.
+  // null unlinks the course.
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsUUID()
@@ -92,7 +92,7 @@ export class ReviewFlashcardDto {
   grade: FlashcardGrade;
 }
 
-// Estado de agenda anterior, para desfazer a ultima classificacao.
+// Previous scheduling state, to undo the last rating.
 export class RestoreFlashcardDto {
   @ApiProperty()
   @IsDateString()

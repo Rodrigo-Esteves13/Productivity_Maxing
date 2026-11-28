@@ -44,7 +44,7 @@ function setup(over: Record<string, unknown> = {}) {
       findUniqueOrThrow: jest
         .fn()
         .mockImplementation(() => Promise.resolve(user)),
-      // Como a BD: o proximo findUnique ja ve o passo gasto.
+      // Like the DB: the next findUnique already sees the spent step.
       update: jest
         .fn()
         .mockImplementation(({ data }: { data: Record<string, unknown> }) => {
@@ -241,7 +241,7 @@ describe('TwoFactorService risk', () => {
 
     it('5 wrong codes lock the account for fresh challenges (429)', async () => {
       const { service, secret, user } = setup();
-      // 5 desafios distintos, 1 falha cada: o bloqueio por conta apanha-os.
+      // 5 distinct challenges, 1 failure each: the per-account lock catches them.
       for (let i = 0; i < 5; i += 1) {
         await expect(
           service.completeLogin(service.createChallengeToken(user), '000000'),
@@ -285,7 +285,7 @@ describe('TwoFactorService risk', () => {
       expect(new Set(recoveryCodes).size).toBe(10);
       expect(user.twoFactorEnabledAt).toBeInstanceOf(Date);
       expect(user.twoFactorLastStep).toBe(step);
-      // so hashes na BD, nunca os codigos em claro
+      // only hashes in the DB, never the codes in plain text
       expect(user.twoFactorRecoveryHashes).toEqual(
         recoveryCodes.map(hashRecovery),
       );

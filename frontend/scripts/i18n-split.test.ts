@@ -13,11 +13,11 @@ import {
 } from './i18n-split.ts';
 
 const LANGS = listLanguages();
-// Importar as 8 linguas (centenas de ficheiros) demora com a suite toda a correr.
+// Importing the 8 languages (hundreds of files) takes long with the whole suite running.
 const IMPORT_ALL_LANGS_TIMEOUT_MS = 60_000;
 
 describe('readDictionary', () => {
-  it('le cada lingua igual ao dicionario que a app importa (chaves, textos e ordem)', async () => {
+  it('reads each language equal to the dictionary the app imports (keys, texts and order)', async () => {
     expect(LANGS).toHaveLength(8);
     for (const lang of LANGS) {
       const runtime = ((await import(`../src/i18n/messages/${lang}/index.ts`)) as Record<string, Record<string, string>>)[lang];
@@ -33,11 +33,11 @@ describe('scanCoreZone (codigo real)', () => {
   const enKeys = [...readDictionary('en').keys()];
   const core = computeCoreKeys(enKeys, scan);
 
-  it('todas as chamadas t(variavel) do codigo de arranque estao revistas', () => {
+  it('all t(variable) calls in startup code are reviewed', () => {
     expect(unreviewedIndirectCalls(scan)).toEqual([]);
   });
 
-  it('inclui o login e deixa de fora as paginas lazyWithPreload', () => {
+  it('includes login and leaves out the lazyWithPreload pages', () => {
     expect(scan.files).toContain('pages/Login.tsx');
     expect(scan.files).toContain('i18n/I18nProvider.tsx');
     expect(scan.files).not.toContain('pages/Dashboard.tsx');
@@ -45,14 +45,14 @@ describe('scanCoreZone (codigo real)', () => {
     expect(scan.files.some((file) => file.startsWith('i18n/messages/'))).toBe(false);
   });
 
-  it('o nucleo tem as chaves do login e nao as de paginas lazy', () => {
+  it('the core has the login keys and not those of lazy pages', () => {
     expect(core.has('auth.loginTitle')).toBe(true);
     expect(core.has('common.error.title')).toBe(true);
     expect(core.has('ux4fin.deleteAccountConfirm')).toBe(false);
     expect(core.size).toBeLessThan(enKeys.length / 2);
   });
 
-  it('nucleo + resto = dicionario inteiro, sem repetir chaves, em todas as linguas', () => {
+  it('core + rest = whole dictionary, without repeated keys, in all languages', () => {
     for (const lang of LANGS) {
       const dict = readDictionary(lang);
       const corePart = splitDictionary(dict, core, 'core');
@@ -72,17 +72,17 @@ describe('computeCoreKeys', () => {
     indirectCalls: [],
   });
 
-  it('literal exato, literal com ponto como prefixo e template com prefixo', () => {
+  it('exact literal, literal with a dot as prefix and template with prefix', () => {
     const core = computeCoreKeys(keys, scanOf(['auth.title', 'nav.', 'irrelevante'], ['badges.streak.']));
     expect([...core].sort()).toEqual(['auth.title', 'badges.streak.one', 'badges.streak.two', 'nav.home', 'nav.tasks']);
   });
 
-  it('literal sem ponto nao puxa chaves por prefixo', () => {
+  it('a literal without a dot does not pull keys by prefix', () => {
     expect([...computeCoreKeys(keys, scanOf(['nav', 'auth']))]).toEqual([]);
   });
 });
 
-describe('scanCoreZone (grafo de imports)', () => {
+describe('scanCoreZone (import graph)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'i18n-split-'));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const write = (name: string, code: string) => writeFileSync(join(dir, name), code);
@@ -109,7 +109,7 @@ describe('scanCoreZone (grafo de imports)', () => {
   const scan = scanCoreZone(join(dir, 'main.tsx'));
   const files = scan.files.map((file) => file.split('/').pop());
 
-  it('segue imports estaticos e import() normais, nao os de lazyWithPreload nem os so de tipos', () => {
+  it('follows static imports and normal import(), not lazyWithPreload ones or type-only ones', () => {
     expect(files.sort()).toEqual(['a.ts', 'dynamic.ts', 'main.tsx']);
     expect(scan.strings.has('from.a')).toBe(true);
     expect(scan.strings.has('from.dynamic')).toBe(true);
@@ -117,7 +117,7 @@ describe('scanCoreZone (grafo de imports)', () => {
     expect(scan.strings.has('from.d')).toBe(false);
   });
 
-  it('marca t(variavel) e templates sem prefixo; aceita literais, prefixos e ternarios', () => {
+  it('flags t(variable) and templates without prefix; accepts literals, prefixes and ternaries', () => {
     expect(scan.prefixes.has('tpl.')).toBe(true);
     expect(scan.indirectCalls.map((call) => call.split(': ').pop())).toEqual(['k', '`${k}.title`']);
   });

@@ -1,9 +1,9 @@
 import type { Stroke } from '../types/models';
 
-// Curva quadrática entre pontos médios consecutivos - traço reto ponto-a-
-// ponto fica visivelmente "poligonal" com um rato normal (poucos pontos
-// por segundo comparado a uma caneta em ecrã tátil); isto suaviza sem
-// perder a forma real do traço.
+// Quadratic curve between consecutive midpoints: a straight point-to-point
+// stroke looks visibly "polygonal" with a normal mouse (few points
+// per second compared with a pen on a touch screen); this smooths without
+// losing the real shape of the stroke.
 export function strokeToPathData(stroke: Stroke | null | undefined): string {
   if (!stroke || !stroke.points || stroke.points.length === 0) return '';
   const { points } = stroke;

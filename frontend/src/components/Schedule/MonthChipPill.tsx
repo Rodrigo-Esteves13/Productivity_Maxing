@@ -2,8 +2,8 @@ import { GraduationCapIcon } from '../UI/Icons';
 import { MONTH_CHIP_TONE_CLASSES, type MonthChip } from '../../lib/monthAgenda';
 import { useMonthChipLabel } from '../../hooks/useMonthChipLabel';
 
-// Chip compacto de uma linha na celula do mes (ecras sm+). A hora fica no
-// title: em ~90px de largura so cabe o nome.
+// Compact one-line chip in the month cell (sm+ screens). The time goes in the
+// title: in ~90px width only the name fits.
 export default function MonthChipPill({ chip }: { chip: MonthChip }) {
   const chipLabel = useMonthChipLabel();
   const label = chipLabel(chip);

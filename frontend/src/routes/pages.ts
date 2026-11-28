@@ -1,12 +1,12 @@
 import { lazyWithPreload } from '../lib/lazyWithPreload';
 
-// Todas as paginas lazy da app, num so sitio. lazyWithPreload deixa os
-// links (PrefetchLink) e o RoutePrefetcher descarregar o chunk antes do
-// clique, por isso mudar de pagina nao passa pelo esqueleto de carregamento.
+// All lazy pages of the app, in one place. lazyWithPreload lets the
+// links (PrefetchLink) and the RoutePrefetcher download the chunk before the
+// click, so changing page does not go through the loading skeleton.
 
 export const Register = lazyWithPreload(() => import('../pages/Register'));
 export const ForgotPassword = lazyWithPreload(() => import('../pages/ForgotPassword'));
-// Casos pontuais (resumo diario, revisao do Google Calendar): fora do chunk de entrada.
+// Occasional cases (daily digest, Google Calendar review): outside the entry chunk.
 export const DailyDigestHost = lazyWithPreload(() => import('../components/Digest/DailyDigestHost'));
 export const CalendarSyncReviewModal = lazyWithPreload(() => import('../components/Schedule/CalendarSyncReviewModal'));
 export const Dashboard = lazyWithPreload(() => import('../pages/Dashboard'));
@@ -65,7 +65,7 @@ export const VerifyEmail = lazyWithPreload(() => import('../pages/VerifyEmail'))
 export const SetPassword = lazyWithPreload(() => import('../pages/SetPassword'));
 export const LoginTwoFactor = lazyWithPreload(() => import('../pages/LoginTwoFactor'));
 
-// Primeiro segmento do caminho -> pagina, para pre-carregar a partir de um link.
+// First path segment -> page, to preload from a link.
 const BY_SECTION: Record<string, { preload: () => Promise<unknown> }> = {
   dashboard: Dashboard,
   tasks: Tasks,
@@ -106,17 +106,17 @@ const BY_SECTION: Record<string, { preload: () => Promise<unknown> }> = {
 
 export function preloadRoute(path: string): void {
   const section = path.split(/[?#]/)[0].split('/')[1] ?? '';
-  // Falhar aqui nao interessa: o clique volta a pedir o chunk.
+  // Failing here does not matter: the click requests the chunk again.
   BY_SECTION[section]?.preload().catch(() => undefined);
 }
 
-// Abrir a app num link direto (/dashboard, /tasks...): pede o chunk da pagina
-// (e o resto do dicionario, via lazyWithPreload) ja no arranque, em paralelo
-// com o nucleo do dicionario e a verificacao da sessao, em vez de so depois de
-// ambos. So caminhos de um segmento: em /social/friends/x a pagina e outra.
+// Opening the app on a direct link (/dashboard, /tasks...): requests the page chunk
+// (and the rest of the dictionary, through lazyWithPreload) already at startup, in parallel
+// with the dictionary core and the session check, instead of only after
+// both. Only single-segment paths: at /social/friends/x the page is another one.
 export function preloadInitialRoute(pathname: string): void {
   if (pathname.split('/').filter(Boolean).length === 1) preloadRoute(pathname);
 }
 
-// As paginas mais usadas: pre-carregadas no tempo livre logo apos entrar.
+// The most used pages: preloaded in idle time right after signing in.
 export const PRIMARY_PAGES = [Dashboard, Tasks, Focus, Schedule];

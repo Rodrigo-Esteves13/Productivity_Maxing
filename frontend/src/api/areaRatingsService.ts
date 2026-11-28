@@ -7,20 +7,20 @@ export const getAreaRatings = async (): Promise<AreaRating[]> => {
   return response.data;
 };
 
-// Periodo opcional (tem de ser do user); sem ele, todos os nao arquivados.
+// Optional period (must be the user's); without it, all non-archived ones.
 export const getRatingStats = async (periodId?: string, signal?: AbortSignal): Promise<RatingStats> => {
   const response = await api.get<RatingStats>('/area-ratings/stats', { params: { periodId }, signal });
   return response.data;
 };
 
-// Envia so o campo alterado (null limpa-o).
+// Sends only the changed field (null clears it).
 export const setAreaRating = async (
   areaId: string,
   field: AreaRatingField,
   value: number | null,
 ): Promise<AreaRating> => {
   const response = await api.put<AreaRating>(`/area-ratings/${areaId}`, { [field]: value });
-  // Medias e "tens avaliacoes" (Dashboard, pagina Ratings) voltam a ler.
+  // Averages and "you have ratings" (Dashboard, Ratings page) reload.
   notifyDomainChanged('ratings');
   return response.data;
 };

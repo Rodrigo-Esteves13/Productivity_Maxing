@@ -3,9 +3,9 @@ import { useAuth } from '../context/useAuth';
 import { canPrefetch, whenIdle } from '../lib/lazyWithPreload';
 import { PRIMARY_PAGES } from './pages';
 
-// Depois de entrar, no tempo livre do browser, pre-carrega as paginas mais
-// usadas: a primeira ida a cada uma ja nao mostra o esqueleto. Nada disto
-// corre com "poupar dados" ou rede 2G.
+// After signing in, in the browser idle time, preloads the most used
+// pages: the first visit to each one no longer shows the skeleton. None of this
+// runs with "data saver" or a 2G network.
 export default function RoutePrefetcher() {
   const { isAuthenticated } = useAuth();
   useEffect(() => {

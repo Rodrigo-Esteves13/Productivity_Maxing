@@ -17,8 +17,8 @@ import { translateNow } from '../i18n/translate';
 import { useUndoableDelete } from './useUndoableDelete';
 import { settleInBatches } from '../lib/batch';
 
-// Cartoes de revisao espacada. As acoes devolvem true quando correram bem;
-// erros viram um toast.
+// Spaced repetition cards. Actions return true when they went well;
+// errors become a toast.
 export function useFlashcards() {
   const { notify } = useFeedback();
   const offerUndoDelete = useUndoableDelete();
@@ -52,8 +52,9 @@ export function useFlashcards() {
 
   const replace = (card: Flashcard) => setCards((prev) => prev.map((c) => (c.id === card.id ? card : c)));
 
-  // `reverse`: cria tambem o cartao com frente e verso trocados (o que nao
-  // couber ou ja existir e ignorado e avisado). Os dois vao no mesmo pedido.
+  // `reverse`: also creates the card with front and back swapped (whatever
+  // does not fit or already exists is ignored and reported). Both go in the
+  // same request.
   const create = (input: FlashcardInput, reverse = false) =>
     run(async () => {
       const plan = reverse
@@ -74,7 +75,7 @@ export function useFlashcards() {
       }
     });
 
-  // Importacao em blocos (o backend aceita ate IMPORT_BATCH_MAX por pedido).
+  // Import in blocks (the backend accepts up to IMPORT_BATCH_MAX per request).
   const importMany = (inputs: FlashcardInput[]) =>
     run(async () => {
       try {
@@ -97,7 +98,7 @@ export function useFlashcards() {
       await deleteFlashcard(id);
       setCards((prev) => prev.filter((c) => c.id !== id));
       if (!card) return;
-      // Recriar volta como cartao novo (a agenda de revisao recomeca).
+      // Recreating comes back as a new card (the review schedule restarts).
       offerUndoDelete({
         message: translateNow('undoDelete.card'),
         restore: () => createFlashcard({ front: card.front, back: card.back, areaId: card.areaId }),
@@ -106,7 +107,7 @@ export function useFlashcards() {
     });
   };
 
-  // Em massa: um pedido por cartao, poucos de cada vez (ver lib/batch.ts).
+  // In bulk: one request per card, a few at a time (see lib/batch.ts).
   const removeMany = async (selected: Flashcard[]) => {
     const { done, failed } = await settleInBatches(selected, (c) => deleteFlashcard(c.id));
     if (failed.length > 0) notify(translateNow('flashcards.saveError'), 'error');
@@ -136,7 +137,7 @@ export function useFlashcards() {
 
   const review = (id: string, grade: FlashcardGrade) => run(async () => replace(await reviewFlashcard(id, grade)));
 
-  // Desfazer a ultima classificacao: repoe a agenda que o cartao tinha antes.
+  // Undo the last rating: restores the schedule the card had before.
   const restore = (id: string, schedule: FlashcardSchedule) =>
     run(async () => replace(await restoreFlashcard(id, schedule)));
 

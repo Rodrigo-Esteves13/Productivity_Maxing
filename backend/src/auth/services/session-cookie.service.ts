@@ -23,18 +23,18 @@ import {
   refreshTokenCookieOptions,
 } from '../cookie.config';
 
-// URL do frontend para onde se redireciona depois do callback OAuth.
-// Ajustar em produção para o domínio real (Netlify).
+// Frontend URL to redirect to after the OAuth callback. Adjust in production to the
+// real domain (Netlify).
 const FRONTEND_URL = getFrontendUrl();
 
 type CookieJar = Record<string, string | undefined>;
 
-// Resposta de GET /auth/csrf (ver resumeSession).
+// Response of GET /auth/csrf (see resumeSession).
 export type SessionCsrfState =
   | { authenticated: false; refreshable?: boolean }
   | { authenticated: true; csrfToken: string; userId: string };
 
-// Dados do pedido guardados (reduzidos) na sessao do dispositivo.
+// Request data stored (reduced) in the device session.
 function clientInfo(req: Request): SessionClientInfo {
   return {
     ip: req.ip,
@@ -49,14 +49,14 @@ function cookiesOf(req: Request): CookieJar {
 }
 
 /**
- * Sessao do browser por cookie: cria, continua, roda e termina a sessao do
- * dispositivo (UserSession) e emite/limpa os cookies do JWT de acesso, do
- * refresh token e do CSRF. O AuthController so orquestra; as regras de
- * sessao vivem aqui para se testarem sem o controller.
+ * Browser session by cookie: creates, continues, rotates and ends the device
+ * session (UserSession) and issues/clears the cookies of the access JWT, the
+ * refresh token and CSRF. AuthController only orchestrates; the session rules
+ * live here so they can be tested without the controller.
  */
 @Injectable()
 export class SessionCookieService {
-  // Mesmo nome de logger que o controller usava: as linhas de log nao mudam.
+  // Same logger name the controller used: the log lines do not change.
   private readonly logger = new Logger('RequestLog');
 
   constructor(
@@ -65,10 +65,10 @@ export class SessionCookieService {
     private readonly prisma: PrismaService,
   ) {}
 
-  // Define os cookies de sessão (JWT + refresh + CSRF) e devolve o csrfToken
-  // no corpo, para os fluxos de login/register que respondem diretamente ao
-  // frontend (o frontend não precisa de ler cookies à mão, só guarda o valor
-  // devolvido aqui em memória).
+  // Sets the session cookies (JWT + refresh + CSRF) and returns the csrfToken in the
+  // body, for the login/register flows that respond directly to the frontend (the
+  // frontend does not need to read cookies by hand, it just keeps the value returned
+  // here in memory).
   async establishSession(
     user: User,
     req: Request,
@@ -85,15 +85,15 @@ export class SessionCookieService {
     return { csrfToken };
   }
 
-  // Mesma coisa, mas para os callbacks OAuth, que respondem com um redirect
-  // em vez de um JSON body - por isso o csrfToken não vai aqui, o frontend
-  // pede-o à parte em GET /auth/csrf assim que aterra em /auth/callback.
+  // Same thing, but for the OAuth callbacks, which respond with a redirect instead of
+  // a JSON body - so the csrfToken does not go here, the frontend asks for it
+  // separately at GET /auth/csrf as soon as it lands on /auth/callback.
   async issueSessionAndRedirect(req: Request, res: Response) {
     const user = req.user as User;
 
-    // Conta com 2FA: sem cookie de sessão ainda. O token do desafio vai no
-    // FRAGMENTO do URL (#), que o browser nunca envia a servidores nem fica
-    // em logs de pedidos; o frontend pede o código e conclui em /auth/2fa/login.
+    // Account with 2FA: no session cookie yet. The challenge token goes in the URL
+    // FRAGMENT (#), which the browser never sends to servers and does not stay in
+    // request logs; the frontend asks for the code and completes at /auth/2fa/login.
     if (this.authService.requiresTwoFactor(user)) {
       res.clearCookie(OAUTH_LOGIN_STATE_COOKIE, clearCookieOptions());
       const challenge = this.authService.createTwoFactorChallenge(user);
@@ -102,17 +102,17 @@ export class SessionCookieService {
       );
     }
 
-    // Regresso de um "ligar conta" (Google/GitHub/Discord, Calendar) num
-    // browser que ja tem sessao deste utilizador: continua a mesma sessao
-    // de dispositivo (so um JWT novo), em vez de criar outra e deixar a
-    // antiga orfa na lista de dispositivos.
+    // Return from a "link account" (Google/GitHub/Discord, Calendar) in a browser that
+    // already has a session of this user: continues the same device session (just a new
+    // JWT), instead of creating another one and leaving the old one orphaned in the
+    // device list.
     if (!(await this.continueDeviceSession(user, req, res))) {
       await this.startDeviceSession(user, req, res);
     }
-    // Já não precisamos do state anti-CSRF do login OAuth depois de
-    // consumido - limpa-o para não ficar pendurado nem ser reutilizável.
-    // Mesmos atributos com que foi criado (Secure, Path=/, sem Domain): para
-    // um cookie __Host- o browser ignora uma remocao que nao cumpra o prefixo.
+    // We no longer need the anti-CSRF state of the OAuth login after it is consumed -
+    // clear it so that it does not linger or get reused. Same attributes it was created
+    // with (Secure, Path=/, no Domain): for a __Host- cookie the browser ignores a
+    // removal that does not satisfy the prefix.
     res.clearCookie(OAUTH_LOGIN_STATE_COOKIE, clearCookieOptions());
 
     this.logger.log(`Login (OAuth) - user: id=${user.id}, role=${user.role}`);
@@ -120,40 +120,40 @@ export class SessionCookieService {
     return res.redirect(`${FRONTEND_URL}/auth/callback`);
   }
 
-  // POST /auth/refresh (a origem ja foi validada no controller). Troca o
-  // refresh token do cookie por um novo e emite um JWT de acesso novo.
+  // POST /auth/refresh (the origin was already validated in the controller). Swaps
+  // the refresh token of the cookie for a new one and issues a new access JWT.
   async refreshSession(
     req: Request,
     res: Response,
   ): Promise<{ csrfToken: string; userId: string }> {
     const cookies = cookiesOf(req);
-    // Numa rejeicao NAO se apagam os cookies: se dois pedidos do mesmo
-    // browser colidirem, o Set-Cookie de "apagar" do perdedor podia chegar
-    // depois do token novo do vencedor e apaga-lo. O frontend trata o 401
-    // como sessao terminada e o logout limpa tudo.
+    // On a rejection the cookies are NOT deleted: if two requests from the same browser
+    // collide, the loser's "delete" Set-Cookie could arrive after the winner's new
+    // token and delete it. The frontend treats the 401 as session ended and logout
+    // cleans everything.
     const rotated = await this.userSessions.rotate(
       cookies[REFRESH_TOKEN_COOKIE],
       clientInfo(req),
     );
     this.setDeviceSessionCookies(res, rotated.user, rotated);
 
-    // Reutiliza o token CSRF que o browser ja tem (outras tabs guardam-no em
-    // memoria, ver GET /auth/csrf); so cria um se nao existir.
+    // Reuses the CSRF token the browser already has (other tabs keep it in memory, see
+    // GET /auth/csrf); only creates one if it does not exist.
     const csrfToken = this.reuseOrIssueCsrf(cookies, res);
     return { csrfToken, userId: rotated.user.id };
   }
 
-  // GET /auth/csrf: estado da sessao deste browser. Nunca lanca 401 ("nao
-  // estas autenticado" e um estado normal aqui, ver o controller).
+  // GET /auth/csrf: state of this browser's session. Never throws 401 ("you are not
+  // authenticated" is a normal state here, see the controller).
   async resumeSession(req: Request, res: Response): Promise<SessionCsrfState> {
     const cookies = cookiesOf(req);
     const accessToken = cookies[ACCESS_TOKEN_COOKIE];
     const payload = this.authService.verifyAccessTokenCookie(accessToken);
 
     if (!payload || 'purpose' in payload) {
-      // refreshable: o JWT de acesso so expirou (assinatura valida, com
-      // `sid`). O frontend tenta POST /auth/refresh so neste caso, para um
-      // visitante sem sessao nao fazer um pedido extra a cada arranque.
+      // refreshable: the access JWT has only expired (valid signature, with `sid`). The
+      // frontend tries POST /auth/refresh only in this case, so that a visitor without a
+      // session does not make an extra request on every startup.
       const expired = payload
         ? null
         : this.authService.verifyAccessTokenCookie(accessToken, {
@@ -162,11 +162,11 @@ export class SessionCookieService {
       return { authenticated: false, refreshable: !!expired?.sid };
     }
 
-    // Assinatura e validade nao chegam: a sessao do dispositivo (`sid`) pode
-    // ter sido revogada, ou a tokenVersion ter subido, com o JWT ainda dentro
-    // dos 15 minutos (o JwtStrategy ja o recusa). refreshable: so se o
-    // dispositivo continua ativo e so a versao esta atrasada (ex: resposta
-    // perdida de um "terminar as outras sessoes"); o refresh decide pela BD.
+    // Signature and validity are not enough: the device session (`sid`) may have been
+    // revoked, or tokenVersion bumped, with the JWT still within the 15 minutes
+    // (JwtStrategy already refuses it). refreshable: only if the device is still active
+    // and only the version is behind (e.g. lost response of an "end other sessions");
+    // the refresh decides based on the DB.
     if (payload.sid) {
       const status = await this.authService.getAccessSessionStatus(payload);
       if (status !== 'live') {
@@ -174,11 +174,10 @@ export class SessionCookieService {
       }
     }
 
-    // JWT antigo (de antes das sessoes por dispositivo, sem `sid`, ate 7
-    // dias): passa a ter uma sessao com refresh token, sem novo login. So
-    // acontece uma vez por browser (o cookie e trocado por um JWT com `sid`).
-    // Pode sair daqui 7 dias depois do deploy, quando ja nao houver tokens
-    // destes validos.
+    // Old JWT (from before per-device sessions, without `sid`, up to 7 days): gets a
+    // session with a refresh token, without a new login. It only happens once per
+    // browser (the cookie is swapped for a JWT with `sid`). Can be removed from here 7
+    // days after the deploy, when no such tokens are valid anymore.
     if (!payload.sid) {
       const upgraded = await this.upgradeLegacySession(
         payload.sub,
@@ -189,24 +188,23 @@ export class SessionCookieService {
       if (!upgraded) return { authenticated: false };
     }
 
-    // Reutiliza o token que o browser ja tem, em vez de gerar um novo de
-    // cada vez. O cookie csrf_token e UM so para todas as tabs, mas cada tab
-    // guarda o seu token em memoria: se abrir uma tab nova trocasse o
-    // cookie, as tabs antigas ficavam com um token que ja nao bate certo e
-    // todos os pedidos que alteram estado (incluindo o heartbeat da sessao
-    // de Focus) davam 403. Um token novo so nasce no login ou se o cookie
-    // nao existir/estiver mal formado.
+    // Reuses the token the browser already has, instead of generating a new one every
+    // time. The csrf_token cookie is ONE for all tabs, but each tab keeps its token in
+    // memory: if opening a new tab swapped the cookie, the old tabs would be left with
+    // a token that no longer matches and all state-changing requests (including the
+    // Focus session heartbeat) would give 403. A new token is only born at login or if
+    // the cookie does not exist/is malformed.
     const csrfToken = this.reuseOrIssueCsrf(cookies, res);
-    // userId: a tab antiga compara-o com o utilizador que mostra antes de
-    // repetir um pedido apos um 403 de CSRF. Se outra tab entrou com outra
-    // conta, o pedido nao e repetido nessa conta (F-05). E o id do proprio
-    // utilizador da sessao, nada de novo e exposto.
+    // userId: the old tab compares it with the user it shows before repeating a request
+    // after a CSRF 403. If another tab signed in with another account, the request is
+    // not repeated on that account (F-05). It is the id of the session user
+    // themselves, nothing new is exposed.
     return { authenticated: true, csrfToken, userId: payload.sub };
   }
 
-  // Logout: revoga a sessao DESTE dispositivo no servidor (nao so apaga os
-  // cookies do browser) e limpa os cookies. Uma falha a revogar so fica no
-  // log: o browser sai sempre.
+  // Logout: revokes the session of THIS device on the server (does not just delete the
+  // browser cookies) and clears the cookies. A failure to revoke only goes to the
+  // log: the browser always signs out.
   async endCurrentDevice(req: Request, res: Response): Promise<void> {
     await this.revokeCurrentDevice(cookiesOf(req)[ACCESS_TOKEN_COOKIE]).catch(
       (err) => {
@@ -217,9 +215,9 @@ export class SessionCookieService {
   }
 
   /**
-   * Interruptor global mantendo este dispositivo: sobe a tokenVersion,
-   * revoga as outras sessoes e emite um JWT novo para a atual. Um pedido com
-   * JWT antigo (sem `sid`) ganha aqui uma sessao nova com refresh token.
+   * Global switch keeping this device: bumps tokenVersion, revokes the other
+   * sessions and issues a new JWT for the current one. A request with an old JWT
+   * (without `sid`) gets a new session with a refresh token here.
    */
   async keepOnlyCurrentDevice(
     user: AuthenticatedUser,
@@ -249,8 +247,8 @@ export class SessionCookieService {
     res.clearCookie(REFRESH_TOKEN_COOKIE, clearRefreshCookieOptions());
   }
 
-  // true se o pedido ja traz um JWT valido, do mesmo utilizador e versao,
-  // de uma sessao de dispositivo ativa: emite so um JWT novo para ela.
+  // true if the request already carries a valid JWT, of the same user and version, of
+  // an active device session: issues only a new JWT for it.
   async continueDeviceSession(
     user: User,
     req: Request,
@@ -277,10 +275,10 @@ export class SessionCookieService {
   }
 
   /**
-   * Logout: revoga a sessao do dispositivo indicada pelo JWT do cookie, mesmo
-   * ja expirado (a assinatura e verificada). Um JWT antigo sem `sid` so pode
-   * ser invalidado pela tokenVersion (todas as sessoes), como antes, e so se
-   * ainda estiver dentro da validade.
+   * Logout: revokes the device session indicated by the cookie JWT, even if
+   * already expired (the signature is verified). An old JWT without `sid` can
+   * only be invalidated by tokenVersion (all sessions), as before, and only if
+   * still within validity.
    */
   async revokeCurrentDevice(accessToken: string | undefined): Promise<void> {
     const payload = this.authService.verifyAccessTokenCookie(accessToken, {
@@ -300,8 +298,8 @@ export class SessionCookieService {
     }
   }
 
-  // Ver GET /auth/csrf: troca um JWT antigo (sem `sid`) por uma sessao de
-  // dispositivo. false se o token ja nao vale (versao antiga ou conta apagada).
+  // See GET /auth/csrf: swaps an old JWT (without `sid`) for a device session. false
+  // if the token is no longer valid (old version or deleted account).
   async upgradeLegacySession(
     userId: string,
     tokenVersion: number | undefined,
@@ -317,8 +315,8 @@ export class SessionCookieService {
     return true;
   }
 
-  // Cria a sessao do dispositivo (UserSession) e poe os cookies do JWT de
-  // acesso e do refresh token. Usado por TODOS os caminhos de login.
+  // Creates the device session (UserSession) and sets the cookies of the access JWT
+  // and of the refresh token. Used by ALL login paths.
   private async startDeviceSession(
     user: User,
     req: Request,
@@ -329,9 +327,9 @@ export class SessionCookieService {
     return session.sessionId;
   }
 
-  // Mesma coisa para um browser que ja tinha login com um JWT antigo (sem
-  // `sid`): ganha a sessao de dispositivo sem o alerta de "novo dispositivo"
-  // (nao e um inicio de sessao novo, ver UserSessionsService.adoptLegacy).
+  // Same thing for a browser that was already logged in with an old JWT (without
+  // `sid`): gets the device session without the "new device" alert (it is not a new
+  // sign-in, see UserSessionsService.adoptLegacy).
   private async adoptLegacyDeviceSession(
     user: User,
     req: Request,
@@ -358,8 +356,8 @@ export class SessionCookieService {
     );
   }
 
-  // Reutiliza o token CSRF do cookie se estiver bem formado, senao cria um.
-  // Reescreve sempre o cookie: renova a validade (maxAge) do token reutilizado.
+  // Reuses the CSRF token of the cookie if well formed, otherwise creates one. Always
+  // rewrites the cookie: renews the validity (maxAge) of the reused token.
   private reuseOrIssueCsrf(cookies: CookieJar, res: Response): string {
     const existing = cookies[CSRF_COOKIE];
     const csrfToken = isWellFormedCsrfToken(existing)

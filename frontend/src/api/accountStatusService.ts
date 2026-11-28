@@ -3,12 +3,12 @@ import api from './client';
 import type { AccountStatusInfo, AppealAdmin, AppealResolution, PaginatedAppeals } from '../types/models';
 
 // ACCOUNT STATUS / APPEALS (AccountBlockedPage)
-// bearerToken só vem preenchido no caso "bloqueado logo no login" - aí
-// não existe cookie de sessão nenhum (o login em si falhou), o appealToken
-// devolvido nesse erro (ver AuthService.accountBlockedResponse) é enviado
-// via header em vez disso. No caso "bloqueado a meio de uma sessão", vem
-// undefined e o cookie normal (withCredentials, já default em `api`)
-// resolve sozinho - ver JwtBlockedAwareStrategy no backend.
+// bearerToken is only filled in the "blocked right at login" case: there
+// no session cookie exists at all (the login itself failed), the appealToken
+// returned in that error (see AuthService.accountBlockedResponse) is sent
+// via header instead. In the "blocked in the middle of a session" case, it is
+// undefined and the normal cookie (withCredentials, already default in `api`)
+// works on its own, see JwtBlockedAwareStrategy in the backend.
 const bearerConfig = (bearerToken?: string) =>
   bearerToken ? { headers: { Authorization: `Bearer ${bearerToken}` } } : undefined;
 
@@ -32,7 +32,7 @@ export const submitAppeal = async (
   return response.data;
 };
 
-// Admin only (Appeals page) - status defaults a 'pending' no backend.
+// Admin only (Appeals page), status defaults to 'pending' in the backend.
 export interface GetAppealsQuery {
   status?: 'pending' | 'all';
   skip?: number;

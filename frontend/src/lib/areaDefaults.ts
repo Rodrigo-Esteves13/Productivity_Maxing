@@ -1,2 +1,2 @@
-// Cor inicial de uma Area nova (a mesma paleta violeta da app).
+// Initial color of a new Area (the same violet palette as the app).
 export const DEFAULT_AREA_COLOR_HEX = '#8b5cf6';

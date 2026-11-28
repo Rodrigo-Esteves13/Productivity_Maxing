@@ -7,14 +7,14 @@ import { useLoadOnce } from './useLoadOnce';
 
 export type HistoryRange = 'week' | 'month' | 'quarter';
 
-// Dias de cada vista, a acabar hoje (o backend aceita ate 92).
+// Days of each view, ending today (the backend accepts up to 92).
 export const HISTORY_RANGE_DAYS: Record<HistoryRange, number> = {
   week: 7,
   month: 30,
   quarter: 90,
 };
 
-// Historico de adesao da medicacao para a vista escolhida.
+// Medication adherence history for the chosen view.
 export function useMedicationHistory(refreshKey = 0) {
   const today = useLisbonToday();
   const [range, setRange] = useState<HistoryRange>('week');

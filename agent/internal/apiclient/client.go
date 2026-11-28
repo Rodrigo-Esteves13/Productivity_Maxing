@@ -1,7 +1,7 @@
-// Package apiclient encapsula os pedidos HTTP à API do Productivity
-// Maxing. Usa apenas net/http da standard library - o backend já expõe
-// tudo o que precisamos via JSON simples, não há necessidade de nenhuma
-// biblioteca de terceiros aqui.
+// Package apiclient wraps the HTTP requests to the Productivity
+// Maxing API. It uses only net/http from the standard library. The backend already
+// exposes everything we need via plain JSON, so there is no need for any
+// third-party library here.
 package apiclient
 
 import (
@@ -19,22 +19,22 @@ import (
 	"pmaxing-agent/internal/config"
 )
 
-// ErrUnauthorized marca um 401 da API (key revogada ou apagada). O main.go
-// distingue-o de uma falha de rede: com a key morta nao faz sentido manter
-// o ultimo bloqueio para sempre (E-13).
+// ErrUnauthorized marks a 401 from the API (key revoked or deleted). main.go
+// distinguishes it from a network failure: with a dead key it makes no sense to keep
+// the last block forever (E-13).
 var ErrUnauthorized = errors.New("invalid or revoked API key")
 
-// Area espelha o objeto Area tal como vem embutido em cada Task
-// (TASK_INCLUDE inclui a relação "area" completa no backend).
+// Area mirrors the Area object as it comes embedded in each Task
+// (TASK_INCLUDE includes the full "area" relation in the backend).
 type Area struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	ColorHex string `json:"colorHex"`
 }
 
-// Task espelha a forma exata do JSON devolvido por TasksService.toResponse()
-// no backend: os campos internos taskTypeId/academicTypeId são substituídos
-// por "type" (string key) e "academicType" (string key ou null).
+// Task mirrors the exact shape of the JSON returned by TasksService.toResponse()
+// in the backend: the internal fields taskTypeId/academicTypeId are replaced
+// by "type" (string key) and "academicType" (string key or null).
 type Task struct {
 	ID                    string         `json:"id"`
 	UserID                string         `json:"userId"`
@@ -60,16 +60,16 @@ type Task struct {
 	Area                  Area           `json:"area"`
 }
 
-// Client fala com a API usando autenticação por x-api-key (ver
-// ApiKeyStrategy no backend - JwtOrApiKeyAuthGuard aceita este header como
-// alternativa ao cookie JWT normal).
+// Client talks to the API using x-api-key authentication (see
+// ApiKeyStrategy in the backend: JwtOrApiKeyAuthGuard accepts this header as
+// an alternative to the normal JWT cookie).
 type Client struct {
 	baseURL string
 	apiKey  string
 	http    *http.Client
 }
 
-// New cria um Client a partir da configuração carregada de config.json.
+// New creates a Client from the configuration loaded from config.json.
 func New(cfg config.APIConfig) *Client {
 	return &Client{
 		baseURL: cfg.BaseURL,
@@ -90,16 +90,16 @@ func (c *Client) TasksOverdueCheckins(ctx context.Context) ([]Task, error) {
 	return c.getTasks(ctx, "/tasks/overdue-checkins")
 }
 
-// Paginacao de GET /tasks: o modo array do backend esta limitado a 1000
-// linhas (header x-result-truncated) e descarta as mais recentes, por isso
-// TasksAll segue a paginacao por cursor.
+// GET /tasks pagination: the backend's array mode is limited to 1000
+// rows (header x-result-truncated) and drops the most recent ones, so
+// TasksAll follows cursor pagination.
 const (
 	tasksPageLimit = 200
 	tasksMaxPages  = 100
 )
 
-// errCursorRejected marca um 400 numa pagina com cursor (cursor expirado ou
-// invalido) - TasksAll recomeca uma vez da pagina 1.
+// errCursorRejected marks a 400 on a page with a cursor (expired or
+// invalid cursor). TasksAll restarts once from page 1.
 var errCursorRejected = errors.New("cursor rejected by API")
 
 type tasksPage struct {
@@ -107,13 +107,13 @@ type tasksPage struct {
 	NextCursor *string `json:"nextCursor"`
 }
 
-// TasksAll chama GET /tasks?paginated=true&limit=200 e segue nextCursor ate
-// ser null, devolvendo todas as tasks da conta (passadas, hoje e futuras).
-// Limites: no maximo tasksMaxPages paginas; ids duplicados entre paginas sao
-// ignorados; um 400 numa pagina com cursor recomeca uma unica vez da pagina 1.
-// Se o servidor responder com um array simples (backend antigo) esse array e
-// o resultado completo. So e chamado quando a trigger rule HasOverdueTasks
-// esta ativa, porque nao ha endpoint mais especifico.
+// TasksAll calls GET /tasks?paginated=true&limit=200 and follows nextCursor until
+// it is null, returning all of the account's tasks (past, today and future).
+// Limits: at most tasksMaxPages pages; duplicate ids across pages are
+// ignored; a 400 on a page with a cursor restarts from page 1 only once.
+// If the server responds with a plain array (old backend), that array is
+// the complete result. Only called when the HasOverdueTasks trigger rule
+// is active, because there is no more specific endpoint.
 func (c *Client) TasksAll(ctx context.Context) ([]Task, error) {
 	tasks, err := c.tasksAllOnce(ctx)
 	if errors.Is(err, errCursorRejected) {
@@ -181,7 +181,7 @@ func appendUnique(out []Task, seen map[string]struct{}, items []Task) []Task {
 	return out
 }
 
-// doGet faz o GET autenticado e devolve status + corpo.
+// doGet performs the authenticated GET and returns status + body.
 func (c *Client) doGet(ctx context.Context, path string) (int, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
 	if err != nil {

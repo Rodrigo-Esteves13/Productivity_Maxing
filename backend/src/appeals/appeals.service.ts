@@ -28,21 +28,21 @@ const APPEAL_ADMIN_SELECT = {
 export class AppealsService {
   constructor(
     private readonly prisma: PrismaService,
-    // Reaproveitado só para o "approve" (ver resolve() abaixo) -
-    // reactivateUser() já trata do status/cache/statusReason, evita
-    // duplicar essa lógica aqui.
+    // Reused only for "approve" (see resolve() below):
+    // reactivateUser() already handles status/cache/statusReason, avoids
+    // duplicating that logic here.
     private readonly usersService: UsersService,
-    // Fonte única do limite de 3 appeals/cooldown - ver
-    // AccountStatusService.getAppealAvailability, também usado por
-    // AccountStatusController para mostrar a mesma coisa no ecrã.
+    // Single source of the 3 appeals/cooldown limit, see
+    // AccountStatusService.getAppealAvailability, also used by
+    // AccountStatusController to show the same thing on screen.
     private readonly accountStatus: AccountStatusService,
   ) {}
 
   /**
-   * Só alcançável via JwtBlockedAwareGuard (ver o comentário lá) - o
-   * próprio JWT/appealToken já garante que "userId" é quem diz ser. A
-   * validação de "a conta está mesmo bloqueada" e de "não há já um
-   * appeal pendente" é feita aqui, não confiada ao frontend.
+   * Only reachable via JwtBlockedAwareGuard (see the comment there): the
+   * JWT/appealToken itself already guarantees that "userId" is who it says it is. The
+   * validation of "the account really is blocked" and of "there is no
+   * pending appeal already" is done here, not trusted to the frontend.
    */
   async create(userId: string, dto: CreateAppealDto) {
     const user = await this.prisma.user.findUniqueOrThrow({
@@ -101,10 +101,10 @@ export class AppealsService {
   }
 
   /**
-   * ADMIN only - ver o guard no controller. Mais recentes primeiro,
-   * paginado por skip/take (mesmo padrão do SecurityLogsService.findAll,
-   * incluindo o count numa única transação para não haver total
-   * dessincronizado da página devolvida sob concorrência).
+   * ADMIN only, see the guard in the controller. Newest first,
+   * paginated by skip/take (same pattern as SecurityLogsService.findAll,
+   * including the count in a single transaction so the total is never
+   * out of sync with the returned page under concurrency).
    */
   async findAll(query: QueryAppealsDto) {
     const where: Prisma.UserAppealWhereInput =
@@ -125,12 +125,12 @@ export class AppealsService {
   }
 
   /**
-   * ADMIN only. APPROVED reaproveita UsersService.reactivateUser (mesmo
-   * efeito do botão "Reactivate" no painel de Users) - nunca duplicar
-   * essa lógica aqui. DENIED só regista a decisão; a conta continua
-   * bloqueada como estava, e a pessoa pode submeter um novo appeal
-   * depois - sujeito ao limite/cooldown de
-   * AccountStatusService.getAppealAvailability (ver create() acima).
+   * ADMIN only. APPROVED reuses UsersService.reactivateUser (same
+   * effect as the "Reactivate" button in the Users panel), never duplicate
+   * that logic here. DENIED only records the decision; the account stays
+   * blocked as it was, and the person can submit a new appeal
+   * later, subject to the limit/cooldown of
+   * AccountStatusService.getAppealAvailability (see create() above).
    */
   async resolve(adminId: string, appealId: string, dto: ResolveAppealDto) {
     const appeal = await this.prisma.userAppeal.findUnique({
@@ -141,11 +141,11 @@ export class AppealsService {
       throw new NotFoundException('Appeal not found.');
     }
 
-    // Uma transacao: marcar o appeal como resolvido e (se aprovado)
-    // reativar a conta ou acontecem os dois ou nenhum. Antes eram dois
-    // pedidos seguidos: se o segundo falhasse, a conta ficava reativada
-    // com o appeal ainda pendente. O updateMany com resolvedAt: null
-    // tambem fecha a corrida de dois admins a resolver o mesmo appeal.
+    // One transaction: marking the appeal as resolved and (if approved)
+    // reactivating the account either both happen or neither does. Before, these were two
+    // consecutive requests: if the second failed, the account stayed reactivated
+    // with the appeal still pending. The updateMany with resolvedAt: null
+    // also closes the race of two admins resolving the same appeal.
     const resolved = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.userAppeal.updateMany({
         where: { id: appealId, resolvedAt: null },
@@ -174,8 +174,8 @@ export class AppealsService {
       });
     });
 
-    // Cache de ban/suspend em memoria: so depois do commit, para nunca
-    // desbloquear a conta na cache se a transacao tivesse falhado.
+    // In-memory ban/suspend cache: only after the commit, so the account is never
+    // unblocked in the cache if the transaction had failed.
     if (dto.resolution === AppealResolution.APPROVED) {
       this.accountStatus.clearBlocked(appeal.userId);
     }

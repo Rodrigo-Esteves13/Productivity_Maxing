@@ -8,15 +8,15 @@ import { MedicationDoseActionDto } from './dto/medication.dto';
 import { DOSE_ACTION_REQUESTS_PER_MINUTE } from './wellbeing.constants';
 
 /**
- * Botao "Tomei" das notificacoes de medicacao, chamado pelo service worker
- * (public/push-sw.js) sem abrir a app.
+ * "Tomei" (taken) button of the medication notifications, called by the service
+ * worker (public/push-sw.js) without opening the app.
  *
- * Fora do WellbeingController de proposito: aquele exige sessao
- * (JwtAuthGuard) e o SW nao tem acesso ao cookie de sessao nem ao token CSRF.
- * Aqui a credencial e o token assinado do proprio push, que so marca UMA
- * toma (ver medication-dose-action.token.ts). @SkipCsrf: o pedido nao usa a
- * sessao por cookie, e sem o token nada acontece, por isso nao ha CSRF a
- * explorar. Rota literal; o WellbeingController nao tem POST medications/:id.
+ * Outside WellbeingController on purpose: that one requires a session
+ * (JwtAuthGuard) and the SW has no access to the session cookie or the CSRF token.
+ * Here the credential is the signed token of the push itself, which only marks ONE
+ * intake (see medication-dose-action.token.ts). @SkipCsrf: the request does not use
+ * the cookie session, and without the token nothing happens, so there is no CSRF to
+ * exploit. Literal route; WellbeingController has no POST medications/:id.
  */
 @ApiTags('Wellbeing')
 @Controller('wellbeing/medications')

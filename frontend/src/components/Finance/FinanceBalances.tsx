@@ -10,11 +10,11 @@ interface FinanceBalancesProps {
   summary: FinanceSummary;
 }
 
-// Buckets sempre mostrados; o saldo antigo sem conta so aparece quando existe.
+// Buckets always shown; the old balance with no account only appears when it exists.
 const ALWAYS_SHOWN: FinanceBucket[] = FINANCE_BUCKETS.filter((b) => b !== 'UNASSIGNED');
 
-// Saldo total + um cartao por balde (banco, dia a dia, investimento, cripto...)
-// e o saldo previsto para o fim do mes.
+// Total balance + one card per bucket (bank, daily, investment, crypto...)
+// and the forecast balance for the end of the month.
 export default function FinanceBalances({ summary }: FinanceBalancesProps) {
   const { t, lang } = useI18n();
   const { balances, projection, projectionWithOwed } = summary;

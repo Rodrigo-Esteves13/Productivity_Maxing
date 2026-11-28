@@ -1,4 +1,4 @@
-// Pagina Devices (sessoes por dispositivo).
+// Devices page (sessions per device).
 export const devices: Record<string, string> = {
   "devices.title": "设备",
   "devices.description": "已登录你账户的浏览器和手机。",

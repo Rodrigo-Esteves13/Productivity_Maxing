@@ -32,13 +32,13 @@ export const unsyncTaskFromCalendar = async (
   return response.data;
 };
 
-// Issue #38: revoga o acesso ao Calendar (o login com Google continua a
-// funcionar - só o refresh token/scope do Calendar é removido).
+// Issue #38: revokes the Calendar access (Google login keeps
+// working, only the Calendar refresh token/scope is removed).
 export const disconnectGoogleCalendar = async (): Promise<void> => {
   await api.delete('/auth/google/calendar');
 };
 
-// ---- Sync do horário completo (aulas, turnos, viagens, blocos de estudo) ----
+// -- Full schedule sync (classes, shifts, trips, study blocks) ----
 
 export type SyncAction = 'create' | 'update' | 'remove';
 
@@ -75,7 +75,7 @@ export interface RemoveAllResult {
   remaining: number;
 }
 
-// A janela (14 dias) é decidida pelo servidor: o utilizador não a escolhe.
+// The window (14 days) is decided by the server: the user does not choose it.
 export const previewScheduleSync = async (): Promise<SchedulePreview> => {
   const response = await api.get<SchedulePreview>('/calendar/schedule/preview');
   return response.data;
@@ -91,11 +91,11 @@ const removeSyncedScheduleBatch = async (): Promise<RemoveAllResult> => {
   return response.data;
 };
 
-// Limite de lotes por clique: o backend apaga ate 500 por pedido.
+// Batch limit per click: the backend deletes up to 500 per request.
 const MAX_REMOVE_BATCHES = 20;
 
-// "Remover tudo" de uma vez: repete lotes enquanto houver eventos e o lote
-// anterior tiver apagado algum (sem progresso, para e mostra o que falta).
+// "Remove all" at once: repeats batches while there are events and the previous
+// batch deleted some (without progress, stops and shows what is left).
 export const removeSyncedSchedule = async (): Promise<RemoveAllResult> => {
   const total: RemoveAllResult = { deleted: 0, failed: 0, remaining: 0 };
   for (let batch = 0; batch < MAX_REMOVE_BATCHES; batch++) {

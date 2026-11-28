@@ -33,18 +33,18 @@ import {
   type ReminderWindow,
 } from './reminders.sql';
 
-// Task com hora: avisa 24h antes. Task só com dia: avisa na manhã do dia
-// anterior (09:00, hora de Lisboa) - "24h antes de meia-noite" seria às 00h.
+// Task with a time: notifies 24h before. Day-only task: notifies on the morning of the
+// previous day (09:00, Lisbon time), since "24h before midnight" would be at 00:00.
 const TIMED_LEAD_MS = 24 * MS_PER_HOUR;
 const DATE_ONLY_REMINDER_MINUTES = 9 * 60;
-// So olha para as tasks cujo lembrete ja pode sair: o mais cedo e 24h antes
-// (task com hora); o de task so com dia sai ainda mais tarde (15-16h antes).
-// A margem cobre o atraso do cron.
+// Only looks at tasks whose reminder can already go out: the earliest is 24h before
+// (task with a time); that of a day-only task goes out even later (15-16h before).
+// The margin covers cron delay.
 const LOOKAHEAD_MARGIN_MS = MS_PER_HOUR;
 export const LOOKAHEAD_MS = TIMED_LEAD_MS + LOOKAHEAD_MARGIN_MS;
-// Tasks lidas por lote e maximo de lotes por execucao. As ja avisadas saem
-// no SQL (B-39, ver reminders.sql.ts), por isso o teto so conta tasks que
-// ainda precisam de lembrete.
+// Tasks read per batch and maximum batches per run. Already notified ones are excluded
+// in SQL (B-39, see reminders.sql.ts), so the cap only counts tasks that
+// still need a reminder.
 export const TASKS_PAGE_SIZE = 1000;
 const MAX_TASK_PAGES = 10;
 
@@ -62,7 +62,7 @@ const REMINDER_TASK_SELECT = {
       quietHoursEnd: true,
       deadlineEmailReminders: true,
       deadlinePushReminders: true,
-      // Lingua da app (a das subscricoes push), para o email.
+      // App language (that of the push subscriptions), for the email.
       pushSubscriptions: {
         select: { lang: true },
         orderBy: { createdAt: 'desc' },
@@ -80,46 +80,46 @@ export interface ReminderRunResult {
   usersEmailed: number;
   usersPushed: number;
   remindersSent: number;
-  // Utilizadores avisados de tomas de medicacao nesta execucao.
+  // Users notified of medication doses in this run.
   medicationUsersPushed: number;
-  // Lembretes de notas pessoais enviados nesta execucao.
+  // Personal note reminders sent in this run.
   personalRemindersSent: number;
-  // Utilizadores avisados de que estao perto do limite de faltas (semanal).
+  // Users notified that they are close to the absence limit (weekly).
   absenceLimitUsersPushed: number;
-  // Utilizadores avisados de que a streak de estudo esta em risco (diario).
+  // Users notified that their study streak is at risk (daily).
   streakRiskUsersPushed: number;
-  // Utilizadores que receberam o resumo da manha "N tasks para hoje" (diario).
+  // Users who received the morning summary "N tasks for today" (daily).
   dueTodayUsersPushed: number;
-  // Utilizadores avisados de subscricoes a renovar / dividas a receber (diario).
+  // Users notified of subscriptions about to renew / debts to collect (daily).
   moneyUsersPushed: number;
-  // Utilizadores avisados de que o orcamento do mes chegou a 80% / 100%.
+  // Users notified that the monthly budget reached 80% / 100%.
   budgetUsersPushed: number;
-  // Utilizadores avisados de que uma cadeira esta quase toda avaliada (diario).
+  // Users notified that a course is almost fully assessed (daily).
   almostThereUsersPushed: number;
-  // Utilizadores avisados de um marco de aniversario da conta (diario).
+  // Users notified of an account anniversary milestone (daily).
   anniversaryUsersPushed: number;
-  // Utilizadores que receberam o resumo mensal por email (dia 1 do mes).
+  // Users who received the monthly summary by email (1st of the month).
   monthlyDigestSent: number;
   expiredPadsDeleted: number;
-  // Sessoes de dispositivo expiradas/revogadas apagadas nesta execucao.
+  // Expired/revoked device sessions deleted in this run.
   staleSessionsDeleted: number;
-  // Marcadores antigos de avisos periodicos apagados nesta execucao.
+  // Old periodic notification markers deleted in this run.
   sentNotificationsPurged: number;
 }
 
-// Um aviso push por user e por execucao: a primeira task (a mais proxima)
-// no texto e "e mais N" para as restantes.
+// One push notification per user per run: the first (nearest) task
+// in the text and "and N more" for the rest.
 const PUSH_KEY_BY_GROUP_SIZE = (count: number) =>
   count === 1 ? 'deadlineSoon' : 'deadlinesSoon';
 const TASKS_PATH = '/tasks';
 
-// Corre por pedido do cron (ver RemindersController) - sem agendador dentro
-// da app (o Render pode adormecer/duplicar instâncias; um Cron Job externo
-// a chamar o endpoint de hora a hora é mais fiável e não precisa de deps).
+// Runs on request from the cron (see RemindersController), with no scheduler inside
+// the app (Render may sleep/duplicate instances; an external Cron Job
+// calling the endpoint every hour is more reliable and needs no deps).
 @Injectable()
 export class RemindersService {
   private readonly logger = new Logger(RemindersService.name);
-  // Execucao de run() em curso (single-flight).
+  // run() execution in progress (single-flight).
   private inFlight: Promise<ReminderRunResult> | null = null;
 
   constructor(
@@ -141,9 +141,9 @@ export class RemindersService {
   ) {}
 
   /**
-   * Single-flight: um pedido do cron que chega com outra execucao ainda em
-   * curso (cron atrasado que dispara duas vezes, retry do GitHub) recebe a
-   * mesma promessa em vez de correr outra vez por cima e repetir avisos.
+   * Single-flight: a cron request that arrives while another run is still
+   * in progress (late cron firing twice, GitHub retry) receives the
+   * same promise instead of running again on top and repeating notifications.
    */
   run(now = new Date()): Promise<ReminderRunResult> {
     if (this.inFlight) return this.inFlight;
@@ -159,9 +159,9 @@ export class RemindersService {
     const tasks = await this.loadCandidateTasks(window);
 
     const nowMinutes = getLisbonNow().nowMinutes;
-    // Um lembrete por prazo: a apresentacao (`date`) e, num trabalho em duas
-    // fases, a entrega. SentReminder e por [task, dia], por isso os dois
-    // saem cada um no seu dia sem se pisarem.
+    // One reminder per deadline: the presentation (`date`) and, for a two-phase
+    // assignment, the submission. SentReminder is per [task, day], so each of
+    // the two goes out on its own day without clashing.
     const inWindow = (d: Date | null): d is Date =>
       d !== null && d > window.gt && d <= window.lte;
     const dues = tasks.flatMap((task) =>
@@ -233,9 +233,9 @@ export class RemindersService {
         )) > 0;
       if (emailed) result.usersEmailed += 1;
       if (pushed) result.usersPushed += 1;
-      // Basta um canal ter chegado ao user para nao repetir o lembrete.
-      // Se nenhum chegou (SMTP em baixo, sem dispositivos), tenta outra vez
-      // na proxima execucao.
+      // It is enough for one channel to have reached the user to not repeat the reminder.
+      // If none did (SMTP down, no devices), it tries again
+      // on the next run.
       if (!emailed && !pushed) continue;
 
       await this.prisma.sentReminder.createMany({
@@ -245,14 +245,14 @@ export class RemindersService {
       result.remindersSent += userTasks.length;
     }
 
-    // Falha nos lembretes de medicacao nao pode travar os de prazos (e
-    // vice-versa: estes ja correram).
+    // A failure in medication reminders must not block the deadline ones (and
+    // vice versa: those have already run).
     try {
       result.medicationUsersPushed =
         await this.medicationsService.sendDueReminders();
     } catch (error) {
       this.logger.warn(
-        `Lembretes de medicacao falharam: ${(error as Error).message}`,
+        `Medication reminders failed: ${(error as Error).message}`,
       );
     }
 
@@ -261,7 +261,7 @@ export class RemindersService {
         await this.personalNotesService.sendDueReminders(now);
     } catch (error) {
       this.logger.warn(
-        `Lembretes pessoais falharam: ${(error as Error).message}`,
+        `Personal reminders failed: ${(error as Error).message}`,
       );
     }
 
@@ -270,7 +270,7 @@ export class RemindersService {
         await this.absenceLimitReminders.sendWeeklyReminders();
     } catch (error) {
       this.logger.warn(
-        `Aviso de limite de faltas falhou: ${(error as Error).message}`,
+        `Absence limit notification failed: ${(error as Error).message}`,
       );
     }
 
@@ -279,20 +279,22 @@ export class RemindersService {
         await this.streakRiskReminders.sendReminders();
     } catch (error) {
       this.logger.warn(
-        `Aviso de streak em risco falhou: ${(error as Error).message}`,
+        `Streak at risk notification failed: ${(error as Error).message}`,
       );
     }
 
     try {
       result.dueTodayUsersPushed = await this.dueTodayReminders.sendReminders();
     } catch (error) {
-      this.logger.warn(`Resumo do dia falhou: ${(error as Error).message}`);
+      this.logger.warn(`Daily summary failed: ${(error as Error).message}`);
     }
 
     try {
       result.moneyUsersPushed = await this.moneyReminders.sendReminders();
     } catch (error) {
-      this.logger.warn(`Aviso de dinheiro falhou: ${(error as Error).message}`);
+      this.logger.warn(
+        `Money notification failed: ${(error as Error).message}`,
+      );
     }
 
     try {
@@ -300,7 +302,7 @@ export class RemindersService {
         await this.budgetAlertReminders.sendReminders();
     } catch (error) {
       this.logger.warn(
-        `Aviso de orcamento falhou: ${(error as Error).message}`,
+        `Budget notification failed: ${(error as Error).message}`,
       );
     }
 
@@ -308,7 +310,9 @@ export class RemindersService {
       result.almostThereUsersPushed =
         await this.gradeAlmostThere.sendReminders();
     } catch (error) {
-      this.logger.warn(`Aviso quase la falhou: ${(error as Error).message}`);
+      this.logger.warn(
+        `Almost there notification failed: ${(error as Error).message}`,
+      );
     }
 
     try {
@@ -316,28 +320,28 @@ export class RemindersService {
         await this.accountAnniversary.sendReminders();
     } catch (error) {
       this.logger.warn(
-        `Aviso de aniversario falhou: ${(error as Error).message}`,
+        `Anniversary notification failed: ${(error as Error).message}`,
       );
     }
 
     try {
       result.monthlyDigestSent = await this.monthlyDigest.sendDigests();
     } catch (error) {
-      this.logger.warn(`Resumo mensal falhou: ${(error as Error).message}`);
+      this.logger.warn(`Monthly summary failed: ${(error as Error).message}`);
     }
 
-    // Limpeza dos pads sem edicoes ha 90 dias; falhar aqui nao para os
-    // lembretes (ja enviados acima).
+    // Cleanup of pads with no edits for 90 days; a failure here does not stop the
+    // reminders (already sent above).
     try {
       result.expiredPadsDeleted = await this.padsService.deleteExpired(now);
     } catch (error) {
       this.logger.warn(
-        `Limpeza de pads expirados falhou: ${(error as Error).message}`,
+        `Expired pads cleanup failed: ${(error as Error).message}`,
       );
     }
 
-    // Sessoes de dispositivo com o refresh expirado ou revogadas ha dias
-    // (ver deleteStaleUserSessions): a tabela nao cresce para sempre.
+    // Device sessions with an expired refresh token or revoked days ago
+    // (see deleteStaleUserSessions): the table does not grow forever.
     try {
       result.staleSessionsDeleted = await deleteStaleUserSessions(
         this.prisma,
@@ -345,12 +349,12 @@ export class RemindersService {
       );
     } catch (error) {
       this.logger.warn(
-        `Limpeza de sessoes expiradas falhou: ${(error as Error).message}`,
+        `Expired sessions cleanup failed: ${(error as Error).message}`,
       );
     }
 
-    // Marcadores de avisos periodicos (SentNotification) ja fora de qualquer
-    // periodo ativo: a tabela nao cresce para sempre.
+    // Periodic notification markers (SentNotification) already outside any
+    // active period: the table does not grow forever.
     try {
       result.sentNotificationsPurged =
         await this.sentNotifications.purgeOlderThan(
@@ -359,21 +363,21 @@ export class RemindersService {
         );
     } catch (error) {
       this.logger.warn(
-        `Limpeza de marcadores de avisos falhou: ${(error as Error).message}`,
+        `Notification markers cleanup failed: ${(error as Error).message}`,
       );
     }
 
     this.logger.log(
-      `Lembretes: ${result.remindersSent} tasks, ${result.usersEmailed} por email, ${result.usersPushed} por push`,
+      `Reminders: ${result.remindersSent} tasks, ${result.usersEmailed} by email, ${result.usersPushed} by push`,
     );
     return result;
   }
 
   /**
-   * Tasks com prazo na janela e ainda sem lembrete (B-39). Primeiro o
-   * Postgres devolve so os ids pendentes (o NOT EXISTS no SentReminder, ver
-   * reminders.sql.ts); depois o Prisma le os dados em lotes, com os mesmos
-   * filtros de sempre. As ja avisadas nunca chegam a sair da BD.
+   * Tasks with a deadline in the window and still without a reminder (B-39). First
+   * Postgres returns only the pending ids (the NOT EXISTS on SentReminder, see
+   * reminders.sql.ts); then Prisma reads the data in batches, with the same
+   * filters as always. Already notified ones never leave the DB.
    */
   private async loadCandidateTasks(
     window: ReminderWindow,
@@ -388,9 +392,9 @@ export class RemindersService {
         where: {
           id: { in: ids.slice(start, start + TASKS_PAGE_SIZE) },
           progressStatus: { not: 'COMPLETED' },
-          // A entrega de um trabalho em duas fases tambem tem lembrete.
+          // The submission of a two-phase assignment also has a reminder.
           OR: [{ date: window }, { submissionDate: window }],
-          // Data por marcar/surpresa e so um palpite: "falta 1 dia" mentia.
+          // An unscheduled/surprise date is only a guess: "1 day left" would be lying.
           ...FIRM_DATE_WHERE,
           user: {
             OR: [
@@ -416,7 +420,7 @@ export class RemindersService {
     );
   }
 
-  /** Instante a partir do qual o lembrete pode sair. */
+  /** Instant from which the reminder can go out. */
   private remindAt(date: Date): Date {
     if (!this.isDateOnly(date)) return new Date(date.getTime() - TIMED_LEAD_MS);
     const dayBefore = new Date(date.getTime() - 24 * MS_PER_HOUR);
@@ -447,10 +451,10 @@ export class RemindersService {
     nowMinutes: number,
   ): boolean {
     const { quietHoursStart: start, quietHoursEnd: end } = user;
-    // Só valem os dois juntos (ver comentário no schema).
+    // They only count when both are set (see comment in the schema).
     if (start === null || end === null || start === end) return false;
     return start < end
       ? nowMinutes >= start && nowMinutes < end
-      : nowMinutes >= start || nowMinutes < end; // janela que passa a meia-noite
+      : nowMinutes >= start || nowMinutes < end; // window that crosses midnight
   }
 }

@@ -15,9 +15,9 @@ interface UserStatusModalProps {
   onCancel: () => void;
 }
 
-// Default de 7 dias a partir de agora, no formato que <input type="date">
-// espera (YYYY-MM-DD) - só usado como valor inicial do campo, o admin
-// pode mudar livremente antes de submeter.
+// Default of 7 days from now, in the format <input type="date"> expects
+// (YYYY-MM-DD). Only used as the initial field value, the admin can
+// change it freely before submitting.
 function defaultUntilDate(): string {
   const d = new Date();
   d.setDate(d.getDate() + 7);
@@ -35,8 +35,8 @@ export default function UserStatusModal({ target, mode, isSubmitting, onSubmit, 
     e.preventDefault();
     if (!reason.trim()) return;
     if (!isBan && !until) return;
-    // Meio-dia local, mesmo raciocínio que NotebookEntryEditor.tsx: evita
-    // a data escolhida "saltar" um dia por arredondamento UTC.
+    // Local noon, same reasoning as NotebookEntryEditor.tsx: prevents the
+    // chosen date from "jumping" a day due to UTC rounding.
     onSubmit({ reason: reason.trim(), until: isBan ? undefined : `${until}T12:00:00` });
   };
 

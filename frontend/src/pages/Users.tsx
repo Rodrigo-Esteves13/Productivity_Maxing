@@ -36,7 +36,7 @@ const SORT_LABEL_KEY: Record<UserSortKey, string> = {
   name: 'ux4adm2.users.sortName',
   joined: 'ui.joined',
 };
-// Cada chave comeca no sentido mais util: nomes de A a Z, adesoes mais recentes primeiro.
+// Each key starts in the most useful direction: names A to Z, newest sign-ups first.
 const SORT_DEFAULT_DIRECTION: Record<UserSortKey, SortDirection> = { name: 'asc', joined: 'desc' };
 
 export default function Users() {
@@ -49,7 +49,7 @@ export default function Users() {
   const [statusFilter, setStatusFilter] = useState<AllOr<UserStatus>>(ALL_FILTER);
   const [sortKey, setSortKey] = useState<UserSortKey>('name');
   const [direction, setDirection] = useState<SortDirection>(SORT_DEFAULT_DIRECTION.name);
-  // Nome, email ou codigo de amigo (ex.: alguem denuncia um codigo).
+  // Name, email or friend code (e.g. someone reports a code).
   const search = useDebouncedValue(query, USER_SEARCH_DEBOUNCE_MS);
 
   const {
@@ -86,8 +86,8 @@ export default function Users() {
   const isSearching = search.trim().length > 0;
   const isNarrowed = isSearching || roleFilter !== ALL_FILTER || statusFilter !== ALL_FILTER;
 
-  // O filtro repete-se aqui para uma linha editada (ex.: banida) sair logo da
-  // lista; a ordem vem do servidor.
+  // The filter is repeated here so an edited row (e.g. banned) leaves the
+  // list right away; the order comes from the server.
   const matching = useMemo(
     () => filterUsers(users, { role: roleFilter, status: statusFilter }),
     [users, roleFilter, statusFilter],

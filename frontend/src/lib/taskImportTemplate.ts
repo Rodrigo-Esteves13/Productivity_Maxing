@@ -1,10 +1,10 @@
 import { escapeCsvField } from '../utils/taskExportFormats';
 
-// CSV modelo da importacao de tarefas. Os cabecalhos sao os nomes ingleses
-// que utils/parseTaskImportFile.ts aceita (independentes da lingua da app).
+// Template CSV for task import. The headers are the English names
+// that utils/parseTaskImportFile.ts accepts (independent of the app language).
 export const TASK_IMPORT_TEMPLATE_FILENAME = 'tasks-import-template.csv';
 export const TASK_IMPORT_TEMPLATE_MIME = 'text/csv;charset=utf-8';
-// Excel so le UTF-8 (acentos) quando o ficheiro comeca com BOM.
+// Excel only reads UTF-8 (accents) when the file starts with a BOM.
 const UTF8_BOM = '﻿';
 const CSV_LINE_BREAK = '\r\n';
 

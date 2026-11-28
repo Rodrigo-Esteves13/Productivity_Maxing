@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Deteta se o browser está online/offline via navigator.onLine + eventos
- * 'online'/'offline'. Usado pelo OfflineBanner para nunca deixar o user
- * confundir dados cacheados (stale) com dados atuais da API.
+ * Detects whether the browser is online/offline through navigator.onLine + the
+ * 'online'/'offline' events. Used by OfflineBanner so the user is never left
+ * confusing cached (stale) data with current API data.
  */
 export function useOnlineStatus(): boolean {
   const [isOnline, setIsOnline] = useState(navigator.onLine);

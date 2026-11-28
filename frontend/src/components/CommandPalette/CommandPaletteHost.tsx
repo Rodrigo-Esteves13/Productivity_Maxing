@@ -18,18 +18,18 @@ function focusedOutsidePalette(): HTMLElement | null {
   return active.closest(PALETTE_ROOT_SELECTOR) ? null : active;
 }
 
-// Parte leve da paleta, montada sempre: so o atalho e o evento de abrir.
-// A paleta em si (pesquisa, quick add, notebook) vem num chunk proprio,
-// pre-carregado no tempo livre para o primeiro Ctrl+K nao esperar. Depois
-// de aberta uma vez fica montada, para guardar as tasks ja carregadas.
+// Light part of the palette, always mounted: only the shortcut and the open event.
+// The palette itself (search, quick add, notebook) comes in its own chunk,
+// preloaded during idle time so the first Ctrl+K does not wait. After
+// being opened once it stays mounted, to keep the already loaded tasks.
 export default function CommandPaletteHost() {
   const { isAuthenticated } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const { enabled: shortcutsEnabled } = usePaletteShortcutsPref();
-  // Elemento que tinha o foco antes de a paleta abrir: a ajuda aberta pelo
-  // comando da paleta devolve-lhe o foco ao fechar (a paleta ja nao existe).
+  // Element that had focus before the palette opened: the help opened by the
+  // palette command returns focus to it on close (the palette no longer exists).
   const beforePaletteRef = useRef<HTMLElement | null>(null);
   const helpReturnFocusRef = useRef<HTMLElement | null>(null);
   const openHelp = useCallback(() => setIsHelpOpen(true), []);
@@ -44,10 +44,10 @@ export default function CommandPaletteHost() {
     if (target?.isConnected) target.focus();
   }, []);
 
-  // "?" e "g" + letra: so com sessao iniciada e a preferencia ligada.
+  // "?" and "g" + letter: only with an active session and the preference on.
   usePaletteShortcuts(isAuthenticated && shortcutsEnabled, openHelp);
 
-  // A entrada "Keyboard shortcuts" da paleta abre a ajuda por evento.
+  // The palette entry "Keyboard shortcuts" opens the help via an event.
   useEffect(() => {
     if (!isAuthenticated) return;
     window.addEventListener(OPEN_SHORTCUTS_HELP_EVENT, openHelpFromPalette);

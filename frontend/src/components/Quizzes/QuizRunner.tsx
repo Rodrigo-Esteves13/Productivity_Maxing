@@ -26,19 +26,19 @@ import {
 const TICK_MS = 500;
 const CHOICE_KINDS = new Set(['single', 'multi', 'truefalse']);
 const MAX_OPTION_KEY = 8;
-// Ultimo minuto do exame: o relogio fica vermelho.
+// Last minute of the exam: the clock turns red.
 const LOW_TIME_MS = 60 * MS_PER_SECOND;
 
 interface QuizRunnerProps {
   questions: Map<string, QuizQuestion>;
   session: QuizSession;
   onChange: (session: QuizSession) => void;
-  // countBlanks: as em branco contam como erradas (senao so contam as respondidas).
+  // countBlanks: blank ones count as wrong (otherwise only answered ones count).
   onFinish: (countBlanks?: boolean) => void;
 }
 
-// Respondida so depois de o aluno mexer: uma pergunta de ordenar ja vem
-// preenchida e nao pode parecer respondida (nem marcada) logo no inicio.
+// Answered only after the student interacts: an ordering question already comes
+// filled in and must not look answered (nor marked) right at the start.
 const isTouchedAnswer = (q: QuizQuestion, item: SessionItem) => (item.touched ?? false) && isAnswered(q, item.response);
 
 function dotClass(q: QuizQuestion, item: SessionItem, isCurrent: boolean, instant: boolean): string {
@@ -55,7 +55,7 @@ function dotClass(q: QuizQuestion, item: SessionItem, isCurrent: boolean, instan
   return `${state}${flag}${current}`;
 }
 
-// Exame (tempo total, feedback no fim) ou pratica/erradas (feedback logo).
+// Exam (total time, feedback at the end) or practice/wrong ones (immediate feedback).
 export default function QuizRunner({ questions, session, onChange, onFinish }: QuizRunnerProps) {
   const { t } = useI18n();
   const now = useNow(TICK_MS).getTime();
@@ -70,16 +70,16 @@ export default function QuizRunner({ questions, session, onChange, onFinish }: Q
     [session.items, questions],
   );
 
-  // Respondidas de verdade (como na correcao): mexidas no exame, confirmadas na pratica.
+  // Actually answered (as in grading): touched in exam, confirmed in practice.
   const doneCount = useMemo(
     () => session.items.filter((it) => { const q = questions.get(it.id); return q ? wasAnswered(q, it, session.mode) : false; }).length,
     [session.items, session.mode, questions],
   );
   const [askEnd, setAskEnd] = useState(false);
-  // Terminar com perguntas por responder pergunta primeiro o que fazer com elas.
+  // Finishing with unanswered questions first asks what to do with them.
   const requestFinish = useCallback(() => (doneCount < total ? setAskEnd(true) : onFinish()), [doneCount, total, onFinish]);
 
-  // Tentativa retomada (refresh ou site fechado): o tempo fechado nao gasta exame.
+  // Resumed attempt (refresh or closed site): closed time does not consume exam time.
   const mountSession = useRef(session);
   const [resumed, setResumed] = useState(false);
   useEffect(() => {
@@ -88,17 +88,17 @@ export default function QuizRunner({ questions, session, onChange, onFinish }: Q
     setResumed(true);
   }, [onChange]);
 
-  // Sinal de vida: um salto grande no proximo arranque quer dizer pagina fechada.
+  // Heartbeat: a large jump on the next start means the page was closed.
   useVisibleInterval(() => onChange(heartbeatSession(session)), QUIZ_HEARTBEAT_MS, { enabled: resumed });
 
-  // Toda a interacao passa por touchSession (tempo ativo, sem pausas longas).
+  // All interaction goes through touchSession (active time, without long pauses).
   const touch = useCallback((next: QuizSession) => onChange(touchSession(next)), [onChange]);
   const patchItem = useCallback(
     (patch: Partial<SessionItem>) =>
       touch({ ...session, items: session.items.map((it, i) => (i === session.index ? { ...it, ...patch } : it)) }),
     [touch, session],
   );
-  // O tempo ate aqui vai para a pergunta que se deixa, so depois muda o indice.
+  // The time so far goes to the question being left, only then the index changes.
   const go = useCallback((index: number) => onChange({ ...touchSession(session), index }), [onChange, session]);
   const setResponse = (response: QuizResponse) => patchItem({ response, touched: true });
 
@@ -113,13 +113,13 @@ export default function QuizRunner({ questions, session, onChange, onFinish }: Q
     if (resumed && remainingMs === 0) onFinish();
   }, [resumed, remainingMs, onFinish]);
 
-  // Teclado como no quiz de exemplo: 1-8 escolhe a opcao, Enter avanca.
+  // Keyboard as in the example quiz: 1-8 picks the option, Enter advances.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      // Enter avanca em todos os tipos: resposta escrita, select de associar e
-      // as setas de ordenar (sem mexer outra vez no item). So o aviso de
-      // terminar e as areas de texto longo ficam com o Enter normal.
+      // Enter advances in all types: typed answer, matching select and
+      // the ordering arrows (without moving the item again). Only the finish
+      // warning and long text areas keep the normal Enter.
       if (e.key === 'Enter') {
         if (target?.tagName === 'TEXTAREA' || target?.closest('[role=alertdialog]')) return;
         e.preventDefault();
@@ -203,7 +203,7 @@ export default function QuizRunner({ questions, session, onChange, onFinish }: Q
         <p className="mb-2 text-xs uppercase tracking-wide text-neutral-500">
           {stripQuizMarkdown(question.topic)} · {t(`quizzes.kind.${question.kind}`)}
         </p>
-        {/* key: cada pergunta monta de novo (foco automatico na resposta escrita). */}
+        {/* key: each question remounts (autofocus on the typed answer). */}
         <QuestionView key={item.id} question={question} item={item} onChange={setResponse} reveal={instant && item.checked} />
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">

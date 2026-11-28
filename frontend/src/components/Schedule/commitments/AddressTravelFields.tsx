@@ -21,15 +21,15 @@ interface AddressTravelFieldsProps {
   onAddressChange: (value: string) => void;
   mode: CommuteMode;
   onModeChange: (value: CommuteMode) => void;
-  // Minutos casa -> morada calculados pelo Google Maps (preenche o campo de
-  // viagem do formulario que usa isto).
+  // Home -> address minutes computed by Google Maps (fills the travel field
+  // of the form that uses this).
   onEstimated: (minutes: number) => void;
 }
 
-// Morada + meio de transporte + "Calcular automaticamente" (casa -> morada).
-// Partilhado pelo formulario de locais (trabalho, ginasio) e pelo de eventos
-// pontuais. A morada tambem serve ao itinerario do dia: entre duas coisas
-// seguidas a app calcula a viagem direta em vez de mandar para casa.
+// Address + transport mode + "Calculate automatically" (home -> address).
+// Shared by the places form (work, gym) and the one-off events
+// form. The address also serves the day itinerary: between two consecutive
+// things the app computes the direct trip instead of sending you home.
 export default function AddressTravelFields({
   address,
   onAddressChange,

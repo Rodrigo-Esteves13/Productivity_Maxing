@@ -1,4 +1,4 @@
-// TasksService e PushService puxam dependencias ESM que o jest nao transforma.
+// TasksService and PushService pull in ESM dependencies that jest does not transform.
 jest.mock('../push/push.service', () => ({ PushService: class {} }));
 jest.mock('../tasks/tasks.service', () => ({ TasksService: class {} }));
 
@@ -60,7 +60,7 @@ function setup(items = [item('i1', 't1'), item('i2', null, 1)]) {
 }
 
 describe('TaskPackItemsService', () => {
-  it('um pacote de outro user da 404 em todas as operacoes, sem escrever', async () => {
+  it('a pack of another user gives 404 on every operation, without writing', async () => {
     const { prisma, tasks, sync, service } = setup();
     for (const call of [
       () => service.list('intruso', 'p1'),
@@ -76,7 +76,7 @@ describe('TaskPackItemsService', () => {
     expect(sync.linkLegacyItems).not.toHaveBeenCalled();
   });
 
-  it('item que nao e do pacote da 404', async () => {
+  it('item that does not belong to the pack gives 404', async () => {
     const { service } = setup();
     await expect(
       service.update('owner', 'p1', 'outro', { title: 'x' }),
@@ -86,7 +86,7 @@ describe('TaskPackItemsService', () => {
     );
   });
 
-  it('com task de origem edita a task do dono e publica so esse item', async () => {
+  it('with a source task edits the owner task and publishes only that item', async () => {
     const { tasks, sync, service } = setup();
     await service.update('owner', 'p1', 'i1', { title: 'Novo' });
     expect(tasks.update).toHaveBeenCalledWith(
@@ -99,7 +99,7 @@ describe('TaskPackItemsService', () => {
     expect(sync.propagate).not.toHaveBeenCalled();
   });
 
-  it('sem origem propaga a diferenca mantendo o mesmo item', async () => {
+  it('without a source propagates the difference keeping the same item', async () => {
     const { tasks, sync, service } = setup();
     await service.update('owner', 'p1', 'i2', { weightPercentage: null });
     expect(tasks.update).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe('TaskPackItemsService', () => {
     ]);
   });
 
-  it('sem origem, a entrega nao pode ficar depois da nova data', async () => {
+  it('without a source, the submission cannot be after the new date', async () => {
     const { service, sync } = setup([
       { ...item('i2', null), submissionDate: DUE },
     ]);
@@ -121,7 +121,7 @@ describe('TaskPackItemsService', () => {
     expect(sync.propagate).not.toHaveBeenCalled();
   });
 
-  it('nao junta uma task ja no pacote nem passa o limite', async () => {
+  it('does not add a task already in the pack nor exceed the limit', async () => {
     const { prisma, service } = setup();
     await expect(
       service.add('owner', 'p1', { taskIds: ['t1'] }),
@@ -134,7 +134,7 @@ describe('TaskPackItemsService', () => {
     expect(prisma.taskPackItem.createMany).not.toHaveBeenCalled();
   });
 
-  it('so junta tasks do proprio dono, no fim do pacote', async () => {
+  it('only adds tasks of the owner, at the end of the pack', async () => {
     const { prisma, service } = setup();
     await expect(
       service.add('owner', 'p1', { taskIds: ['alheia'] }),
@@ -168,7 +168,7 @@ describe('TaskPackItemsService', () => {
     });
   });
 
-  it('nao deixa o pacote vazio; remover filtra por pacote e dono', async () => {
+  it('does not leave the pack empty; removing filters by pack and owner', async () => {
     const single = setup([item('i1', 't1')]);
     await expect(
       single.service.remove('owner', 'p1', 'i1'),

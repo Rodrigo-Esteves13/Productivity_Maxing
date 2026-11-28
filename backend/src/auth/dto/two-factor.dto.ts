@@ -1,6 +1,6 @@
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
-// Código de 6 dígitos da app OU código de recuperação (xxxxx-xxxxx).
+// 6-digit code from the app OR recovery code (xxxxx-xxxxx).
 export class TwoFactorCodeDto {
   @IsString()
   @IsNotEmpty()
@@ -9,7 +9,7 @@ export class TwoFactorCodeDto {
 }
 
 export class TwoFactorLoginDto extends TwoFactorCodeDto {
-  // Token curto devolvido pelo login quando a conta tem 2FA.
+  // Short token returned by login when the account has 2FA.
   @IsString()
   @IsNotEmpty()
   @MaxLength(2000)

@@ -19,7 +19,7 @@ function StrokePath({ stroke }: { stroke: Stroke }) {
   );
 }
 
-// Tracos ja terminados mais o que esta a ser desenhado agora.
+// Finished strokes plus the one being drawn now.
 export default function CanvasStrokesLayer({ strokes, currentStroke }: CanvasStrokesLayerProps) {
   return (
     <>

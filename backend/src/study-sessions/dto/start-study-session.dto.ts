@@ -1,4 +1,10 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  IsDateString,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class StartStudySessionDto {
@@ -27,4 +33,13 @@ export class StartStudySessionDto {
   @IsString()
   @MaxLength(500)
   note?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-10-05T14:55:00.000Z',
+    description:
+      'End of the planned focus block (countdown / Pomodoro). The server sends a push when it ends, even with the phone locked. Capped server-side; later heartbeats can correct it.',
+  })
+  @IsOptional()
+  @IsDateString()
+  plannedEndAt?: string;
 }

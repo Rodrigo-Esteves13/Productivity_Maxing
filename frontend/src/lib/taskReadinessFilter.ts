@@ -1,7 +1,7 @@
 import type { Task } from "../types/models";
 import { hasFirmDate, isLocked } from "./taskReadiness";
 
-// Valores dos filtros de esforco e de prontidao do Dashboard ('' = sem filtro).
+// Values of the effort and readiness filters of the Dashboard ('' = no filter).
 export const EFFORT_FILTER_NONE = "NONE";
 
 export const READINESS_FILTERS = ["ready", "locked", "dateTbd"] as const;
@@ -12,9 +12,9 @@ type ReadinessFields = Pick<
   "effort" | "isBlocked" | "availableFrom" | "dateCertainty"
 >;
 
-// locked  = bloqueada a mao ou ainda nao abriu (availableFrom no futuro)
-// dateTbd = data por marcar ou surpresa (so um palpite)
-// ready   = da para comecar (nao bloqueada) e com prazo real
+// locked  = locked by hand or not open yet (availableFrom in the future)
+// dateTbd = date not set or surprise (only a guess)
+// ready   = can be started (not locked) and with a real deadline
 const READINESS_PREDICATES: Record<
   ReadinessFilter,
   (task: ReadinessFields, now: Date) => boolean
@@ -24,7 +24,7 @@ const READINESS_PREDICATES: Record<
   dateTbd: (task) => !hasFirmDate(task),
 };
 
-/** Filtro por esforco: '' = todos, NONE = sem esforco definido, senao igual. */
+/** Effort filter: '' = all, NONE = no effort set, otherwise exact match. */
 export function matchesEffortFilter(
   task: Partial<Pick<Task, "effort">>,
   filter: string,
@@ -34,7 +34,7 @@ export function matchesEffortFilter(
   return task.effort === filter;
 }
 
-/** Filtro por bloqueada / abre mais tarde / data por marcar. Valor desconhecido = sem filtro. */
+/** Filter by locked / opens later / date not set. Unknown value = no filter. */
 export function matchesReadinessFilter(
   task: ReadinessFields,
   filter: string,

@@ -9,7 +9,7 @@ import { resolveStudyMinutes } from '../common/session-minutes.util';
 import { absenceShare, MIN_HELD_CLASSES } from '../schedule/absence-limit.util';
 import type { SubjectAttendance } from '../schedule/attendance-summary.util';
 
-// Funcoes puras (sem BD) que transformam linhas da BD no CourseRiskInput.
+// Pure functions (no DB) that turn DB rows into the CourseRiskInput.
 
 export interface RiskTaskRow {
   title: string;
@@ -33,15 +33,16 @@ export interface RiskComponentRow {
 }
 
 /**
- * Tasks com peso ou nota + componentes de nota -> componentes do motor.
- * Uma serie recorrente (mesmo titulo) vale o peso UMA vez, com a media das
- * ocorrencias avaliadas e o maior peso: a mesma regra de
- * grade-average.util.ts (collapseRecurringSeries) e do weight-budget.ts.
- * Task sem peso nao e componente (nao conta nada para o risco, ao contrario
- * das medias simples): senao virava um componente de 1% que disparava as
- * regras duras (nota minima por componente) com muito pouca informacao.
- * roundInterimGrades (opcao do programa): cada nota de task e de componente
- * e arredondada ao inteiro antes de qualquer conta (15.5 conta como 16).
+ * Tasks with weight or grade + grade components -> engine components.
+ * A recurring series (same title) is worth the weight ONCE, with the average
+ * of the graded occurrences and the largest weight: the same rule as
+ * grade-average.util.ts (collapseRecurringSeries) and weight-budget.ts.
+ * A task without weight is not a component (counts nothing for the risk,
+ * unlike the simple averages): otherwise it became a 1% component that
+ * triggered the hard rules (minimum grade per component) with very little
+ * information.
+ * roundInterimGrades (program option): each task and component grade is
+ * rounded to an integer before any calculation (15.5 counts as 16).
  */
 export function buildRiskComponents(
   rawTasks: RiskTaskRow[],
@@ -105,11 +106,12 @@ export function buildRiskComponents(
 }
 
 /**
- * Minutos estudados vs estimados, so sobre tasks "ja vencidas": a data ja
- * passou, ou estao concluidas, ou ja tem nota. As futuras ficam de fora
- * (nos dois lados), senao o inicio do semestre parecia sempre pouco estudo.
- * So conta tasks com estimativa; sem nenhuma, os dois ficam null (o motor
- * ignora o sinal). Os valores sao minutos inteiros.
+ * Studied vs estimated minutes, only over "already due" tasks: the date has
+ * passed, or they are completed, or they already have a grade. Future ones are
+ * left out (on both sides), otherwise the start of the semester always looked
+ * like little study.
+ * Only counts tasks with an estimate; with none, both are null (the engine
+ * ignores the signal). The values are whole minutes.
  */
 export function isTaskDue(task: RiskTaskRow, now: Date): boolean {
   return (
@@ -146,9 +148,9 @@ export function sumPostponed(tasks: RiskTaskRow[]): number {
 }
 
 /**
- * Percentagem de faltas da cadeira, somando todos os textos de horario
- * ligados a ela. null se nao ha aulas dadas suficientes (com poucas aulas
- * 1 falta ja seria uma percentagem enorme).
+ * Absence percentage of the course, adding up all timetable texts linked to
+ * it. null if there are not enough classes given (with few classes
+ * 1 absence would already be a huge percentage).
  */
 export function areaAbsenceShare(rows: SubjectAttendance[]): number | null {
   if (rows.length === 0) return null;

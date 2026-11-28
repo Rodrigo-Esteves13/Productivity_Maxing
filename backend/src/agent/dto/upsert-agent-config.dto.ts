@@ -19,9 +19,9 @@ import {
 } from '@prisma/client';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
-// Progresso mínimo aceite em minProgressStatus - COMPLETED não faz sentido
-// como "threshold de atraso" (é o oposto), por isso fica de fora da lista
-// aceite mesmo sendo um valor válido do enum ProgressStatus no schema.
+// Minimum progress accepted in minProgressStatus. COMPLETED makes no sense
+// as a "lateness threshold" (it is the opposite), so it is left out of the
+// accepted list even though it is a valid value of the ProgressStatus enum in the schema.
 const ALLOWED_MIN_PROGRESS_STATUS = [
   ProgressStatus.AHEAD,
   ProgressStatus.ON_TRACK,
@@ -52,7 +52,7 @@ export class UpsertAgentConfigDto {
     enum: Difficulty,
     nullable: true,
     example: Difficulty.HARD,
-    description: 'null desativa esta regra',
+    description: 'null disables this rule',
   })
   @IsOptional()
   @ValidateIf((o: UpsertAgentConfigDto) => o.minDifficultyToday !== null)
@@ -77,7 +77,7 @@ export class UpsertAgentConfigDto {
     nullable: true,
     example: ProgressStatus.BEHIND,
     description:
-      'null desativa esta regra. COMPLETED não é um valor aceite aqui.',
+      'null disables this rule. COMPLETED is not an accepted value here.',
   })
   @IsOptional()
   @ValidateIf((o: UpsertAgentConfigDto) => o.minProgressStatus !== null)

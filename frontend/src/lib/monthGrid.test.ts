@@ -5,7 +5,7 @@ const utc = (key: string) => new Date(`${key}T00:00:00Z`);
 
 describe('monthGridDays', () => {
   it('starts on the Monday before day 1 and ends on the Sunday after the last day', () => {
-    // Outubro 2026 comeca numa quinta e acaba num sabado.
+    // October 2026 starts on a Thursday and ends on a Saturday.
     const days = monthGridDays(utc('2026-10-01'));
     expect(days[0].key).toBe('2026-09-28');
     expect(days[days.length - 1].key).toBe('2026-11-01');

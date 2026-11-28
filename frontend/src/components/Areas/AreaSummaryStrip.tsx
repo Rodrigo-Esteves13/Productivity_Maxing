@@ -4,11 +4,11 @@ import { useI18n } from '../../i18n/useI18n';
 
 interface AreaSummaryStripProps {
   summary: AreaSummary;
-  // Tarefas e risco ainda a chegar: esses mosaicos ficam em esqueleto.
+  // Tasks and risk still arriving: those tiles stay as skeletons.
   overviewLoading: boolean;
 }
 
-// Mesmo mosaico de numero do WeeklyReview (Stat), com algarismos tabulares.
+// Same number tile as WeeklyReview (Stat), with tabular figures.
 function Tile({ label, value, sub, valueClassName = 'text-white' }: { label: string; value: string; sub?: string; valueClassName?: string }) {
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-3 in-data-[theme=light]:shadow-sm">
@@ -31,7 +31,7 @@ function TileSkeleton() {
   );
 }
 
-// Reserva o espaco da faixa inteira enquanto as areas carregam (4 mosaicos).
+// Reserves the space of the whole strip while the areas load (4 tiles).
 export function AreaSummaryStripSkeleton() {
   return (
     <div aria-hidden="true" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -43,8 +43,8 @@ export function AreaSummaryStripSkeleton() {
   );
 }
 
-// Numeros da pagina Areas: total, ligadas, tarefas abertas e cadeiras em
-// risco. Os mosaicos sem dados nao aparecem.
+// Numbers of the Areas page: total, active, open tasks and courses at
+// risk. Tiles without data do not appear.
 export default function AreaSummaryStrip({ summary, overviewLoading }: AreaSummaryStripProps) {
   const { t, lang } = useI18n();
   const format = (value: number) => new Intl.NumberFormat(lang).format(value);

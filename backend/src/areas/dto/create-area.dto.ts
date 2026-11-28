@@ -40,7 +40,7 @@ export class CreateAreaDto {
   @ApiPropertyOptional({
     example: 6,
     description:
-      'Créditos (ECTS ou equivalente) desta cadeira. Opcional - nem todo o nível de ensino usa este conceito (ex: secundário). null/omitted = sem créditos definidos, entra com peso 1 no cálculo da média.',
+      'Credits (ECTS or equivalent) of this course. Optional - not every education level uses this concept (e.g. secondary school). null/omitted = no credits defined, enters the average calculation with weight 1.',
     nullable: true,
   })
   @IsOptional()

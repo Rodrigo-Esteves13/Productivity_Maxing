@@ -31,7 +31,7 @@ function addSpelling(
   perKey.set(key, entry);
 }
 
-/** Professor com mais aulas (por chave) e a sua grafia mais frequente. Empates por < simples. */
+/** Teacher with the most classes (by key) and their most frequent spelling. Ties by plain <. */
 function pickTeacherName(perKey: Map<string, Spelling>): string {
   let bestKey = '';
   let best: Spelling | null = null;
@@ -63,8 +63,8 @@ export class AreaTeachersService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Sincronizacao best-effort: uma falha nunca impede a leitura. Regista uma
-   * mensagem generica (sem o objeto de erro, que pode trazer dados do user).
+   * Best-effort sync: a failure never blocks the read. Logs a generic message
+   * (without the error object, which may carry user data).
    */
   async syncFromScheduleSafe(userId: string): Promise<void> {
     try {
@@ -76,7 +76,7 @@ export class AreaTeachersService {
     }
   }
 
-  /** Notas de docente do user (so as dele, nunca de outros). */
+  /** Teacher notes of the user (only their own, never from others). */
   async list(userId: string) {
     await this.syncFromScheduleSafe(userId);
     return this.prisma.areaTeacherNote.findMany({
@@ -86,14 +86,14 @@ export class AreaTeachersService {
   }
 
   /**
-   * Preenche o docente a partir do horario: por cadeira ligada ao horario
-   * (AreaScheduleLink), o professor mais frequente das aulas do user cuja
-   * disciplina esta ligada. Sem nota -> cria (autoFromSchedule=true); nota
-   * automatica -> atualiza se o nome mudou; nota manual NUNCA e tocada.
-   * Apagar uma nota automatica e permitido, mas volta a ser criada na
-   * proxima sincronizacao, a nao ser que o user grave um valor manual.
-   * Consultas em lote (sem N+1): ligacoes, contagens por (disciplina,
-   * professor) e notas existentes.
+   * Fills the teacher from the schedule: for each course linked to the schedule
+   * (AreaScheduleLink), the most frequent teacher of the user classes whose
+   * subject is linked. No note -> create (autoFromSchedule=true); automatic
+   * note -> update if the name changed; manual note is NEVER touched.
+   * Deleting an automatic note is allowed, but it is created again on the next
+   * sync, unless the user saves a manual value.
+   * Batched queries (no N+1): links, counts per (subject, teacher) and
+   * existing notes.
    */
   async syncFromSchedule(userId: string): Promise<void> {
     const links = await this.prisma.areaScheduleLink.findMany({
@@ -119,7 +119,7 @@ export class AreaTeachersService {
       select: { areaId: true, teacherName: true, autoFromSchedule: true },
     });
 
-    // subject -> (chave do professor -> grafias e n.o de aulas)
+    // subject -> (teacher key -> spellings and number of classes)
     const bySubject = new Map<string, Map<string, Spelling>>();
     for (const row of counts) {
       const name = row.professor?.trim().slice(0, TEACHER_NAME_MAX_LENGTH);
@@ -129,7 +129,7 @@ export class AreaTeachersService {
       bySubject.set(row.subject, perKey);
     }
 
-    // areaId -> professor mais frequente (agrupado por teacherKey).
+    // areaId -> most frequent teacher (grouped by teacherKey).
     const totals = new Map<string, Map<string, Spelling>>();
     for (const { areaId, scheduleSubject } of links) {
       const perKey = bySubject.get(scheduleSubject);
@@ -153,7 +153,7 @@ export class AreaTeachersService {
       )
         toUpdate.push({ areaId, teacherName });
     }
-    // Nota automatica sem aulas correspondentes ja nao tem origem: apaga.
+    // An automatic note without matching classes no longer has a source: delete.
     const staleAreaIds = notes
       .filter((n) => n.autoFromSchedule && !totals.has(n.areaId))
       .map((n) => n.areaId);
@@ -174,7 +174,7 @@ export class AreaTeachersService {
           ]
         : []),
       ...toUpdate.map(({ areaId, teacherName }) =>
-        // O filtro autoFromSchedule protege contra uma edicao manual em corrida.
+        // The autoFromSchedule filter protects against a racing manual edit.
         this.prisma.areaTeacherNote.updateMany({
           where: { userId, areaId, autoFromSchedule: true },
           data: { teacherName },
@@ -195,7 +195,7 @@ export class AreaTeachersService {
   }
 
   async set(userId: string, areaId: string, teacherName: string) {
-    // Oficial ou privada deste user; 404 igual nos dois casos (sem IDOR).
+    // Official or private to this user; same 404 in both cases (no IDOR).
     const area = await this.prisma.area.findFirst({
       where: { id: areaId, ...accessibleAreaWhere(userId) },
       select: { id: true },
@@ -210,20 +210,20 @@ export class AreaTeachersService {
     });
   }
 
-  /** Apagar uma nota que nao existe nao e erro. */
+  /** Deleting a note that does not exist is not an error. */
   async remove(userId: string, areaId: string): Promise<void> {
     await this.prisma.areaTeacherNote.deleteMany({ where: { userId, areaId } });
   }
 
   /**
-   * Por cadeira com docente: media do user com esse docente (OUTRAS cadeiras
-   * que partilham o nome, sem maiusculas/espacos) vs nas restantes cadeiras.
-   * Leave-one-out: a cadeira pontuada nunca entra na sua propria comparacao
-   * (as mesmas notas contariam duas vezes no risco). Sem outra cadeira do
-   * mesmo docente com notas, nao ha estatistica.
-   * Notas normalizadas para 0-1 pela escala do programa de cada periodo, para
-   * misturar programas com escalas diferentes. Cadeiras sem nota ou sem
-   * termo de comparacao ficam de fora.
+   * Per course with a teacher: user average with that teacher (OTHER courses
+   * that share the name, ignoring case/spaces) vs in the remaining courses.
+   * Leave-one-out: the scored course never enters its own comparison (the same
+   * grades would count twice in the risk). Without another course of the same
+   * teacher with grades, there is no statistic.
+   * Grades normalized to 0-1 by the scale of the program of each period, to mix
+   * programs with different scales. Courses without a grade or without a term of
+   * comparison are left out.
    */
   async teacherStatsForUser(
     userId: string,

@@ -1,4 +1,4 @@
-// S-17/S-20/S-22/S-31: metadados das rotas (sem levantar a app).
+// S-17/S-20/S-22/S-31: route metadata (without booting the app).
 import { ParseUUIDPipe } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { StudySessionsController } from './study-sessions.controller';
@@ -9,7 +9,7 @@ import {
 } from './study-sessions.constants';
 import { PREDICTION_ACCURACY_PER_MINUTE } from '../prediction/prediction.constants';
 
-// Chave do @nestjs/throttler para o limite do throttler "default".
+// @nestjs/throttler key for the limit of the "default" throttler.
 const THROTTLE_LIMIT_KEY = 'THROTTLER:LIMITdefault';
 
 type Handler = (...args: unknown[]) => unknown;

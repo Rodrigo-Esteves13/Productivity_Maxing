@@ -1,24 +1,24 @@
-// Parte cada dicionario em NUCLEO + RESTO (F-43).
+// Splits each dictionary into CORE + REST (F-43).
 //
-// Regra (verificavel, sem lista de chaves a manter a mao):
-// - O nucleo leva todas as chaves que o codigo "de arranque" pode usar: os
-//   ficheiros alcancaveis a partir de src/main.tsx por imports estaticos e por
-//   import() dinamicos, EXCETO os que passam por lazyWithPreload(). E o codigo
-//   que pode correr antes de o resto chegar (login, registo de rotas, hosts
-//   globais, toasts, modais globais, translateNow em utils, etc.).
-// - Tudo o que vem por lazyWithPreload() (paginas, paleta, modais pontuais) so
-//   monta depois de o dicionario inteiro estar carregado: o proprio
-//   lazyWithPreload espera por ele (ver src/lib/lazyWithPreload.ts).
-// - Chaves no codigo de arranque: cada string literal que e uma chave; cada
-//   literal com ponto que e prefixo de chaves ('ui.' + x); cada template
-//   `prefixo.${x}` (todas as chaves com esse prefixo). Chamadas t(variavel)
-//   dependem de a variavel vir de literais do mesmo codigo (que ja entram pela
-//   regra acima): cada uma tem de estar revista em REVIEWED_INDIRECT_CALLS, e
-//   o check-i18n falha se aparecer uma nova.
+// Rule (verifiable, with no key list to maintain by hand):
+// - The core takes all keys that "startup" code may use: the
+//   files reachable from src/main.tsx through static imports and
+//   dynamic import(), EXCEPT those going through lazyWithPreload(). That is the code
+//   that may run before the rest arrives (login, route registration, global
+//   hosts, toasts, global modals, translateNow in utils, etc.).
+// - Everything coming through lazyWithPreload() (pages, palette, one-off modals) only
+//   mounts after the whole dictionary is loaded: lazyWithPreload itself
+//   waits for it (see src/lib/lazyWithPreload.ts).
+// - Keys in startup code: each string literal that is a key; each
+//   literal with a dot that is a key prefix ('ui.' + x); each template
+//   `prefixo.${x}` (all keys with that prefix). t(variable) calls
+//   depend on the variable coming from literals in the same code (which already enter by the
+//   rule above): each one must be reviewed in REVIEWED_INDIRECT_CALLS, and
+//   check-i18n fails if a new one appears.
 //
-// Sem o plugin (vite dev, vitest) os ficheiros src/i18n/split/<lang>.core.ts
-// trazem o dicionario inteiro e os .rest.ts vem vazios: o comportamento e o
-// mesmo, so sem a divisao. O plugin so corre no build.
+// Without the plugin (vite dev, vitest) the src/i18n/split/<lang>.core.ts files
+// carry the whole dictionary and the .rest.ts ones are empty: the behaviour is the
+// same, only without the split. The plugin only runs in the build.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,24 +29,24 @@ export const SRC_DIR = fileURLToPath(new URL('../src/', import.meta.url));
 const MESSAGES_DIR = join(SRC_DIR, 'i18n', 'messages');
 const SPLIT_DIR = join(SRC_DIR, 'i18n', 'split');
 const ENTRY_FILE = join(SRC_DIR, 'main.tsx');
-// Quem carrega por aqui espera pelo dicionario inteiro antes de montar.
+// Whoever loads through here waits for the whole dictionary before mounting.
 const GATED_LOADERS = new Set(['lazyWithPreload']);
-// Funcoes de traducao cuja chave e verificada.
+// Translation functions whose key is checked.
 const TRANSLATE_FUNCTIONS = new Set(['t', 'translateNow']);
 const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', `${sep}index.ts`, `${sep}index.tsx`];
-// src/i18n/split/<lang>.<core|rest>.ts (id do Vite, com / ou \).
+// src/i18n/split/<lang>.<core|rest>.ts (Vite id, with / or \).
 const SPLIT_MODULE_ID = /[\\/]src[\\/]i18n[\\/]split[\\/](\w+)\.(core|rest)\.ts$/;
 
 export type SplitPart = 'core' | 'rest';
 
-// Chamadas t(variavel) no codigo de arranque, revistas uma a uma: a variavel
-// so pode ter valores que sao literais (ou templates com prefixo) em ficheiros
-// do proprio codigo de arranque, ou vir de codigo lazyWithPreload (que so
-// corre com o dicionario inteiro). Formato: 'caminho/em/src: expressao'.
-// Ao acrescentar uma, confirmar de onde vem o valor.
+// t(variable) calls in startup code, reviewed one by one: the variable
+// can only have values that are literals (or templates with prefix) in files
+// of the startup code itself, or come from lazyWithPreload code (which only
+// runs with the whole dictionary). Format: 'path/in/src: expression'.
+// When adding one, confirm where the value comes from.
 export const REVIEWED_INDIRECT_CALLS = new Set([
-  // Tabelas de rotulos (Record/arrays de literais no mesmo ficheiro ou num
-  // modulo de configuracao importado por ele).
+  // Label tables (Record/arrays of literals in the same file or in a
+  // configuration module imported by it).
   'components/Accessibility/BadgeUnlockWatcher.tsx: badgeLabelKey(badge)',
   'lib/taskReadiness.ts: hiddenKey',
   'utils/taskDateStatus.ts: noCountdownKey',
@@ -76,15 +76,15 @@ export const REVIEWED_INDIRECT_CALLS = new Set([
   'components/Home/FaqSection.tsx: item.question',
   'components/Home/FaqSection.tsx: item.answer',
   "components/Tasks/OnTimePrompt.tsx: isTwoPhase ? QUESTION_KEY[phase] : 'onTime.askSingle'",
-  // Vem das paginas (props): so corre dentro de paginas lazyWithPreload.
+  // Comes from the pages (props): only runs inside lazyWithPreload pages.
   'components/Layout/PageTrail.tsx: p.labelKey',
   'components/Layout/PageTrail.tsx: tabKey',
 ]);
 
-// ---------------------------------------------------------------------------
-// Dicionarios: lidos do codigo-fonte (sem executar), pela mesma ordem de
-// spread do index.ts de cada lingua. Formato fora do esperado -> erro (o build
-// falha em vez de gerar um dicionario errado).
+// -------------------------------------------------------------------------
+// Dictionaries: read from source code (without executing), in the same spread
+// order as each language's index.ts. Unexpected format -> error (the build
+// fails instead of generating a wrong dictionary).
 
 function parseFile(file: string): ts.SourceFile {
   const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -114,12 +114,12 @@ function exportedObject(file: string, name: string): ts.ObjectLiteralExpression 
       if (init && ts.isObjectLiteralExpression(init)) return init;
     }
   }
-  throw new Error(`i18n-split: ${file} nao exporta o objeto literal '${name}'.`);
+  throw new Error(`i18n-split: ${file} does not export the object literal '${name}'.`);
 }
 
 function propertyName(name: ts.PropertyName, file: string): string {
   if (ts.isStringLiteralLike(name) || ts.isIdentifier(name) || ts.isNumericLiteral(name)) return name.text;
-  throw new Error(`i18n-split: ${file} tem uma chave calculada (${name.getText()}).`);
+  throw new Error(`i18n-split: ${file} has a computed key (${name.getText()}).`);
 }
 
 function importMap(file: string): Map<string, { path: string; exported: string }> {
@@ -142,7 +142,7 @@ function addEntries(target: Map<string, string>, object: ts.ObjectLiteralExpress
   for (const property of object.properties) {
     if (ts.isSpreadAssignment(property) && ts.isIdentifier(property.expression)) {
       const source = imports.get(property.expression.text);
-      if (!source) throw new Error(`i18n-split: ${file} faz spread de '${property.expression.text}' sem import.`);
+      if (!source) throw new Error(`i18n-split: ${file} spreads '${property.expression.text}' without an import.`);
       addEntries(target, exportedObject(source.path, source.exported), source.path);
       continue;
     }
@@ -150,14 +150,14 @@ function addEntries(target: Map<string, string>, object: ts.ObjectLiteralExpress
       const key = propertyName(property.name, file);
       const value = unwrap(property.initializer);
       if (!ts.isStringLiteralLike(value)) {
-        throw new Error(`i18n-split: ${file} tem um valor que nao e texto literal em '${key}'.`);
+        throw new Error(`i18n-split: ${file} has a value that is not literal text in '${key}'.`);
       }
-      // Como no spread do JS: a ultima definicao ganha (e passa para o fim).
+      // As in JS spread: the last definition wins (and moves to the end).
       target.delete(key);
       target.set(key, value.text);
       continue;
     }
-    throw new Error(`i18n-split: ${file} tem uma entrada fora do formato 'chave: "texto"'.`);
+    throw new Error(`i18n-split: ${file} has an entry outside the format 'key: "text"'.`);
   }
 }
 
@@ -172,8 +172,8 @@ export function readDictionary(lang: string): Map<string, string> {
   return entries;
 }
 
-// ---------------------------------------------------------------------------
-// Codigo de arranque: grafo de imports a partir de main.tsx.
+// -------------------------------------------------------------------------
+// Startup code: import graph from main.tsx.
 
 function resolveImport(from: string, specifier: string): string | null {
   if (!specifier.startsWith('.')) return null;
@@ -199,8 +199,8 @@ function isTranslateCall(node: ts.CallExpression): boolean {
   return ts.isPropertyAccessExpression(callee) && callee.name.text === 't';
 }
 
-// Chave que o proprio literal ja cobre: texto, template com prefixo, ternario
-// ou ?? / || entre chaves cobertas, ou 'prefixo.' + algo.
+// Key the literal itself already covers: text, template with prefix, ternary
+// or ?? / || between covered keys, or 'prefix.' + something.
 function isCoveredKeyExpression(node: ts.Expression): boolean {
   const expr = unwrap(node);
   if (ts.isStringLiteralLike(expr)) return true;
@@ -239,7 +239,7 @@ export function scanCoreZone(entry: string = ENTRY_FILE): CoreZoneScan {
     const source = parseFile(file);
     const follow = (specifier: string) => {
       const target = resolveImport(file, specifier);
-      // Os dicionarios em si nao sao codigo de arranque.
+      // The dictionaries themselves are not startup code.
       if (target && !isInside(target, MESSAGES_DIR) && !isInside(target, SPLIT_DIR)) stack.push(target);
     };
     const visit = (node: ts.Node, gated: boolean): void => {
@@ -324,10 +324,10 @@ export function splitDictionary(
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Plugin do build: troca o conteudo de src/i18n/split/<lang>.<parte>.ts pela
-// parte certa do dicionario. So no build: em dev fica tudo no nucleo (HMR dos
-// textos continua a funcionar como antes).
+// -------------------------------------------------------------------------
+// Build plugin: swaps the content of src/i18n/split/<lang>.<part>.ts for the
+// right part of the dictionary. Build only: in dev everything stays in the core (HMR of
+// texts keeps working as before).
 export function i18nSplitPlugin(): Plugin {
   let coreKeys: Set<string> | null = null;
   const dictionaries = new Map<string, Map<string, string>>();

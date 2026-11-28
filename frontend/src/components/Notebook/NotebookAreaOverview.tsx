@@ -8,7 +8,7 @@ import { PlusIcon } from '../UI/Icons';
 import Button from '../UI/Button';
 
 const RECENT_COUNT = 4;
-// Mais do que isto vira uma lista enorme: mostra as primeiras e "..."
+// More than this becomes a huge list: shows the first ones and "..."
 const MISSING_SHOWN = 6;
 
 const TYPE_LABEL_KEY: Record<NotebookEntryType, string> = {
@@ -40,9 +40,9 @@ function EntryHeading({ entry }: { entry: NotebookEntrySummary }) {
   );
 }
 
-// O que aparece ao lado da lista quando nenhuma entrada esta aberta: em vez de
-// uma caixa vazia, continuar a ultima entrada, o que ha nesta cadeira e as
-// aulas que ficaram sem notas.
+// What appears next to the list when no entry is open: instead of
+// an empty box, continue the last entry, what there is in this course and the
+// classes left without notes.
 export default function NotebookAreaOverview({ entries, isCreating, onSelect, onNewEntry }: Props) {
   const { t, lang } = useI18n();
 

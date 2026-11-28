@@ -54,8 +54,8 @@ export class ClassGroupsService {
             name: true,
             description: true,
             _count: { select: { members: true } },
-            // So o mais recente: o frontend compara com o ultimo que a
-            // pessoa viu e mostra "novo aviso" (quem nao tem push tambem ve).
+            // Only the most recent: the frontend compares with the last one the
+            // person saw and shows "new announcement" (those without push also see it).
             announcements: {
               orderBy: { createdAt: 'desc' },
               take: 1,
@@ -86,7 +86,9 @@ export class ClassGroupsService {
             description: dto.description || null,
             inviteCode: generateInviteCode(),
             createdById: userId,
-            members: { create: { userId, role: ClassGroupRole.REPRESENTATIVE } },
+            members: {
+              create: { userId, role: ClassGroupRole.REPRESENTATIVE },
+            },
           },
           select: { id: true },
         });
@@ -106,7 +108,7 @@ export class ClassGroupsService {
     return this.addMember(classGroup.id, userId);
   }
 
-  /** Entra numa classGroup (por codigo ou convite aceite), com os limites. */
+  /** Joins a class group (by code or accepted invite), with the limits. */
   async addMember(classGroupId: string, userId: string) {
     const classGroup = await this.prisma.classGroup.findUnique({
       where: { id: classGroupId },
@@ -129,7 +131,7 @@ export class ClassGroupsService {
         data: { classGroupId: classGroup.id, userId },
       });
     } catch (err) {
-      // Dois pedidos ao mesmo tempo: o segundo encontra o primeiro.
+      // Two requests at the same time: the second finds the first.
       if (!isUniqueViolation(err)) throw err;
     }
     return { id: classGroup.id };
@@ -157,7 +159,8 @@ export class ClassGroupsService {
       },
     });
     const myRole =
-      classGroup.members.find((m) => m.user.id === userId)?.role ?? membership.role;
+      classGroup.members.find((m) => m.user.id === userId)?.role ??
+      membership.role;
     const friendStatus = await this.friendStatusWith(
       userId,
       classGroup.members.map((m) => m.user.id).filter((id) => id !== userId),
@@ -178,9 +181,9 @@ export class ClassGroupsService {
   }
 
   /**
-   * Para o separador Membros ligar ao Social: quem ja e amigo (abre o
-   * perfil), quem tem pedido pendente e quem da para adicionar. Bloqueios
-   * contam como BLOCKED para o botao nao aparecer.
+   * So the Members tab can link to Social: who is already a friend (opens the
+   * profile), who has a pending request and who can be added. Blocks count as
+   * BLOCKED so the button does not appear.
    */
   private async friendStatusWith(
     userId: string,
@@ -279,7 +282,11 @@ export class ClassGroupsService {
     return { left: true, deleted: false };
   }
 
-  async removeMember(userId: string, classGroupId: string, targetUserId: string) {
+  async removeMember(
+    userId: string,
+    classGroupId: string,
+    targetUserId: string,
+  ) {
     await this.access.requireRepresentative(userId, classGroupId);
     if (targetUserId === userId) {
       throw new BadRequestException('Use Leave to leave the class.');
@@ -296,7 +303,9 @@ export class ClassGroupsService {
   ) {
     await this.access.requireRepresentative(userId, classGroupId);
     if (dto.userId === userId) {
-      throw new BadRequestException('You are already the class representative.');
+      throw new BadRequestException(
+        'You are already the class representative.',
+      );
     }
     const target = await this.prisma.classGroupMember.findUnique({
       where: { classGroupId_userId: { classGroupId, userId: dto.userId } },
@@ -317,7 +326,9 @@ export class ClassGroupsService {
   }
 
   private async assertCanJoinMore(userId: string): Promise<void> {
-    const count = await this.prisma.classGroupMember.count({ where: { userId } });
+    const count = await this.prisma.classGroupMember.count({
+      where: { userId },
+    });
     if (count >= MAX_CLASS_GROUPS_PER_USER) {
       throw new BadRequestException(
         `You can be in at most ${MAX_CLASS_GROUPS_PER_USER} classes.`,
@@ -325,17 +336,21 @@ export class ClassGroupsService {
     }
   }
 
-  // Sair ou ser removido tira tambem as cadeiras que essa pessoa publicou.
+  // Leaving or being removed also removes the courses that person published.
   private async removeMembership(
     classGroupId: string,
     userId: string,
   ): Promise<boolean> {
     const [, , removed] = await this.prisma.$transaction([
-      this.prisma.classGroupLinkedArea.deleteMany({ where: { classGroupId, userId } }),
+      this.prisma.classGroupLinkedArea.deleteMany({
+        where: { classGroupId, userId },
+      }),
       this.prisma.classGroupPack.deleteMany({
         where: { classGroupId, sharedById: userId },
       }),
-      this.prisma.classGroupMember.deleteMany({ where: { classGroupId, userId } }),
+      this.prisma.classGroupMember.deleteMany({
+        where: { classGroupId, userId },
+      }),
     ]);
     return removed.count > 0;
   }
@@ -345,8 +360,8 @@ export class ClassGroupsService {
     await this.prisma.classGroup.delete({ where: { id: classGroupId } });
   }
 
-  // Se a conta do representative for apagada, o membro mais antigo passa a representative
-  // para a classGroup nunca ficar sem quem a gira.
+  // If the representative's account is deleted, the oldest member becomes
+  // representative so the class group is never left without someone to manage it.
   private async ensureRepresentative(classGroupId: string): Promise<void> {
     const representatives = await this.prisma.classGroupMember.count({
       where: { classGroupId, role: ClassGroupRole.REPRESENTATIVE },

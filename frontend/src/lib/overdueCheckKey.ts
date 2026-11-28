@@ -1,16 +1,16 @@
-// Chave de localStorage do overdue check-in: guarda o dia em que a fila
-// deste utilizador ficou respondida (ou foi adiada com "Perguntar mais
-// tarde"). Por utilizador: outra conta no mesmo browser no mesmo dia tem a
-// sua propria fila.
+// localStorage key of the overdue check-in: stores the day on which this
+// user's queue was answered (or was postponed with "Ask me
+// later"). Per user: another account in the same browser on the same day has
+// its own queue.
 export const OVERDUE_CHECK_KEY_PREFIX = 'pmaxing:lastOverdueCheckDate';
-// Chave antiga (global, gravada antes de responder). So para limpar.
+// Old key (global, saved before answering). Only for cleanup.
 export const LEGACY_OVERDUE_CHECK_KEY = OVERDUE_CHECK_KEY_PREFIX;
 
 export function overdueCheckKey(userId: string): string {
   return `${OVERDUE_CHECK_KEY_PREFIX}:${userId}`;
 }
 
-// localStorage pode lancar (modo privado, storage bloqueado): best-effort.
+// localStorage can throw (private mode, blocked storage): best-effort.
 export function readOverdueCheckDay(userId: string): string | null {
   try {
     return localStorage.getItem(overdueCheckKey(userId));
@@ -24,6 +24,6 @@ export function writeOverdueCheckDay(userId: string, dayKey: string): void {
     localStorage.setItem(overdueCheckKey(userId), dayKey);
     localStorage.removeItem(LEGACY_OVERDUE_CHECK_KEY);
   } catch {
-    // Sem storage: volta a pedir na proxima pagina, o backend filtra.
+    // No storage: asks again on the next page, the backend filters.
   }
 }

@@ -77,9 +77,9 @@ function AutosaveIndicator({
   );
 }
 
-// Barra fixa no topo da folha: tipo/numero/data a esquerda, estado do auto
-// save e acoes a direita. Fica colada por baixo da navbar ao fazer scroll,
-// por isso "Done" esta sempre ao alcance, mesmo em entradas compridas.
+// Fixed bar at the top of the sheet: type/number/date on the left, auto
+// save status and actions on the right. Sticks below the navbar on scroll,
+// so "Done" is always within reach, even in long entries.
 export default function EntryToolbar({
   isEditing,
   entryType,
@@ -119,7 +119,7 @@ export default function EntryToolbar({
     year: 'numeric',
   });
 
-  // Exportar, mover e apagar existem nos dois modos.
+  // Export, move and delete exist in both modes.
   const sharedActions = (
     <>
       {onExport && (

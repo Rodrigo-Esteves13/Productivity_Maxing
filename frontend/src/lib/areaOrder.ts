@@ -1,6 +1,6 @@
-// Ordem manual das Areas (arrastar na pagina Areas). Guardada so como lista
-// de ids: Areas que nao estao na lista (novas) ficam no fim, pela ordem em
-// que ja vinham, e ids de Areas apagadas sao simplesmente ignorados.
+// Manual order of Areas (drag on the Areas page). Stored only as a list
+// of ids: Areas not in the list (new) go at the end, in the order they
+// already came in, and ids of deleted Areas are simply ignored.
 export function sortByAreaOrder<T extends { id: string }>(items: T[], order: string[]): T[] {
   if (order.length === 0) return items;
   const rank = new Map(order.map((id, index) => [id, index]));
@@ -14,8 +14,8 @@ export function sortByAreaOrder<T extends { id: string }>(items: T[], order: str
     .map(({ item }) => item);
 }
 
-// Poe `draggedId` onde `targetId` esta agora, dentro da ordem atual completa
-// (`currentIds`, ja ordenada). Devolve a nova lista de ids.
+// Puts `draggedId` where `targetId` is now, within the full current order
+// (`currentIds`, already sorted). Returns the new list of ids.
 export function moveAreaId(currentIds: string[], draggedId: string, targetId: string): string[] {
   if (draggedId === targetId) return currentIds;
   const next = currentIds.filter((id) => id !== draggedId);

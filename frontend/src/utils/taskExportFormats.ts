@@ -38,7 +38,7 @@ function toRow(
     areaName(task.areaId, areas),
     resolveOptionLabel(task.academicType, academicTaskTypes) ?? '-',
     taskDateOnly(task.date),
-    // Trabalho em duas fases: dia da entrega antes da apresentacao (Date).
+    // Two-phase assignment: hand-in day before the presentation (Date).
     task.submissionDate ? taskDateOnly(task.submissionDate) : '',
     formatEnumLabel(task.difficulty),
     formatEnumLabel(task.progressStatus),

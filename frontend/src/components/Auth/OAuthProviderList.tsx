@@ -4,7 +4,7 @@ import { rememberPostAuthRedirect } from '../../lib/postAuthRedirect';
 
 interface OAuthProviderListProps {
   message: string;
-  /** Destino depois do login (ex: ?redirect= de um link de convite). */
+  /** Destination after login (e.g. ?redirect= from an invite link). */
   returnTo?: string | null;
 }
 

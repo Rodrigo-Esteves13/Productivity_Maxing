@@ -6,17 +6,17 @@ import { useFeedback } from '../context/useFeedback';
 import { translateNow } from '../i18n/translate';
 
 interface LivePolledOptions<T> {
-  /** Tem de ser uma funcao estavel (definida fora do componente). */
+  /** Must be a stable function (defined outside the component). */
   fetcher: () => Promise<T>;
-  /** Valor antes da primeira resposta (tambem estavel). */
+  /** Value before the first response (also stable). */
   initial: T;
   intervalMs: number;
   enabled?: boolean;
 }
 
-// Base dos cartoes do Social (F-29): le ao montar, refresca em silencio (push,
-// voltar ao separador, polling e acoes feitas noutro cartao) e trata as
-// escritas.
+// Base of the Social cards (F-29): reads on mount, refreshes silently (push,
+// returning to the tab, polling and actions done on another card) and
+// handles the writes.
 export function useLivePolled<T>({ fetcher, initial, intervalMs, enabled = true }: LivePolledOptions<T>) {
   const [data, setData] = useState<T>(initial);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,22 +32,23 @@ export function useLivePolled<T>({ fetcher, initial, intervalMs, enabled = true 
     if (enabled) void load();
   }, [enabled, load]);
 
-  // Pedidos novos aparecem sem F5 (push, voltar ao separador, polling).
+  // New requests appear without F5 (push, returning to the tab, polling).
   useLiveRefresh(() => void load(true), { enabled, intervalMs });
-  // Acao noutro cartao do Social (ex: aceitar um pedido de notas): le de novo
-  // em silencio. O GET repetido pelo proprio emissor junta-se no dedupe.
+  // Action on another Social card (e.g. accepting a notes request): reads
+  // again silently. The GET repeated by the emitter itself is merged by the
+  // dedupe.
   useEffect(() => {
     if (!enabled) return undefined;
     return bus.on('social:changed', () => void load(true));
   }, [enabled, load]);
 
-  // F-54: a mesma mensagem para qualquer escrita falhada do Social.
+  // F-54: the same message for any failed Social write.
   const notifyActionError = useCallback(() => notify(translateNow('social.actionError'), 'error'), [notify]);
 
   const run = useCallback(
     (action: () => Promise<unknown>): Promise<boolean> =>
-      // Aceitar/recusar/remover/bloquear: o botao fica igual, por isso a
-      // falha tem de se ver.
+      // Accept/decline/remove/block: the button stays the same, so the failure has
+      // to be visible.
       runPolledAction(action, { onChanged: () => bus.emit('social:changed'), reload: () => load(true), onError: notifyActionError }),
     [load, notifyActionError],
   );

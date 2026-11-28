@@ -1,5 +1,5 @@
-// Textos dos avisos push, por língua. O servidor escolhe a língua guardada na
-// subscrição (a da app nesse dispositivo). Falta de língua/chave -> inglês.
+// Texts of the push notifications, per language. The server picks the language stored in the
+// subscription (the app language on that device). Missing language/key -> English.
 export const PUSH_LANGUAGES = [
   'en',
   'pt',
@@ -50,11 +50,12 @@ export type PushMessageKey =
   | 'budgetOver'
   | 'leisureBudgetWarn'
   | 'leisureBudgetOver'
-  | 'newDeviceLogin';
+  | 'newDeviceLogin'
+  | 'focusBlockEnded';
 
-// Avisos periodicos que o user pode desligar um a um (Profile > Preferences).
-// Os que respondem a uma acao do user (partilhas, medicamentos, pedidos) nunca
-// se desligam aqui.
+// Periodic notifications that the user can turn off one by one (Profile > Preferences).
+// Those that respond to a user action (shares, medication, requests) are never
+// turned off here.
 export const MUTABLE_PUSH_KEYS = [
   'streakRisk',
   'dueTodayDigest',
@@ -77,7 +78,7 @@ interface Template {
   body: string;
 }
 
-// {name} = pessoa, {title} = título da entrada ou da task, {count} = quantas mais.
+// {name} = person, {title} = title of the entry or task, {count} = how many more.
 const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
   en: {
     friendLinkJoined: {
@@ -231,6 +232,10 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
     newDeviceLogin: {
       title: 'New sign-in',
       body: 'Signed in on {title}. If it was not you, sign that device out in Devices.',
+    },
+    focusBlockEnded: {
+      title: 'Focus block done',
+      body: 'Your planned focus time is over. Take a break or keep going.',
     },
   },
   pt: {
@@ -386,6 +391,10 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Novo início de sessão',
       body: 'Sessão iniciada em {title}. Se não foste tu, termina essa sessão em Dispositivos.',
     },
+    focusBlockEnded: {
+      title: 'Bloco de foco terminado',
+      body: 'O tempo de foco que planeaste acabou. Faz uma pausa ou continua.',
+    },
   },
   es: {
     friendLinkJoined: {
@@ -540,6 +549,10 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Nuevo inicio de sesión',
       body: 'Sesión iniciada en {title}. Si no fuiste tú, cierra esa sesión en Dispositivos.',
     },
+    focusBlockEnded: {
+      title: 'Bloque de concentración terminado',
+      body: 'Se acabó el tiempo de concentración que planeaste. Toma un descanso o sigue.',
+    },
   },
   zh: {
     friendLinkJoined: {
@@ -681,6 +694,10 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
     newDeviceLogin: {
       title: '新的登录',
       body: '已在 {title} 登录。如果不是你本人，请在“设备”中退出该设备。',
+    },
+    focusBlockEnded: {
+      title: '专注时段结束',
+      body: '你计划的专注时间已到。休息一下或继续。',
     },
   },
   ja: {
@@ -836,6 +853,10 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: '新しいログイン',
       body: '{title} でログインしました。心当たりがない場合は、「デバイス」でそのデバイスをログアウトしてください。',
     },
+    focusBlockEnded: {
+      title: '集中ブロック終了',
+      body: '予定していた集中時間が終わりました。休憩するか、そのまま続けましょう。',
+    },
   },
   ko: {
     friendLinkJoined: {
@@ -989,6 +1010,10 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
     newDeviceLogin: {
       title: '새 로그인',
       body: '{title}에서 로그인했습니다. 본인이 아니라면 기기 메뉴에서 해당 기기를 로그아웃하세요.',
+    },
+    focusBlockEnded: {
+      title: '집중 블록 종료',
+      body: '계획한 집중 시간이 끝났습니다. 휴식하거나 계속하세요.',
     },
   },
   fr: {
@@ -1144,6 +1169,10 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Nouvelle connexion',
       body: 'Connexion depuis {title}. Si ce n’était pas toi, déconnecte cet appareil dans Appareils.',
     },
+    focusBlockEnded: {
+      title: 'Bloc de concentration terminé',
+      body: 'Le temps de concentration prévu est écoulé. Fais une pause ou continue.',
+    },
   },
   de: {
     friendLinkJoined: {
@@ -1298,11 +1327,15 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Neue Anmeldung',
       body: 'Anmeldung auf {title}. Falls du das nicht warst, melde dieses Gerät unter Geräte ab.',
     },
+    focusBlockEnded: {
+      title: 'Fokusblock beendet',
+      body: 'Deine geplante Fokuszeit ist vorbei. Mach eine Pause oder mach weiter.',
+    },
   },
 };
 
-// Botoes de acao das notificacoes (Notification.actions). Hoje so o "Tomei"
-// dos lembretes de medicacao (ver push-sw.js, acao 'taken').
+// Notification action buttons (Notification.actions). Today only the "Took it"
+// button of medication reminders (see push-sw.js, action 'taken').
 export type PushActionId = 'taken';
 
 const ACTION_LABELS: Record<PushLanguage, Record<PushActionId, string>> = {

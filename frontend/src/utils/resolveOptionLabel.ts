@@ -5,16 +5,16 @@ interface KeyedOption {
   label: string;
 }
 
-// TaskType e AcademicTaskType deixaram de ser enum fixo (ver schema.prisma):
-// `key` é o identificador estável usado no código, `label` é o texto que o
-// admin edita livremente para a UI. Mostrar a `key` diretamente (ex: via
-// formatEnumLabel) é sempre errado para estes dois casos - só serve para
-// enums a sério como Difficulty/ProgressStatus, que continuam fixos e em
-// inglês na BD.
+// TaskType and AcademicTaskType are no longer a fixed enum (see schema.prisma):
+// `key` is the stable identifier used in code, `label` is the text the
+// admin freely edits for the UI. Showing the `key` directly (e.g. through
+// formatEnumLabel) is always wrong for these two cases: that only suits
+// real enums such as Difficulty/ProgressStatus, which remain fixed and in
+// English in the DB.
 //
-// O fallback para formatEnumLabel(key) só existe para o caso raro de a key
-// já não corresponder a nenhuma opção carregada (ex: dados a meio de um
-// refresh), para nunca mostrar um ecrã em branco.
+// The fallback to formatEnumLabel(key) only exists for the rare case where the key
+// no longer matches any loaded option (e.g. data in the middle of a
+// refresh), so a blank screen is never shown.
 export function resolveOptionLabel(
   key: string | null | undefined,
   options: KeyedOption[],

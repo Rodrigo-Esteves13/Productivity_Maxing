@@ -36,7 +36,7 @@ import { createStreakFreeze, deleteStreakFreeze } from './streakFreezesService';
 import { clearAreaTeacher, setAreaTeacher } from './areaTeachersService';
 import { setAreaRating } from './areaRatingsService';
 
-// Versao publicada do dominio depois de a janela de juntar avisos fechar.
+// Published domain version after the notice coalescing window closes.
 function settledVersion(domain: DataDomain): number {
   vi.advanceTimersByTime(DOMAIN_CHANGE_SETTLE_MS);
   return getDomainVersion(domain);

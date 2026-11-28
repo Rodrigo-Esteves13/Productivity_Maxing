@@ -10,7 +10,7 @@ import (
 	"pmaxing-agent/internal/config"
 )
 
-// E-13: um 401 tem de ser distinguível de uma falha de rede.
+// E-13: a 401 must be distinguishable from a network failure.
 func TestUnauthorizedIsTyped(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)

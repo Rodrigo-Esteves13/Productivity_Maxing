@@ -18,10 +18,10 @@ import { useI18n } from '../i18n/useI18n';
 export default function Focus() {
   const { t } = useI18n();
   useDocumentTitle(t('nav.focus'));
-  // Um so pedido do plano, partilhado pelo progresso do dia e pelos blocos.
+  // A single plan request, shared by the day progress and the blocks.
   const { plan, isLoading, error } = useStudyPlan(1);
-  // Um so pedido das estatisticas de distracao, partilhado pelo cartao e pela dica.
-  // Muda ao parar uma sessao e ao corrigir/apagar/acrescentar uma no historico.
+  // A single request for the distraction statistics, shared by the card and the tip.
+  // Changes on stopping a session and on fixing/deleting/adding one in the history.
   const studyKey = useStudyDataKey();
   const distraction = useDistractionStats(studyKey);
 
@@ -36,13 +36,13 @@ export default function Focus() {
         <StudyNowHint distractionStats={distraction.stats} />
       </div>
 
-      {/* Masonry em vez de duas colunas fixas: o historico de sessoes e muito
-          mais alto que o resto e deixava um buraco enorme na coluna da
-          esquerda. Cada cartao vai para a coluna mais curta e o ultimo de
-          cada coluna estica, por isso acabam ao mesmo nivel. A ordem
-          importa: a sessao ativa fica sempre em primeiro lugar. O "Due
-          today" vive dentro do cartao Today e o heatmap entra na grelha
-          (compacto) em vez de ocupar a largura toda no fim da pagina. */}
+      {/* Masonry instead of two fixed columns: the session history is much
+          taller than the rest and left a huge hole in the left
+          column. Each card goes to the shortest column and the last one of
+          each column stretches, so they end at the same level. Order
+          matters: the active session is always first. "Due
+          today" lives inside the Today card and the heatmap goes into the grid
+          (compact) instead of taking the full width at the end of the page. */}
       <MasonryGrid>
         <StudySessionWidget />
         <AmbientSoundCard />

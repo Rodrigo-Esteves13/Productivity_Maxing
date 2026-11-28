@@ -25,7 +25,7 @@ function source(dateKey: string, overrides: Partial<ShiftSource> = {}) {
 }
 
 describe('planWeekCopy', () => {
-  it('one-off: desloca cada turno exatamente 7 dias', () => {
+  it('one-off: shifts each shift by exactly 7 days', () => {
     const plan = planWeekCopy(
       'one-off',
       [source('2026-09-28'), source('2026-10-02')],
@@ -39,12 +39,12 @@ describe('planWeekCopy', () => {
     expect(plan.toCreate.every((d) => d.dayOfWeek === null)).toBe(true);
   });
 
-  it('fixed: usa o dia da semana e não guarda data', () => {
+  it('fixed: uses the weekday and stores no date', () => {
     const plan = planWeekCopy('fixed', [source('2026-10-02')], [], CONTEXT);
     expect(plan.toCreate[0]).toMatchObject({ dayOfWeek: 5, dateKey: null });
   });
 
-  it('salta duplicados já existentes no destino', () => {
+  it('skips duplicates already in the destination', () => {
     const existing: ShiftDraft[] = [
       {
         commitmentId: 'job',
@@ -69,8 +69,8 @@ describe('planWeekCopy', () => {
     expect(plan.toCreate[0].dateKey).toBe('2026-10-06');
   });
 
-  it('fixed: dois turnos pontuais iguais em semanas diferentes não duplicam', () => {
-    // Mesma segunda-feira, mesmo local e horas, repetido na origem.
+  it('fixed: two identical one-off shifts in different weeks do not duplicate', () => {
+    // Same Monday, same location and hours, repeated in the source.
     const plan = planWeekCopy(
       'fixed',
       [source('2026-09-28'), source('2026-09-28')],
@@ -81,7 +81,7 @@ describe('planWeekCopy', () => {
     expect(plan.skipped).toBe(1);
   });
 
-  it('copiar duas vezes é idempotente', () => {
+  it('copying twice is idempotent', () => {
     const first = planWeekCopy('one-off', [source('2026-09-28')], [], CONTEXT);
     const second = planWeekCopy(
       'one-off',
@@ -93,7 +93,7 @@ describe('planWeekCopy', () => {
     expect(second.skipped).toBe(1);
   });
 
-  it('identidade distingue horas diferentes', () => {
+  it('identity distinguishes different hours', () => {
     const a = planWeekCopy('fixed', [source('2026-09-28')], [], CONTEXT)
       .toCreate[0];
     const b = { ...a, endMinutes: a.endMinutes + 60 };
@@ -101,10 +101,10 @@ describe('planWeekCopy', () => {
   });
 });
 
-describe('planWeekCopy com folgas fixas', () => {
+describe('planWeekCopy with fixed days off', () => {
   const OFF_FRIDAY = new Map([['job', [5]]]);
 
-  it('fixed: salta o dia que é folga do local e conta-o à parte', () => {
+  it('fixed: skips the day that is a location day off and counts it separately', () => {
     const plan = planWeekCopy(
       'fixed',
       [source('2026-10-02'), source('2026-09-30')],
@@ -117,7 +117,7 @@ describe('planWeekCopy com folgas fixas', () => {
     expect(plan.skipped).toBe(0);
   });
 
-  it('one-off: salta a data destino que cai numa folga', () => {
+  it('one-off: skips the destination date that falls on a day off', () => {
     const plan = planWeekCopy(
       'one-off',
       [source('2026-10-02')],
@@ -129,7 +129,7 @@ describe('planWeekCopy com folgas fixas', () => {
     expect(plan.dayOffSkipped).toBe(1);
   });
 
-  it('turnos de outro local ou soltos não são afetados', () => {
+  it('shifts of another location or standalone ones are not affected', () => {
     const plan = planWeekCopy(
       'fixed',
       [

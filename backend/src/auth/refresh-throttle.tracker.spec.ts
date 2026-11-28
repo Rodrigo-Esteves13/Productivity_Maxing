@@ -31,7 +31,7 @@ import {
 } from '../common/throttle.util';
 import { getFrontendUrl } from '../config/app.config';
 
-// file-type e ESM puro (usado pelo AvatarService), o Jest nao o transforma.
+// file-type is pure ESM (used by AvatarService), Jest does not transform it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 const SECRET = process.env.JWT_SECRET || 'refresh-throttle-tracker-spec';
@@ -94,8 +94,8 @@ describe('refreshThrottleTracker', () => {
   });
 });
 
-// O AuthController real, com o LoggingThrottlerGuard real e o ThrottlerModule
-// como no AppModule: confirma que os decoradores da rota fazem o que dizem.
+// The real AuthController, with the real LoggingThrottlerGuard and ThrottlerModule
+// as in AppModule: confirms that the route decorators do what they say.
 describe('POST /auth/refresh rate limit (wired end to end)', () => {
   let app: INestApplication<App>;
   let recordEvent: jest.Mock;
@@ -174,9 +174,9 @@ describe('POST /auth/refresh rate limit (wired end to end)', () => {
     const first = await burst(REFRESH_REQUESTS_PER_MINUTE, IP, () => a);
     expect(first.every((status) => status === 200)).toBe(true);
     expect((await refresh(IP, a)).status).toBe(429);
-    // Outro estudante atras do mesmo IP continua a renovar.
+    // Another student behind the same IP keeps refreshing.
     expect((await refresh(IP, b)).status).toBe(200);
-    // O SecurityLog do bloqueio leva o IP, nunca o id da sessao.
+    // The SecurityLog of the block carries the IP, never the session id.
     await new Promise((resolve) => setImmediate(resolve));
     expect(recordEvent).toHaveBeenCalledWith(
       expect.objectContaining({ ip: IP }),
@@ -190,7 +190,7 @@ describe('POST /auth/refresh rate limit (wired end to end)', () => {
     expect(statuses.every((status) => status === 200)).toBe(true);
     expect((await refresh(IP, forged())).status).toBe(429);
     expect((await refresh(IP)).status).toBe(429);
-    // Outro IP nao e afetado.
+    // Another IP is not affected.
     expect((await refresh('198.51.100.7')).status).toBe(200);
   });
 

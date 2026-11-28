@@ -27,7 +27,7 @@ import {
   STREAK_FREEZE_WRITES_PER_MINUTE,
 } from './streak-freeze.constants';
 
-// Privado ao user: so le/escreve os seus proprios dias de descanso.
+// Private to the user: only reads/writes their own rest days.
 @ApiTags('Focus')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)

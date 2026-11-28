@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { ClassGroupAccessService } from './class-group-access.service';
 import { CreateAnnouncementDto } from './dto/class-group.dto';
-import { ANNOUNCEMENTS_PAGE_SIZE, classGroupPath } from './class-groups.constants';
+import {
+  ANNOUNCEMENTS_PAGE_SIZE,
+  classGroupPath,
+} from './class-groups.constants';
 
 @Injectable()
 export class ClassGroupAnnouncementsService {
@@ -34,17 +37,29 @@ export class ClassGroupAnnouncementsService {
     }));
   }
 
-  async create(userId: string, classGroupId: string, dto: CreateAnnouncementDto) {
-    const { classGroup } = await this.access.requireRepresentative(userId, classGroupId);
+  async create(
+    userId: string,
+    classGroupId: string,
+    dto: CreateAnnouncementDto,
+  ) {
+    const { classGroup } = await this.access.requireRepresentative(
+      userId,
+      classGroupId,
+    );
     const announcement = await this.prisma.classGroupAnnouncement.create({
-      data: { classGroupId, authorId: userId, title: dto.title, body: dto.body },
+      data: {
+        classGroupId,
+        authorId: userId,
+        title: dto.title,
+        body: dto.body,
+      },
       select: { id: true },
     });
     const members = await this.prisma.classGroupMember.findMany({
       where: { classGroupId, userId: { not: userId } },
       select: { userId: true },
     });
-    // notifyUser nunca lanca: um aviso falhado nao parte a publicacao.
+    // notifyUser never throws: a failed notification does not break publishing.
     for (const member of members) {
       void this.push.notifyUser(member.userId, 'classGroupAnnouncement', {
         name: classGroup.name,

@@ -1,18 +1,18 @@
 name: "Cron: lembretes e limpeza"
 
-# Chama POST /internal/reminders/run de 15 em 15 minutos: lembretes de
-# prazos e de medicacao, e a limpeza dos pads expirados (ver
-# backend/src/reminders). So corre a partir do branch por omissao (main).
-# O GitHub nao cumpre este horario: na pratica corre de 4 em 4 a 6 em 6
-# horas. O chamador principal e um cron externo (ver
-# docs/adr/0006-external-cron-for-reminders.md); este fica como reserva.
+# Calls POST /internal/reminders/run every 15 minutes: deadline and
+# medication reminders, and the cleanup of expired pads (see
+# backend/src/reminders). Only runs from the default branch (main).
+# GitHub does not honor this schedule: in practice it runs every 4 to 6
+# hours. The primary caller is an external cron (see
+# docs/adr/0006-external-cron-for-reminders.md); this one remains as a fallback.
 on:
   schedule:
     - cron: "*/15 * * * *"
-  # Botao "Run workflow" no separador Actions, para testar a mao.
+  # "Run workflow" button in the Actions tab, for manual testing.
   workflow_dispatch:
 
-# Nao precisa de ler nem escrever nada no repositorio.
+# Does not need to read or write anything in the repository.
 permissions: {}
 
 concurrency:
@@ -27,8 +27,8 @@ jobs:
     steps:
       - name: "Chamar o endpoint dos lembretes"
         env:
-          # Secrets do repositorio (Settings > Secrets and variables > Actions).
-          # O GitHub mascara-os nos logs; nunca sao impressos aqui.
+          # Repository secrets (Settings > Secrets and variables > Actions).
+          # GitHub masks them in the logs; they are never printed here.
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           API_URL: ${{ vars.API_URL || 'https://api.pmaxing.pt' }}
         run: |
@@ -36,8 +36,8 @@ jobs:
             echo "::error::Falta o secret CRON_SECRET no repositorio."
             exit 1
           fi
-          # --fail: um 401/404/5xx faz o job falhar (e o GitHub avisa por email).
-          # Retries cobrem o Render a acordar de um sleep.
+          # fail: a 401/404/5xx makes the job fail (and GitHub notifies by email).
+          # Retries cover Render waking up from a sleep.
           curl --fail --silent --show-error \
             --retry 3 --retry-delay 20 --retry-all-errors \
             --max-time 90 \

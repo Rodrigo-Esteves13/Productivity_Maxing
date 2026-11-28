@@ -19,9 +19,9 @@ export const importSchedule = async (
   return response.data;
 };
 
-// `from`/`to` como "YYYY-MM-DD" - o backend expande `to` para o fim desse
-// dia (ver ScheduleService.findRange), por isso passar a mesma data em
-// `from` e `to` já devolve as aulas desse dia inteiro.
+// `from`/`to` as "YYYY-MM-DD": the backend expands `to` to the end of that
+// day (see ScheduleService.findRange), so passing the same date in
+// `from` and `to` already returns that whole day's classes.
 export const getSchedule = async (
   from: string,
   to: string,
@@ -34,7 +34,7 @@ export const getSchedule = async (
   return response.data;
 };
 
-// Presenca numa aula: true = fui, false = faltei, null = limpar.
+// Attendance for a class: true = attended, false = missed, null = clear.
 export const setClassAttendance = async (
   id: string,
   attended: boolean | null,
@@ -42,8 +42,8 @@ export const setClassAttendance = async (
   await api.patch(`/schedule/${encodeURIComponent(id)}/attendance`, { attended });
 };
 
-// Aula que nao houve (professor faltou): riscada na grelha, liberta o tempo
-// no plano e limpa a presenca. false volta a pô-la normal.
+// Class that did not happen (teacher absent): struck through in the grid, frees the time
+// in the plan and clears attendance. false restores it to normal.
 export const setClassCancelled = async (
   id: string,
   cancelled: boolean,
@@ -52,7 +52,7 @@ export const setClassCancelled = async (
   return response.data as { id: string; cancelled: boolean; attended: boolean | null };
 };
 
-// Presencas por disciplina entre from/to ("YYYY-MM-DD"); o backend corta em hoje.
+// Attendance per subject between from/to ("YYYY-MM-DD"); the backend cuts at today.
 export const getAttendanceSummary = async (
   from: string,
   to: string,
@@ -77,8 +77,8 @@ export const getStudyVsClass = async (
   return response.data;
 };
 
-// Apaga o horario importado (tudo, ou so entre from/to "YYYY-MM-DD").
-// Nao toca em turnos nem em apontamentos do caderno.
+// Deletes the imported schedule (all, or only between from/to "YYYY-MM-DD").
+// Does not touch shifts or notebook entries.
 export const deleteImportedClasses = async (
   range?: { from: string; to: string },
 ): Promise<{ deleted: number }> => {
@@ -119,7 +119,7 @@ export const getEctsWorkload = async (
   return response.data;
 };
 
-// Aula criada ou editada a mao (sem .ics). `date` e "YYYY-MM-DD".
+// Class created or edited by hand (without .ics). `date` is "YYYY-MM-DD".
 export interface ClassInput {
   date: string;
   startMinutes: number;
@@ -134,7 +134,7 @@ export const createClass = async (input: ClassInput): Promise<ClassOccurrence> =
   return response.data;
 };
 
-// location/professor vazios limpam o campo no servidor.
+// empty location/professor clear the field on the server.
 export const updateClass = async (id: string, changes: Partial<ClassInput>): Promise<ClassOccurrence> => {
   const response = await api.patch<ClassOccurrence>(`/schedule/${encodeURIComponent(id)}`, changes);
   return response.data;

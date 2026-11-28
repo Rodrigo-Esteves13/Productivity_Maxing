@@ -7,7 +7,7 @@ import NotebookScheduleLink from '../NotebookScheduleLink';
 import type { NotebookPageState } from '../../../hooks/useNotebookPage';
 import type { Area } from '../../../types/models';
 
-// Nome da cadeira aberta, contagens e acoes (exportar, nova nota).
+// Name of the open course, counts and actions (export, new note).
 export default function NotebookAreaHeader({ area, page }: { area: Area; page: NotebookPageState }) {
   const { t } = useI18n();
   const {

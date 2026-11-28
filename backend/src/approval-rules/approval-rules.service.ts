@@ -30,21 +30,21 @@ import {
 } from './dto/upsert-approval-rules.dto';
 import { ApplyApprovalRulesToAreasDto } from './dto/apply-approval-rules-to-areas.dto';
 
-/** De onde vieram as regras efetivas de uma cadeira. */
+/** Where the effective rules of a course came from. */
 export type ApprovalRulesSource = 'area' | 'program' | 'generic';
 export type ApprovalRulesScope = 'program' | 'area';
 
 export interface ResolvedApprovalRules {
   rules: ApprovalRules;
   source: ApprovalRulesSource;
-  /** Programa usado na resolucao (null se nao se encontrou nenhum). */
+  /** Program used in the resolution (null if none was found). */
   programId: string | null;
 }
 
 export interface ApprovalRulesView {
   scope: ApprovalRulesScope;
   targetId: string;
-  /** true se o user gravou regras para este programa/cadeira. */
+  /** true if the user saved rules for this program/course. */
   isCustom: boolean;
   source: ApprovalRulesSource;
   rules: ApprovalRules;
@@ -87,8 +87,8 @@ export function rowToRules(row: RuleRow): ApprovalRules {
 }
 
 /**
- * Regras -> colunas Prisma. customRules vai para a coluna Json; lista vazia
- * grava NULL (DbNull) em vez de um array vazio.
+ * Rules -> Prisma columns. customRules goes to the Json column; an empty list
+ * saves NULL (DbNull) instead of an empty array.
  */
 export function rulesToData(rules: ApprovalRules) {
   const { customRules, ...rest } = rules;
@@ -112,8 +112,8 @@ const isInScale = (value: number, rules: ApprovalRules) =>
   value >= rules.scaleMin && value <= rules.scaleMax;
 
 /**
- * Validacao final, depois de juntar body + base. O DTO so consegue comparar
- * campos que vieram juntos no mesmo body.
+ * Final validation, after merging body + base. The DTO can only compare
+ * fields that came together in the same body.
  */
 export function assertRulesConsistent(rules: ApprovalRules): void {
   if (!(rules.scaleMax > rules.scaleMin)) {
@@ -147,10 +147,10 @@ export function assertRulesConsistent(rules: ApprovalRules): void {
 }
 
 /**
- * Junta o body com a base. presetKey no body troca a base pelo preset; o
- * resto dos campos do body sobrepoe-se. Se a base for o preset generico e a
- * escala mudar, a nota de passagem acompanha a escala (salvo passMark
- * explicito no body).
+ * Merges the body with the base. presetKey in the body swaps the base for the preset; the
+ * remaining body fields override it. If the base is the generic preset and the
+ * scale changes, the passing grade follows the scale (unless passMark is
+ * explicit in the body).
  */
 export function mergeRules(
   base: ApprovalRules,
@@ -190,7 +190,7 @@ export function mergeRules(
   };
 }
 
-/** Normaliza o item do DTO: opcionais ausentes viram null. */
+/** Normalizes the DTO item: absent optionals become null. */
 function dtoToCustomRule(item: CustomRuleDto): CustomRule {
   return {
     kind: item.kind,
@@ -297,7 +297,7 @@ export class ApprovalRulesService {
     });
   }
 
-  // ---- Cadeira (override) ----
+  // -- Course (override) ----
 
   async getForArea(userId: string, areaId: string): Promise<ApprovalRulesView> {
     await assertAreaAccessible(this.prisma, userId, areaId);
@@ -317,8 +317,8 @@ export class ApprovalRulesService {
     dto: UpsertApprovalRulesDto,
   ): Promise<ApprovalRulesView> {
     await assertAreaAccessible(this.prisma, userId, areaId);
-    // Sem override ainda, parte das regras efetivas (as do programa), para
-    // mudar um so campo nao reiniciar o resto.
+    // No override yet, start from the effective rules (the program ones), so that
+    // changing a single field does not reset the rest.
     const { rules: base } = await this.resolveRulesForAreaWithSource(
       userId,
       areaId,
@@ -342,11 +342,11 @@ export class ApprovalRulesService {
   }
 
   /**
-   * Grava as mesmas regras como override em todas as cadeiras acessiveis do
-   * user (as proprias e as globais), de uma vez. So escreve linhas do user.
-   * Com areaIds, so as cadeiras escolhidas; ids de cadeiras que o user nao
-   * alcanca (alheias ou inexistentes) sao ignorados em silencio, sem revelar
-   * se existem.
+   * Saves the same rules as an override on all courses accessible to the
+   * user (own and global ones), at once. Only writes rows of the user.
+   * With areaIds, only the chosen courses; ids of courses the user cannot
+   * reach (belonging to others or nonexistent) are silently ignored, without revealing
+   * whether they exist.
    */
   async upsertForAllAreas(
     userId: string,
@@ -385,7 +385,7 @@ export class ApprovalRulesService {
 
   // ---- Resolucao (contrato N45-N47) ----
 
-  /** override da cadeira > regras do programa > preset generico. */
+  /** course override > program rules > generic preset. */
   async resolveRulesForArea(
     userId: string,
     areaId: string,
@@ -402,11 +402,11 @@ export class ApprovalRulesService {
   }
 
   /**
-   * Versao em lote (o endpoint de risco resolve todas as cadeiras de uma
-   * vez). A Area e global, por isso o programa vem das Tasks do user nessa
-   * cadeira (Task.periodId -> period.programId) e dos GradeComponents
-   * (periodId). Com varios programas candidatos: o ativo primeiro, depois o
-   * da task mais recente; ganha o primeiro que tenha regras gravadas.
+   * Batch version (the risk endpoint resolves all courses at
+   * once). Area is global, so the program comes from the user's Tasks in that
+   * course (Task.periodId -> period.programId) and from the GradeComponents
+   * (periodId). With several candidate programs: the active one first, then that
+   * of the most recent task; the first one with saved rules wins.
    */
   async resolveRulesForAreas(
     userId: string,
@@ -470,7 +470,7 @@ export class ApprovalRulesService {
       }
       const preferred = ordered[0] ?? null;
       const program = preferred ? programById.get(preferred) : undefined;
-      // O periodo (mais recente) da cadeira pode sobrepor o do programa.
+      // The (most recent) period of the course can override the program one.
       const periodOverride = preferred
         ? candidates.periodRounding.get(`${areaId}|${preferred}`)
         : undefined;
@@ -490,9 +490,9 @@ export class ApprovalRulesService {
   }
 
   /**
-   * programIds candidatos por areaId (por ordem de preferencia) e, por
-   * "areaId|programId", o roundFinalGrade do periodo mais recente (null se
-   * herda do programa).
+   * Candidate programIds per areaId (in order of preference) and, per
+   * "areaId|programId", the roundFinalGrade of the most recent period (null if
+   * inherited from the program).
    */
   private async loadProgramCandidates(
     userId: string,

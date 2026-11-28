@@ -16,7 +16,7 @@ interface FinanceOwedFieldsProps {
   onChange: (patch: Partial<OwedState>) => void;
 }
 
-// "Alguem me deve este dinheiro": enquanto nao for recebido nao conta no saldo.
+// "Someone owes me this money": until received it does not count in the balance.
 export default function FinanceOwedFields({ value, onChange }: FinanceOwedFieldsProps) {
   const { t, lang } = useI18n();
   const hasRate = Number(value.rate.replace(',', '.')) > 0;

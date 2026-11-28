@@ -2,10 +2,10 @@
 import api from './client';
 import type { AdminTaskType, AdminAcademicTaskType } from '../types/models';
 
-// ADMIN endpoints (todos exigem role ADMIN no backend, ver
-// task-types.controller.ts). Sem "key" em lado nenhum destes payloads - o
-// backend gera-a sozinho a partir do label em createTaskType/
-// createAcademicTaskType (ver generate-key.ts).
+// ADMIN endpoints (all require the ADMIN role in the backend, see
+// task-types.controller.ts). No "key" anywhere in these payloads: the
+// backend generates it on its own from the label in createTaskType/
+// createAcademicTaskType (see generate-key.ts).
 
 export interface TaskTypeFormPayload {
   label: string;
@@ -44,7 +44,7 @@ export const updateAdminTaskType = async (
   return response.data;
 };
 
-// Soft delete no backend (isActive: false) - nunca apaga a sério.
+// Soft delete in the backend (isActive: false), never really deletes.
 export const deactivateAdminTaskType = async (id: string): Promise<AdminTaskType> => {
   const response = await api.delete<AdminTaskType>(`/admin/task-types/${id}`);
   return response.data;

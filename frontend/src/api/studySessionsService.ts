@@ -11,7 +11,7 @@ export interface StartStudySessionInput {
 
 export interface StopStudySessionInput {
   note?: string;
-  // Quando a sessao acabou de facto, se foi antes de agora (ISO).
+  // When the session actually ended, if it was before now (ISO).
   endedAt?: string;
   focusRating?: number;
 }
@@ -47,8 +47,8 @@ export const stopStudySession = async (
     `/study-sessions/${id}/stop`,
     data,
   );
-  // Sem aviso de dominio aqui: parar muda a sessao ativa e os cartoes ja
-  // reagem por useSessionEndKey (avisar tambem pedia os dados duas vezes).
+  // No domain notice here: stopping changes the active session and the cards already
+  // react via useSessionEndKey (notifying too would request the data twice).
   return response.data;
 };
 
@@ -63,7 +63,7 @@ export const heartbeatStudySession = async (id: string, plannedEndAt?: string): 
   await api.post(`/study-sessions/${id}/heartbeat`, plannedEndAt ? { plannedEndAt } : {});
 };
 
-// "Got distracted": +1 na sessao ativa. Devolve o total novo.
+// "Got distracted": +1 on the active session. Returns the new total.
 export const recordDistraction = async (id: string): Promise<number> =>
   (await api.post<{ distractionCount: number }>(`/study-sessions/${id}/distraction`)).data.distractionCount;
 
@@ -91,7 +91,7 @@ export const deleteStudySession = async (id: string): Promise<void> => {
 
 export const getActiveStudySession = async (): Promise<StudySession | null> => {
   const response = await api.get<StudySession | ''>('/study-sessions/active');
-  // 204 (sem sessao ativa) chega como corpo vazio.
+  // 204 (no active session) arrives as an empty body.
   return response.data || null;
 };
 
@@ -100,9 +100,9 @@ export const getStudyHeatmap = async (): Promise<HeatmapCell[]> => {
   return response.data;
 };
 
-// Distracoes por hora de foco (hora do dia em Lisboa, Area, esforco da task).
-// `lowSample`: amostra pequena, mostrar como sinal inicial. `focusHours` e o
-// denominador de `distractionsPerHour`.
+// Distractions per focus hour (hour of day in Lisbon, Area, task effort).
+// `lowSample`: small sample, show as an initial signal. `focusHours` is the
+// denominator of `distractionsPerHour`.
 export interface DistractionBucket {
   sessions: number;
   totalMinutes: number;

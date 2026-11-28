@@ -1,4 +1,4 @@
-// Topicos, fontes e figuras do quiz importado.
+// Topics, sources and figures of the imported quiz.
 
 import {
   QUIZ_FIGURE_ID_MAX,
@@ -21,7 +21,7 @@ import {
   sanitizeQuizText,
 } from './quizImportShared';
 
-// So https: http (sem TLS) conta como ligacao recusada.
+// https only: http (no TLS) counts as a rejected link.
 const SAFE_PROTOCOL = 'https:';
 
 function safeUrl(raw: unknown, counters: Counters): string | null {
@@ -30,7 +30,7 @@ function safeUrl(raw: unknown, counters: Counters): string | null {
     const url = new URL(raw.trim());
     if (url.protocol === SAFE_PROTOCOL && url.href.length <= QUIZ_URL_MAX) return url.href;
   } catch {
-    // Cai para o contador abaixo.
+    // Falls through to the counter below.
   }
   counters.badLinks += 1;
   return null;
@@ -56,18 +56,18 @@ export function readSources(raw: unknown, counters: Counters): QuizSource[] {
     const url = safeUrl(isObject(s) ? pick(s, 'url', 'href') : s, counters);
     const title = sanitizeQuizText(isObject(s) ? pick(s, 'title', 'name') : '', QUIZ_SOURCE_TITLE_MAX, counters, false);
     if (!url && !title) return [];
-    // Sem titulo fica o dominio, limpo como os outros textos (pode passar do maximo).
+    // Without a title the domain is used, cleaned like other texts (may exceed the maximum).
     return [{ title: title || sanitizeQuizText(url ? new URL(url).hostname : '', QUIZ_SOURCE_TITLE_MAX, counters, false), url }];
   });
 }
 
-// Id vazio (recusado) se o resultado fosse uma chave proibida (ex.: "__proto__!").
+// Empty id (rejected) if the result were a forbidden key (e.g. "__proto__!").
 function figureId(raw: string): string {
   const id = raw.replace(/[^\w-]/g, '').slice(0, QUIZ_FIGURE_ID_MAX);
   return isReservedId(id) ? '' : id;
 }
 
-// Id livre para uma figura inline: nunca substitui uma figura ja lida.
+// Free id for an inline figure: never replaces a figure already read.
 function freeFigureId(figures: Figures, base: string): string {
   let id = base;
   for (let n = 2; figures.has(id); n += 1) id = `${base}-${n}`;
@@ -92,9 +92,9 @@ export function readFigures(raw: unknown, counters: Counters): Figures {
   return figures;
 }
 
-// "figure": id de uma figura, o proprio diagrama (objeto), ou ["id"] como no quiz de exemplo.
+// "figure": id of a figure, the diagram itself (object), or ["id"] as in the example quiz.
 export function readFigureRef(q: Json, index: number, figures: Figures, counters: Counters): string | null {
-  // 'd' so conta como figura quando e uma lista (formato de exemplo); "d": "hard" e dificuldade.
+  // 'd' only counts as a figure when it is a list (example format); "d": "hard" is difficulty.
   const rawD = Array.isArray(q.d) ? q.d : undefined;
   const raw = pick(q, 'figure', 'fig') ?? rawD;
   const ref: unknown = Array.isArray(raw) ? (raw as unknown[])[0] : raw;

@@ -7,9 +7,9 @@ import type { PeriodReportCard } from '../../types/models';
 
 const GAIN_DECIMALS = 2;
 
-// Melhoria de nota: quanto a media do periodo sobe se uma cadeira aprovada
-// subir +1 ou +2. So simula; se a melhoria e permitida (uma vez por UC, nunca
-// em epoca especial) depende do regulamento da tua escola.
+// Grade improvement: how much the period average goes up if a passed course
+// goes up +1 or +2. Simulation only; whether improvement is allowed (once per course, never
+// in the special exam period) depends on your school regulations.
 export default function GradeImprovementCard({ card }: { card: PeriodReportCard }) {
   const { t, lang } = useI18n();
   const rows = useMemo(() => gradeImprovements(card.areas, scaleMax(card.gradeScale)), [card]);

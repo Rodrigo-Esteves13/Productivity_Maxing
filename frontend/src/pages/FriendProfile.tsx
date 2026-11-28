@@ -63,9 +63,9 @@ function NoteLink({
   );
 }
 
-// Tudo o que partilhas com UM amigo, nos dois sentidos: as notas dele que
-// ves, o caderno dele, as tuas notas que ele ve e o teu caderno. Daqui
-// abre-se cada nota, pede-se acesso e partilha-se uma nota nova.
+// Everything you share with ONE friend, both ways: their notes you
+// see, their notebook, your notes they see and your notebook. From here you
+// open each note, request access and share a new note.
 export default function FriendProfile() {
   const { t, lang } = useI18n();
   const { notify, confirm: confirmDialog } = useFeedback();
@@ -215,7 +215,7 @@ export default function FriendProfile() {
         </section>
       )}
 
-      {/* Liga o perfil as ClassGroups: onde estao os dois (prazos, notas, horario). */}
+      {/* Links the profile to ClassGroups: where you both are (deadlines, notes, timetable). */}
       <section aria-label={t('friend.classes.title')} className="mb-6">
         <h2 className="mb-2 text-sm font-semibold text-white">{t('friend.classes.title')}</h2>
         {hub.commonClassGroups.length === 0 ? (
@@ -307,7 +307,7 @@ export default function FriendProfile() {
 const DROP_BUTTON_CLASS =
   'min-h-9 rounded-md border border-neutral-700 px-2.5 py-1 text-neutral-200 hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400 pointer-coarse:min-h-11';
 
-// O caderno inteiro do amigo (leitura por cadeiras): ler, pedido enviado ou pedir.
+// The friend's whole notebook (reading by course): read, request sent or request.
 function NotebookAccessRow({
   hub,
   name,
@@ -363,7 +363,7 @@ function NotebookAccessRow({
   );
 }
 
-// O teu caderno visto pelo amigo: o que ele pode ler e onde se muda.
+// Your notebook as seen by the friend: what they can read and where to change it.
 function MyNotebookRow({ hub, name }: { hub: FriendHub; name: string }) {
   const { t } = useI18n();
   const { status, areaCount } = hub.myNotebook;

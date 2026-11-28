@@ -1,5 +1,5 @@
-// Botoes de texto pequenos (selecionar, ligar todas...) com alvo de 40px
-// (44px em ecras tacteis).
+// Small text buttons (select, turn all on...) with a 40px target
+// (44px on touch screens).
 export const GHOST_BUTTON_CLASS =
   'inline-flex min-h-10 items-center rounded px-1.5 text-xs font-medium text-neutral-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11 transition-colors duration-[var(--duration-quick)] hover:text-white disabled:text-neutral-600 disabled:hover:text-neutral-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400';
 

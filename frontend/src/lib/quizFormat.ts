@@ -1,6 +1,6 @@
-// Formato dos quizzes gerados fora da app (prompt copiado para qualquer IA)
-// e carregados como JSON. Tudo corre no browser: o ficheiro e verificado,
-// limpo e guardado so neste dispositivo ate o descartares.
+// Format of quizzes generated outside the app (prompt copied to any AI)
+// and loaded as JSON. Everything runs in the browser: the file is checked,
+// cleaned and stored only on this device until you discard it.
 import type { QuizDiagram } from './quizDiagram';
 
 export const QUIZ_FORMAT_ID = 'pmaxing-quiz';
@@ -9,7 +9,7 @@ export const QUIZ_FORMAT_VERSION = 1;
 export const QUIZ_KINDS = ['single', 'multi', 'truefalse', 'typed', 'order', 'match'] as const;
 export type QuizKind = (typeof QUIZ_KINDS)[number];
 
-// Limites da verificacao (ficheiro, estrutura e textos).
+// Check limits (file, structure and texts).
 export const QUIZ_MAX_FILE_BYTES = 1024 * 1024;
 export const QUIZ_MAX_QUESTIONS = 500;
 export const QUIZ_MAX_TOPICS = 50;
@@ -31,11 +31,11 @@ export const QUIZ_MAX_SOURCES = 5;
 export const QUIZ_SOURCE_TITLE_MAX = 200;
 export const QUIZ_URL_MAX = 2000;
 export const TRUE_FALSE_OPTIONS = 2;
-// Diagramas por quiz e tamanho maximo do id de cada um.
+// Diagrams per quiz and maximum size of the id of each.
 export const QUIZ_MAX_FIGURES = 40;
 export const QUIZ_FIGURE_ID_MAX = 40;
 
-// Exame cronometrado como no quiz de exemplo: 72 s por pergunta.
+// Timed exam as in the example quiz: 72 s per question.
 export const QUIZ_DEFAULT_SECONDS_PER_QUESTION = 72;
 export const QUIZ_MIN_SECONDS_PER_QUESTION = 15;
 export const QUIZ_MAX_SECONDS_PER_QUESTION = 600;
@@ -51,16 +51,16 @@ export interface QuizQuestion {
   kind: QuizKind;
   prompt: string;
   code: string | null;
-  // Id de um diagrama em Quiz.figures (mostrado com a pergunta).
+  // Id of a diagram in Quiz.figures (shown with the question).
   figure: string | null;
   // single, multi, truefalse: opcoes e indices certos.
   options: string[];
   answer: number[];
   // typed: respostas aceites.
   accepted: string[];
-  // order: itens pela ordem certa.
+  // order: items in the correct order.
   items: string[];
-  // match: cada item da esquerda liga a um indice da direita.
+  // match: each left item links to an index on the right.
   left: string[];
   right: string[];
   pairs: number[];
@@ -74,17 +74,17 @@ export interface Quiz {
   secondsPerQuestion: number;
   topics: string[];
   questions: QuizQuestion[];
-  // Diagramas canonicos (so dados, ver quizDiagram.ts), partilhados entre perguntas.
+  // Canonical diagrams (data only, see quizDiagram.ts), shared between questions.
   figures: Record<string, QuizDiagram>;
 }
 
-// Resposta do aluno, por tipo.
+// Student answer, per type.
 export interface QuizResponse {
   selected: number[];
   text: string;
-  // order: indices (dos itens originais) pela ordem escolhida.
+  // order: indices (of the original items) in the chosen order.
   order: number[];
-  // match: para cada item da esquerda, indice escolhido da direita (-1 vazio).
+  // match: for each left item, chosen index on the right (-1 empty).
   match: number[];
 }
 

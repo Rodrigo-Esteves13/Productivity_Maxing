@@ -1,4 +1,4 @@
-// Alteracoes ao rascunho das regras de aprovacao (puras, usadas pelo modal).
+// Changes to the approval rules draft (pure, used by the modal).
 import {
   CUSTOM_RULES_MAX,
   emptyCustomRuleDraft,
@@ -8,13 +8,13 @@ import {
 } from './approvalRules';
 import type { ApprovalRulesPreset } from '../api/approvalRulesService';
 
-// Editar qualquer valor deixa de ser o preset.
+// Editing any value stops being the preset.
 export function patchDraft(draft: ApprovalRulesDraft, changes: Partial<ApprovalRulesDraft>): ApprovalRulesDraft {
   return { ...draft, ...changes, presetKey: changes.presetKey ?? null };
 }
 
-// Escolher um preset preenche tudo. Os presets nao trazem regras extra:
-// mantem as que o utilizador ja escreveu.
+// Choosing a preset fills everything. Presets bring no extra rules:
+// they keep the ones the user already wrote.
 export function applyPreset(draft: ApprovalRulesDraft | null, preset: ApprovalRulesPreset): ApprovalRulesDraft {
   const customRules = draft?.customRules ?? [];
   return {
@@ -35,7 +35,7 @@ export function patchCustomRule(
   };
 }
 
-// No limite de regras extra devolve o mesmo rascunho.
+// At the extra rules limit returns the same draft.
 export function addCustomRule(draft: ApprovalRulesDraft): ApprovalRulesDraft {
   if (draft.customRules.length >= CUSTOM_RULES_MAX) return draft;
   return { ...draft, presetKey: null, customRules: [...draft.customRules, emptyCustomRuleDraft()] };

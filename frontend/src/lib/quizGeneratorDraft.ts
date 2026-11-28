@@ -1,4 +1,4 @@
-// Rascunho de uma pergunta gerada e ajudas comuns aos geradores.
+// Draft of a generated question and helpers common to the generators.
 
 import type { QuizKind } from './quizFormat';
 import type { QuizDiagram } from './quizDiagram';
@@ -6,8 +6,8 @@ import type { Translate, Rand } from './quizGeneratorIds';
 import { shuffleWith } from './quizGeneratorRandom';
 import { numberToIp, prefixMask } from './quizGeneratorNet';
 
-// ---------------------------------------------------------------------------
-// Rascunho de cada gerador; generateQuestion completa o resto.
+// -------------------------------------------------------------------------
+// Draft of each generator; generateQuestion fills in the rest.
 interface Draft {
   kind: QuizKind;
   prompt: string;
@@ -21,7 +21,7 @@ interface Draft {
 
 export type Generator = (r: Rand, t: Translate) => Draft;
 
-// Escolha: certas e erradas baralhadas com a seed (o indice certo varia).
+// Choice: right and wrong ones shuffled with the seed (the correct index varies).
 export function choice(r: Rand, right: readonly string[], wrong: readonly string[], prompt: string, explanation: string): Draft {
   const all = shuffleWith(r, [...right.map((text) => ({ text, ok: true })), ...wrong.map((text) => ({ text, ok: false }))]);
   return {

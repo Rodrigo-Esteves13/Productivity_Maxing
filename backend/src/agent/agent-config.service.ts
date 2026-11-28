@@ -4,10 +4,10 @@ import { StudySessionsService } from '../study-sessions/study-sessions.service';
 import { UpsertAgentConfigDto } from './dto/upsert-agent-config.dto';
 import { AgentFailMode, AgentTriggerMode } from '@prisma/client';
 
-// Valores por omissão devolvidos em GET /agent/config quando o user ainda
-// não guardou nenhuma configuração - permite à página Agent mostrar o
-// formulário já preenchido com algo sensato em vez de campos vazios, sem
-// sujar a BD com um registo só por teres aberto a página.
+// Default values returned by GET /agent/config when the user has not
+// saved any configuration yet. Lets the Agent page show the
+// form already filled with something sensible instead of empty fields, without
+// polluting the DB with a record just because you opened the page.
 const DEFAULTS = {
   triggerMode: AgentTriggerMode.ANY,
   hasOverdueTasks: true,
@@ -30,10 +30,10 @@ export class AgentConfigService {
   ) {}
 
   /**
-   * Ha uma sessao de Focus a decorrer? So o booleano: o agente nao precisa
-   * de saber em que task/cadeira estas. getActive fecha antes as sessoes
-   * esquecidas (sem heartbeat), para um separador fechado nao deixar o
-   * bloqueio ligado para sempre.
+   * Is a Focus session running? Only the boolean: the agent does not need
+   * to know which task/course you are on. getActive first closes forgotten
+   * sessions (no heartbeat), so a closed tab does not leave the
+   * block on forever.
    */
   async focusState(userId: string): Promise<{ active: boolean }> {
     return { active: (await this.studySessions.getActive(userId)) !== null };
@@ -44,8 +44,8 @@ export class AgentConfigService {
       where: { userId },
     });
     if (!config) {
-      // Copias dos arrays: DEFAULTS e partilhado entre pedidos, e quem
-      // mutasse a resposta contaminava os defaults de todos os users.
+      // Copies of the arrays: DEFAULTS is shared between requests, and anyone
+      // mutating the response would contaminate the defaults of all users.
       return {
         ...DEFAULTS,
         blockedProcesses: [...DEFAULTS.blockedProcesses],
@@ -65,8 +65,8 @@ export class AgentConfigService {
     return { ...this.toResponse(config), isConfigured: true };
   }
 
-  // Tira os campos internos (id, userId, timestamps) da resposta - o
-  // agente e o frontend só precisam das regras em si.
+  // Strips the internal fields (id, userId, timestamps) from the response: the
+  // agent and the frontend only need the rules themselves.
   private toResponse(config: {
     id: string;
     userId: string;

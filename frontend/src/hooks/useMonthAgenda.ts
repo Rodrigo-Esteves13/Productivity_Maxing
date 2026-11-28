@@ -9,9 +9,9 @@ import type { ClassOccurrence } from '../types/models';
 import { useWorkShiftRange } from './useWorkShiftRange';
 import type { ScheduleTasksState } from './useScheduleTasks';
 
-// Dados da vista mensal: as mesmas aulas (/schedule) e turnos
-// (/work-shifts/range) da grelha semanal, so que para as 4 a 6 semanas da
-// grelha do mes, mais os prazos das tasks (useScheduleTasks, na pagina).
+// Data of the month view: the same classes (/schedule) and shifts
+// (/work-shifts/range) as the weekly grid, only for the 4 to 6 weeks of the
+// month grid, plus the task deadlines (useScheduleTasks, on the page).
 export function useMonthAgenda(initialDate: Date, refreshKey: number, scheduleTasks: ScheduleTasksState) {
   const [monthStart, setMonthStart] = useState(() => startOfMonth(initialDate));
   const [classes, setClasses] = useState<ClassOccurrence[]>([]);
@@ -28,11 +28,11 @@ export function useMonthAgenda(initialDate: Date, refreshKey: number, scheduleTa
       try {
         setIsLoadingClasses(true);
         setClassesError('');
-        // Aulas desmarcadas (professor faltou) ficam so riscadas na semana.
+        // Cancelled classes (teacher absent) are only struck through in the week.
         setClasses((await getSchedule(fromKey, toKey, signal)).filter((c) => !c.cancelled));
         setIsLoadingClasses(false);
       } catch (caught) {
-        // Mudar de mes depressa cancela o pedido anterior: nao e um erro.
+        // Changing month quickly cancels the previous request: not an error.
         if (isRequestCanceled(caught)) return;
         setClassesError(translateNow('hook.couldNotLoadTheSchedule'));
         setIsLoadingClasses(false);

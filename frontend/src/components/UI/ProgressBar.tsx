@@ -1,16 +1,16 @@
 type ProgressBarThickness = 'sm' | 'md';
 
 interface ProgressBarProps {
-  // 0 a 100. Valores fora do intervalo ou NaN ficam presos aos limites.
+  // 0 to 100. Values outside the range or NaN are clamped to the limits.
   percent: number;
-  // Classe de fundo da parte preenchida (ex: 'bg-amber-500').
+  // Background class of the filled part (e.g. 'bg-amber-500').
   fillClassName?: string;
-  // Cor vinda de dados (ex: cor de uma area); ganha sobre fillClassName.
+  // Color coming from data (e.g. color of an area); wins over fillClassName.
   fillColor?: string;
   thickness?: ProgressBarThickness;
-  // Sem label a barra e decorativa (o texto ao lado ja diz o valor).
+  // Without label the bar is decorative (the text next to it already says the value).
   label?: string;
-  // 'meter' para um valor numa escala (ex: uma probabilidade), 'progressbar' para andamento.
+  // 'meter' for a value on a scale (e.g. a probability), 'progressbar' for progress.
   semantics?: 'progressbar' | 'meter';
   className?: string;
 }
@@ -26,8 +26,9 @@ function clampPercent(value: number): number {
   return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
 }
 
-// Barra de progresso unica da app. Antes cada cartao repetia o mesmo
-// div com altura, cantos e overflow, e so alguns tinham role="progressbar".
+// Single progress bar of the app. Before, each card repeated the same
+// div with height, corners and overflow, and only some had
+// role="progressbar".
 export default function ProgressBar({
   percent,
   fillClassName = DEFAULT_FILL_CLASS,

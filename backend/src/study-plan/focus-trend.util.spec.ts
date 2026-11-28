@@ -1,9 +1,9 @@
 import { buildFocusTrend, trendWindowStart } from './focus-trend.util';
 
-const TODAY = new Date('2026-10-15T12:00:00Z'); // quinta; semana de 2026-10-12
+const TODAY = new Date('2026-10-15T12:00:00Z'); // Thursday; week of 2026-10-12
 
 describe('buildFocusTrend', () => {
-  it('devolve sempre N semanas, a ultima e a atual', () => {
+  it('always returns N weeks, the last one being the current one', () => {
     const weeks = buildFocusTrend([], [], TODAY, 4);
     expect(weeks.map((w) => w.weekStart)).toEqual([
       '2026-09-21',
@@ -16,7 +16,7 @@ describe('buildFocusTrend', () => {
     ).toBe(true);
   });
 
-  it('pondera o foco pelos minutos e ignora sessoes sem foco', () => {
+  it('weights focus by minutes and ignores sessions without focus', () => {
     const weeks = buildFocusTrend(
       [
         { startedAt: new Date('2026-10-13T10:00:00Z'), minutes: 60, focus: 2 },
@@ -36,7 +36,7 @@ describe('buildFocusTrend', () => {
     expect(current.ratedMinutes).toBe(240);
   });
 
-  it('domingo conta para a semana que acaba nele', () => {
+  it('Sunday counts toward the week that ends on it', () => {
     const weeks = buildFocusTrend(
       [],
       [{ date: new Date('2026-10-11T20:00:00Z'), fraction: 0.8 }],
@@ -48,7 +48,7 @@ describe('buildFocusTrend', () => {
     expect(weeks[0].gradedTasks).toBe(1);
   });
 
-  it('ignora dados fora da janela', () => {
+  it('ignores data outside the window', () => {
     const weeks = buildFocusTrend(
       [{ startedAt: new Date('2026-01-05T10:00:00Z'), minutes: 60, focus: 5 }],
       [{ date: new Date('2026-01-05T10:00:00Z'), fraction: 1 }],

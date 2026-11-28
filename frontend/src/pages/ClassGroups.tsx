@@ -18,8 +18,8 @@ import { classGroupPath } from '../lib/appLinks';
 import { hasUnseenAnnouncement } from '../lib/classGroupSeen';
 import { INVITE_CODE_LENGTH, CLASS_GROUP_NAME_MAX_LENGTH, CLASS_GROUP_DESCRIPTION_MAX_LENGTH } from '../components/ClassGroup/classGroupConfig';
 
-// ClassGroups: as minhas, criar uma (fico representative) ou entrar com um codigo.
-// /classes?code=XXXX (link de convite) ja traz o codigo preenchido.
+// ClassGroups: mine, create one (I become representative) or join with a code.
+// /classes?code=XXXX (invite link) already comes with the code filled in.
 export default function ClassGroups() {
   const { t } = useI18n();
   useDocumentTitle(t('nav.classGroups'));

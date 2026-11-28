@@ -7,31 +7,31 @@ import ToggleChip from '../UI/ToggleChip';
 import { useI18n } from '../../i18n/useI18n';
 import type { Medication, MedicationIntakeInput } from '../../types/models';
 
-// Iguais aos limites do backend (wellbeing.constants.ts).
+// Same as the backend limits (wellbeing.constants.ts).
 const MAX_DOSE_LENGTH = 60;
 const MAX_NOTE_LENGTH = 200;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
-// Tamanho de AAAA-MM-DD no valor do datetime-local.
+// Length of AAAA-MM-DD in the datetime-local value.
 const DATE_LENGTH = 10;
 
 interface IntakeLogModalProps {
   medication: Medication | null;
   isSaving: boolean;
-  // Dia (AAAA-MM-DD) que a lista de tomas ja esta a mostrar: a data por
-  // defeito segue-o (ex: ontem), em vez de voltar sempre a hoje.
+  // Day (AAAA-MM-DD) the intake list is already showing: the default date
+  // follows it (e.g. yesterday), instead of always going back to today.
   defaultDayKey?: string | null;
-  // keepOpen: grava e deixa o formulario aberto para registar outra toma.
+  // keepOpen: saves and leaves the form open to record another intake.
   onSubmit: (input: MedicationIntakeInput, keepOpen: boolean) => Promise<boolean>;
   onClose: () => void;
 }
 
-// Valor para <input type="datetime-local"> na hora local do browser.
+// Value for <input type="datetime-local"> in the browser local time.
 function localInputValue(date: Date): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * MS_PER_MINUTE).toISOString().slice(0, 16);
 }
 
-// Hora local atual no dia escolhido; sem dia (ou hoje) e simplesmente agora.
+// Current local time on the chosen day; without a day (or today) it is simply now.
 function initialTakenAt(dayKey: string | null | undefined): string {
   const nowValue = localInputValue(new Date());
   return dayKey && dayKey < nowValue.slice(0, DATE_LENGTH) ? `${dayKey}${nowValue.slice(DATE_LENGTH)}` : nowValue;
@@ -47,10 +47,10 @@ function IntakeForm({
   const { t } = useI18n();
   const [takenAt, setTakenAt] = useState(() => initialTakenAt(defaultDayKey));
   const [loggedCount, setLoggedCount] = useState(0);
-  // Impede dois toques seguidos de gravarem a mesma toma duas vezes.
+  // Prevents two taps in a row from saving the same intake twice.
   const busy = useRef(false);
-  // Atalhos: o seletor de data e hora e chato no telemovel, e o caso comum
-  // e "agora" ou "esqueci-me ontem".
+  // Shortcuts: the date and time picker is annoying on mobile, and the
+  // common case is "now" or "I forgot yesterday".
   const now = localInputValue(new Date());
   const yesterday = localInputValue(new Date(Date.now() - MS_PER_DAY));
   const [dose, setDose] = useState(medication.dosage ?? '');
@@ -147,13 +147,13 @@ function IntakeForm({
   );
 }
 
-// Registar uma toma "se necessario". So guarda o registo: a app nao avalia
-// se a toma e segura.
+// Record an "as needed" intake. Only saves the record: the app does not
+// assess whether the intake is safe.
 export default function IntakeLogModal(props: IntakeLogModalProps) {
   const { t } = useI18n();
   const { medication, onClose } = props;
-  // Guarda o ultimo medicamento para o conteudo nao mudar durante a animacao
-  // de saida; openId muda a cada abertura para o formulario recomecar.
+  // Keeps the last medication so the content does not change during the
+  // exit animation; openId changes on each opening so the form starts over.
   const [shown, setShown] = useState(medication);
   const [openId, setOpenId] = useState(0);
   if (medication && medication !== shown) {

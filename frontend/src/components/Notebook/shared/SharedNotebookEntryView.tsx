@@ -19,14 +19,14 @@ import type { SharedNotebookEntry, SharedRole } from '../../../types/models';
 
 const noop = () => {};
 
-// À parte de propósito: useDrawingCanvas/useCanvasShapes/useCanvasLinks/
-// useCanvasTexts só aplicam o valor inicial no primeiro render (são
-// useState por baixo, ver comentário "trocar de entrada" em
-// NotebookEntryEditor.tsx) - se estes hooks corressem no componente de
-// cima, chamados sempre com `entry?.x ?? []` enquanto `entry` ainda era
-// null, o canvas ficava preso a vazio mesmo depois dos dados chegarem.
-// Este componente só monta quando `entry` já existe, por isso o valor
-// inicial que os hooks veem já é o correto.
+// Separate on purpose: useDrawingCanvas/useCanvasShapes/useCanvasLinks/
+// useCanvasTexts only apply the initial value on the first render (they are
+// useState underneath, see the "switching entries" comment in
+// NotebookEntryEditor.tsx). If these hooks ran in the parent
+// component, always called with `entry?.x ?? []` while `entry` was still
+// null, the canvas stayed stuck empty even after the data arrived.
+// This component only mounts when `entry` already exists, so the initial
+// value the hooks see is already the correct one.
 export default function SharedNotebookEntryView({
   entry,
   token,
@@ -44,7 +44,7 @@ export default function SharedNotebookEntryView({
   const [isEditing, setIsEditing] = useState(false);
   const [justProposed, setJustProposed] = useState(false);
   const [previewing, setPreviewing] = useState<PreviewableFile | null>(null);
-  // O dono edita no proprio Notebook; aqui so editor e co-owner editam.
+  // The owner edits in their own Notebook; here only editor and co-owner edit.
   const canEdit = role === 'EDITOR' || role === 'CO_OWNER';
   const isProposal = role === 'EDITOR';
   const bannerKey =
@@ -107,7 +107,7 @@ export default function SharedNotebookEntryView({
             className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium"
             style={{
               backgroundColor: `${entry.area.colorHex}22`,
-              // Mesmo truque do PriorityBadge: a cor da area sozinha pode nao ler bem.
+              // Same trick as PriorityBadge: the area color alone may not read well.
               color: `color-mix(in oklab, ${entry.area.colorHex} 50%, var(--color-neutral-100))`,
             }}
           >

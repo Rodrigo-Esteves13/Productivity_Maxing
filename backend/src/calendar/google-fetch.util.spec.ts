@@ -37,7 +37,7 @@ describe('googleFetch', () => {
       .mockResolvedValueOnce(response(403, '{"reason":"forbidden"}'));
     const res = await googleFetch('https://x', {}, sleep);
     expect(res.status).toBe(403);
-    // O corpo continua legivel para quem chama.
+    // The body stays readable for the caller.
     expect(await res.text()).toContain('forbidden');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

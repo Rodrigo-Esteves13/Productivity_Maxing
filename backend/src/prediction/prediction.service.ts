@@ -39,50 +39,50 @@ import type {
   EstimationAccuracy,
 } from './prediction.types';
 
-// Abaixo disto, nem regressão linear se tenta - 10 amostras não chegam
-// para 5 coeficientes (bias + 4 features) sem overfitting quase garantido,
-// mesmo com a regularização de Ridge em prediction-math.util.ts.
+// Below this, not even linear regression is attempted: 10 samples are not enough
+// for 5 coefficients (bias + 4 features) without almost certain overfitting,
+// even with the Ridge regularization in prediction-math.util.ts.
 const MIN_SAMPLES_FOR_REGRESSION = 10;
-// A partir daqui a MLP entra em vez da regressão linear - com poucas
-// dezenas de amostras uma rede não tem dados que cheguem para superar
-// uma regressão simples, e treiná-la só adicionava latência sem ganho.
+// From here on the MLP replaces linear regression. With few
+// dozens of samples a network does not have enough data to beat
+// a simple regression, and training it only added latency with no gain.
 const MIN_SAMPLES_FOR_MLP = 50;
-// O modelo em cache só é re-treinado quando o nº de amostras de treino
-// cresceu pelo menos isto desde o último treino (ou quando o método ideal
-// mudou - ver getOrTrainModel) - invalidado por contagem de amostras novas
-// em vez de tempo, como combinado com o Rodrigo.
+// The cached model is only retrained when the number of training samples
+// grew by at least this since the last training (or when the ideal method
+// changed, see getOrTrainModel). Invalidated by new sample count
+// instead of time, as agreed with Rodrigo.
 const RETRAIN_SAMPLE_DELTA = 5;
-// Suaviza a média de duração real por TaskType (target encoding) em
-// direção à média global, ponderada por quantas tasks desse tipo já
-// existem - sem isto, um tipo com 1-2 tasks de treino ficaria com uma
-// "média" que é basicamente o próprio valor a prever, um sinal
-// artificialmente forte que não generaliza.
+// Smooths the mean actual duration per TaskType (target encoding) toward
+// the global mean, weighted by how many tasks of that type already
+// exist. Without this, a type with 1-2 training tasks would get a
+// "mean" that is basically the very value to predict, an
+// artificially strong signal that does not generalize.
 const TYPE_AVERAGE_SMOOTHING_K = 3;
-// Igual ao anterior, mas por Area (a disciplina): uma cadeira "pesada"
-// tende a pedir mais tempo seja qual for o tipo de task, e isso o TaskType
-// sozinho não apanha. K maior que o do tipo porque há mais Areas do que
-// tipos, cada uma com menos tasks.
+// Same as the previous one, but per Area (the subject): a "heavy" course
+// tends to demand more time whatever the task type, and TaskType
+// alone does not capture that. K larger than the type one because there are more Areas than
+// types, each with fewer tasks.
 const AREA_AVERAGE_SMOOTHING_K = 4;
-// Piso da previsão usada para calcular rácios e intervalos (evita
-// divisões por valores ~0 ou negativos de uma regressão mal comportada).
+// Floor of the prediction used to compute ratios and intervals (avoids
+// divisions by values ~0 or negative from a badly behaved regression).
 const MIN_PREDICTED_MINUTES = 5;
-// Dentro disto (para qualquer lado) conta como "estimativa acertada" em
-// getEstimationAccuracy - sem alguma margem, praticamente nenhuma
-// estimativa manual bateria certo ao minuto e accurateCount seria sempre
-// ~0, o que não diz nada de útil ao Rodrigo.
+// Within this (in either direction) counts as "accurate estimate" in
+// getEstimationAccuracy. Without some margin, practically no
+// manual estimate would match to the minute and accurateCount would always be
+// ~0, which says nothing useful to Rodrigo.
 const ESTIMATION_ACCURACY_TOLERANCE_PCT = 20;
-// Calibração das estimativas manuais: só entram tasks CONCLUÍDAS (numa
-// task em curso o tempo real ainda está incompleto e puxaria o fator para
-// baixo) e só com amostra suficiente para não ser ruído.
+// Calibration of manual estimates: only COMPLETED tasks enter (in an
+// ongoing task the actual time is still incomplete and would pull the factor
+// down) and only with a sample large enough not to be noise.
 const MIN_SAMPLES_FOR_CALIBRATION = 3;
-// Um fator fora disto quase de certeza vem de dados estranhos (ex: uma
-// sessão esquecida ligada), não de um viés real de estimativa.
+// A factor outside this almost certainly comes from strange data (e.g. a
+// forgotten running session), not from a real estimation bias.
 const CALIBRATION_FACTOR_MIN = 0.5;
 const CALIBRATION_FACTOR_MAX = 2.5;
 const CALIBRATION_DECIMALS = 100;
 
-// So escalares: o tempo de estudo de cada task vem somado do Postgres
-// (loadAggregatedTaskSessions), nao das sessoes aninhadas.
+// Scalars only: the study time of each task comes summed from Postgres
+// (loadAggregatedTaskSessions), not from nested sessions.
 const TRAINING_SELECT = {
   id: true,
   taskTypeId: true,
@@ -108,7 +108,7 @@ interface CachedModel {
   method: 'linear_regression' | 'mlp';
   trainedAtSampleSize: number;
   featureScalers: Scaler[];
-  targetScaler: Scaler | null; // só para 'mlp'
+  targetScaler: Scaler | null; // only for 'mlp'
   typeAverages: Map<string, number>;
   areaAverages: Map<string, number>;
   interval: RatioInterval;
@@ -132,15 +132,15 @@ interface ModelResult {
 export class PredictionService {
   private readonly logger = new Logger(PredictionService.name);
 
-  // chave = userId. Ver RETRAIN_SAMPLE_DELTA acima para quando é
-  // invalidado - perde-se com o restart do processo, o que é aceitável:
-  // não é a fonte de verdade, só poupa retreinar o modelo em cada pedido.
+  // key = userId. See RETRAIN_SAMPLE_DELTA above for when it is
+  // invalidated. It is lost on process restart, which is acceptable:
+  // it is not the source of truth, it only saves retraining the model on each request.
   private readonly modelCache = new Map<string, CachedModel>();
 
   constructor(private readonly prisma: PrismaService) {}
 
-  // LRU: o Map guarda a ordem de insercao; reinserir no hit poe o user no
-  // fim, por isso o primeiro e sempre o menos usado.
+  // LRU: the Map keeps insertion order; reinserting on hit puts the user at
+  // the end, so the first is always the least used.
   private readCachedModel(userId: string): CachedModel | undefined {
     const model = this.modelCache.get(userId);
     if (!model) return undefined;
@@ -201,7 +201,7 @@ export class PredictionService {
         weightPercentage: dto.weightPercentage ?? null,
         estimatedMinutes: ownedTask?.estimatedMinutes ?? null,
         taskTypeId,
-        // Numa task ainda por criar não há Area: cai na média global.
+        // For a task not yet created there is no Area: falls back to the global mean.
         areaId: ownedTask?.areaId ?? dto.areaId ?? null,
       },
       model,
@@ -221,12 +221,12 @@ export class PredictionService {
   }
 
   /**
-   * Fator multiplicativo que corrige o viés das estimativas manuais do
-   * próprio utilizador: soma do tempo real / soma do estimado, sobre
-   * tasks concluídas. 1.3 = costuma demorar 30% mais do que estima.
-   * null quando ainda não há amostra suficiente. Somas em vez de média
-   * de rácios: uma task minúscula com rácio absurdo não domina o fator.
-   * Só tasks da janela PREDICTION_HISTORY_WINDOW_DAYS (B-34).
+   * Multiplicative factor that corrects the bias of the manual estimates of the
+   * user: sum of actual time / sum of estimated, over
+   * completed tasks. 1.3 = usually takes 30% longer than estimated.
+   * null while there is not a large enough sample. Sums instead of a mean
+   * of ratios: a tiny task with an absurd ratio does not dominate the factor.
+   * Only tasks within the PREDICTION_HISTORY_WINDOW_DAYS window (B-34).
    */
   async getCalibrationFactor(userId: string): Promise<number | null> {
     const tasks = await this.prisma.task.findMany({
@@ -273,10 +273,10 @@ export class PredictionService {
   }
 
   /**
-   * Previsão de duração em lote para o plano de estudo: treina/reutiliza
-   * o modelo do utilizador UMA vez e prevê todas as tasks pedidas (em vez
-   * de N chamadas a predictDuration, cada uma a recarregar os dados de
-   * treino). O chamador já filtrou para tasks do próprio utilizador.
+   * Batch duration prediction for the study plan: trains/reuses
+   * the user model ONCE and predicts all requested tasks (instead
+   * of N calls to predictDuration, each reloading the training
+   * data). The caller has already filtered to tasks of the user.
    */
   async predictForTasks(
     userId: string,
@@ -307,7 +307,7 @@ export class PredictionService {
           {
             difficulty: task.difficulty,
             weightPercentage: task.weightPercentage,
-            estimatedMinutes: null, // sem estimativa manual: é para estas que se prevê
+            estimatedMinutes: null, // no manual estimate: these are the ones to predict for
             taskTypeId: task.taskTypeId,
             areaId: task.areaId,
           },
@@ -322,13 +322,13 @@ export class PredictionService {
   }
 
   /**
-   * Devolve o modelo em cache se ainda for válido para o método/tamanho de
-   * amostra atuais, ou treina um novo. A comparação de `method` cobre os
-   * dois casos de invalidação de uma vez: cresceu o suficiente desde o
-   * último treino (RETRAIN_SAMPLE_DELTA) OU ultrapassou um dos thresholds
-   * (ex: passou de 9 para 10 amostras) - nesse segundo caso o método
-   * "ideal" recém-computado já vem diferente do que está em cache, por
-   * isso não precisa de uma verificação à parte para "mudou de fase".
+   * Returns the cached model if it is still valid for the current method/sample
+   * size, or trains a new one. Comparing `method` covers both
+   * invalidation cases at once: grew enough since the
+   * last training (RETRAIN_SAMPLE_DELTA) OR crossed one of the thresholds
+   * (e.g. went from 9 to 10 samples). In that second case the freshly
+   * computed "ideal" method already differs from the cached one, so
+   * no separate check for "changed phase" is needed.
    */
   private async getOrTrainModel(userId: string): Promise<ModelResult> {
     const { rows, trimmedSamples } = await this.loadTrainingRows(userId);
@@ -403,7 +403,7 @@ export class PredictionService {
   ): Promise<CachedModel> {
     const core = await this.trainCore(method, rows, sampleSize);
 
-    // Intervalo a partir de quanto o real se desviou do previsto no treino.
+    // Interval from how much the actual deviated from the predicted in training.
     const predictions = rows.map((row) =>
       Math.max(
         MIN_PREDICTED_MINUTES,
@@ -418,8 +418,8 @@ export class PredictionService {
     return { ...core, interval, trimmedSamples };
   }
 
-  // Features na MESMA ordem usada no treino e nas previsões. Uma única
-  // função para as duas pontas evita que treino e previsão divirjam.
+  // Features in the SAME order used in training and predictions. A single
+  // function for both ends prevents training and prediction from diverging.
   private buildRawFeatures(
     input: {
       difficulty: keyof typeof DIFFICULTY_WEIGHT;
@@ -503,9 +503,9 @@ export class PredictionService {
       };
     }
 
-    // method === 'mlp'. tfjs-node tem bindings nativos - se a instalação
-    // no ambiente de deploy falhar (ver PREDICTION_SETUP.md), cai-se para
-    // regressão linear em vez de rebentar o pedido com 500.
+    // method === 'mlp'. tfjs-node has native bindings: if installation
+    // in the deploy environment fails (see PREDICTION_SETUP.md), it falls back to
+    // linear regression instead of breaking the request with a 500.
     try {
       const targetScaler = fitScaler(targets);
       const scaledTargets = targets.map((t) => applyScaler(t, targetScaler));
@@ -581,12 +581,12 @@ export class PredictionService {
   }
 
   /**
-   * Tasks do user com tempo de estudo conhecido (sessões terminadas, ou o
-   * tempo aproximado recordado quando não há sessões), convertidas em
-   * linhas de treino. Tasks sem nenhum tempo nunca entram no treino - não
-   * há label real para elas. Só tasks da janela
-   * PREDICTION_HISTORY_WINDOW_DAYS (B-34): amostra mais recente e custo
-   * que não cresce com anos de uso.
+   * User tasks with known study time (finished sessions, or the
+   * approximate recalled time when there are no sessions), converted into
+   * training rows. Tasks with no time at all never enter training, there is
+   * no real label for them. Only tasks within the
+   * PREDICTION_HISTORY_WINDOW_DAYS window (B-34): more recent sample and a cost
+   * that does not grow with years of use.
    */
   private async loadTrainingRows(
     userId: string,
@@ -603,9 +603,9 @@ export class PredictionService {
 
     const rows: TrainingRow[] = [];
     for (const task of tasks) {
-      // Alvo de treino = estudo EFETIVO (minutos dispersos pesam menos, ver
-      // FOCUS_WEIGHT_BY_RATING). A calibracao e a precisao das estimativas
-      // continuam em tempo de relogio, mais abaixo.
+      // Training target = EFFECTIVE study (distracted minutes weigh less, see
+      // FOCUS_WEIGHT_BY_RATING). Calibration and estimation accuracy
+      // remain in wall clock time, further below.
       const actualMinutes = resolveFocusedStudyMinutes(
         sessionsByTask.get(task.id) ?? [],
         task.recalledStudyMinutes,
@@ -620,8 +620,8 @@ export class PredictionService {
         actualMinutes,
       });
     }
-    // Sessões esquecidas ligadas inflacionam a duração real e ensinam ao
-    // modelo que tudo demora horas: fora do treino, mas contadas.
+    // Forgotten running sessions inflate the actual duration and teach the
+    // model that everything takes hours: excluded from training, but counted.
     const keep = new Set(
       keepIndicesWithoutUpperOutliers(rows.map((row) => row.actualMinutes)),
     );
@@ -671,14 +671,14 @@ export class PredictionService {
     let underestimatedCount = 0;
 
     for (const task of tasks) {
-      const estimated = task.estimatedMinutes as number; // filtrado no where acima
-      if (estimated <= 0) continue; // evita divisão por zero abaixo, sem sentido de qualquer forma
+      const estimated = task.estimatedMinutes as number; // filtered in the where above
+      if (estimated <= 0) continue; // avoids division by zero below, meaningless anyway
 
       const actual = resolveStudyMinutes(
         sessionsByTask.get(task.id) ?? [],
         task.recalledStudyMinutes,
       );
-      if (actual <= 0) continue; // sem tempo conhecido não há com que comparar
+      if (actual <= 0) continue; // without a known time there is nothing to compare against
       const percentError = (Math.abs(actual - estimated) / estimated) * 100;
 
       sampleSize += 1;
@@ -723,9 +723,9 @@ export class PredictionService {
     userId: string,
     taskId: string,
   ): Promise<number | null> {
-    // Consulta sempre feita de fresco (nunca a partir da cache do modelo)
-    // - uma sessão pode ter terminado agora mesmo, e o detail view deve
-    // refletir isso de imediato.
+    // Query always run fresh (never from the model cache):
+    // a session may have just ended, and the detail view should
+    // reflect that immediately.
     const sessions = await this.prisma.studySession.findMany({
       where: { userId, taskId, endedAt: { not: null } },
       select: { startedAt: true, endedAt: true, focusRating: true },

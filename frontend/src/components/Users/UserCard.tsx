@@ -13,7 +13,7 @@ interface UserCardProps extends UserRowHandlers {
   isReactivating: boolean;
 }
 
-// Vista mobile de um utilizador (a tabela so desliza na horizontal).
+// Mobile view of a user (the table only scrolls horizontally).
 export default function UserCard({ user, isSelf, isReactivating, ...handlers }: UserCardProps) {
   const { t, lang } = useI18n();
   const initials = (user.name?.trim()?.[0] ?? user.email[0] ?? '?').toUpperCase();

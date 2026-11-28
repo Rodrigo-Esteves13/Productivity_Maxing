@@ -3,8 +3,8 @@ import { getTodayTasks } from '../api/studySessionsService';
 import type { Task } from '../types/models';
 import { translateNow } from '../i18n/translate';
 
-// `refreshKey` (opcional): quando muda, volta a pedir. Depois da primeira
-// leitura os refetch sao silenciosos (a lista nao volta a desaparecer).
+// `refreshKey` (optional): when it changes, requests again. After the first
+// read the refetches are silent (the list does not disappear again).
 export function useTodayPlan(refreshKey?: string | null) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);

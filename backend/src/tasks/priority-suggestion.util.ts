@@ -7,8 +7,8 @@ import {
 import { hasFirmDate } from '../common/task-readiness.util';
 import { MS_PER_DAY } from '../common/time.constants';
 
-// Chaves do catalogo Priority (ver prisma/scripts/seed-priorities.ts). A
-// sugestao nunca e aplicada sozinha: o user decide a prioridade.
+// Keys of the Priority catalog (see prisma/scripts/seed-priorities.ts). The
+// suggestion is never applied on its own: the user decides the priority.
 export const SUGGESTED_PRIORITY = {
   LOW: 'LOW',
   MEDIUM: 'MEDIUM',
@@ -17,20 +17,20 @@ export const SUGGESTED_PRIORITY = {
 export type SuggestedPriorityKey =
   (typeof SUGGESTED_PRIORITY)[keyof typeof SUGGESTED_PRIORITY];
 
-// Pontos por sinal; a soma decide o nivel (ver LEVEL_MIN_SCORE).
+// Points per signal; the sum decides the level (see LEVEL_MIN_SCORE).
 export const SUGGESTION_RULES = {
-  // [ate N dias, pontos], do mais urgente para o menos; atrasada = primeiro.
+  // [up to N days, points], from most urgent to least; overdue = first.
   deadlineDays: [
     { maxDays: 2, points: 3 },
     { maxDays: 7, points: 2 },
     { maxDays: 14, points: 1 },
   ],
-  // [a partir de N adiamentos, pontos], do maior para o menor.
+  // [from N postponements, points], from largest to smallest.
   postponed: [
     { min: 3, points: 2 },
     { min: 1, points: 1 },
   ],
-  // [a partir de N % da nota, pontos].
+  // [from N % of the grade, points].
   weight: [
     { min: 30, points: 2 },
     { min: 15, points: 1 },
@@ -91,8 +91,8 @@ export function scorePriority(
 }
 
 /**
- * Prioridade que o sistema preveria agora, so como sugestao. null quando a
- * task esta concluida (nao tem prioridade) ou quando ja coincide com a atual.
+ * Priority the system would predict now, only as a suggestion. null when the
+ * task is completed (has no priority) or when it already matches the current one.
  */
 export function suggestPriorityKey(
   task: PrioritySuggestionInput,

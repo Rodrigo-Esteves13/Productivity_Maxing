@@ -17,77 +17,80 @@ import {
   passCeilingPct,
 } from './pass-probability';
 
-// Motor puro do risco de chumbo (N45-N47). Sem Nest nem Prisma: recebe as
-// regras ja resolvidas e os dados da cadeira e devolve o veredicto.
+// Pure engine for the risk of failing (N45-N47). No Nest or Prisma: it receives
+// the already resolved rules and the course data and returns the verdict.
 //
-// Modelo:
-// - Os pesos sao percentagens absolutas sobre max(100, soma dos pesos): um
-//   70% avaliado sozinho deixa 30% por avaliar; 30+30 avaliados deixam 40%.
-//   So fica fechada (nota final decidida) com 100% avaliado. Somas acima de
-//   100 dividem-se pela soma.
-// - Nucleo (domina o score): a media minima que falta tirar no peso restante,
-//   medida na escala (dificuldade), mais a distancia entre esse minimo e a
-//   media ja mostrada (pesada pela fracao ja avaliada).
-// - Regras duras (componente abaixo do minimo, demasiados abaixo do limiar
-//   secundario, regras custom do user sobre o ja avaliado), nota final fechada abaixo da passagem ou meta impossivel no
-//   peso restante decidem a continua: passa a contar a prova unica a 100%
-//   (exame, depois recurso). Com prova o risco e "high" (depende de uma
-//   tentativa), nunca "extreme" so por isso; sem prova nenhuma e chumbo.
-// - Gravidade pelas notas: se o necessario no restante esta muito acima do
-//   realista (>= SEVERE_NEED_SCALE_RATIO da escala, impossivel, ou fechada
-//   abaixo da passagem) e a media mostrada esta bem abaixo da passagem, o
-//   risco e "extreme" mesmo com exame e recurso (ex: 6 em 70% com 30% por
-//   avaliar). Uma regra dura violada com pouco peso avaliado continua "high".
-// - Peso por avaliar abaixo de SETTLED_SHARE_TOLERANCE conta como fechado
-//   (33.33 x3 = 99.99 fecha a nota final).
-// - Sinais secundarios (estudo, faltas, adiamentos) somam pouco e com teto.
-//   O docente escala com o risco que ja existe: sozinho nunca decide.
+// Model:
+// - Weights are absolute percentages over max(100, sum of weights): a single
+//   assessed 70% leaves 30% to assess; 30+30 assessed leave 40%.
+//   It is only settled (final grade decided) with 100% assessed. Sums above
+//   100 are divided by the sum.
+// - Core (dominates the score): the minimum average that must be obtained on the
+//   remaining weight, measured on the scale (difficulty), plus the distance
+//   between that minimum and the average already shown (weighted by the fraction
+//   already assessed).
+// - Hard rules (component below the minimum, too many below the secondary
+//   threshold, custom user rules over what is already assessed), a settled final
+//   grade below the pass mark or an impossible target on the remaining weight
+//   decide continuous assessment: the single 100% test starts to count
+//   (exam, then resit). With a test the risk is "high" (depends on one
+//   attempt), never "extreme" just because of that; with no test it is a failure.
+// - Severity from grades: if the grade needed on the rest is far above what is
+//   realistic (>= SEVERE_NEED_SCALE_RATIO of the scale, impossible, or settled
+//   below the pass mark) and the shown average is well below the pass mark, the
+//   risk is "extreme" even with exam and resit (e.g. 6 on 70% with 30% to
+//   assess). A violated hard rule with little weight assessed stays "high".
+// - Weight to assess below SETTLED_SHARE_TOLERANCE counts as settled
+//   (33.33 x3 = 99.99 settles the final grade).
+// - Secondary signals (study, absences, postponements) add little and are capped.
+//   The teacher scales with the risk that already exists: alone it never decides.
 //
-// Pessimismo (N47): enquanto ha peso por avaliar nunca ha certeza. A chance de
-// passar vem de uma simulacao (pass-probability.ts) que conta o risco de cada
-// componente futuro ficar abaixo do minimo, de gastar a quota do limiar
-// secundario ou de ser falhado por motivos externos, com teto que desce com o
-// peso por avaliar. O score nunca fica abaixo da chance de chumbar do modelo,
-// e a razao REMAINING_UNCERTAINTY explica o risco residual.
+// Pessimism (N47): while there is weight to assess there is never certainty. The
+// chance of passing comes from a simulation (pass-probability.ts) that counts the
+// risk of each future component falling below the minimum, spending the quota of
+// the secondary threshold or being failed for external reasons, with a ceiling
+// that drops with the weight to assess. The score never goes below the model
+// chance of failing, and the REMAINING_UNCERTAINTY reason explains the residual
+// risk.
 //
-// Params das razoes (nomes fixos, a UI ja traduz com eles; numeros a 1 casa):
+// Reason params (fixed names, the UI already translates with them; numbers with 1 decimal):
 //   COMPONENT_BELOW_MIN              label, grade, min
 //   TOO_MANY_BELOW_SECOND_THRESHOLD  count, threshold, max
 //   IMPOSSIBLE_ON_REMAINING          needed, remaining
 //   HIGH_NEED_ON_REMAINING           needed, remaining
 //   LOW_AVERAGE_SO_FAR               average, passMark
-//   LOW_STUDY_TIME                   studied, estimated (minutos)
-//   ABSENCE_NEAR_LIMIT               share, limit (percentagens)
-//   ABSENCE_OVER_LIMIT               share, limit (percentagens)
+//   LOW_STUDY_TIME                   studied, estimated (minutes)
+//   ABSENCE_NEAR_LIMIT               share, limit (percentages)
+//   ABSENCE_OVER_LIMIT               share, limit (percentages)
 //   POSTPONED_TASKS                  count
-//   TEACHER_HISTORY_LOWER            teacher, withTeacher, others (na escala da cadeira)
-//   CUSTOM_RULE_VIOLATED             rule (texto de describeCustomRule, uma por regra)
-//   ONLY_EXAM_TRACK_LEFT             track (EXAM ou RESIT, a prova que resta)
-//   REMAINING_UNCERTAINTY            remaining (%), count (estimado), min, second, max
-//   REMAINING_UNCERTAINTY_MIN        remaining (%), count, min (sem quota do limiar)
-//   REMAINING_UNCERTAINTY_BASIC      remaining (%), count (sem minimo/limiar nas regras)
+//   TEACHER_HISTORY_LOWER            teacher, withTeacher, others (on the course scale)
+//   CUSTOM_RULE_VIOLATED             rule (describeCustomRule text, one per rule)
+//   ONLY_EXAM_TRACK_LEFT             track (EXAM or RESIT, the remaining test)
+//   REMAINING_UNCERTAINTY            remaining (%), count (estimated), min, second, max
+//   REMAINING_UNCERTAINTY_MIN        remaining (%), count, min (no threshold quota)
+//   REMAINING_UNCERTAINTY_BASIC      remaining (%), count (no minimum/threshold in the rules)
 //
-// LOW_AVERAGE_SO_FAR.average arredonda para baixo (1 casa) para nunca
-// mostrar uma media igual a passagem e dizer que esta abaixo (9.96 -> 9.9).
+// LOW_AVERAGE_SO_FAR.average rounds down (1 decimal) so that it never shows an
+// average equal to the pass mark while saying it is below (9.96 -> 9.9).
 //
-// Docente: avgWithTeacher e avgOthers chegam normalizados 0-1 (fracao da
-// escala), nao em valores de nota. A diferenca compara-se diretamente como
-// fracao da escala; nos params convertem-se para a escala da cadeira.
+// Teacher: avgWithTeacher and avgOthers arrive normalized 0-1 (fraction of the
+// scale), not as grade values. The difference is compared directly as a fraction
+// of the scale; in the params they are converted to the course scale.
 
-/** Base das percentagens. */
+/** Percentage base. */
 const PERCENT = 100;
-/** Tolerancia de virgula flutuante (9.4999999999 conta como 9.5). */
+/** Floating-point tolerance (9.4999999999 counts as 9.5). */
 const FLOAT_EPSILON = 1e-9;
-/** Meia unidade: fronteira do arredondamento "a meio sobe". */
+/** Half a unit: the "half up" rounding boundary. */
 const HALF_UNIT = 0.5;
-/** Casas decimais dos numeros devolvidos e dos params. */
+/** Decimal places of the returned numbers and of the params. */
 const DISPLAY_DECIMALS = 1;
 /**
- * Peso por avaliar (fracao 0-1) que ainda conta como fechado: pesos como
- * 33.33 x3 somam 99.99 e nao podem deixar 0.01% "por avaliar".
+ * Weight to assess (0-1 fraction) that still counts as settled: weights such as
+ * 33.33 x3 add up to 99.99 and cannot leave 0.01% "to assess".
  */
 const SETTLED_SHARE_TOLERANCE = 0.005;
-/** Impacto da razao residual: 0, ordena depois de qualquer causa concreta. */
+/** Impact of the residual reason: 0, sorts after any concrete cause. */
 const RESIDUAL_REASON_IMPACT = 0;
 
 // Score e niveis.
@@ -96,7 +99,7 @@ const SCORE_MAX = 100;
 const MEDIUM_MIN_SCORE = 25;
 const HIGH_MIN_SCORE = 50;
 const EXTREME_MIN_SCORE = 80;
-/** Do mais grave para o menos grave; ganha o primeiro que encaixa. */
+/** From most to least severe; the first one that fits wins. */
 const LEVEL_THRESHOLDS: readonly { minScore: number; level: RiskLevel }[] = [
   { minScore: EXTREME_MIN_SCORE, level: 'extreme' },
   { minScore: HIGH_MIN_SCORE, level: 'high' },
@@ -104,14 +107,14 @@ const LEVEL_THRESHOLDS: readonly { minScore: number; level: RiskLevel }[] = [
   { minScore: SCORE_MIN, level: 'low' },
 ];
 
-// Nucleo: dificuldade da media necessaria no peso restante.
-/** d = 1: e preciso exatamente a nota de passagem crua (ex: 9.5) no resto. */
+// Core: difficulty of the average needed on the remaining weight.
+/** d = 1: exactly the raw pass mark (e.g. 9.5) is needed on the rest. */
 const DIFFICULTY_AT_PASS = 1;
-/** d = 2: e preciso a nota maxima em tudo o que falta. */
+/** d = 2: the maximum grade is needed on everything that is left. */
 const DIFFICULTY_AT_MAX = 2;
 /**
- * Pontos por dificuldade, linear por trocos, pares [d, pontos].
- * 0..1 = do minimo da escala ate a passagem; 1..2 = da passagem ao maximo.
+ * Points per difficulty, piecewise linear, [d, points] pairs.
+ * 0..1 = from the scale minimum to the pass mark; 1..2 = from the pass mark to the maximum.
  */
 const NEED_DIFFICULTY_CURVE: readonly (readonly [number, number])[] = [
   [0, 0],
@@ -123,19 +126,19 @@ const NEED_DIFFICULTY_CURVE: readonly (readonly [number, number])[] = [
 ];
 /** A partir daqui a media necessaria vira razao (cobre todo o "medium"). */
 const NEED_REASON_MIN_POINTS = MEDIUM_MIN_SCORE;
-/** Distancia necessario - media atual (fracao da escala) que conta por inteiro. */
+/** Distance needed - current average (fraction of the scale) that counts in full. */
 const PERFORMANCE_GAP_FULL_SPAN_RATIO = 0.5;
-/** Pontos maximos dessa distancia, multiplicados pela fracao ja avaliada. */
+/** Maximum points of that distance, multiplied by the fraction already assessed. */
 const PERFORMANCE_GAP_MAX_POINTS = 20;
-/** Teto do nucleo com a continua ainda possivel (abaixo de um chumbo decidido). */
+/** Core ceiling with continuous assessment still possible (below a decided failure). */
 const OPEN_TRACK_MAX_POINTS = 95;
 
 /**
- * Risco quando a continua ja nao chega, indexado pelo numero de provas unicas
- * a 100% que restam (exame + recurso). Sem nenhuma: chumbo (maximo). Com
- * prova: base "high" mais a falta de media mostrada, nunca "extreme" so por
- * isso. shortfallMaxPoints multiplica (passagem - media)/passagem e a
- * fracao ja avaliada.
+ * Risk when continuous assessment is no longer enough, indexed by the number of
+ * single 100% tests left (exam + resit). With none: failure (maximum). With a
+ * test: "high" base plus the shortfall of the shown average, never "extreme"
+ * just because of that. shortfallMaxPoints multiplies (pass - average)/pass and
+ * the fraction already assessed.
  */
 const FALLBACK_BY_SITTINGS: readonly {
   base: number;
@@ -146,32 +149,33 @@ const FALLBACK_BY_SITTINGS: readonly {
   { base: 50, shortfallMaxPoints: 15 },
 ];
 
-// Gravidade pelas notas (sobrepoe-se ao teto da prova unica).
+// Severity from grades (overrides the single test ceiling).
 /**
- * Necessario no restante, como fracao da escala, a partir do qual a continua
- * deixa de ser realista (17/20). Impossivel ou fechada abaixo da passagem
- * contam como acima de tudo.
+ * Needed on the rest, as a fraction of the scale, from which continuous
+ * assessment stops being realistic (17/20). Impossible or settled below the pass
+ * mark count as above everything.
  */
 const SEVERE_NEED_SCALE_RATIO = 0.85;
-/** Fracao da escala em que o necessario severo chega ao topo da curva. */
+/** Fraction of the scale at which the severe need reaches the top of the curve. */
 const SEVERE_NEED_FULL_SCALE_RATIO = 1;
 /**
- * Distancia minima (fracao da escala) entre a media mostrada e a passagem
- * crua para haver gravidade. Perto da passagem (ex: 9.4 com 99% avaliado) o
- * necessario dispara so porque falta pouco peso, e a prova unica e realista.
+ * Minimum distance (fraction of the scale) between the shown average and the raw
+ * pass mark for severity to apply. Near the pass mark (e.g. 9.4 with 99%
+ * assessed) the needed grade shoots up only because little weight is left, and
+ * the single test is realistic.
  */
 const SEVERE_MIN_AVERAGE_GAP_RATIO = 0.1;
-/** Pontos por necessario severo, pares [fracao da escala, pontos]. */
+/** Points per severe need, [fraction of the scale, points] pairs. */
 const SEVERE_NEED_CURVE: readonly (readonly [number, number])[] = [
   [SEVERE_NEED_SCALE_RATIO, EXTREME_MIN_SCORE],
   [SEVERE_NEED_FULL_SCALE_RATIO, 88],
 ];
-/** Pontos extra pela falta de media mostrada (weightedShortfall). */
+/** Extra points for the shortfall of the shown average (weightedShortfall). */
 const SEVERE_SHORTFALL_MAX_POINTS = 7;
-/** Teto da gravidade com prova a seguir: abaixo de um chumbo decidido. */
+/** Severity ceiling with a test still ahead: below a decided failure. */
 const SEVERE_MAX_POINTS = OPEN_TRACK_MAX_POINTS;
 
-/** Provas unicas a 100%, pela ordem em que o aluno as usa. */
+/** Single 100% tests, in the order the student uses them. */
 const FALLBACK_TRACKS: readonly {
   track: ApprovalTrack;
   exists: (rules: ApprovalRules) => boolean;
@@ -179,14 +183,14 @@ const FALLBACK_TRACKS: readonly {
   { track: 'EXAM', exists: (rules) => rules.hasExamTrack },
   { track: 'RESIT', exists: (rules) => rules.hasResitTrack },
 ];
-/** Sem exame nem recurso a pista continua a ser a unica que houve. */
+/** Without exam or resit the track is still the only one there was. */
 const NO_FALLBACK_TRACK: ApprovalTrack = 'CONTINUOUS';
 
-// Sinais secundarios (pequenos, com teto).
-/** Estudado/estimado abaixo disto conta como pouco estudo. */
+// Secondary signals (small, capped).
+/** Studied/estimated below this counts as little study. */
 const LOW_STUDY_RATIO = 0.5;
 const LOW_STUDY_MAX_POINTS = 8;
-/** Uso do limite de faltas (falta/limite); do mais grave para o menos. */
+/** Use of the absence limit (absence/limit); from most to least severe. */
 const ABSENCE_BANDS: readonly {
   minUsage: number;
   code: RiskReasonCode;
@@ -198,18 +202,18 @@ const ABSENCE_BANDS: readonly {
 const POSTPONED_MIN_COUNT = 2;
 const POSTPONED_CAP_COUNT = 5;
 const POSTPONED_POINTS_PER_TASK = 1.2;
-/** Teto da soma estudo + faltas + adiamentos. */
+/** Ceiling of the study + absences + postponements sum. */
 const SECONDARY_MAX_POINTS = 20;
-/** Docente: amostra minima para a media com ele ser informativa. */
+/** Teacher: minimum sample for the average with them to be informative. */
 const TEACHER_MIN_SAMPLE = 3;
-/** Margem minima (fracao 0-1 da escala) entre as outras cadeiras e esta. */
+/** Minimum margin (0-1 fraction of the scale) between the other courses and this one. */
 const TEACHER_MIN_GAP_RATIO = 0.075;
-/** Margem (fracao da escala) a partir da qual o sinal conta por inteiro. */
+/** Margin (fraction of the scale) from which the signal counts in full. */
 const TEACHER_FULL_GAP_RATIO = 0.25;
 const TEACHER_MAX_POINTS = 5;
-/** Risco ja existente com que o docente pesa por inteiro (abaixo, menos; 0 = nada). */
+/** Existing risk at which the teacher weighs in full (below, less; 0 = nothing). */
 const TEACHER_FULL_EFFECT_SCORE = HIGH_MIN_SCORE;
-/** Numa cadeira ja aprovada so as faltas ainda importam. */
+/** In an already passed course only absences still matter. */
 const SIGNALS_RELEVANT_WHEN_PASSED: ReadonlySet<RiskReasonCode> =
   new Set<RiskReasonCode>(['ABSENCE_NEAR_LIMIT', 'ABSENCE_OVER_LIMIT']);
 
@@ -217,7 +221,7 @@ type ContinuousOutcome = 'open' | 'passed' | 'failed' | 'impossible';
 
 interface GradedComponent {
   label: string;
-  /** Fracao (0-1) do peso total da cadeira. */
+  /** Fraction (0-1) of the total weight of the course. */
   share: number;
   grade: number;
 }
@@ -226,24 +230,24 @@ interface CourseContext {
   rules: ApprovalRules;
   /** scaleMax - scaleMin. */
   span: number;
-  /** Nota crua mais baixa que, arredondada, chega a passMark (ex: 9.5). */
+  /** Lowest raw grade that, rounded, reaches passMark (e.g. 9.5). */
   passRaw: number;
   gradedShare: number;
-  /** Sem peso por avaliar: a nota final ja esta fechada. */
+  /** No weight to assess: the final grade is already settled. */
   settled: boolean;
-  /** Media ponderada so do que ja foi avaliado. */
+  /** Weighted average of only what has been assessed. */
   projected: number;
-  /** Media minima no peso restante (inclui o minimo por componente). 0 se fechado. */
+  /** Minimum average on the remaining weight (includes the per-component minimum). 0 if settled. */
   needed: number;
   finalPasses: boolean;
   violations: RiskReason[];
   graded: GradedComponent[];
-  /** Fracao (0-1) de cada componente que falta (reais, mais os assumidos). */
+  /** Fraction (0-1) of each missing component (real ones, plus the assumed ones). */
   remainingShares: number[];
 }
 
 interface ScoredReason extends RiskReason {
-  /** Pontos com que a razao contribui; ordena a lista. */
+  /** Points the reason contributes; sorts the list. */
   impact: number;
 }
 
@@ -262,11 +266,11 @@ const display = (value: number): number => roundTo(value, DISPLAY_DECIMALS);
 
 const DISPLAY_FACTOR = 10 ** DISPLAY_DECIMALS;
 
-/** Como display, mas sempre para baixo (nunca sobe ate a passagem). */
+/** Like display, but always downwards (never rises up to the pass mark). */
 const displayFloor = (value: number): number =>
   Math.floor(value * DISPLAY_FACTOR + FLOAT_EPSILON) / DISPLAY_FACTOR;
 
-/** Componentes ainda sem nota, com os pesos reais; o resto assume-se em fatias. */
+/** Components still without a grade, with their real weights; the rest is assumed in slices. */
 function remainingSharesOf(
   weighted: RiskComponentInput[],
   weightBase: number,
@@ -292,7 +296,7 @@ const ROUNDERS: Record<ApprovalRounding, (value: number) => number> = {
     Math.floor(value + HALF_UNIT + FLOAT_EPSILON),
 };
 
-/** Nota crua mais baixa que passa depois de arredondar. */
+/** Lowest raw grade that passes after rounding. */
 const LOWEST_PASSING_RAW: Record<
   ApprovalRounding,
   (passMark: number) => number
@@ -302,7 +306,7 @@ const LOWEST_PASSING_RAW: Record<
     Math.ceil(passMark - FLOAT_EPSILON) - HALF_UNIT,
 };
 
-/** Arredonda uma nota final segundo as regras (9.5 -> 10 a meio sobe). */
+/** Rounds a final grade according to the rules (9.5 -> 10 with half up). */
 export function applyRounding(value: number, rules: ApprovalRules): number {
   return ROUNDERS[rules.rounding](value);
 }
@@ -330,7 +334,7 @@ function countBelow(graded: GradedComponent[], threshold: number): number {
   return graded.filter((g) => g.grade < threshold - FLOAT_EPSILON).length;
 }
 
-// Regras duras sobre os componentes ja avaliados.
+// Hard rules over the already assessed components.
 function checkComponentMin(
   graded: GradedComponent[],
   rules: ApprovalRules,
@@ -369,8 +373,8 @@ function checkSecondThreshold(
 }
 
 /**
- * Regras custom (custom-rules.ts), so sobre os componentes ja avaliados: uma
- * razao por regra violada.
+ * Custom rules (custom-rules.ts), only over the already assessed components: one
+ * reason per violated rule.
  */
 function checkCustomRules(
   graded: GradedComponent[],
@@ -387,7 +391,7 @@ type HardRuleCheck = (
   rules: ApprovalRules,
 ) => RiskReason[];
 
-/** Adapta uma regra que da no maximo uma razao. */
+/** Adapts a rule that gives at most one reason. */
 const single =
   (
     check: (
@@ -407,8 +411,8 @@ const HARD_RULE_CHECKS: readonly HardRuleCheck[] = [
 ];
 
 /**
- * Nota minima de cada componente que falta: o minimo por componente e, se
- * a quota abaixo do limiar secundario ja esta cheia, o proprio limiar.
+ * Minimum grade of each missing component: the per-component minimum and, if the
+ * quota below the secondary threshold is already full, the threshold itself.
  */
 function remainingComponentFloor(
   graded: GradedComponent[],
@@ -444,16 +448,16 @@ function toGradedComponents(
   return graded;
 }
 
-/** null = sem dados para um veredicto (nenhum peso avaliado) ou escala invalida. */
+/** null = no data for a verdict (no weight assessed) or invalid scale. */
 function buildContext(input: CourseRiskInput): CourseContext | null {
   const { rules } = input;
   const span = rules.scaleMax - rules.scaleMin;
   const weighted = input.components.filter(
     (c) => Number.isFinite(c.weightPct) && c.weightPct > 0,
   );
-  // Pesos absolutos: o que falta para 100% ainda esta por avaliar (o user
-  // pode so ter lancado parte dos componentes). Acima de 100 divide-se pela
-  // soma, para nunca passar de 100%.
+  // Absolute weights: what is missing to 100% is still to be assessed (the user
+  // may have entered only part of the components). Above 100 it is divided by the
+  // sum, so that it never exceeds 100%.
   const weightBase = Math.max(PERCENT, sum(weighted.map((c) => c.weightPct)));
   if (!(span > 0)) return null;
 
@@ -486,7 +490,7 @@ function buildContext(input: CourseRiskInput): CourseContext | null {
   };
 }
 
-/** Estado da avaliacao continua; ganha a primeira regra que se aplica. */
+/** State of continuous assessment; the first rule that applies wins. */
 const OUTCOME_RULES: readonly {
   outcome: ContinuousOutcome;
   applies: (ctx: CourseContext) => boolean;
@@ -519,37 +523,37 @@ function isBelowPass(ctx: CourseContext): boolean {
   return ctx.projected < ctx.passRaw - FLOAT_EPSILON;
 }
 
-/** Falta de media mostrada face a passagem (0-1), pesada pelo ja avaliado. */
+/** Shortfall of the shown average against the pass mark (0-1), weighted by what is assessed. */
 function weightedShortfall(ctx: CourseContext): number {
   const belowPass = ctx.passRaw - ctx.rules.scaleMin;
   const ratio = belowPass > 0 ? (ctx.passRaw - ctx.projected) / belowPass : 0;
   return clamp(ratio, 0, 1) * ctx.gradedShare;
 }
 
-/** Pontos se a continua caisse agora e restasse so a prova unica. */
+/** Points if continuous assessment failed now and only the single test were left. */
 function fallbackPoints(ctx: CourseContext): number {
   const profile = FALLBACK_BY_SITTINGS[countSittings(ctx.rules)];
   return profile.base + weightedShortfall(ctx) * profile.shortfallMaxPoints;
 }
 
 /**
- * Necessario no restante como fracao da escala. Fechada abaixo da passagem
- * nao tem restante que a salve: conta como impossivel.
+ * Needed on the rest as a fraction of the scale. Settled below the pass mark has
+ * no rest left to save it: counts as impossible.
  */
 function neededScaleRatio(ctx: CourseContext): number {
   if (ctx.settled) return ctx.finalPasses ? 0 : Number.POSITIVE_INFINITY;
   return (ctx.needed - ctx.rules.scaleMin) / ctx.span;
 }
 
-/** Media mostrada claramente abaixo da passagem (nao so por decimas). */
+/** Shown average clearly below the pass mark (not just by decimals). */
 function isFarBelowPass(ctx: CourseContext): boolean {
   const gap = (ctx.passRaw - ctx.projected) / ctx.span;
   return gap >= SEVERE_MIN_AVERAGE_GAP_RATIO - FLOAT_EPSILON;
 }
 
 /**
- * Gravidade pelas notas: 0 se o necessario ainda e realista; senao pontos
- * "extreme" que nenhuma prova unica limita (ver SEVERE_NEED_CURVE).
+ * Severity from grades: 0 if the needed grade is still realistic; otherwise
+ * "extreme" points that no single test limits (see SEVERE_NEED_CURVE).
  */
 function severeGradePoints(ctx: CourseContext): number {
   const ratio = neededScaleRatio(ctx);
@@ -562,7 +566,7 @@ function severeGradePoints(ctx: CourseContext): number {
   );
 }
 
-/** Dificuldade d da media necessaria (ver NEED_DIFFICULTY_CURVE). */
+/** Difficulty d of the needed average (see NEED_DIFFICULTY_CURVE). */
 function needDifficulty(ctx: CourseContext): number {
   const { scaleMin, scaleMax } = ctx.rules;
   if (ctx.needed <= ctx.passRaw) {
@@ -603,7 +607,7 @@ function lowAverageReason(ctx: CourseContext, impact: number): ScoredReason {
   return {
     code: 'LOW_AVERAGE_SO_FAR',
     params: {
-      // So se usa abaixo da passagem: para baixo, nunca "10 abaixo de 10".
+      // Only used below the pass mark: round down, never "10 below 10".
       average: displayFloor(ctx.projected),
       passMark: display(ctx.rules.passMark),
     },
@@ -625,15 +629,15 @@ function scoreOpenTrack(ctx: CourseContext): CoreScore {
     needPoints + gapPoints,
   );
   return {
-    // Com exame/recurso a seguir, o risco nunca passa o de ir ja a prova,
-    // salvo gravidade pelas notas (necessario fora do realista).
+    // With an exam/resit still ahead, the risk never exceeds that of going to the
+    // test now, except for severity from grades (needed grade beyond what is realistic).
     points: Math.max(
       Math.min(continuousPoints, fallbackPoints(ctx)),
       severeGradePoints(ctx),
     ),
     reasons: pickReasons([
       {
-        // Arredondado como o score, para um "medium" ter sempre razao.
+        // Rounded like the score, so that a "medium" always has a reason.
         when: Math.round(needPoints) >= NEED_REASON_MIN_POINTS,
         build: () => remainingReason('HIGH_NEED_ON_REMAINING', ctx, needPoints),
       },
@@ -645,7 +649,7 @@ function scoreOpenTrack(ctx: CourseContext): CoreScore {
   };
 }
 
-/** Continua decidida: o risco e o da prova unica a 100% que resta (ou chumbo). */
+/** Continuous assessment decided: the risk is that of the remaining single 100% test (or failure). */
 function scoreFallbackTrack(
   ctx: CourseContext,
   causes: RiskReason[],
@@ -676,7 +680,7 @@ function scoreFallbackTrack(
   };
 }
 
-/** Sem regra dura violada, a nota final fechada abaixo da passagem e a causa. */
+/** Without a violated hard rule, the settled final grade below the pass mark is the cause. */
 function failureCauses(ctx: CourseContext): RiskReason[] {
   return ctx.violations.length > 0
     ? ctx.violations
@@ -706,7 +710,7 @@ const TRACK_BY_OUTCOME: Record<
   impossible: fallbackTrack,
 };
 
-/** neededOnRemaining so faz sentido com a continua ainda em jogo ou impossivel. */
+/** neededOnRemaining only makes sense with continuous assessment still in play or impossible. */
 const NEEDED_VISIBLE: Record<ContinuousOutcome, boolean> = {
   open: true,
   impossible: true,
@@ -774,15 +778,15 @@ const SECONDARY_SIGNALS: readonly ((
   input: CourseRiskInput,
 ) => ScoredReason | null)[] = [lowStudySignal, absenceSignal, postponedSignal];
 
-/** Fracao 0-1 da escala convertida para a nota da cadeira. */
+/** 0-1 fraction of the scale converted to the course grade. */
 function toCourseScale(fraction: number, rules: ApprovalRules): number {
   return display(fraction * (rules.scaleMax - rules.scaleMin) + rules.scaleMin);
 }
 
 /**
- * Historico com o docente (medias normalizadas 0-1). So conta com amostra
- * suficiente e uma margem clara; o peso escala com o risco que ja existe por
- * outras vias, por isso sozinho nunca muda nada.
+ * History with the teacher (0-1 normalized averages). It only counts with a
+ * sufficient sample and a clear margin; the weight scales with the risk that
+ * already exists through other paths, so alone it never changes anything.
  */
 function teacherSignal(
   input: CourseRiskInput,
@@ -808,16 +812,16 @@ function teacherSignal(
 }
 
 /**
- * Chance de chumbar do modelo (0-100), com o teto do peso por avaliar. Nota
- * final ja aprovada: 0.
+ * Model chance of failing (0-100), with the ceiling of the weight to assess.
+ * Final grade already passing: 0.
  */
 /**
- * Sem regras duras e com todo o peso restante a nota minima da escala a nota
- * final ja passa: nao ha risco residual.
+ * Without hard rules and with all the remaining weight at the minimum grade of
+ * the scale the final grade still passes: there is no residual risk.
  */
 function remainingCannotFail(ctx: CourseContext): boolean {
   const { rules } = ctx;
-  // Regras custom tambem contam: os componentes futuros podem viola-las.
+  // Custom rules also count: future components can violate them.
   const hasHardRules =
     rules.componentMinGrade !== null ||
     (rules.secondThreshold !== null &&
@@ -845,13 +849,13 @@ function modelFailChancePct(
     round: (value) => applyRounding(value, ctx.rules),
   });
   const remainingPct = (1 - ctx.gradedShare) * PERCENT;
-  // Arredonda a chance de chumbar para cima: a de passar nunca passa o teto.
+  // Rounds the chance of failing up: the chance of passing never exceeds the ceiling.
   return Math.ceil(
     PERCENT - Math.min(passPct, passCeilingPct(remainingPct)) - FLOAT_EPSILON,
   );
 }
 
-/** Risco residual: com peso por avaliar e a continua ainda aberta nunca e zero. */
+/** Residual risk: with weight to assess and continuous assessment still open it is never zero. */
 function residualReason(
   ctx: CourseContext,
   outcome: ContinuousOutcome,
@@ -879,7 +883,7 @@ function residualReason(
       },
     ];
   }
-  // So o minimo por componente, ou nenhuma regra dura: textos mais simples.
+  // Only the per-component minimum, or no hard rule: simpler texts.
   return [
     componentMinGrade !== null
       ? {
@@ -896,8 +900,8 @@ function residualReason(
 }
 
 /**
- * Risco de chumbo de uma cadeira. null quando nao ha nenhum peso avaliado
- * (os outros sinais sozinhos nao chegam para um veredicto).
+ * Risk of failing a course. null when no weight is assessed (the other signals
+ * alone are not enough for a verdict).
  */
 export function computeCourseRisk(input: CourseRiskInput): CourseRisk | null {
   const ctx = buildContext(input);
@@ -915,9 +919,9 @@ export function computeCourseRisk(input: CourseRiskInput): CourseRisk | null {
     SECONDARY_MAX_POINTS,
     sum(secondary.map((r) => r.impact)),
   );
-  // O modelo e o chao do nucleo; os sinais secundarios somam por cima.
+  // The model is the floor of the core; the secondary signals add on top.
   const scoreSoFar = Math.max(core.points, modelFailPct) + secondaryPoints;
-  // O docente pesa pelo risco das notas, nao pelo risco residual do modelo.
+  // The teacher weighs by the risk from the grades, not by the residual risk of the model.
   const teacherLeverageScore = core.points + secondaryPoints;
   const teacher = [teacherSignal(input, teacherLeverageScore)]
     .filter(isPresent)

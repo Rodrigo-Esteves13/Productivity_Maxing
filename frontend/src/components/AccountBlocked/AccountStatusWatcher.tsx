@@ -4,20 +4,20 @@ import { getMyAccountStatus } from '../../api/accountStatusService';
 import { ACCOUNT_BLOCKED_EVENT } from '../../lib/accountBlockedEvents';
 import { useVisibleInterval } from '../../hooks/useVisibleInterval';
 
-// Mesma ordem de grandeza que useHealthCheck.ts (30s), sem precisar de ser
-// mais agressivo que isso.
+// Same order of magnitude as useHealthCheck.ts (30s), no need to be
+// more aggressive than that.
 const STATUS_POLL_INTERVAL_MS = 30000;
 
-// O ACCOUNT_BLOCKED_EVENT (ver AccountBlockedGate) so dispara quando OUTRO
-// pedido calha de ser rejeitado - um separador parado (sem navegar, sem
-// fetches em fundo) podia ficar muito tempo sem dar por um ban/suspensao.
-// Este poll apanha isso diretamente.
+// ACCOUNT_BLOCKED_EVENT (see AccountBlockedGate) only fires when ANOTHER
+// request happens to be rejected: an idle tab (no navigation, no
+// background fetches) could go a long time without noticing a ban/suspension.
+// This poll catches it directly.
 //
-// Vive dentro do AuthProvider de proposito: so corre com sessao. Antes
-// corria tambem sem sessao, e o 401 do /account-status/me passava pelo
-// interceptor do api/client.ts, que manda para /login - um visitante numa
-// pagina publica era levado para o login ao fim de 30s. So corre com o
-// separador visivel (ver useVisibleInterval).
+// It lives inside AuthProvider on purpose: only runs with a session. Before, it
+// also ran without a session, and the 401 of /account-status/me went through the
+// api/client.ts interceptor, which sends to /login: a visitor on a public
+// page was taken to login after 30s. Only runs with the tab
+// visible (see useVisibleInterval).
 export default function AccountStatusWatcher(): null {
   const { isAuthenticated } = useAuth();
 
@@ -27,7 +27,7 @@ export default function AccountStatusWatcher(): null {
         if (status.status !== 'ACTIVE') window.dispatchEvent(new CustomEvent(ACCOUNT_BLOCKED_EVENT));
       })
       .catch(() => {
-        // Erro de rede passageiro: o proximo tick tenta outra vez.
+        // Temporary network error: the next tick tries again.
       });
   }, []);
 

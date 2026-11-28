@@ -36,7 +36,7 @@ const EXPORT_FILENAME_SLUG = 'income-vs-expenses';
 const Y_AXIS_WIDTH = 48;
 
 interface FinanceAnalyticsProps {
-  /** Muda quando os dados do mes mudam, para os graficos acompanharem. */
+  /** Changes when the month data changes, so the charts follow. */
   refreshKey: number;
   currency: string;
 }
@@ -68,8 +68,8 @@ function ChartSkeleton() {
   );
 }
 
-// Analitica por semana ou mes: receitas vs despesas, gasto por categoria e
-// subscricoes. As barras mais claras sao valores ainda por acontecer.
+// Analytics per week or month: income vs expenses, spending per category and
+// subscriptions. The lighter bars are values still to happen.
 export default function FinanceAnalytics({ refreshKey, currency }: FinanceAnalyticsProps) {
   const { t, lang } = useI18n();
   const [granularity, setGranularity] = useState<AnalyticsGranularity>('month');

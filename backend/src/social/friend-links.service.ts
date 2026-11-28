@@ -12,8 +12,8 @@ import { SocialService, type SendRequestResult } from './social.service';
 import { MAX_FRIENDS } from './social.constants';
 import { MS_PER_DAY } from '../common/time.constants';
 
-// Validade do link de amizade assinado. Passado isto o link continua a
-// servir, mas como um pedido normal (a outra pessoa aceita).
+// Validity of the signed friendship link. After this the link still
+// works, but as a normal request (the other person accepts).
 export const FRIEND_LINK_TTL_MS = 7 * MS_PER_DAY;
 const FRIENDS_PATH = '/social?tab=friends';
 
@@ -29,20 +29,20 @@ export type FriendLinkStatus =
 export interface FriendLinkPreview {
   person: { id: string; name: string | null; avatarUrl: string | null };
   status: FriendLinkStatus;
-  /** Link ainda assinado e valido: aceitar torna-vos amigos logo. */
+  /** Link still signed and valid: accepting makes you friends right away. */
   instant: boolean;
 }
 
-// Links de amizade e pedidos por email (sem codigo).
+// Friendship links and requests by email (without a code).
 //
-// O link leva o codigo de amigo mais uma assinatura com prazo: quem o
-// partilhou deu o consentimento, por isso abrir e aceitar torna os dois
-// amigos sem mais um passo. Se o link vazar, so vale assim 7 dias; depois
-// e um pedido normal. O codigo sozinho (sem assinatura) e sempre so um
-// pedido, como ate aqui.
+// The link carries the friend code plus a signature with an expiry: whoever
+// shared it gave consent, so opening and accepting makes the two
+// friends without a further step. If the link leaks, it only works like that for 7 days;
+// afterwards it is a normal request. The code alone (unsigned) is always just a
+// request, as before.
 //
-// O pedido por email responde sempre o mesmo, exista a conta ou nao, para
-// ninguem descobrir quem tem conta na app.
+// The request by email always answers the same, whether the account exists or not, so
+// nobody can find out who has an account in the app.
 @Injectable()
 export class FriendLinksService {
   constructor(
@@ -79,7 +79,7 @@ export class FriendLinksService {
     token?: string,
   ): Promise<SendRequestResult> {
     if (!this.isValid(code, expires, token)) {
-      // Sem assinatura (ou expirada): um pedido normal.
+      // Unsigned (or expired): a normal request.
       return this.social.sendRequest(userId, code);
     }
     const owner = await this.findOwner(userId, code);
@@ -98,7 +98,7 @@ export class FriendLinksService {
     });
     if (existing?.status === 'ACCEPTED') return { status: 'ACCEPTED' };
 
-    // Limite de amigos dos dois lados, como num pedido aceite.
+    // Friend limit on both sides, as in an accepted request.
     const counts = await Promise.all(
       [userId, owner.id].map((id) =>
         this.prisma.friendship.count({
@@ -142,15 +142,15 @@ export class FriendLinksService {
   }
 
   /**
-   * Pedido a quem tem este email. Resposta igual em todos os casos (conta
-   * inexistente, pessoa que nao aceita pedidos por email, bloqueio), menos
-   * nos limites do proprio remetente, que nao revelam nada sobre o outro.
+   * Request to whoever has this email. Same response in every case (nonexistent
+   * account, person who does not accept requests by email, block), except
+   * for the sender's own limits, which reveal nothing about the other.
    */
   async requestByEmail(
     userId: string,
     email: string,
   ): Promise<{ status: 'SENT' }> {
-    // Limites primeiro, igual para qualquer email (ver assertCanSendRequests).
+    // Limits first, the same for any email (see assertCanSendRequests).
     await this.social.assertCanSendRequests(userId);
     const target = await this.prisma.user.findFirst({
       where: {
@@ -164,8 +164,8 @@ export class FriendLinksService {
       try {
         await this.social.requestToUser(userId, target.id);
       } catch (error) {
-        // Bloqueio entre os dois (404) ou limite atingido entretanto (400):
-        // fica igual a "nao existe", para a resposta nunca depender da conta.
+        // Block between the two (404) or limit reached in the meantime (400):
+        // looks the same as "does not exist", so the response never depends on the account.
         if (
           !(error instanceof NotFoundException) &&
           !(error instanceof BadRequestException)
@@ -243,8 +243,8 @@ export class FriendLinksService {
       .slice(0, 32);
   }
 
-  // Derivado do JWT_SECRET com rotulo proprio (mesma regra dos links de
-  // password e de verificacao): nunca vale como sessao nem o contrario.
+  // Derived from JWT_SECRET with its own label (same rule as the password and
+  // verification links): never valid as a session, nor the other way around.
   private signingSecret(): string {
     const base = process.env.JWT_SECRET;
     if (!base) throw new Error('JWT_SECRET is not defined.');

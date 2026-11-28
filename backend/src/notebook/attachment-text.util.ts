@@ -1,8 +1,8 @@
-// Anexos de texto puro (md, txt, py, json, csv) nao tem magic bytes, por isso
-// a validacao e "parece texto?". O Bloco de Notas do Windows grava muitas
-// vezes em UTF-16 ("Unicode"), que tem um NUL byte a cada caracter ASCII e
-// era recusado como binario (era a causa de um .md nao subir). Aqui um
-// UTF-16 com BOM e convertido para UTF-8 antes da verificacao.
+// Plain text attachments (md, txt, py, json, csv) have no magic bytes, so
+// the validation is "does it look like text?". Windows Notepad often
+// saves in UTF-16 ("Unicode"), which has a NUL byte on every ASCII character and
+// was rejected as binary (it was why a .md would not upload). Here a
+// UTF-16 with BOM is converted to UTF-8 before the check.
 
 const UTF16_LE_BOM = [0xff, 0xfe];
 const UTF16_BE_BOM = [0xfe, 0xff];
@@ -17,19 +17,19 @@ function decodeUtf16(buffer: Buffer, bigEndian: boolean): Buffer {
   return Buffer.from(body.toString('utf16le'), 'utf8');
 }
 
-// Heurística "isto parece texto ou binário": um NUL byte não aparece em
-// texto normal UTF-8/Latin1, é o sinal clássico de conteúdo binário
-// (o mesmo que o git usa para a mesma decisão). Não é uma prova formal,
-// mas combinada com a extensão pedida e o ficheiro nunca ser executado
-// em lado nenhum, é uma barreira razoável para o que resta depois da
-// deteção por magic bytes.
+// "Does this look like text or binary" heuristic: a NUL byte does not appear in
+// normal UTF-8/Latin1 text, it is the classic sign of binary content
+// (the same one git uses for the same decision). It is not a formal proof,
+// but combined with the requested extension and the file never being executed
+// anywhere, it is a reasonable barrier for what remains after
+// magic byte detection.
 function looksLikeBinary(buffer: Buffer): boolean {
   return buffer.includes(0);
 }
 
 /**
- * Conteudo do ficheiro como texto UTF-8 pronto a guardar, ou null se o
- * ficheiro parece binario. UTF-16 com BOM (par de bytes valido) e convertido.
+ * File content as UTF-8 text ready to store, or null if the
+ * file looks binary. UTF-16 with BOM (valid byte pair) is converted.
  */
 export function toUtf8TextBuffer(buffer: Buffer): Buffer | null {
   const hasEvenLength = buffer.length % 2 === 0;

@@ -1,43 +1,43 @@
-// Contrato partilhado do motor de regras de aprovacao e do risco de chumbo
-// (N45-N47). Estas formas sao fixas: o motor, o servico, o endpoint e o
-// frontend dependem delas. Alterar so com acordo de todos.
+// Shared contract of the passing rules engine and of the failure risk
+// (N45-N47). These shapes are fixed: the engine, the service, the endpoint and the
+// frontend depend on them. Change only with everyone's agreement.
 
 export type ApprovalRounding = 'NONE' | 'UP_TO_INTEGER_AT_HALF';
 
 export type ApprovalTrack = 'CONTINUOUS' | 'EXAM' | 'RESIT';
 
-/** Regras de aprovacao em dados, sem nada fixo para uma universidade. */
+/** Passing rules as data, with nothing hardcoded for one university. */
 export interface ApprovalRules {
   presetKey: string | null;
   scaleMin: number;
   scaleMax: number;
-  /** Nota final (ja arredondada) a partir da qual se passa. */
+  /** Final grade (already rounded) from which one passes. */
   passMark: number;
-  /** UP_TO_INTEGER_AT_HALF: 9.5 -> 10, 9.4 -> 9. NONE: sem arredondar. */
+  /** UP_TO_INTEGER_AT_HALF: 9.5 -> 10, 9.4 -> 9. NONE: no rounding. */
   rounding: ApprovalRounding;
-  /** Nenhum componente avaliado pode ficar abaixo disto. null = sem regra. */
+  /** No assessed component may be below this. null = no rule. */
   componentMinGrade: number | null;
-  /** Limiar secundario (ex: 8). null = sem regra. */
+  /** Secondary threshold (e.g. 8). null = no rule. */
   secondThreshold: number | null;
-  /** Maximo de componentes abaixo de secondThreshold (ex: 1). */
+  /** Maximum number of components below secondThreshold (e.g. 1). */
   maxBelowSecondThreshold: number | null;
-  /** Pistas de exame/recurso existentes. Valem 100%, uma so tentativa. */
+  /** Existing exam/resit tracks. Worth 100%, a single attempt. */
   hasExamTrack: boolean;
   hasResitTrack: boolean;
   /**
-   * Regras extra do user, somadas as duas fixas (componentMinGrade e a quota
-   * secondThreshold). Ausente ou [] = nenhuma. Ver custom-rules.ts.
+   * Extra user rules, added to the two fixed ones (componentMinGrade and the
+   * secondThreshold quota). Absent or [] = none. See custom-rules.ts.
    */
   customRules?: CustomRule[];
 }
 
 /**
- * MAX_BELOW: no maximo `maxBelow` componentes (filtrados por labelContains)
- *            abaixo de `threshold`.
- * GROUP_AVG_MIN: a media ponderada dos componentes (filtrados por
- *            labelContains) tem de ser >= `threshold`. maxBelow = null.
- * labelContains: texto (sem maiusculas/acentos) que o nome do componente tem
- * de conter; null = todos os componentes.
+ * MAX_BELOW: at most `maxBelow` components (filtered by labelContains)
+ *            below `threshold`.
+ * GROUP_AVG_MIN: the weighted average of the components (filtered by
+ *            labelContains) has to be >= `threshold`. maxBelow = null.
+ * labelContains: text (ignoring case/accents) that the component name has
+ * to contain; null = all components.
  */
 export type CustomRuleKind = 'MAX_BELOW' | 'GROUP_AVG_MIN';
 
@@ -50,9 +50,9 @@ export interface CustomRule {
 
 export interface RiskComponentInput {
   label: string;
-  /** Peso em % (0-100). */
+  /** Weight in % (0-100). */
   weightPct: number;
-  /** null = ainda nao avaliado. */
+  /** null = not assessed yet. */
   grade: number | null;
 }
 
@@ -62,14 +62,14 @@ export interface CourseRiskInput {
   colorHex: string;
   rules: ApprovalRules;
   components: RiskComponentInput[];
-  /** Minutos estudados vs estimados (so conta se ambos existirem). */
+  /** Minutes studied vs estimated (only counts if both exist). */
   studiedMinutes: number | null;
   estimatedMinutes: number | null;
-  /** Percentagem de faltas e o limite do user. */
+  /** Percentage of absences and the user's limit. */
   absenceSharePct: number | null;
   absenceLimitPct: number | null;
   postponedCount: number;
-  /** Docente: media do user com este docente vs nas outras cadeiras. */
+  /** Teacher: user average with this teacher vs in the other courses. */
   teacher: {
     name: string;
     avgWithTeacher: number;
@@ -97,7 +97,7 @@ export type RiskReasonCode =
   | 'REMAINING_UNCERTAINTY_MIN'
   | 'REMAINING_UNCERTAINTY_BASIC';
 
-/** A UI traduz por codigo; params alimentam a interpolacao. */
+/** The UI translates by code; params feed the interpolation. */
 export interface RiskReason {
   code: RiskReasonCode;
   params: Record<string, string | number>;
@@ -107,29 +107,29 @@ export interface CourseRisk {
   areaId: string;
   areaName: string;
   colorHex: string;
-  /** 0 (sem risco) a 100 (chumbo praticamente certo). */
+  /** 0 (no risk) to 100 (failing practically certain). */
   score: number;
   level: RiskLevel;
-  /** Pista em que o aluno ainda pode passar sem exame; EXAM/RESIT se a continua ja nao chega. */
+  /** Track in which the student can still pass without an exam; EXAM/RESIT if continuous assessment is no longer enough. */
   track: ApprovalTrack;
   reasons: RiskReason[];
-  /** Nota final projetada com o que ha (arredondada), ou null. */
+  /** Final grade projected from what exists (rounded), or null. */
   currentAverage: number | null;
   gradedWeightPct: number;
   remainingWeightPct: number;
-  /** Media necessaria no peso restante para atingir passMark, ou null. */
+  /** Average needed on the remaining weight to reach passMark, or null. */
   neededOnRemaining: number | null;
 }
 
 /**
- * Funcoes puras do motor (risk-engine.ts), nomes fixos:
+ * Pure functions of the engine (risk-engine.ts), fixed names:
  *   applyRounding(value, rules): number
  *   computeCourseRisk(input: CourseRiskInput): CourseRisk | null
- * computeCourseRisk devolve null quando nao ha dados que justifiquem um
- * veredicto (nenhum componente avaliado, sem nada mais).
+ * computeCourseRisk returns null when there is no data to justify a
+ * verdict (no assessed component, nothing else).
  *
- * Servico (approval-rules.service.ts):
+ * Service (approval-rules.service.ts):
  *   resolveRulesForArea(userId, areaId): Promise<ApprovalRules>
- *   (override da cadeira > regras do programa > preset generico).
- * Endpoint: GET /course-risk -> CourseRisk[] (ordenado por score desc).
+ *   (course override > program rules > generic preset).
+ * Endpoint: GET /course-risk -> CourseRisk[] (sorted by score desc).
  */

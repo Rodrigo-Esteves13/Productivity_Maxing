@@ -4,9 +4,9 @@ import { AuthModule } from '../auth/auth.module';
 import { PushCoreModule } from './push-core.module';
 import { PushController } from './push.controller';
 
-// O PushService vive no PushCoreModule (uma so instancia, partilhada com o
-// AuthModule); este modulo so junta o controller e reexporta o servico para
-// quem ja importava o PushModule.
+// PushService lives in PushCoreModule (a single instance, shared with
+// AuthModule); this module only adds the controller and reexports the service for
+// whoever already imported PushModule.
 @Module({
   imports: [PrismaModule, AuthModule, PushCoreModule],
   controllers: [PushController],

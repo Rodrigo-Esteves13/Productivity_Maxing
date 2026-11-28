@@ -10,7 +10,7 @@ import {
 
 const content: CanvasContent = {
   strokes: [
-    // Uma caixa desenhada a mao, dentro de (10,10)-(60,60).
+    // A hand drawn box, inside (10,10)-(60,60).
     { color: '#000', width: 2, points: [{ x: 10, y: 10 }, { x: 60, y: 10 }, { x: 60, y: 60 }, { x: 10, y: 60 }] },
     // Fora: atravessa a margem direita.
     { color: '#000', width: 2, points: [{ x: 150, y: 20 }, { x: 400, y: 20 }] },
@@ -53,7 +53,7 @@ describe('canvas selection', () => {
     expect(pasted.links[0]).toMatchObject({ fromShapeId: 'new0', toShapeId: 'new1' });
     expect(pasted.strokes[0].points[0]).toEqual({ x: 34, y: 34 });
     expect(pasted.texts[0]).toMatchObject({ x: 39, y: 104 });
-    // O original nao muda.
+    // The original does not change.
     expect(content.shapes[0].x).toBe(20);
   });
 });

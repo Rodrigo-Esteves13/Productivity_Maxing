@@ -11,17 +11,17 @@ const item = {
 };
 
 describe('packItemChanges', () => {
-  it('sem alteracoes devolve vazio', () => {
+  it('no changes returns empty', () => {
     expect(packItemChanges(item, draftFromItem(item))).toEqual({});
   });
 
-  it('mudar o dia mantem a hora original', () => {
+  it('changing the day keeps the original time', () => {
     expect(packItemChanges(item, { ...draftFromItem(item), day: '2026-11-27' })).toEqual({
       date: '2026-11-27T14:30:00.000Z',
     });
   });
 
-  it('peso vazio limpa; titulo vazio nao e enviado', () => {
+  it('empty weight clears; empty title is not sent', () => {
     expect(packItemChanges(item, { ...draftFromItem(item), title: '  ', weight: '' })).toEqual({
       weightPercentage: null,
     });

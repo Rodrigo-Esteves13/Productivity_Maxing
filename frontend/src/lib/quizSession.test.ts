@@ -195,7 +195,7 @@ describe('smart attempt history', () => {
     figures: {},
   };
   const fresh = (mode: 'exam' | 'practice' = 'exam'): QuizSession => startSession(mode, quiz.questions, 60, T0, seeded());
-  // Responde as primeiras `count` perguntas (exame: tocadas; pratica: confirmadas).
+  // Answers the first `count` questions (exam: touched; practice: confirmed).
   const answer = (session: QuizSession, count: number): QuizSession => ({
     ...session,
     items: session.items.map((it, i) =>
@@ -285,7 +285,7 @@ describe('parseStoredSession', () => {
     figures: {},
   };
   const ids = new Set(quiz.questions.map((x) => x.id));
-  // Como o localStorage a devolve: JSON puro.
+  // As localStorage returns it: plain JSON.
   const stored = (session: QuizSession): Record<string, unknown> => JSON.parse(JSON.stringify(session));
   const good = () => stored(startSession('exam', quiz.questions, 60, T0, seeded()));
   const withItem = (patch: Record<string, unknown>) => {

@@ -10,6 +10,7 @@ import type { Prisma } from '@prisma/client';
 import { RATING_STATS_DECIMALS } from './area-ratings.constants';
 import { buildRatingStats, mean } from './area-ratings-stats.util';
 import type { RatingCourseRow, RatingStats } from './area-ratings.types';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
 interface PeriodScope {
   id: string;
@@ -31,10 +32,10 @@ export class AreaRatingsStatsService {
   ) {}
 
   /**
-   * Avaliacoes do user cruzadas com nota final, foco e tempo de estudo, por
-   * cadeira. Cadeiras = as que tem tasks ou componentes de nota do user nos
-   * periodos nao arquivados, ou so no periodId pedido (que tem de ser do
-   * user, senao 404, mesmo arquivado). So dados do proprio user.
+   * User ratings crossed with final grade, focus and study time, per course.
+   * Courses = those that have tasks or grade components of the user in the
+   * non-archived periods, or only in the requested periodId (which must belong
+   * to the user, otherwise 404, even if archived). Only the user's own data.
    */
   async stats(userId: string, periodId?: string): Promise<RatingStats> {
     const periods = await this.resolvePeriods(userId, periodId);
@@ -90,7 +91,7 @@ export class AreaRatingsStatsService {
     return buildRatingStats(rows);
   }
 
-  /** AcademicPeriod nao tem userId: a posse vem do programa. */
+  /** AcademicPeriod has no userId: ownership comes from the program. */
   private async resolvePeriods(
     userId: string,
     periodId?: string,
@@ -129,13 +130,13 @@ export class AreaRatingsStatsService {
   }
 
   /**
-   * Sessoes terminadas do user por cadeira, limitadas ao ambito dos periodos
-   * (o mesmo que a nota). A cadeira de uma sessao e
-   * `session.areaId ?? session.task.areaId` (igual a getTimeByArea).
-   * - Com task: conta se a task pertence a um dos periodos.
-   * - Sem task: conta por cadeira, mas so se comecou dentro das datas de um
-   *   dos periodos (startDate inclusivo; endDate inclusivo ate ao fim do dia,
-   *   ou sem limite superior se o periodo nao tem fim).
+   * Finished sessions of the user per course, limited to the scope of the periods
+   * (the same as the grade). The course of a session is
+   * `session.areaId ?? session.task.areaId` (same as getTimeByArea).
+   * - With task: counts if the task belongs to one of the periods.
+   * - Without task: counts per course, but only if it started within the dates
+   *   of one of the periods (startDate inclusive; endDate inclusive until the end
+   *   of the day, or no upper limit if the period has no end).
    */
   private async loadSessionsByArea(
     userId: string,
@@ -149,7 +150,12 @@ export class AreaRatingsStatsService {
         OR: [
           {
             AND: [
-              { task: { periodId: { in: periods.map((p) => p.id) } } },
+              {
+                task: {
+                  ...NOT_DELETED,
+                  periodId: { in: periods.map((p) => p.id) },
+                },
+              },
               {
                 OR: [
                   { areaId: { in: areaIds } },
@@ -159,9 +165,14 @@ export class AreaRatingsStatsService {
             ],
           },
           {
-            taskId: null,
+            // A deleted task counts as no task.
+            AND: [
+              {
+                OR: [{ taskId: null }, { task: { deletedAt: { not: null } } }],
+              },
+              { OR: periods.map(periodWindow) },
+            ],
             areaId: { in: areaIds },
-            OR: periods.map(periodWindow),
           },
         ],
       },
@@ -170,12 +181,12 @@ export class AreaRatingsStatsService {
         endedAt: true,
         focusRating: true,
         areaId: true,
-        task: { select: { areaId: true } },
+        task: { select: { areaId: true, deletedAt: true } },
       },
     });
     const byArea = new Map<string, SessionRow[]>();
     for (const { areaId, task, ...session } of sessions) {
-      const resolved = areaId ?? task?.areaId;
+      const resolved = areaId ?? (task?.deletedAt ? null : task?.areaId);
       if (!resolved) continue;
       const list = byArea.get(resolved) ?? [];
       list.push(session);
@@ -185,7 +196,7 @@ export class AreaRatingsStatsService {
   }
 }
 
-/** Janela [startDate, fim do endDate) de um periodo para sessoes sem task. */
+/** Window [startDate, end of endDate) of a period for sessions without a task. */
 function periodWindow(period: PeriodScope): Prisma.StudySessionWhereInput {
   return {
     startedAt: {

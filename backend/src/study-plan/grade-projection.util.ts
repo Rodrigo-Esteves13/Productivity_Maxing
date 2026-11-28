@@ -1,30 +1,30 @@
-// Relação entre minutos de estudo e nota obtida, ajustada ao teu
-// histórico. Funções puras (sem BD) para se testarem à parte.
+// Relationship between study minutes and grade obtained, fitted to your
+// history. Pure functions (no DB) so they can be tested separately.
 //
-// Honestidade acima de tudo: com poucas tasks ou sem relação clara entre
-// estudo e nota, o resultado é "sem previsão" em vez de um número bonito.
+// Honesty above all: with few tasks or no clear relationship between
+// study and grade, the result is "no prediction" instead of a nice number.
 
-// Mínimo de tasks (concluídas, com nota e com tempo registado) para
-// ajustar um modelo. Com menos, uma reta passa por qualquer coisa.
+// Minimum number of tasks (completed, graded and with logged time) to
+// fit a model. With fewer, a line passes through anything.
 export const MIN_SAMPLES_COURSE = 5;
 export const MIN_SAMPLES_OVERALL = 6;
 
-// Abaixo disto de r² o estudo explica menos de ~15% da variação das notas:
-// o declive pode ser puro acaso, por isso não se projeta nada.
+// Below this r² study explains less than ~15% of the grade variation:
+// the slope may be pure chance, so nothing is projected.
 export const MIN_R_SQUARED = 0.15;
 
-// Sessões acima disto numa só task são quase de certeza uma sessão
-// esquecida ligada, e arruinariam o ajuste.
+// Sessions above this on a single task are almost certainly a forgotten
+// running session, and would ruin the fit.
 export const MAX_SAMPLE_MINUTES = 1500;
-// Abaixo disto o tempo registado é ruído (abriu e fechou a sessão).
+// Below this the logged time is noise (opened and closed the session).
 export const MIN_SAMPLE_MINUTES = 10;
 
-// z de ~80% (mesmo intervalo que o PredictionService usa nos minutos).
+// z of ~80% (same interval PredictionService uses for minutes).
 const Z_80 = 1.2816;
 
 export interface GradeSample {
   minutes: number;
-  // Nota normalizada para 0..1 na escala do curso ((nota - min) / (max - min)).
+  // Grade normalized to 0..1 on the program scale ((grade - min) / (max - min)).
   fraction: number;
 }
 
@@ -41,7 +41,7 @@ export type ModelOutcome =
   | { kind: 'not_enough_data'; sampleSize: number }
   | { kind: 'no_clear_link'; sampleSize: number; rSquared: number };
 
-// Retornos decrescentes: a 1.ª hora vale mais do que a 10.ª.
+// Diminishing returns: the 1st hour is worth more than the 10th.
 function toFeature(minutes: number): number {
   return Math.log(1 + minutes / 60);
 }
@@ -82,8 +82,8 @@ export function fitGradeModel(
     syy += dy * dy;
   }
 
-  // Estudaste (quase) sempre o mesmo tempo, ou tiraste sempre a mesma
-  // nota: não há variação para tirar uma relação.
+  // You studied (almost) always the same time, or always got the same
+  // grade: there is no variation to derive a relationship from.
   if (sxx < 1e-9 || syy < 1e-9) {
     return { kind: 'no_clear_link', sampleSize: n, rSquared: 0 };
   }
@@ -130,7 +130,7 @@ export function projectFraction(
   };
 }
 
-/** Quanto sobe a nota esperada (em fração da escala) por cada `extraMinutes` a mais. */
+/** How much the expected grade rises (as a fraction of the scale) per `extraMinutes` more. */
 export function marginalFractionGain(
   model: GradeModel,
   minutes: number,
@@ -142,9 +142,9 @@ export function marginalFractionGain(
 }
 
 /**
- * Minutos de estudo para a nota esperada chegar a `targetFraction`, ou
- * null se nem com o maximo de estudo que os dados cobrem (MAX_SAMPLE_MINUTES)
- * o modelo la chega - nesse caso nao se promete nada.
+ * Study minutes for the expected grade to reach `targetFraction`, or
+ * null if not even with the maximum study the data covers (MAX_SAMPLE_MINUTES)
+ * the model gets there. In that case nothing is promised.
  */
 export function minutesForFraction(
   model: GradeModel,
@@ -177,10 +177,10 @@ export interface ChosenModel {
 }
 
 /**
- * Escolhe o modelo da cadeira quando há dados que cheguem e a relação é
- * clara; senão cai no global (todas as cadeiras juntas). Uma cadeira com
- * relação fraca NÃO cai no global só para dar um número: só cai se tiver
- * poucos dados (a falta de dados é do curso, não uma conclusão).
+ * Picks the course model when there is enough data and the relationship is
+ * clear; otherwise falls back to the global one (all courses together). A course with
+ * a weak relationship does NOT fall back to the global one just to give a number: it
+ * only falls back if it has little data (lack of data is the program's, not a conclusion).
  */
 export function chooseModel(
   courseSamples: GradeSample[],

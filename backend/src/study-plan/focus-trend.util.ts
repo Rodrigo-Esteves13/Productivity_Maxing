@@ -1,34 +1,34 @@
-// Foco medio e nota media por semana, para ver a relacao a formar-se antes
-// de haver dados que cheguem para o modelo concluir. Funcoes puras.
+// Average focus and average grade per week, to see the relationship forming before
+// there is enough data for the model to conclude. Pure functions.
 import { addUtcDays, toDateKey } from '../common/date-key.util';
 import { roundTo } from '../common/round.util';
 
-// Quantas semanas (a acabar na atual) o grafico mostra.
+// How many weeks (ending at the current one) the chart shows.
 export const FOCUS_TREND_WEEKS = 12;
 
 const DAYS_PER_WEEK = 7;
 const SUNDAY = 0;
 const DAYS_FROM_MONDAY_TO_SUNDAY = 6;
 const FULL_PERCENT = 100;
-// Casas decimais do foco medio (1 a 5) e da nota em % da escala.
+// Decimal places of the average focus (1 to 5) and of the grade in % of the scale.
 const TREND_DECIMALS = 1;
 
 export interface TrendSession {
   startedAt: Date;
   minutes: number;
-  // null = sessao sem foco classificado (nao entra na media).
+  // null = session without rated focus (not included in the average).
   focus: number | null;
 }
 
 export interface TrendTask {
-  // Prazo da task: a nota "pertence" a essa semana.
+  // Task deadline: the grade "belongs" to that week.
   date: Date;
-  // Nota normalizada 0..1 na escala do curso.
+  // Grade normalized 0..1 on the program scale.
   fraction: number;
 }
 
 export interface TrendWeek {
-  // Segunda-feira da semana, "YYYY-MM-DD".
+  // Monday of the week, "YYYY-MM-DD".
   weekStart: string;
   avgFocus: number | null;
   ratedMinutes: number;
@@ -36,7 +36,7 @@ export interface TrendWeek {
   gradedTasks: number;
 }
 
-/** Segunda-feira (UTC) da semana de `date`; domingo conta para a semana anterior. */
+/** Monday (UTC) of the week of `date`; Sunday counts toward the previous week. */
 export function startOfUtcWeek(date: Date): Date {
   const midnight = new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
@@ -46,7 +46,7 @@ export function startOfUtcWeek(date: Date): Date {
   return addUtcDays(midnight, -diff);
 }
 
-/** Segunda-feira da primeira semana do grafico (para limitar as queries). */
+/** Monday of the first week of the chart (to bound the queries). */
 export function trendWindowStart(
   today: Date,
   weeks: number = FOCUS_TREND_WEEKS,

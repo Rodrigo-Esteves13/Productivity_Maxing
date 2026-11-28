@@ -4,9 +4,9 @@ import { useFetch } from './useFetch';
 
 const fetchStats = (signal: AbortSignal) => getDistractionStats(undefined, signal);
 
-// `refreshKey`: quando muda (a sessao ativa acabou), volta a pedir, para a
-// sessao acabada de gravar entrar nas contas. O refetch e silencioso: o
-// cartao mantem os dados.
+// `refreshKey`: when it changes (the active session ended), requests again,
+// so the just saved session is counted. The refetch is silent: the card
+// keeps its data.
 export function useDistractionStats(refreshKey?: string | null) {
   const { data, isLoading, hasError } = useFetch(fetchStats, { refreshKey, clearErrorOnStart: true });
 

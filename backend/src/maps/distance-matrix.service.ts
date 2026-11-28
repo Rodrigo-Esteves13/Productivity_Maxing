@@ -23,8 +23,8 @@ const DISTANCE_MATRIX_URL =
   'https://maps.googleapis.com/maps/api/distancematrix/json';
 const MAPS_CLIENT_NAME = 'Distance Matrix';
 
-// Estados que dizem que o servico (ou a key/quota) esta em baixo, e nao que
-// as moradas estao mal: so estes contam para abrir o circuito.
+// Statuses meaning the service (or the key/quota) is down, and not that
+// the addresses are wrong: only these count towards opening the circuit.
 const SERVICE_FAILURE_STATUSES = new Set([
   'OVER_QUERY_LIMIT',
   'OVER_DAILY_LIMIT',
@@ -32,7 +32,7 @@ const SERVICE_FAILURE_STATUSES = new Set([
   'UNKNOWN_ERROR',
 ]);
 
-// Só os campos que realmente lemos da resposta.
+// Only the fields we actually read from the response.
 interface DistanceMatrixResponse {
   status: string;
   error_message?: string;
@@ -45,23 +45,23 @@ interface DistanceMatrixResponse {
 }
 
 /**
- * Único sítio que fala com a Google Distance Matrix API. Usado pelo
- * commute casa-campus (ScheduleService) e pelo commute casa-local de
- * trabalho/evento (CommitmentsService).
+ * The only place that talks to the Google Distance Matrix API. Used by the
+ * home-campus commute (ScheduleService) and by the commute from home to
+ * work/event place (CommitmentsService).
  */
 @Injectable()
 export class DistanceMatrixService {
   private readonly logger = new Logger(DistanceMatrixService.name);
-  // Com a Google em baixo (ou quota esgotada) deixa de tentar durante um
-  // bocado: o itinerario usa a estimativa por omissao e o commute devolve
-  // 503, que o frontend ja trata como "preenche a mao".
+  // With Google down (or quota exhausted) it stops trying for a
+  // while: the itinerary uses the default estimate and the commute returns
+  // 503, which the frontend already treats as "fill in by hand".
   private readonly breaker = new CircuitBreaker({
     name: MAPS_CLIENT_NAME,
     failureThreshold: MAPS_BREAKER_FAILURE_THRESHOLD,
     openDurationMs: MAPS_BREAKER_OPEN_MS,
   });
 
-  /** Minutos de viagem (um sentido) entre duas moradas. */
+  /** Travel minutes (one way) between two addresses. */
   async getTravelMinutes(
     origin: string,
     destination: string,
@@ -77,7 +77,7 @@ export class DistanceMatrixService {
     const url = new URL(DISTANCE_MATRIX_URL);
     url.searchParams.set('origins', origin);
     url.searchParams.set('destinations', destination);
-    // Google usa os modos em minúsculas; o enum do Prisma está em maiúsculas.
+    // Google uses lowercase modes; the Prisma enum is uppercase.
     url.searchParams.set('mode', mode.toLowerCase());
     url.searchParams.set('key', apiKey);
 
@@ -98,9 +98,9 @@ export class DistanceMatrixService {
           'The maps service is temporarily unavailable. Try again later, or set the commute time manually.',
         );
       }
-      // So a mensagem: o URL tem a key e nunca vai para o log.
+      // Only the message: the URL has the key and never goes into the log.
       this.logger.error(
-        `Falha ao contactar a Distance Matrix API: ${error instanceof Error ? error.message : 'unknown error'}`,
+        `Failed to contact the Distance Matrix API: ${error instanceof Error ? error.message : 'unknown error'}`,
       );
       throw new InternalServerErrorException(
         'Could not reach the maps service. Try again later.',
@@ -114,16 +114,16 @@ export class DistanceMatrixService {
       element.status !== 'OK' ||
       !element.duration
     ) {
-      // O detalhe (key inválida, quota, ZERO_RESULTS...) fica só no log do
-      // servidor: nunca vai para o cliente para não vazar info sobre a key.
+      // The detail (invalid key, quota, ZERO_RESULTS...) stays only in the server
+      // log: it never goes to the client, to avoid leaking info about the key.
       this.logger.warn(
-        `Distance Matrix devolveu um erro: payload.status=${payload.status}` +
+        `Distance Matrix returned an error: payload.status=${payload.status}` +
           (payload.error_message
             ? `, error_message="${payload.error_message}"`
             : '') +
           (element
             ? `, element.status=${element.status}`
-            : ', sem elemento na resposta'),
+            : ', no element in the response'),
       );
       throw new BadRequestException(
         "Couldn't calculate a route between those two addresses. Check them and try again, or set the commute time manually.",

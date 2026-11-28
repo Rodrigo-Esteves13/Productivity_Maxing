@@ -4,7 +4,7 @@ import { cachedQuery } from './queryCache';
 import { META_KEY, META_QUERY } from './catalogCache';
 import type { TaskMeta } from '../types/models';
 
-// Catalogo de metadados das tasks (tipos, prioridades, estados).
+// Task metadata catalog (types, priorities, statuses).
 export async function getTaskMetadata(): Promise<TaskMeta> {
   return cachedQuery(
     META_KEY,

@@ -1,17 +1,17 @@
 // scripts/backfill-academic-periods.ts
 //
-// Corre isto DEPOIS do `prisma migrate dev --name add_academic_programs_and_periods`
-// e ANTES de tornar Task.periodId obrigatório no schema.
+// Run this AFTER `prisma migrate dev --name add_academic_programs_and_periods`
+// and BEFORE making Task.periodId mandatory in the schema.
 //
-// Por cada user sem activePeriodId ainda: cria um AcademicProgram "Geral" +
-// um AcademicPeriod default, associa todas as Tasks desse user (que ainda
-// não tenham periodId) a esse período, e marca-o como dashboard ativo.
+// For each user without activePeriodId yet: creates a "Geral" AcademicProgram +
+// a default AcademicPeriod, links all of that user's Tasks (that do
+// not have a periodId yet) to that period, and marks it as the active dashboard.
 //
-// Idempotente: um user que já tenha activePeriodId definido é ignorado -
-// dá para correr este script várias vezes (ex: novo deploy) sem duplicar
-// programas.
+// Idempotent: a user who already has activePeriodId set is skipped, so
+// this script can be run several times (e.g. new deploy) without duplicating
+// programs.
 //
-// Correr com: npx ts-node scripts/backfill-academic-periods.ts
+// Run with: npx ts-node scripts/backfill-academic-periods.ts
 
 import { PrismaClient } from '@prisma/client';
 
@@ -23,15 +23,15 @@ async function main() {
     select: { id: true, createdAt: true },
   });
 
-  console.log(`A processar ${users.length} user(s) sem período ativo...`);
+  console.log(`Processing ${users.length} user(s) without an active period...`);
 
   let migrated = 0;
   for (const user of users) {
     try {
       await prisma.$transaction(async (tx) => {
-        // Data mais antiga entre as tasks do user (fallback: data de
-        // registo). Area é global (sem userId/createdAt), por isso não dá
-        // para derivar isto a partir das Areas do user.
+        // Oldest date among the user's tasks (fallback: registration
+        // date). Area is global (no userId/createdAt), so this cannot
+        // be derived from the user's Areas.
         const earliestTask = await tx.task.findFirst({
           where: { userId: user.id },
           orderBy: { date: 'asc' },
@@ -46,13 +46,13 @@ async function main() {
         const period = await tx.academicPeriod.create({
           data: {
             programId: program.id,
-            name: 'Antes da organização por período',
+            name: 'Before organization by period',
             startDate,
           },
         });
 
-        // Só tasks que ainda não têm período (evita reatribuir nada numa
-        // segunda corrida do script).
+        // Only tasks that have no period yet (avoids reassigning anything on a
+        // second run of the script).
         await tx.task.updateMany({
           where: { userId: user.id, periodId: null },
           data: { periodId: period.id },
@@ -65,14 +65,14 @@ async function main() {
       });
       migrated++;
     } catch (err) {
-      // Um user a falhar não pode travar os restantes - regista e segue
-      // em frente, corre o script outra vez no fim para apanhar os que
-      // faltaram (é idempotente).
-      console.error(`Falhou para o user ${user.id}:`, err);
+      // One user failing must not stop the others: log it and carry
+      // on, run the script again at the end to catch the ones that
+      // were missed (it is idempotent).
+      console.error(`Failed for user ${user.id}:`, err);
     }
   }
 
-  console.log(`Concluído: ${migrated}/${users.length} user(s) migrados.`);
+  console.log(`Done: ${migrated}/${users.length} user(s) migrated.`);
 }
 
 main()

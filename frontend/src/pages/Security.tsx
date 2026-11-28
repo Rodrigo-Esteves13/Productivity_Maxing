@@ -37,15 +37,19 @@ export default function Security() {
     isExporting,
   } = useSecurityLogsPage();
 
-  // Uma so instancia, partilhada: o cartao de IPs banidos escreve nela e a
-  // tabela de logs le dela (o selo "banned" atualiza logo, sem refresh).
+  // A single shared instance: the banned IPs card writes to it and the
+  // logs table reads from it (the "banned" badge updates right away, without refresh).
   const banned = useBannedIps();
-  const bannedIpSet = useMemo(() => new Set(banned.bannedIps.map((b) => b.ip)), [banned.bannedIps]);
+  // Expired bans no longer block, so their rows get the "Ban" button again.
+  const bannedIpSet = useMemo(
+    () => new Set(banned.bannedIps.filter((b) => !b.isExpired).map((b) => b.ip)),
+    [banned.bannedIps],
+  );
 
-  // Clicar "Ban" numa linha da tabela só preenche o campo do
-  // BannedIpsCard - o admin ainda confirma (e pode acrescentar um
-  // motivo) antes de o ban ser efetivo. Cada pedido e um objeto novo (mesmo
-  // com o mesmo IP), por isso o useEffect do card corre sempre, sem remontar.
+  // Clicking "Ban" on a table row only fills in the field of
+  // BannedIpsCard. The admin still confirms (and may add a
+  // reason) before the ban takes effect. Each request is a new object (even
+  // with the same IP), so the card useEffect always runs, without remounting.
   const [banRequest, setBanRequest] = useState<{ ip: string }>({ ip: '' });
   const requestBan = (ip: string) => setBanRequest({ ip });
 

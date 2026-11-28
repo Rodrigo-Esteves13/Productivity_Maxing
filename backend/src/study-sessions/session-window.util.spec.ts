@@ -8,7 +8,7 @@ const NOW = new Date('2026-10-05T12:00:00Z');
 const at = (iso: string) => new Date(iso);
 
 describe('validateSessionWindow', () => {
-  it('aceita um intervalo normal no passado', () => {
+  it('accepts a normal interval in the past', () => {
     expect(
       validateSessionWindow(
         at('2026-10-05T09:00:00Z'),
@@ -18,7 +18,7 @@ describe('validateSessionWindow', () => {
     ).toBeNull();
   });
 
-  it('recusa fim antes ou igual ao inicio', () => {
+  it('rejects an end before or equal to the start', () => {
     expect(
       validateSessionWindow(
         at('2026-10-05T10:00:00Z'),
@@ -35,7 +35,7 @@ describe('validateSessionWindow', () => {
     ).not.toBeNull();
   });
 
-  it('recusa fim no futuro, mas tolera um minuto de relogio desfasado', () => {
+  it('rejects an end in the future, but tolerates one minute of clock skew', () => {
     expect(
       validateSessionWindow(
         at('2026-10-05T11:00:00Z'),
@@ -52,7 +52,7 @@ describe('validateSessionWindow', () => {
     ).toBeNull();
   });
 
-  it('recusa sessoes mais longas do que o maximo', () => {
+  it('rejects sessions longer than the maximum', () => {
     const start = at('2026-10-04T10:00:00Z');
     const justOver = new Date(
       start.getTime() + (MAX_SESSION_MINUTES + 1) * 60_000,
@@ -62,14 +62,14 @@ describe('validateSessionWindow', () => {
     expect(validateSessionWindow(start, exactly, NOW)).toBeNull();
   });
 
-  it('recusa sessoes demasiado antigas', () => {
+  it('rejects sessions that are too old', () => {
     const old = new Date(NOW.getTime() - (MAX_BACKDATE_DAYS + 1) * 86_400_000);
     expect(
       validateSessionWindow(old, new Date(old.getTime() + 3_600_000), NOW),
     ).not.toBeNull();
   });
 
-  it('recusa datas invalidas', () => {
+  it('rejects invalid dates', () => {
     expect(
       validateSessionWindow(new Date('x'), at('2026-10-05T10:00:00Z'), NOW),
     ).not.toBeNull();

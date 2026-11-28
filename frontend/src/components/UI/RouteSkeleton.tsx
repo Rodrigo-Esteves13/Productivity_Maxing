@@ -10,9 +10,9 @@ import { useI18n } from '../../i18n/useI18n';
 
 type Variant = 'dashboard' | 'cards' | 'table' | 'week' | 'notebook' | 'profile' | 'document';
 
-// Forma do ecra que vai aparecer, por prefixo de rota (a primeira que bate
-// ganha). Rotas sem entrada usam 'cards'. Fica aqui UM mapa em vez de um
-// Suspense por rota.
+// Shape of the screen about to appear, by route prefix (the first match
+// wins). Routes without an entry use 'cards'. ONE map lives here instead
+// of one Suspense per route.
 const VARIANT_BY_PREFIX: [string, Variant][] = [
   ['/dashboard', 'dashboard'],
   ['/tasks', 'cards'],
@@ -36,7 +36,7 @@ const VARIANT_BY_PREFIX: [string, Variant][] = [
   ['/review', 'document'],
 ];
 
-// Paginas fora do PageLayout (login, registo...): so um formulario centrado.
+// Pages outside PageLayout (login, register...): just a centered form.
 const STANDALONE_PREFIXES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/set-password', '/auth'];
 
 function variantFor(pathname: string): Variant {
@@ -109,8 +109,8 @@ function Body({ variant }: { variant: Variant }) {
   }
 }
 
-// Fallback do React.lazy de TODAS as rotas: o utilizador ve logo a barra, o
-// rodape e a forma da pagina enquanto o codigo dela descarrega.
+// React.lazy fallback of ALL routes: the user immediately sees the bar,
+// the footer and the page shape while its code downloads.
 export default function RouteSkeleton() {
   const { pathname } = useLocation();
   const { t } = useI18n();

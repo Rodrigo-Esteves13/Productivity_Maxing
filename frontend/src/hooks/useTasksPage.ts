@@ -9,12 +9,12 @@ import { useTaskReplan } from './useTaskReplan';
 import { useAcademic } from '../context/useAcademic';
 import { translateNow } from '../i18n/translate';
 
-// Estado e acoes da pagina Tasks: junta os hooks de cada assunto.
+// State and actions of the Tasks page: combines the hooks for each concern.
 export function useTasksPage() {
-  // Segue sempre o período selecionado no topo da página (PeriodSelector).
-  // "No program" (isViewingAllPrograms) também cai no 'all' do backend -
-  // esse filtro já não tem qualquer restrição de periodId, logo já
-  // devolve as tasks de todos os programas, não só do período ativo.
+  // Always follows the period selected at the top of the page (PeriodSelector).
+  // "No program" (isViewingAllPrograms) also falls into the backend 'all':
+  // that filter no longer has any periodId restriction, so it already
+  // returns the tasks of all programs, not only of the active period.
   const { activePeriod, isViewingAllPeriods, isViewingAllPrograms, isLoading: isAcademicLoading } = useAcademic();
   const periodParam = isViewingAllPeriods || isViewingAllPrograms ? 'all' : activePeriod?.id;
 
@@ -45,7 +45,7 @@ export function useTasksPage() {
 
   const loadError = catalog.hasError || period.hasError ? translateNow('hook.couldNotLoadTheData') : null;
 
-  // Tentar outra vez depois de um erro de carregamento.
+  // Try again after a loading error.
   const reloadCatalog = catalog.reload;
   const reloadTasks = period.reload;
   const reload = useCallback(() => {
@@ -65,7 +65,7 @@ export function useTasksPage() {
     priorities: catalog.priorities,
     progressStatuses: catalog.progressStatuses,
     isLoading: period.isLoading || catalog.isLoading,
-    // As tasks no ecra sao do periodo anterior (o novo esta a chegar).
+    // The tasks on screen are from the previous period (the new one is arriving).
     isStale,
     dataPeriod: period.dataPeriod,
     error: replanError ?? loadError,

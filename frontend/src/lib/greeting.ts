@@ -1,10 +1,10 @@
 import { MS_PER_DAY } from './timeConstants';
 
-// Saudacao do Dashboard + frase motivacional do dia. Tudo puro: o texto vem
-// de chaves i18n (namespace "greeting"), aqui so se escolhe QUAL chave.
+// Dashboard greeting + motivational sentence of the day. All pure: the text comes
+// from i18n keys ("greeting" namespace), here only WHICH key is chosen.
 
 export const GREETING_CUSTOM_MAX_LENGTH = 60;
-// Quantas variantes de texto existem por situacao (greeting.motivation.<situacao>.<n>).
+// How many text variants exist per situation (greeting.motivation.<situation>.<n>).
 export const MOTIVATION_VARIANT_COUNT = 4;
 const MORNING_START_HOUR = 5;
 const AFTERNOON_START_HOUR = 12;
@@ -13,9 +13,9 @@ const NIGHT_START_HOUR = 22;
 const DAYS_PER_WEEK = 7;
 const MONDAY = 1;
 const SUNDAY = 0;
-// Atrasadas a partir das quais a frase passa a falar delas.
+// Overdue count from which the sentence starts talking about them.
 export const OVERDUE_NUDGE_THRESHOLD = 1;
-// Multiplicador do hash de string.
+// String hash multiplier.
 const HASH_MULTIPLIER = 31;
 
 export type DayPeriod = 'morning' | 'afternoon' | 'evening' | 'night';
@@ -45,7 +45,7 @@ export function dayPeriodForHour(hour: number): DayPeriod {
   return 'morning';
 }
 
-// Inteiro estavel e nao negativo a partir de uma chave de dia ("YYYY-MM-DD").
+// Stable non negative integer from a day key ("YYYY-MM-DD").
 export function daySeed(dayKey: string): number {
   let hash = 0;
   for (let i = 0; i < dayKey.length; i += 1) {
@@ -59,7 +59,7 @@ export function pickVariantIndex(seed: number, variantCount: number): number {
   return seed % variantCount;
 }
 
-// Segunda-feira 00:00 (hora local) da semana de `now`.
+// Monday 00:00 (local time) of the week of `now`.
 function localWeekStart(now: Date): Date {
   const day = now.getDay();
   const back = day === SUNDAY ? DAYS_PER_WEEK - MONDAY : day - MONDAY;
@@ -95,7 +95,7 @@ export function pickSituation(signals: ProgressSignals): MotivationSituation {
   return 'steady';
 }
 
-// Uma frase por dia: a mesma chave ate a situacao mudar ou o dia virar.
+// One sentence per day: the same key until the situation changes or the day turns.
 export function pickMotivation(signals: ProgressSignals, dayKey: string): MotivationPick {
   const situation = pickSituation(signals);
   const variant = pickVariantIndex(daySeed(dayKey), MOTIVATION_VARIANT_COUNT);

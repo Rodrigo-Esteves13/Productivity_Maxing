@@ -29,6 +29,6 @@ export const CONTACT_EMAIL = 'support@pmaxing.pt';
 // position.
 export const COOKIE_NOTICE_DISMISSED_KEY = 'pm_cookie_notice_dismissed';
 
-// Chave do TaskType "Academico". Dashboard, filtros, import e atalho do
-// command palette comparavam todos com a mesma string solta.
+// Key of the "Academico" TaskType. Dashboard, filters, import and command
+// palette shortcut all compared against the same loose string.
 export const ACADEMIC_TASK_TYPE_KEY = 'ACADEMICO';

@@ -116,7 +116,7 @@ function build() {
 }
 
 describe('AdminSocialService', () => {
-  it('separa amigos, pedidos, bloqueios e notas partilhadas da pessoa', async () => {
+  it('separates friends, requests, blocks and shared notes of the person', async () => {
     const { svc } = build();
     const p = await svc.profile('ana');
     expect(p.friendCode).toBe('abc123');
@@ -146,7 +146,7 @@ describe('AdminSocialService', () => {
     ]);
   });
 
-  it('conta inexistente: 404', async () => {
+  it('missing account: 404', async () => {
     const { svc, db } = build();
     db.user.findUnique.mockResolvedValue(null);
     await expect(svc.profile('x')).rejects.toBeInstanceOf(NotFoundException);
@@ -155,7 +155,7 @@ describe('AdminSocialService', () => {
     );
   });
 
-  it('regenerar troca o codigo e resolve o pedido pendente da pessoa', async () => {
+  it('regenerating changes the code and resolves the pending request of the person', async () => {
     const { svc, db, social } = build();
     await expect(svc.regenerateFriendCode('admin', 'ana')).resolves.toEqual({
       friendCode: 'novo456',

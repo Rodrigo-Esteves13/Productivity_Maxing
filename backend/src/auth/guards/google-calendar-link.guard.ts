@@ -6,13 +6,13 @@ import { AuthService } from '../auth.service';
 import { buildLinkAuthenticateOptions } from './oauth-guard.helpers';
 import { GOOGLE_CALENDAR_APP_SCOPE } from '../google-oauth.constants';
 
-// Igual ao GoogleLinkGuard, mas pede também o scope do Calendar
-// (calendar.app.created: a app cria um calendário secundário próprio e só
-// gere eventos lá dentro, nunca toca no calendário primário nem em eventos
-// do utilizador). Fica separado do GoogleLinkGuard
-// normal (email/profile) de propósito: ligar conta e autorizar o Calendar
-// são ações distintas na UI (Fase 4 / issue #34), e mantemos o link
-// genérico só com email/profile para quem só quer SSO.
+// Same as GoogleLinkGuard, but also requests the Calendar scope
+// (calendar.app.created: the app creates its own secondary calendar and only
+// manages events inside it, never touching the primary calendar or the user's
+// events). It is deliberately kept separate from the normal GoogleLinkGuard
+// (email/profile): linking an account and authorizing the Calendar are distinct
+// actions in the UI (Phase 4 / issue #34), and we keep the generic link with only
+// email/profile for those who only want SSO.
 @Injectable()
 export class GoogleCalendarLinkGuard extends AuthGuard('google') {
   constructor(private authService: AuthService) {
@@ -31,13 +31,12 @@ export class GoogleCalendarLinkGuard extends AuthGuard('google') {
         Provider.GOOGLE,
         ['email', 'profile', GOOGLE_CALENDAR_APP_SCOPE],
       ),
-      // accessType: offline é obrigatório para recebermos um refresh_token
-      // (sem ele só temos ~1h de acesso e nunca mais conseguimos renovar).
-      // prompt: consent força a Google a mostrar sempre o ecrã de
-      // permissões, mesmo que a pessoa já tenha uma Identity Google (email/
-      // profile) ligada de antes - é o que garante o refresh_token novo com
-      // o scope extra, em vez de reutilizar silenciosamente uma sessão sem
-      // consentimento explícito para o Calendar.
+      // accessType: offline is required for us to receive a refresh_token (without it we
+      // only have ~1h of access and can never renew again). prompt: consent forces
+      // Google to always show the permissions screen, even if the person already has a
+      // Google Identity (email/profile) linked from before - it is what guarantees the
+      // new refresh_token with the extra scope, instead of silently reusing a session
+      // without explicit consent for the Calendar.
       accessType: 'offline',
       prompt: 'consent',
     };

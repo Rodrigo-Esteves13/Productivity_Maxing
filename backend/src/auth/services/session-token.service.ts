@@ -14,8 +14,8 @@ import { UserSessionsService } from './user-sessions.service';
 
 export type AccessSessionStatus = 'live' | 'stale' | 'revoked';
 
-// Tudo o que e emitir/verificar tokens: JWT de sessao, token CSRF e o state
-// assinado do fluxo "ligar conta".
+// Everything about issuing/verifying tokens: session JWT, CSRF token and the signed
+// state of the "link account" flow.
 @Injectable()
 export class SessionTokenService {
   constructor(
@@ -26,15 +26,15 @@ export class SessionTokenService {
   ) {}
 
   /**
-   * Verifica um JWT vindo do cookie de sessão sem lançar excepção - usado
-   * pelo GET /auth/csrf, que precisa de responder 200 tanto para "estás
-   * autenticado" como para "não estás", em vez de dar 401 (isso faz o
-   * DevTools mostrar um erro vermelho toda vez que a app arranca sem
-   * sessão, o que é um estado normal, não um erro).
+   * Verifies a JWT coming from the session cookie without throwing - used by
+   * GET /auth/csrf, which needs to answer 200 both for "you are authenticated"
+   * and for "you are not", instead of giving 401 (that makes DevTools show a red
+   * error every time the app starts without a session, which is a normal state,
+   * not an error).
    *
-   * ignoreExpiration: so para o logout, que precisa de saber QUE sessao
-   * terminar mesmo com o JWT de acesso (15 min) ja expirado. A assinatura
-   * continua a ser verificada.
+   * ignoreExpiration: only for logout, which needs to know WHICH session to end
+   * even with the access JWT (15 min) already expired. The signature is still
+   * verified.
    */
   verifyAccessTokenCookie(
     token: string | undefined,
@@ -50,7 +50,7 @@ export class SessionTokenService {
     }
   }
 
-  /** JWT de acesso curto, ligado a sessao de dispositivo `sessionId`. */
+  /** Short access JWT, bound to the device session `sessionId`. */
   issueJwt(user: User, sessionId: string): string {
     const payload: JwtPayload = {
       sub: user.id,
@@ -65,20 +65,20 @@ export class SessionTokenService {
   }
 
   /**
-   * Interruptor global: sobe a tokenVersion (todos os JWT emitidos antes
-   * deixam de valer) e revoga as sessoes de dispositivo, menos
-   * `keepSessionId` (a do pedido atual, que continua com a versao nova).
-   * Devolve o utilizador atualizado para se poder emitir um token novo.
+   * Global switch: bumps tokenVersion (all JWTs issued before stop being valid)
+   * and revokes the device sessions, except `keepSessionId` (that of the current
+   * request, which continues with the new version). Returns the updated user so
+   * that a new token can be issued.
    */
   async revokeAllSessions(
     userId: string,
     keepSessionId?: string,
     reason: SessionRevokeReason = SessionRevokeReason.GLOBAL_SIGNOUT,
   ): Promise<User> {
-    // Uma so transacao: com as tres escritas separadas, um refresh do
-    // dispositivo a manter que caisse entre a subida da tokenVersion e o
-    // confirmTokenVersion via a versao da sessao desatualizada e revogava
-    // esse mesmo dispositivo. Assim o refresh ve tudo antes ou tudo depois.
+    // A single transaction: with the three writes separate, a refresh of the device to
+    // keep that fell between the tokenVersion bump and confirmTokenVersion saw the
+    // session version outdated and revoked that very device. This way the refresh sees
+    // everything before or everything after.
     const fresh = await this.prisma.$transaction(async (tx) => {
       const updated = await this.sessionState.bumpTokenVersion(userId, tx);
       await this.userSessions.revokeAllExcept(
@@ -98,21 +98,21 @@ export class SessionTokenService {
       }
       return updated;
     });
-    // Depois do commit: as invalidacoes feitas dentro da transacao correram
-    // antes dele, e um pedido entretanto podia ter voltado a guardar em cache
-    // a versao antiga ou uma sessao ainda ativa.
+    // After the commit: the invalidations done inside the transaction ran before it,
+    // and a request in the meantime could have cached the old version or a still active
+    // session again.
     this.sessionState.invalidate(userId);
     this.sessionState.invalidateDeviceSessionsOfUser(userId);
     return fresh;
   }
 
   /**
-   * Estado real da sessao de um JWT de acesso ja verificado (assinatura e
-   * validade), com as mesmas regras do JwtStrategy: 'revoked' se a conta ja
-   * nao existe ou a sessao de dispositivo (`sid`) foi revogada/expirou;
-   * 'stale' se a tokenVersion ja nao e a atual (troca de password, "terminar
-   * sessao em todo o lado"); 'live' caso contrario. Um JWT antigo sem `sid`
-   * vale so pela versao, como no JwtStrategy.
+   * Real state of the session of an already verified access JWT (signature and
+   * validity), with the same rules as JwtStrategy: 'revoked' if the account no
+   * longer exists or the device session (`sid`) was revoked/expired; 'stale' if
+   * tokenVersion is no longer current (password change, "sign out everywhere");
+   * 'live' otherwise. An old JWT without `sid` is valid by version only, as in
+   * JwtStrategy.
    */
   async getAccessSessionStatus(
     payload: JwtPayload,
@@ -129,19 +129,19 @@ export class SessionTokenService {
   }
 
   /**
-   * Token aleatório para o padrão "double submit cookie" do CsrfGuard.
-   * Não tem de ser assinado nem verificável - só precisa de ser
-   * imprevisível e de bater certo entre o cookie e o header no mesmo pedido.
+   * Random token for the "double submit cookie" pattern of CsrfGuard. It does
+   * not need to be signed or verifiable - it only needs to be unpredictable and
+   * to match between the cookie and the header on the same request.
    */
   generateCsrfToken(): string {
     return randomBytes(32).toString('hex');
   }
 
   /**
-   * State assinado e de curta duração, enviado ao provider OAuth no fluxo de
-   * "ligar conta". Faz o papel de proteção CSRF: só quem possui um JWT válido
-   * do próprio backend consegue gerar um state aceite no callback, e o state
-   * expira em 10 minutos.
+   * Signed, short-lived state, sent to the OAuth provider in the "link account"
+   * flow. Acts as CSRF protection: only someone holding a valid JWT from the
+   * backend itself can generate a state accepted on the callback, and the state
+   * expires in 10 minutes.
    */
   createLinkState(userId: string, provider: Provider): string {
     const payload: LinkStatePayload = {
@@ -153,17 +153,18 @@ export class SessionTokenService {
   }
 
   /**
-   * Valida o state E que o browser que volta do provider tem a sessao do
-   * mesmo utilizador que o gerou. Sem a segunda parte, o state sozinho era
-   * transferivel: quem gerasse um state para a PROPRIA conta podia mandar o
-   * URL de autorizacao a outra pessoa, e a conta Google/GitHub/Discord dela
-   * (incluindo o token do Calendar) ficava ligada a conta de quem enviou
-   * (CSRF no "ligar conta", RFC 6749 10.12). O cookie de sessao e SameSite
-   * Lax, por isso chega neste redirect GET de topo vindo do provider.
+   * Validates the state AND that the browser coming back from the provider has
+   * the session of the same user who generated it. Without the second part, the
+   * state alone was transferable: whoever generated a state for THEIR OWN
+   * account could send the authorization URL to another person, and that
+   * person's Google/GitHub/Discord account (including the Calendar token) would
+   * be linked to the sender's account (CSRF in "link account", RFC 6749 10.12).
+   * The session cookie is SameSite Lax, so it arrives on this top-level GET
+   * redirect coming from the provider.
    *
-   * A sessao tem de estar viva, nao so bem assinada: um JWT ainda dentro dos
-   * 15 minutos mas de um dispositivo revogado (`sid`) ou anterior a um
-   * "terminar sessao em todo o lado" (`tv`) nao liga contas.
+   * The session has to be alive, not just well signed: a JWT still within the 15
+   * minutes but from a revoked device (`sid`) or from before a "sign out
+   * everywhere" (`tv`) does not link accounts.
    */
   async consumeLinkState(
     state: string,

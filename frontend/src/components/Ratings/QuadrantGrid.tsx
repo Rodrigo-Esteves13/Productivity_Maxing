@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/useI18n';
 interface QuadrantGridProps {
   title: string;
   quadrants: RatingQuadrants;
-  // Versao pequena para o cartao do Dashboard (sem estado vazio longo).
+  // Small version for the Dashboard card (no long empty state).
   compact?: boolean;
 }
 
@@ -23,8 +23,8 @@ function Cell({ count, label, isTop, compact }: { count: number; label: string; 
   );
 }
 
-// 2x2: gostar (>= 4) / nao gostar (<= 2) contra nota alta / baixa (face a
-// media das tuas cadeiras). Contagens de cadeiras, o 3 fica de fora.
+// 2x2: like (>= 4) / dislike (<= 2) against high / low grade (relative to the
+// average of your courses). Course counts, 3 is left out.
 export default function QuadrantGrid({ title, quadrants, compact = false }: QuadrantGridProps) {
   const { t } = useI18n();
   const total = quadrantTotal(quadrants);

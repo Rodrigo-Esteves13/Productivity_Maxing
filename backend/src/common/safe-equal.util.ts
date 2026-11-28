@@ -1,9 +1,9 @@
 import { timingSafeEqual } from 'crypto';
 
 /**
- * Compara duas strings em tempo constante. timingSafeEqual lanca excepcao
- * quando os buffers tem tamanhos diferentes: nesse caso compara `a` consigo
- * proprio (para manter o tempo de execucao parecido) e devolve false.
+ * Compares two strings in constant time. timingSafeEqual throws when the
+ * buffers have different lengths: in that case it compares `a` with itself
+ * (to keep the execution time similar) and returns false.
  */
 export function safeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);

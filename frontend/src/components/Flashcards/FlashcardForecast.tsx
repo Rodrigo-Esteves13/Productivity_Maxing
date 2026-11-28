@@ -51,9 +51,9 @@ function BarTooltip({ active, payload }: { active?: boolean; payload?: { payload
   );
 }
 
-// Previsao das revisoes de cartoes a vencer nos proximos 30 dias.
+// Forecast of card reviews due in the next 30 days.
 interface Props {
-  /** Muda quando as cartas mudam, para recarregar a previsao. */
+  /** Changes when the cards change, to reload the forecast. */
   refreshKey?: string;
 }
 

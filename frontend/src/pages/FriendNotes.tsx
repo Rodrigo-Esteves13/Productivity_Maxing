@@ -43,8 +43,8 @@ export default function FriendNotes() {
   const search = useListSearch(inArea, (e) => [e.title, e.areaName]);
   const visible = useMemo(() => sortFriendNotes(search.filtered, sort), [search.filtered, sort]);
   const isFiltered = search.isFiltering || areaId !== ALL_AREAS;
-  // Pesquisa, filtro e ordens que nao sejam a do servidor valem sobre TODAS as
-  // notas: vai buscar as paginas que faltam.
+  // Search, filter and orders other than the server one apply to ALL
+  // notes: it fetches the missing pages.
   const needsAll = search.query.trim() !== '' || areaId !== ALL_AREAS || sort !== 'newest';
   const isIncomplete = needsAll && hasMore;
 

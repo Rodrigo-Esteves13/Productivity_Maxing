@@ -4,7 +4,7 @@ interface ColorSwatchesProps {
   colors: readonly string[];
   selected: string | null | undefined;
   onSelect: (color: string) => void;
-  // Texto do aria-label, ex: "Use color" -> "Use color #B91C1C".
+  // aria-label text, e.g. "Use color" -> "Use color #B91C1C".
   labelPrefix: string;
   size?: SwatchSize;
 }
@@ -14,7 +14,7 @@ const SIZE_CLASS: Record<SwatchSize, string> = {
   md: 'h-6 w-6',
 };
 
-// Fila de bolinhas de cor clicaveis (traco e texto do canvas).
+// Row of clickable color dots (canvas stroke and text).
 export default function ColorSwatches({ colors, selected, onSelect, labelPrefix, size = 'md' }: ColorSwatchesProps) {
   return (
     <div className="flex items-center gap-1.5">

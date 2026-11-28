@@ -2,17 +2,17 @@ import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 
 interface UseFileUploadParams {
-  // Devolve a mensagem de erro, ou null se o ficheiro e aceitavel.
+  // Returns the error message, or null if the file is acceptable.
   validate: (file: File) => string | null;
   onUpload: (file: File) => Promise<void>;
   failureMessage: string;
-  // Mensagem quando remover um ficheiro falha (aparece no mesmo sitio).
+  // Message when removing a file fails (shown in the same place).
   removeFailureMessage?: string;
 }
 
-// Escolha de ficheiro num <input type="file">: limpa o input (para poder
-// escolher o mesmo ficheiro outra vez), valida, envia e guarda o erro.
-// Fotos e anexos do Notebook faziam exatamente isto, cada um a sua maneira.
+// File choice in an <input type="file">: clears the input (so the same file
+// can be chosen again), validates, uploads and stores the error.
+// Notebook photos and attachments did exactly this, each in its own way.
 export function useFileUpload({ validate, onUpload, failureMessage, removeFailureMessage }: UseFileUploadParams) {
   const [error, setError] = useState('');
 
@@ -35,7 +35,8 @@ export function useFileUpload({ validate, onUpload, failureMessage, removeFailur
     }
   };
 
-  // Remover: antes a promessa rejeitada escapava e o ficheiro ficava sem aviso.
+  // Remove: before, the rejected promise escaped and the file stayed without
+  // any warning.
   const handleRemove = async (remove: () => Promise<void>) => {
     setError('');
     try {

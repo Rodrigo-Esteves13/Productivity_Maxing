@@ -9,9 +9,9 @@ interface KeyedOption {
 }
 
 export interface CatalogLabels {
-  /** Rotulo de um item do catalogo na lingua da app (ver lib/catalogLabel.ts). */
+  /** Label of a catalog item in the app language (see lib/catalogLabel.ts). */
   catalogLabel: (kind: CatalogKind, key: string, label: string | null | undefined) => string;
-  /** Igual, mas procura o rotulo na lista de opcoes carregada (como resolveOptionLabel). */
+  /** Same, but looks up the label in the loaded options list (like resolveOptionLabel). */
   optionLabel: (
     kind: CatalogKind,
     key: string | null | undefined,
@@ -32,8 +32,8 @@ export function useCatalogLabel(): CatalogLabels {
     (kind, key, options) => {
       if (!key) return null;
       const label = options.find((o) => o.key === key)?.label;
-      // Opcao ainda nao carregada e fora dos semeados: mesmo fallback do
-      // resolveOptionLabel, para nunca mostrar a key crua.
+      // Option not yet loaded and not among the seeded ones: same fallback as
+      // resolveOptionLabel, so the raw key is never shown.
       if (label === undefined && !seededCatalogKey(kind, key, label)) return formatEnumLabel(key);
       return catalogLabel(kind, key, label);
     },

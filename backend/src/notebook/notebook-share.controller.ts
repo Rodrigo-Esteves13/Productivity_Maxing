@@ -30,12 +30,12 @@ import {
   NOTEBOOK_SHARE_READS_PER_MINUTE,
 } from './notebook.constants';
 
-// Controller à parte de NotebookController de propósito: aquele tem
-// @UseGuards(JwtAuthGuard) na classe toda, e este é exatamente o oposto -
-// o ponto de uma lesson partilhada é alguém SEM conta conseguir abri-la
-// (pelo menos no modo PUBLIC - ver getSharedEntry). O token (UUID gerado
-// no servidor, nunca escolhido pelo cliente) é a única credencial que
-// prova que se conhece o link; não há guard de classe nenhum aqui.
+// Controller deliberately separate from NotebookController: that one has
+// @UseGuards(JwtAuthGuard) on the whole class, and this is the exact opposite.
+// The point of a shared lesson is that someone WITHOUT an account can open it
+// (at least in PUBLIC mode, see getSharedEntry). The token (UUID generated
+// on the server, never chosen by the client) is the only credential that
+// proves knowledge of the link; there is no class guard here at all.
 @ApiTags('Notebook')
 @Controller('notebook/shared')
 export class NotebookShareController {
@@ -45,7 +45,7 @@ export class NotebookShareController {
     private readonly sharedWithMe: NotebookSharedWithMeService,
   ) {}
 
-  // Declarada ANTES de ':token' - senao 'with-me' seria apanhado como token.
+  // Declared BEFORE ':token', otherwise 'with-me' would be caught as a token.
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle(perMinute(NOTEBOOK_SHARE_READS_PER_MINUTE))
@@ -58,17 +58,17 @@ export class NotebookShareController {
     return this.sharedWithMe.list(user.id);
   }
 
-  // OptionalJwtAuthGuard, não JwtAuthGuard: uma partilha PUBLIC continua a
-  // abrir sem sessão nenhuma (o guard devolve user = null e o service
-  // ignora-o); uma partilha AUTHORIZED precisa de saber QUEM está a pedir
-  // para decidir entre login_required/not_requested/pending/denied/ok -
-  // ver NotebookService.getSharedEntry e o tipo SharedEntryResult.
+  // OptionalJwtAuthGuard, not JwtAuthGuard: a PUBLIC share still
+  // opens without any session (the guard returns user = null and the service
+  // ignores it); an AUTHORIZED share needs to know WHO is asking
+  // to decide between login_required/not_requested/pending/denied/ok,
+  // see NotebookService.getSharedEntry and the SharedEntryResult type.
   //
-  // Throttle mais apertado que os outros endpoints públicos da app - isto
-  // não tem rate limiting nenhum vindo de auth (não há login garantido
-  // aqui), e é a única superfície onde "adivinhar" um token tem algum
-  // valor (baixo, são UUIDs, mas na dúvida mais vale um limite explícito
-  // do que confiar só na imprevisibilidade do UUID).
+  // Tighter throttle than the other public endpoints of the app: this
+  // has no rate limiting at all coming from auth (login is not guaranteed
+  // here), and it is the only surface where "guessing" a token has some
+  // value (low, they are UUIDs, but when in doubt an explicit limit is better
+  // than relying only on UUID unpredictability).
   @UseGuards(OptionalJwtAuthGuard)
   @Throttle(perMinute(NOTEBOOK_SHARE_READS_PER_MINUTE))
   @Get(':token')
@@ -88,10 +88,10 @@ export class NotebookShareController {
     });
   }
 
-  // Ao contrário da rota acima, esta exige mesmo sessão - pedir acesso a
-  // uma partilha AUTHORIZED só faz sentido para alguém identificável, o
-  // dono precisa de saber A QUEM está a dar acesso. @UseGuards aqui, não
-  // na classe, porque só esta rota tem esse requisito.
+  // Unlike the route above, this one really requires a session: requesting access to
+  // an AUTHORIZED share only makes sense for someone identifiable, the
+  // owner needs to know WHOM they are giving access to. @UseGuards here, not
+  // on the class, because only this route has that requirement.
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle(perMinute(NOTEBOOK_SHARE_ACCESS_REQUESTS_PER_MINUTE))
@@ -107,9 +107,9 @@ export class NotebookShareController {
     return this.notebookService.requestAccess(user.id, token);
   }
 
-  // Edicao por uma partilha: CO_OWNER aplica logo, EDITOR cria uma proposta
-  // para o dono aprovar, VIEWER recebe 403. Exige sessao (o papel e de uma
-  // pessoa concreta).
+  // Edit through a share: CO_OWNER applies immediately, EDITOR creates a proposal
+  // for the owner to approve, VIEWER gets 403. Requires a session (the role belongs to a
+  // specific person).
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle(perMinute(NOTEBOOK_SHARE_EDITS_PER_MINUTE))

@@ -19,17 +19,17 @@ interface OptionalInfoFieldsProps {
   onCalendarDurationMinutesChange: (value: string) => void;
 }
 
-// Regras de validação (espelhadas no backend, create-task.dto.ts):
-// mínimo 5 minutos, máximo 30 dias. Sem limite ao fim do dia - um evento
-// com hora pode perfeitamente atravessar a meia-noite (ex: 23h + 3h de
-// duração acaba às 2h do dia seguinte) ou durar vários dias (ex: uma
-// viagem, um hackathon); o CalendarService já lida com isso sozinho,
-// porque a hora de fim é sempre start + duração em minutos, sem qualquer
-// lógica especial de "dia".
+// Validation rules (mirrored in the backend, create-task.dto.ts):
+// minimum 5 minutes, maximum 30 days. No end-of-day limit: a timed
+// event can perfectly well cross midnight (e.g. 23h + 3h of duration
+// ends at 2h the next day) or last several days (e.g. a trip, a
+// hackathon). CalendarService already handles this on its own, because
+// the end time is always start + duration in minutes, without any
+// special "day" logic.
 const MIN_DURATION_MINUTES = 5;
 const MAX_DURATION_MINUTES = 30 * 24 * 60;
 
-// Só para o texto de apoio ao lado do input - nunca é o que é gravado.
+// Only for the helper text next to the input, it is never what gets saved.
 function formatDurationHint(minutes: number): string {
   if (!Number.isFinite(minutes) || minutes <= 0) return '';
   const days = Math.floor(minutes / (24 * 60));
@@ -59,8 +59,8 @@ export default function OptionalInfoFields({
 }: OptionalInfoFieldsProps) {
   const { t } = useI18n();
   const showTimeField = isCalendarTimeFieldVisible(calendarConnected, syncToCalendar);
-  // A duração só faz sentido quando o evento tem mesmo uma hora de início -
-  // um evento "dia inteiro" não tem hora de fim para calcular.
+  // Duration only makes sense when the event actually has a start time,
+  // an "all-day" event has no end time to calculate.
   const showDurationField = showTimeField && !!calendarTime;
 
   return (

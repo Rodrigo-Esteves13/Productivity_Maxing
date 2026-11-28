@@ -11,13 +11,13 @@ const COMPLETED_STATUS = 'COMPLETED';
 
 type Status = Task['progressStatus'];
 
-// Marcar como feita com "Undo" na mensagem. Desfazer repoe o estado que cada
-// task tinha; o backend limpa o completedAt ao sair de COMPLETED.
-// - completeMany (selecao do Dashboard): bulk-status, como antes. Nao cria
-//   proxima ocorrencia nem revisoes, por isso desfazer e so repor estados
-//   (um pedido por estado anterior).
-// - completeOne (swipe nos cartoes): PATCH normal, que pode criar a proxima
-//   ocorrencia / revisoes espacadas. Desfazer apaga essas tasks novas.
+// Mark as done with "Undo" in the message. Undoing restores the status each
+// task had; the backend clears completedAt on leaving COMPLETED.
+// - completeMany (Dashboard selection): bulk-status, as before. Does not
+//   create the next occurrence or reviews, so undoing is only restoring
+//   statuses (one request per previous status).
+// - completeOne (swipe on cards): normal PATCH, which may create the next
+//   occurrence / spaced reviews. Undoing deletes those new tasks.
 export function useCompleteWithUndo(setTasks: Dispatch<SetStateAction<Task[]>>) {
   const { notify } = useFeedback();
   const { t } = useI18n();

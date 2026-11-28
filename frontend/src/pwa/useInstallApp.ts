@@ -7,8 +7,8 @@ import {
   subscribeInstallPrompt,
 } from './installPrompt';
 
-// 'prompt' = o browser deixa instalar com um botao; 'ios' = mostrar os
-// passos do Safari; null = nada a oferecer (ja instalada ou sem suporte).
+// 'prompt' = the browser allows installing with a button; 'ios' = show the
+// Safari steps; null = nothing to offer (already installed or unsupported).
 export type InstallMode = 'prompt' | 'ios' | null;
 
 const DISMISS_KEY = 'pm-install-dismissed';
@@ -37,7 +37,7 @@ export function useInstallApp() {
     try {
       localStorage.setItem(DISMISS_KEY, 'true');
     } catch {
-      // Best-effort: sem storage o cartao volta a aparecer na proxima visita.
+      // Best-effort: without storage the card appears again on the next visit.
     }
   }, []);
 

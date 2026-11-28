@@ -40,7 +40,7 @@ describe('AgentConfigService', () => {
     );
   });
 
-  // Regressao: DEFAULTS partilhava arrays entre pedidos.
+  // Regression: DEFAULTS shared arrays between requests.
   it('defaults are not shared between calls (no mutation leak)', async () => {
     const { service, prisma } = setup();
     prisma.agentConfig.findUnique.mockResolvedValue(null);

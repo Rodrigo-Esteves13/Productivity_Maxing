@@ -8,7 +8,7 @@ interface CourseRiskReasonsProps {
   lang: string;
 }
 
-// Um motivo por codigo, traduzido com os params que o motor envia.
+// One reason per code, translated with the params the engine sends.
 export default function CourseRiskReasons({ reasons, t, lang }: CourseRiskReasonsProps) {
   if (reasons.length === 0) return null;
   return (

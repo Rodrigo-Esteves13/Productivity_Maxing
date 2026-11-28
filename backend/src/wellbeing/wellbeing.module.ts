@@ -27,7 +27,7 @@ import { BloodDonationsService } from './blood-donations.service';
     MedicationHistoryService,
     BloodDonationsService,
   ],
-  // RemindersModule chama os lembretes de medicacao no mesmo cron.
+  // RemindersModule calls the medication reminders in the same cron.
   exports: [MedicationsService],
 })
 export class WellbeingModule {}

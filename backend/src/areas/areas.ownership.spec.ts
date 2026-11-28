@@ -1,6 +1,6 @@
-// Ownership em AreasService: listagem so mostra oficiais + privadas do user,
-// "em uso" e "usada no periodo" sao sempre do proprio user, e o clash
-// concorrente de nome oficial (P2002) vira 409. Prisma mockado.
+// Ownership in AreasService: listing only shows official + private ones of the
+// user, "in use" and "used in the period" are always the user's own, and the
+// concurrent official name clash (P2002) becomes 409. Mocked Prisma.
 import { ConflictException } from '@nestjs/common';
 import { AreasService } from './areas.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -30,7 +30,10 @@ function setup(areas: ReturnType<typeof area>[] = []) {
     notebookEntry: { findMany: jest.fn().mockResolvedValue([]) },
     taskType: { findUnique: jest.fn().mockResolvedValue(null) },
   };
-  const service = new AreasService(prisma as unknown as PrismaService);
+  const service = new AreasService(
+    prisma as unknown as PrismaService,
+    {} as never,
+  );
   return { prisma, service };
 }
 
@@ -59,7 +62,7 @@ describe('AreasService.findAll ownership', () => {
     expect(whereOf(prisma.notebookEntry.findMany)).toMatchObject({
       userId: 'u1',
     });
-    // a1 esta escondida mas em uso: continua visivel.
+    // a1 is hidden but in use: stays visible.
     expect(result.map((a) => a.id)).toEqual(['a1', 'a2']);
   });
 

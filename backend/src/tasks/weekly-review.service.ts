@@ -5,8 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MS_PER_MINUTE } from '../common/time.constants';
 import { MS_PER_DAY } from '../common/time.constants';
 
-// Uma sessão esquecida aberta não pode inflacionar a semana: tecto por sessão
-// (as sessões esquecidas já são fechadas sozinhas, isto é só rede de segurança).
+// A forgotten open session cannot inflate the week: cap per session
+// (forgotten sessions are already closed automatically, this is only a safety net).
 const MAX_SESSION_MINUTES = 12 * 60;
 
 export interface WeeklyReview {
@@ -18,8 +18,8 @@ export interface WeeklyReview {
     areaName: string | null;
     completedAt: string;
   }[];
-  // Pendentes que foram empurradas para mais tarde alguma vez (histórico) e
-  // tocadas esta semana.
+  // Pending tasks that were ever pushed to a later date (history) and
+  // touched this week.
   postponed: {
     id: string;
     title: string;
@@ -38,9 +38,9 @@ export interface WeeklyReview {
   }[];
 }
 
-// Revisão dos últimos 7 dias (janela deslizante) + o que vem nos próximos 7.
-// Só leitura sobre dados que já existem - sem schema novo.
-// Quantas linhas cada lista da revisao semanal devolve no maximo.
+// Review of the last 7 days (sliding window) + what is coming in the next 7.
+// Read only over data that already exists, no new schema.
+// Maximum number of rows each weekly review list returns.
 const WEEKLY_REVIEW_MAX_COMPLETED = 100;
 const WEEKLY_REVIEW_MAX_POSTPONED = 20;
 const WEEKLY_REVIEW_MAX_UPCOMING = 30;
@@ -81,7 +81,7 @@ export class WeeklyReviewService {
             userId,
             progressStatus: { not: 'COMPLETED' },
             date: { lt: startOfToday },
-            // Mesma regra dos atrasos: sem prazo real ou bloqueada nao conta.
+            // Same rule as for overdue tasks: without a real deadline or blocked does not count.
             ...ACTIONABLE_DEADLINE_WHERE,
           },
         }),

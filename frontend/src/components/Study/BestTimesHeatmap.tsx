@@ -11,9 +11,9 @@ import { useStudyDataKey } from '../../hooks/useSessionEndKey';
 const DAYS_OF_WEEK = [0, 1, 2, 3, 4, 5, 6];
 const HOUR_BUCKET_LABELS = ['00-04', '04-08', '08-12', '12-16', '16-20', '20-24'];
 
-// Intensidade da cor proporcional ao máximo de minutos numa única célula -
-// não a um valor absoluto, para o heatmap continuar legível quer tenhas 2
-// horas registadas no total, quer tenhas 200.
+// Color intensity proportional to the maximum minutes in a single cell,
+// not an absolute value, so the heatmap stays readable whether you have 2
+// hours logged in total or 200.
 function intensityClass(minutes: number, maxMinutes: number): string {
   if (minutes === 0 || maxMinutes === 0) return 'bg-neutral-900 border-neutral-800';
   const ratio = minutes / maxMinutes;
@@ -70,8 +70,8 @@ export default function BestTimesHeatmap() {
                     const minutes = cell?.totalMinutes ?? 0;
                     return (
                       <td key={hourBucket} className="p-0">
-                        {/* Altura fixa (nao aspect-square): em largura total os
-                            quadrados chegavam a 120px e o cartao a ~900px. */}
+                        {/* Fixed height (not aspect-square): at full width the
+                            squares reached 120px and the card ~900px. */}
                         <div
                           title={minutes > 0 ? t('ui.minutesSessions', { minutes, sessions: cell?.sessionCount ?? 0 }) : t('ui.noData')}
                           className={`h-5 w-full rounded border ${intensityClass(minutes, maxMinutes)}`}

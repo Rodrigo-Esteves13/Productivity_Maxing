@@ -12,7 +12,7 @@ interface FeedbackEditFormProps {
   id: string;
   initial: string;
   onClose: () => void;
-  // Depois de gravar.
+  // After saving.
   onChanged: () => void;
 }
 

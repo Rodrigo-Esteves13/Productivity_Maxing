@@ -66,7 +66,7 @@ export class GradeComponentsService {
       aggregation: row.aggregation,
       bestOfCount: row.bestOfCount,
       expectedEntries: row.expectedEntries,
-      // Nota ja agregada (null enquanto nao ha entradas).
+      // Already aggregated grade (null while there are no entries).
       grade: computeComponentGrade(
         row.entries.map((e) => e.grade),
         row.aggregation,
@@ -133,11 +133,11 @@ export class GradeComponentsService {
     };
   }
 
-  // Orcamento de peso de todas as cadeiras com algum peso atribuido no
-  // periodo (tasks ou componentes). Mesma regra do limite de 100%.
+  // Weight budget of all courses with some weight assigned in the
+  // period (tasks or components). Same rule as the 100% limit.
   async weightBudgets(userId: string, periodId: string) {
-    // Um groupBy por tabela para o periodo todo (B-36), em vez de um
-    // loadUsedWeight por cadeira.
+    // One groupBy per table for the whole period (B-36), instead of one
+    // loadUsedWeight per course.
     const usedByArea = await loadUsedWeightByArea(this.prisma, {
       userId,
       periodId,
@@ -168,8 +168,8 @@ export class GradeComponentsService {
     this.assertBestOf(aggregation, dto.bestOfCount);
 
     try {
-      // Contar, validar o peso e inserir com o mesmo lock por user das
-      // tasks (B-42): tasks e componentes partilham os 100% da cadeira.
+      // Count, validate the weight and insert with the same per-user lock as
+      // tasks (B-42): tasks and components share the course 100%.
       const created = await runWithUserTaskLock(
         this.prisma,
         userId,
@@ -220,14 +220,14 @@ export class GradeComponentsService {
       dto.bestOfCount !== undefined ? dto.bestOfCount : current.bestOfCount;
     this.assertBestOf(aggregation, bestOfCount);
 
-    // So valida quando o peso sobe (mexer so no nome nao pode falhar):
-    // assertWeightFits ignora um peso null.
+    // Only validates when the weight goes up (changing just the name must not fail):
+    // assertWeightFits ignores a null weight.
     const weightIncreased =
       dto.weightPercentage !== undefined &&
       dto.weightPercentage > current.weightPercentage;
 
     try {
-      // Validar e gravar com o lock por user (B-42), como no create().
+      // Validate and save with the per-user lock (B-42), as in create().
       const updated = await runWithUserTaskLock(
         this.prisma,
         userId,
@@ -248,7 +248,7 @@ export class GradeComponentsService {
               name: dto.name,
               weightPercentage: dto.weightPercentage,
               aggregation,
-              // Fora de BEST_OF o N nao faz sentido: limpa-se.
+              // Outside BEST_OF, N makes no sense: it is cleared.
               bestOfCount: aggregation === 'BEST_OF' ? bestOfCount : null,
               expectedEntries: dto.expectedEntries,
             },
@@ -297,8 +297,8 @@ export class GradeComponentsService {
     return this.toView(await this.findOwnedOrThrow(userId, componentId));
   }
 
-  // Entrada, componente e dono numa so query (B-44): substitui o
-  // findOwnedOrThrow do componente mais a verificacao da entrada.
+  // Entry, component and owner in a single query (B-44): replaces the
+  // component findOwnedOrThrow plus the entry check.
   private entryScope(userId: string, componentId: string, entryId: string) {
     return { id: entryId, componentId, component: { userId } };
   }

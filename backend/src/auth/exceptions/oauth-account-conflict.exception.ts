@@ -1,16 +1,16 @@
 import { ConflictException } from '@nestjs/common';
 
 /**
- * Lançada em resolveIdentity() quando um login OAuth (Google/GitHub/Discord)
- * encontra um email que já pertence a outro User, mas não podemos fazer
- * auto-merge com segurança (o provider não confirma que o email é dele).
+ * Thrown in resolveIdentity() when an OAuth login (Google/GitHub/Discord) finds
+ * an email that already belongs to another User, but we cannot safely auto-merge
+ * (the provider does not confirm that the email is theirs).
  *
- * É uma classe própria, e não um ConflictException genérico, para que o
- * OAuthConflictRedirectFilter a consiga apanhar especificamente nas rotas
- * de callback OAuth e redirecionar para o frontend com uma mensagem
- * amigável - em vez de devolver o JSON cru da exceção diretamente no
- * browser (que é o que acontece numa navegação GET normal para uma rota
- * de callback, já que não é um pedido fetch/XHR do frontend).
+ * It is its own class, and not a generic ConflictException, so that
+ * OAuthConflictRedirectFilter can catch it specifically on the OAuth callback
+ * routes and redirect to the frontend with a friendly message - instead of
+ * returning the raw exception JSON directly in the browser (which is what
+ * happens on a normal GET navigation to a callback route, since it is not a
+ * fetch/XHR request from the frontend).
  */
 export class OAuthAccountConflictException extends ConflictException {
   constructor(public readonly conflictEmail: string) {

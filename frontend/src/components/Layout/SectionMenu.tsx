@@ -8,9 +8,9 @@ import { useI18n } from '../../i18n/useI18n';
 import { MODAL_EXIT_MS, usePresence } from '../../hooks/usePresence';
 import { SECTION_LABEL_KEY, owningPage, pagesInSection, type SiteSection } from '../../lib/siteMap';
 
-// Primeiro passo do trilho: o nome da secao abre as paginas irmas, para
-// saltar de Tasks para Schedule sem voltar ao menu de cima. Sem sessao (as
-// paginas legais) e so texto: as outras paginas pediam login.
+// First step of the trail: the section name opens the sibling pages, to
+// jump from Tasks to Schedule without going back to the top menu. Without a session (the
+// legal pages) it is only text: the other pages required login.
 export default function SectionMenu({ section }: { section: SiteSection }) {
   const { t } = useI18n();
   const { user, isAuthenticated } = useAuth();

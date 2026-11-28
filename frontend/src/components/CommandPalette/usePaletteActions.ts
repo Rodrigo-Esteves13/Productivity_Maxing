@@ -25,7 +25,7 @@ import {
 } from './buildPaletteItems';
 import { SHORTCUTS_COMMAND_ID } from './navCommands';
 
-// Palavras que identificam cada nivel no catalogo de prioridades.
+// Words that identify each level in the priority catalog.
 const PRIORITY_MATCH: Record<QuickAddPriority, string[]> = {
   HIGH: ['high', 'alta', 'urgent'],
   MEDIUM: ['medium', 'media', 'média'],
@@ -42,8 +42,8 @@ interface PaletteActionsOptions {
   setRecents: Dispatch<SetStateAction<RecentEntry[]>>;
 }
 
-// O que acontece ao escolher uma linha do Ctrl+K: navegar, criar a task do
-// quick-add e as acoes rapidas sobre uma task.
+// What happens when choosing a Ctrl+K row: navigate, create the quick-add
+// task and the quick actions on a task.
 export function usePaletteActions({
   setIsOpen,
   userId,
@@ -60,9 +60,9 @@ export function usePaletteActions({
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
-  // Acoes rapidas sobre a task destacada. Reutilizam os mesmos hooks do
-  // Dashboard (feita com Undo, adiar para amanha), por isso o postponedCount
-  // e o calendario seguem as mesmas regras; a lista local mantem-se em dia.
+  // Quick actions on the highlighted task. They reuse the same Dashboard
+  // hooks (done with Undo, postpone to tomorrow), so postponedCount
+  // and the calendar follow the same rules; the local list stays up to date.
   const setTaskList = useCallback<Dispatch<SetStateAction<Task[]>>>(
     (action) => {
       setTasks((prev) => {
@@ -87,9 +87,9 @@ export function usePaletteActions({
     setIsCreating(true);
     setCreateError('');
     try {
-      // Prioridade escrita -> key real do catalogo (o admin pode ter
-      // renomeado as keys; compara-se com key ou label). Falhar aqui nunca
-      // impede criar a task: so fica sem prioridade.
+      // Written priority -> real catalog key (the admin may have
+      // renamed the keys; compared with key or label). Failing here never
+      // prevents creating the task: it just has no priority.
       let priorityKey: string | undefined;
       if (item.priority) {
         try {
@@ -129,16 +129,16 @@ export function usePaletteActions({
     }
   };
 
-  // O item recente ja nao existe: sai da lista e do armazenamento, com aviso.
+  // The recent item no longer exists: removed from the list and storage, with a notice.
   const dropRecent = (recent: RecentEntry) => {
     removeRecent(userId, recent.kind, recent.id);
     setRecents((prev) => prev.filter((r) => !(r.kind === recent.kind && r.id === recent.id)));
     notify(t('paletteShortcuts.recentGone'), 'info');
   };
 
-  // Notas (caderno/classGroup) so se sabe se ainda existem ao pedir ao servidor;
-  // 404/403 = apagada ou sem acesso. Outra falha (rede) segue para a pagina,
-  // que mostra o seu proprio erro.
+  // Notes (notebook/classGroup) are only known to still exist by asking the server;
+  // 404/403 = deleted or no access. Another failure (network) goes on to the page,
+  // which shows its own error.
   const openRemoteRecent = async (recent: RecentEntry, path: string) => {
     try {
       if (recent.kind === 'notebook') await getNotebookEntry(recent.id);
@@ -193,10 +193,10 @@ export function usePaletteActions({
       remember({ kind: 'classGroupNote', id: item.note.id, parentId: item.note.classGroupId, label: item.label });
       navigate(classGroupNotePath(item.note.classGroupId, item.note.id));
     } else {
-      // ?entry=<id>: o Notebook reage ao parametro mesmo quando ja esta
-      // aberto (antes ia por sessionStorage, lido so no mount: ja em
-      // /notebook nada acontecia e um snapshot antigo abria mais tarde) e
-      // pede a versao atual da entrada ao servidor.
+      // ?entry=<id>: the Notebook reacts to the parameter even when it is already
+      // open (before it went through sessionStorage, read only on mount: already on
+      // /notebook nothing happened and an old snapshot opened later) and
+      // requests the current version of the entry from the server.
       remember({ kind: 'notebook', id: item.entry.id, label: item.label });
       navigate(notebookEntryPath(item.entry.id));
     }
@@ -211,8 +211,8 @@ export function usePaletteActions({
     } else if (id === 'postpone') {
       await rescheduleToTomorrow(null, task);
     } else {
-      // A sessao e criada ja aqui (a pagina Focus nao recebe a task por URL);
-      // o cronometro e o cartao do Focus mostram a sessao a correr.
+      // The session is created right here (the Focus page does not receive the task via URL);
+      // the timer and the Focus card show the running session.
       const started = await startStudySession({ taskId: task.id, areaId: task.areaId });
       if (started) navigate('/focus');
       else notify(t('paletteActions.focusFailed'), 'error');

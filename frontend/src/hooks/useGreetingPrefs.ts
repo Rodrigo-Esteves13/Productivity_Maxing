@@ -30,10 +30,10 @@ const CODEC: PersistedCodec<GreetingPrefs> = {
   serialize: (prefs) => JSON.stringify(prefs),
 };
 
-// Saudacao personalizada + frase do dia, guardadas por utilizador neste
-// dispositivo. Mesmo padrao dos outros hooks de preferencias.
+// Personalized greeting + quote of the day, saved per user on this device.
+// Same pattern as the other preference hooks.
 export function useGreetingPrefs(userId: string | undefined) {
-  // A chave leva o userId: trocar de conta le as preferencias dessa conta.
+  // The key carries the userId: switching account reads that account's preferences.
   const [prefs, setPrefs] = usePersistedState(storageKey(userId), CODEC);
 
   const setCustomGreeting = useCallback(

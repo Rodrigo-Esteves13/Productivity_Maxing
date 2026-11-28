@@ -4,7 +4,7 @@ import {
   FLASHCARD_FORECAST_NO_AREA,
 } from './flashcards.constants';
 
-// Inverno: Lisboa == UTC, evita ambiguidade de DST.
+// Winter: Lisbon == UTC, avoids DST ambiguity.
 const NOW = new Date('2026-01-10T12:00:00.000Z');
 const at = (iso: string, areaId: string | null = 'a1') => ({
   dueAt: new Date(iso),

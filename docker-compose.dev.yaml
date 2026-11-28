@@ -8,10 +8,10 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      # Sobrepõe o ENV NODE_ENV=production fixo no Dockerfile do backend.
-      # Sem isto, o cookie.config.ts marca os cookies como Secure/SameSite=None
-      # e o browser recusa-os em http://localhost (sem HTTPS) - o login
-      # parece simplesmente não funcionar em dev via Docker.
+      # Overrides the ENV NODE_ENV=production fixed in the backend Dockerfile.
+      # Without this, cookie.config.ts marks the cookies as Secure/SameSite=None
+      # and the browser rejects them on http://localhost (no HTTPS): login
+      # simply seems not to work in dev via Docker.
       - NODE_ENV=development
       - FRONTEND_URL=http://localhost:5173
     volumes:
@@ -33,10 +33,10 @@ services:
     environment:
       - VITE_API_URL=http://localhost:3000
     volumes:
-      # Monta o código para hot reload funcionar ao editar no host...
+      # Mounts the code so hot reload works when editing on the host...
       - ./frontend:/app
-      # ...mas usa o node_modules DE DENTRO do container, para não sobrepor
-      # com um node_modules do host (que pode ter binários doutro SO/arch).
+      # ...but uses the node_modules INSIDE the container, so it is not overridden
+      # by a host node_modules (which may have binaries of another OS/arch).
       - /app/node_modules
     depends_on:
       - backend

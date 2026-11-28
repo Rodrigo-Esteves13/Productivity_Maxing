@@ -4,13 +4,15 @@ import {
   IsOptional,
   MaxLength,
   IsIP,
+  IsIn,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { BAN_DURATIONS, type BanDuration } from '../banned-ips.constants';
 
 export class CreateBannedIpDto {
-  // IsIP() sem versão aceita IPv4 ou IPv6 - o req.ip de qualquer pedido
-  // pode vir em qualquer um dos dois, dependendo de como o cliente chegou
-  // ao Render.
+  // IsIP() without a version accepts IPv4 or IPv6: the req.ip of any request
+  // can come in either of the two, depending on how the client reached
+  // Render.
   @ApiProperty({ example: '203.0.113.42' })
   @IsString()
   @IsNotEmpty()
@@ -18,10 +20,18 @@ export class CreateBannedIpDto {
   ip: string;
 
   @ApiPropertyOptional({
-    example: 'Tentativas repetidas de login com credenciais aleatórias',
+    example: 'Repeated login attempts with random credentials',
   })
   @IsOptional()
   @IsString()
   @MaxLength(500)
   reason?: string;
+
+  @ApiPropertyOptional({
+    enum: BAN_DURATIONS,
+    description: 'How long the ban lasts. Omitted = PERMANENT.',
+  })
+  @IsOptional()
+  @IsIn(BAN_DURATIONS)
+  duration?: BanDuration;
 }

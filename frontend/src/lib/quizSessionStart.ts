@@ -1,4 +1,4 @@
-// Montar uma sessao: opcoes baralhadas por tentativa.
+// Building a session: options shuffled per attempt.
 
 import { EMPTY_RESPONSE, TRUE_FALSE_OPTIONS, type QuizQuestion, type QuizResponse } from './quizFormat';
 import {
@@ -10,7 +10,7 @@ import {
 } from './quizSessionTypes';
 import { type Rand, shuffle, range, sameList } from './quizGrading';
 
-// Baralha sem devolver a ordem certa (senao uma ordenacao ja vinha feita).
+// Shuffles without returning the correct order (otherwise an ordering would come already solved).
 function shuffledNotIdentity(n: number, rand: Rand): number[] {
   const out = shuffle(range(n), rand);
   return n > 1 && sameList(out, range(n)) ? [...out.slice(1), out[0]] : out;
@@ -18,8 +18,8 @@ function shuffledNotIdentity(n: number, rand: Rand): number[] {
 
 export function makeItem(q: QuizQuestion, rand: Rand = Math.random): SessionItem {
   const base = { id: q.id, flagged: false, checked: false, timeMs: 0 };
-  // Verdadeiro/falso fica sempre pela mesma ordem; o resto e baralhado por
-  // tentativa (as IAs tendem a por a certa nas primeiras posicoes).
+  // True/false always keeps the same order; everything else is shuffled per
+  // attempt (AIs tend to put the correct one in the first positions).
   const options = q.kind === 'truefalse' && q.options.length === TRUE_FALSE_OPTIONS ? range(TRUE_FALSE_OPTIONS) : shuffle(range(q.options.length), rand);
   const perm = q.kind === 'match' ? shuffle(range(q.right.length), rand) : options;
   const response: QuizResponse = {

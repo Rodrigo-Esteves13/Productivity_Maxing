@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Task } from '../types/models';
 import { overdueTasks, planReplan } from './replanOverdue';
 
-// Meio do dia local, para o dia local de hoje nao depender do fuso.
+// Local noon, so that the local day of today does not depend on the time zone.
 const NOW = new Date(2026, 10, 13, 12, 0, 0);
 const iso = (day: number) => new Date(Date.UTC(2026, 10, day)).toISOString();
 

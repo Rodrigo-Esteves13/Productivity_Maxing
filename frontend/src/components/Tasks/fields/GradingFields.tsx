@@ -30,10 +30,11 @@ function formatMethodLabel(method: DurationPrediction['method']): string {
   }
 }
 
-// Alvo e peso não são exclusivos de tasks académicas (ver comentário
-// "Avaliação (Relevante para contexto Académico/Trabalho)" no schema.prisma)
-// - por isso este bloco fica sempre visível, ao contrário do seletor de
-// Academic Type em AcademicFields.tsx, que é mesmo só para esse contexto.
+// Target and weight are not exclusive to academic tasks (see the comment
+// "Avaliação (Relevante para contexto Académico/Trabalho)" in
+// schema.prisma), so this block is always visible, unlike the Academic
+// Type selector in AcademicFields.tsx, which really is only for that
+// context.
 export default function GradingFields({
   idPrefix,
   areaId,

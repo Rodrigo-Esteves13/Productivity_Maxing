@@ -10,7 +10,7 @@ interface QueryArgs {
   select?: { doses: { where: unknown } };
 }
 
-// Primeiro argumento da primeira chamada de um mock, tipado (sem any).
+// First argument of the first call of a mock, typed (no any).
 function firstArg(mock: jest.Mock): QueryArgs {
   return (mock.mock.calls as unknown[][])[0][0] as QueryArgs;
 }
@@ -72,7 +72,7 @@ describe('FinanceService.exportAll', () => {
     });
     const entryArgs = firstArg(prisma.financeEntry.findMany);
     expect(entryArgs.where).toEqual({ userId: 'u1' });
-    // Uma linha a mais para saber se cortou.
+    // One extra row to know whether it was cut.
     expect(entryArgs.take).toBe(MAX_FINANCE_ENTRIES_PER_USER + 1);
     const payArgs = firstArg(prisma.financeOwedPayment.findMany);
     expect(payArgs.where).toEqual({ userId: 'u1' });

@@ -26,14 +26,14 @@ interface QuizShareModalProps {
   quizId: string;
   isOpen: boolean;
   onClose: () => void;
-  // O quiz passou a estar (ou deixou de estar) partilhado.
+  // The quiz became (or stopped being) shared.
   onChanged: (isShared: boolean) => void;
 }
 
 const NO_FRIEND = '';
 
-// Partilhar um quiz so dentro da app: o link so abre com sessao iniciada e da
-// a quem o abre uma copia na conta dele. Nao ha ficheiro nem download.
+// Sharing a quiz only inside the app: the link only opens with a signed-in session and gives
+// whoever opens it a copy in their account. There is no file or download.
 export default function QuizShareModal({ quizId, isOpen, onClose, onChanged }: QuizShareModalProps) {
   const { t, lang } = useI18n();
   const { notify } = useFeedback();

@@ -1,13 +1,13 @@
 import type { User } from '@prisma/client';
 
-// Dependencias injetadas para a logica poder ser testada sem Supabase nem BD.
+// Injected dependencies so that the logic can be tested without Supabase or DB.
 export interface MergeHardeningDeps {
-  // Troca a password no Supabase Auth. Devolve o erro (ou null se correu bem).
+  // Changes the password in Supabase Auth. Returns the error (or null on success).
   replacePassword: (
     supabaseAuthId: string,
     newPassword: string,
   ) => Promise<{ message: string; status?: number; code?: string } | null>;
-  // Sobe a versao das sessoes do utilizador e devolve-o atualizado.
+  // Bumps the version of the user sessions and returns the updated user.
   revokeSessions: (userId: string) => Promise<User>;
   generatePassword: () => string;
 }
@@ -22,15 +22,15 @@ function isCredentialMissing(error: {
 }
 
 /**
- * SCR-001: um login OAuth com email verificado acaba de ser fundido numa
- * conta local ja existente. Se essa conta foi criada com password e nunca
- * teve nenhum login OAuth, quem a criou pode nao ser o dono do email (o
- * registo nao exige confirmacao): o email verificado pelo provider prova
- * quem e o dono, por isso a password antiga e as sessoes abertas com ela
- * deixam de valer. O dono define uma nova por "esqueci a password".
+ * SCR-001: an OAuth login with a verified email has just been merged into an
+ * already existing local account. If that account was created with a password
+ * and never had any OAuth login, whoever created it may not own the email
+ * (signup does not require confirmation): the email verified by the provider
+ * proves who the owner is, so the old password and the sessions opened with it
+ * stop being valid. The owner sets a new one via "forgot password".
  *
- * Contas que ja tinham algum login OAuth ficam como estao: nao e um
- * primeiro merge e o dono ja tinha provado o email.
+ * Accounts that already had some OAuth login stay as they are: it is not a first
+ * merge and the owner had already proven the email.
  */
 export async function neutralizePreexistingCredential(
   deps: MergeHardeningDeps,
@@ -44,10 +44,10 @@ export async function neutralizePreexistingCredential(
     deps.generatePassword(),
   );
   if (error) {
-    // O Supabase nao conhece esta credencial: nao ha password para invalidar.
+    // Supabase does not know this credential: there is no password to invalidate.
     if (isCredentialMissing(error)) return user;
-    // Falha a fechar: se nao conseguimos invalidar a password, nao deixamos
-    // o login avancar com a conta ainda acessivel a quem a registou.
+    // Fails closed: if we cannot invalidate the password, we do not let the login
+    // proceed with the account still accessible to whoever registered it.
     throw new MergeHardeningError(
       `Could not secure the account: ${error.message}`,
     );

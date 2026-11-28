@@ -1,8 +1,8 @@
 import { escapeCsvField } from './taskExportFormats';
 import type { SecurityLog } from '../types/models';
 
-// Colunas do CSV de logs de seguranca (admin), por ordem. O cabecalho vem de
-// quem chama: ux4admin.logs.col.<chave>.
+// Columns of the security logs CSV (admin), in order. The header comes from
+// the caller: ux4admin.logs.col.<key>.
 export const SECURITY_LOGS_CSV_COLUMNS = [
   'date',
   'ip',

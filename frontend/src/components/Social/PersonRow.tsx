@@ -7,7 +7,7 @@ import PersonAvatar from './PersonAvatar';
 interface Props {
   person: PublicPerson;
   subtitle?: ReactNode;
-  /** Nome e foto passam a link (pagina do amigo). */
+  /** Name and photo become a link (friend page). */
   to?: string;
   children?: ReactNode;
 }

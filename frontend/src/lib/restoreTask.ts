@@ -2,15 +2,15 @@ import { createTask, restoreTasksBatch } from '../api/tasksService';
 import { addSubtasksBulk } from '../api/subtasksService';
 import type { RestoreTaskInput, Task, TaskWriteInput } from '../types/models';
 
-// Espelha TASK_RESTORE_BATCH_MAX (backend/src/tasks/tasks.constants.ts); o
-// teste restoreTask.test.ts falha se os dois divergirem.
+// Mirrors TASK_RESTORE_BATCH_MAX (backend/src/tasks/tasks.constants.ts); the
+// restoreTask.test.ts test fails if the two diverge.
 export const RESTORE_BATCH_SIZE = 25;
-// Folga abaixo do limite de corpo por defeito do backend (100 KB).
+// Margin below the default backend body limit (100 KB).
 export const RESTORE_BATCH_MAX_BYTES = 90_000;
 
-// Dados para recriar uma tarefa apagada (o id muda). Mantem o estado
-// (progresso, nota real, fixada) e a repeticao; historico, anexos, ligacao a
-// outra tarefa e evento do Calendar nao voltam.
+// Data to recreate a deleted task (the id changes). Keeps the state
+// (progress, actual grade, pinned) and the repetition; history, attachments, link to
+// another task and Calendar event do not come back.
 function restoreInput(task: Task): TaskWriteInput & { tags?: string[] } {
   return {
     title: task.title,
@@ -46,7 +46,7 @@ function restoreInput(task: Task): TaskWriteInput & { tags?: string[] } {
   };
 }
 
-// "Anular" depois de apagar uma tarefa.
+// "Undo" after deleting a task.
 export async function restoreTask(task: Task): Promise<Task> {
   const created = await createTask(restoreInput(task));
   const titles = (task.subtasks ?? []).map((s) => s.title);
@@ -58,7 +58,7 @@ export async function restoreTask(task: Task): Promise<Task> {
   }
 }
 
-// Lotes limitados em numero e em tamanho; uma tarefa enorme vai sozinha.
+// Batches limited in count and size; a huge task goes alone.
 export function restoreBatches(items: RestoreTaskInput[]): RestoreTaskInput[][] {
   const encoder = new TextEncoder();
   const batches: RestoreTaskInput[][] = [];
@@ -77,7 +77,7 @@ export function restoreBatches(items: RestoreTaskInput[]): RestoreTaskInput[][] 
   return batches;
 }
 
-// "Anular" depois de apagar em massa. Um lote falhado nao para os seguintes.
+// "Undo" after bulk deletion. A failed batch does not stop the following ones.
 export async function restoreTasks(tasks: Task[]): Promise<{ restored: Task[]; failed: number }> {
   const items: RestoreTaskInput[] = tasks.map((task) => ({
     ...restoreInput(task),

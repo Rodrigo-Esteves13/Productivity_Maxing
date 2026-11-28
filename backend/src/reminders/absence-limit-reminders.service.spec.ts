@@ -59,7 +59,7 @@ function setup(
       ),
     },
     classOccurrence: {
-      // Devolve as mesmas faltas para cada user pedido (userId in [...]).
+      // Returns the same absences for each requested user (userId in [...]).
       groupBy: jest
         .fn()
         .mockImplementation((args: GroupByArgs) =>
@@ -96,14 +96,14 @@ describe('AbsenceLimitRemindersService', () => {
   afterEach(() => jest.useRealTimers());
 
   it('sends nothing below the near threshold', async () => {
-    // 1 em 10 = 10%, abaixo de 20% (80% de 25%).
+    // 1 in 10 = 10%, below 20% (80% of 25%).
     const { service, push } = setup(rows('Math', 8, 1, 1));
     expect(await service.sendWeeklyReminders()).toBe(0);
     expect(push.notifyUser).not.toHaveBeenCalled();
   });
 
   it('sends one push when near the limit', async () => {
-    // 2 em 10 = 20%, exatamente o limiar de "perto".
+    // 2 in 10 = 20%, exactly the "close" threshold.
     const { service, push } = setup(rows('Math', 8, 2));
     expect(await service.sendWeeklyReminders()).toBe(1);
     expect(push.notifyUser).toHaveBeenCalledWith(
@@ -189,7 +189,7 @@ describe('AbsenceLimitRemindersService', () => {
   });
 
   it('respects quiet hours', async () => {
-    // Lisboa ~11:00 (660 min) cai dentro de 10:00-12:00.
+    // Lisbon ~11:00 (660 min) falls within 10:00-12:00.
     const { service, push } = setup(rows('Math', 5, 5), {
       quietHoursStart: 600,
       quietHoursEnd: 720,
@@ -222,7 +222,7 @@ describe('send window (Monday 09:00-21:00 Lisbon)', () => {
   afterEach(() => jest.useRealTimers());
 
   it.each([
-    // [instante UTC, envia?, nota]
+    // [UTC instant, sends?, note]
     ['2026-10-26T08:59:00.000Z', false, 'winter, 08:59 Lisbon'],
     [
       '2026-10-26T09:00:00.000Z',
@@ -241,7 +241,7 @@ describe('send window (Monday 09:00-21:00 Lisbon)', () => {
     ['2026-03-30T20:00:00.000Z', false, 'summer, 21:00 Lisbon'],
     ['2026-10-25T10:00:00.000Z', false, 'Sunday of DST end'],
     ['2026-10-27T10:00:00.000Z', false, 'Tuesday'],
-    // 23:30Z de domingo no verao ja e segunda 00:30 em Lisboa: antes das 09:00.
+    // 23:30Z on Sunday in summer is already Monday 00:30 in Lisbon: before 09:00.
     ['2026-10-18T23:30:00.000Z', false, 'Lisbon already Monday 00:30'],
   ])('%s -> %s (%s)', async (instant, expected) => {
     jest.useFakeTimers();
@@ -302,15 +302,15 @@ describe('AbsenceLimitRemindersService paging, memo and guard', () => {
     expect(calls[1][0].where.id).toEqual({
       gt: page1[USER_BATCH_SIZE - 1].id,
     });
-    // Sem cursor+skip do Prisma (ver o teste seguinte).
+    // No Prisma cursor+skip (see the next test).
     expect(calls[1][0].cursor).toBeUndefined();
     expect(calls[1][0].skip).toBeUndefined();
   });
 
-  // Fake com a semantica real do Prisma para cursor+skip (o cursor ancora pelo
-  // id sem o filtro, depois salta `skip` linhas do resultado filtrado) e para
-  // where.id.gt. O ultimo user da 1a pagina so tem uma subscricao morta: o
-  // notifyUser apaga-a (404/410), e ele deixa de cumprir o filtro.
+  // Fake with the real Prisma semantics for cursor+skip (the cursor anchors by
+  // id without the filter, then skips `skip` rows of the filtered result) and for
+  // where.id.gt. The last user of the 1st page only has a dead subscription:
+  // notifyUser deletes it (404/410), and the user stops matching the filter.
   it('does not skip the next user when the last one of a page loses its push subscription', async () => {
     const ids = Array.from(
       { length: USER_BATCH_SIZE + 3 },
@@ -476,7 +476,7 @@ describe('AbsenceLimitRemindersService paging, memo and guard', () => {
   });
 
   it('does not alert with fewer than the minimum held classes', async () => {
-    // 1 falta em 1 aula = 100%, mas amostra pequena.
+    // 1 absence in 1 class = 100%, but small sample.
     const { service, push } = setup(rows('Math', 0, 1));
     expect(await service.sendWeeklyReminders()).toBe(0);
     expect(push.notifyUser).not.toHaveBeenCalled();
@@ -492,16 +492,16 @@ describe('isoWeekKey', () => {
   });
 
   it.each([
-    // [dia, semana ISO esperada] em volta das viragens de ano
-    ['2026-12-28', '2026-W53'], // segunda da ultima semana de 2026
-    ['2026-12-31', '2026-W53'], // quinta: decide o ano da semana
-    ['2027-01-03', '2026-W53'], // domingo ainda e da semana 53 de 2026
-    ['2027-01-04', '2027-W01'], // segunda: primeira semana de 2027
-    ['2025-12-29', '2026-W01'], // segunda de dezembro ja na W01 de 2026
+    // [day, expected ISO week] around year turns
+    ['2026-12-28', '2026-W53'], // Monday of the last week of 2026
+    ['2026-12-31', '2026-W53'], // Thursday: decides the year of the week
+    ['2027-01-03', '2026-W53'], // Sunday is still week 53 of 2026
+    ['2027-01-04', '2027-W01'], // Monday: first week of 2027
+    ['2025-12-29', '2026-W01'], // December Monday already in W01 of 2026
     ['2024-12-30', '2025-W01'],
     ['2021-01-03', '2020-W53'],
     ['2020-12-31', '2020-W53'],
-    ['2028-01-01', '2027-W52'], // sabado: 2027 so tem 52 semanas
+    ['2028-01-01', '2027-W52'], // Saturday: 2027 only has 52 weeks
     ['2028-01-03', '2028-W01'],
   ])('%s is %s', (day, expected) => {
     expect(isoWeekKey(new Date(`${day}T00:00:00.000Z`))).toBe(expected);

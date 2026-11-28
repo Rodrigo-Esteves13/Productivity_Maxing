@@ -25,11 +25,11 @@ import { DEFAULT_AREA_FILTER } from '../lib/areaList';
 
 export type CreateMode = 'personal' | 'official';
 
-// Codigo do 409 do backend quando a Area ainda tem tasks, notas do caderno
-// ou componentes de nota (ver AreasService.remove).
+// Code of the backend 409 when the Area still has tasks, notebook notes or
+// grade components (see AreasService.remove).
 const AREA_IN_USE_CODE = 'AREA_IN_USE';
 
-// Mensagem traduzida do 409 AREA_IN_USE, com as contagens que o backend manda.
+// Translated message of the 409 AREA_IN_USE, with the counts the backend sends.
 function areaInUseMessage(err: unknown): string {
   const counts = (err as { response?: { data?: { counts?: Record<string, unknown> } } })?.response?.data?.counts ?? {};
   const num = (value: unknown) => (typeof value === 'number' ? value : 0);
@@ -58,7 +58,7 @@ export function useAreasPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // null = modal de criação fechado.
+  // null = creation modal closed.
   const [createMode, setCreateMode] = useState<CreateMode | null>(null);
   const [selectedArea, setSelectedArea] = useState<Area | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -87,9 +87,9 @@ export function useAreasPage() {
     void fetchAll();
   }, [fetchAll]);
 
-  // Pode editar/apagar: a própria área pessoal, ou (admin) uma oficial.
+  // Can edit/delete: own personal area, or (admin) an official one.
   const canManage = (area: Area) => area.isMine || (isAdmin && area.isOfficial);
-  // Uma área à espera de revisão fica congelada (o backend também recusa).
+  // An area awaiting review is frozen (the backend also refuses).
   const canEdit = (area: Area) => canManage(area) && area.proposalStatus !== 'PENDING';
 
   const replaceArea = (updated: Area) => {
@@ -167,7 +167,7 @@ export function useAreasPage() {
 
   const handleToggleHidden = async (area: Area) => {
     const hidden = !area.isHidden;
-    // Otimista; volta atrás se o pedido falhar.
+    // Optimistic; rolls back if the request fails.
     setAreas((prev) => prev.map((a) => (a.id === area.id ? { ...a, isHidden: hidden } : a)));
     try {
       await setAreaHidden(area.id, hidden);
@@ -204,7 +204,8 @@ export function useAreasPage() {
     try {
       await setAllOfficialAreasHidden(hidden);
       const message = translateNow(hidden ? 'quickWins.officialAreasHidden' : 'quickWins.officialAreasShown');
-      // Anular so ao esconder: repoe as oficiais que ja estavam escondidas antes.
+      // Undo only when hiding: restores the official ones that were already
+      // hidden before.
       if (hidden) {
         const alreadyHidden = previous.filter((a) => a.isOfficial && a.isHidden).map((a) => a.id);
         notify(message, 'success', {
@@ -264,8 +265,8 @@ export function useAreasPage() {
     }
   };
 
-  // Modo de selecao (regras de aprovacao em massa). Ids que ja nao existem na
-  // lista (apagadas, escondidas) deixam de contar.
+  // Selection mode (bulk approval rules). Ids that no longer exist in the
+  // list (deleted, hidden) stop counting.
   const [selectMode, setSelectMode] = useState(false);
   const [pickedIds, setPickedIds] = useState<Set<string>>(new Set());
   const selectedIds = useMemo(
@@ -291,10 +292,10 @@ export function useAreasPage() {
       return new Set([...prev].filter((id) => !drop.has(id)));
     });
 
-  // Pesquisa (so nesta visita), filtro e ordenacao (guardados neste browser).
+  // Search (this visit only), filter and sorting (saved in this browser).
   const [search, setSearch] = useState('');
   const { filter, sort, setFilter, setSort } = useAreaListPrefs();
-  // "Limpar filtros": a ordenacao nao esconde nada, por isso fica.
+  // "Limpar filtros": sorting hides nothing, so it stays.
   const resetListQuery = () => {
     setSearch('');
     setFilter(DEFAULT_AREA_FILTER);

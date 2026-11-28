@@ -7,12 +7,12 @@ import type { Task } from '../../types/models';
 
 interface ReplanOverdueModalProps {
   tasks: Task[];
-  // Recebe (id, dia "YYYY-MM-DD") por task; devolve true se gravou.
+  // Receives (id, day "YYYY-MM-DD") per task; returns true if saved.
   onApply: (moves: { id: string; date: string }[]) => Promise<boolean>;
   onClose: () => void;
 }
 
-// Mostra para que dia cada atrasada vai e so mexe depois de confirmar.
+// Shows which day each overdue one goes to and only acts after confirmation.
 export default function ReplanOverdueModal({ tasks, onApply, onClose }: ReplanOverdueModalProps) {
   const { t, lang } = useI18n();
   const [isSaving, setIsSaving] = useState(false);

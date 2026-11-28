@@ -10,9 +10,9 @@ interface MobileMenuProps {
   isAdmin: boolean;
   socialPending: number;
   onNavigate: () => void;
-  // Abre o formulario de feedback (so o rodape o abria no telemovel).
+  // Opens the feedback form (on phones only the footer opened it).
   onOpenFeedback: () => void;
-  // Vem do usePresence da Navbar: "closed" anima a saida antes de desmontar.
+  // Comes from the Navbar usePresence: "closed" animates the exit before unmounting.
   state?: PresenceState;
 }
 
@@ -24,17 +24,17 @@ const ADMIN_ACTIVE = `${ADMIN_BASE} text-amber-400 bg-amber-400/10`;
 const ADMIN_IDLE = `${ADMIN_BASE} text-amber-400 hover:bg-neutral-800`;
 const HEADING = 'px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-neutral-500';
 
-// Todas as paginas do mapa, que seria demasiado para a barra.
+// All the pages in the map, which would be too much for the bar.
 const GROUPS = navGroups();
 
-// Painel de navegação para mobile. Em ecrãs < md a Navbar escondia
-// Dashboard/Tasks/Profile (NavLinks tinha "hidden md:block" sem
-// alternativa nenhuma) e mostrava sempre Areas/Users, o que fazia a
-// barra transbordar horizontalmente. Isto junta tudo num único painel
-// que abre por baixo da navbar, arrumado pelas secoes do trilho e do
-// rodape (Estudo, Em conjunto, Vida...), em duas colunas para caber sem
-// scroll. Se mesmo assim nao couber (telemoveis baixos), o painel rola
-// sozinho: a navbar e sticky, e o fim da lista ficava inalcancavel.
+// Navigation panel for mobile. On screens < md the Navbar hid
+// Dashboard/Tasks/Profile (NavLinks had "hidden md:block" with no
+// alternative at all) and always showed Areas/Users, which made the
+// bar overflow horizontally. This gathers everything in a single panel
+// that opens below the navbar, organized by the sections of the trail and the
+// footer (Study, Together, Life...), in two columns to fit without
+// scroll. If it still does not fit (short phones), the panel scrolls
+// on its own: the navbar is sticky, and the end of the list was unreachable.
 export default function MobileMenu({ currentPath, isAdmin, socialPending, onNavigate, onOpenFeedback, state = 'open' }: MobileMenuProps) {
   const { t } = useI18n();
   const linkClass = (path: string) => (isNavActive(currentPath, path) ? LINK_ACTIVE : LINK_IDLE);

@@ -2,19 +2,19 @@ import { useOnlineStatus } from './useOnlineStatus';
 import { useI18n } from '../i18n/useI18n';
 
 /**
- * Aviso fixo no topo quando o browser está offline.
+ * Fixed warning at the top when the browser is offline.
  *
- * Importante: a app não faz cache de dados de utilizador (tasks, etc. são
- * sempre NetworkOnly no service worker), por isso "offline" aqui significa
- * mesmo "sem acesso à API" - não há dados stale escondidos, só a UI
- * estática (shell). O SW guarda a última cópia do index.html (regra de
- * navegação NetworkFirst em vite.config.ts) e os JS/CSS do build
- * (precache), por isso a app abre e recarrega offline depois de pelo menos
- * uma visita com rede desde o último deploy. Este banner existe para o user
- * perceber porque é que as ações estão a falhar.
+ * Important: the app does not cache user data (tasks etc. are
+ * always NetworkOnly in the service worker), so "offline" here really means
+ * "no access to the API". There is no hidden stale data, only the static
+ * UI (shell). The SW keeps the last copy of index.html (NetworkFirst
+ * navigation rule in vite.config.ts) and the build JS/CSS
+ * (precache), so the app opens and reloads offline after at least
+ * one visit with network since the last deploy. This banner exists so the user
+ * understands why actions are failing.
  *
- * Vive dentro da Navbar (que é sticky): sendo ele próprio sticky top-0 ao
- * lado dela, a navbar tapava-o assim que se fazia scroll.
+ * Lives inside the Navbar (which is sticky): being itself sticky top-0
+ * next to it, the navbar covered it as soon as you scrolled.
  */
 export default function OfflineBanner() {
   const isOnline = useOnlineStatus();

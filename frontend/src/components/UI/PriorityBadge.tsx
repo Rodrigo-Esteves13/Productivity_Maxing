@@ -2,7 +2,7 @@ import { useCatalogLabel } from '../../hooks/useCatalogLabel';
 
 interface PriorityBadgeProps {
   priorityKey: string;
-  // Rotulo do catalogo (priorityLabel da task); ver useCatalogLabel.
+  // Catalog label (priorityLabel of the task); see useCatalogLabel.
   label: string | null;
   colorHex?: string | null;
 }
@@ -32,9 +32,9 @@ export default function PriorityBadge({ priorityKey, label, colorHex }: Priority
       style={{
         backgroundColor: `${color}1a`, // ~10% opacity
         borderColor: `${color}4d`, // ~30% opacity
-        // A cor do admin sozinha (ex: cinzento #64748b) ficava abaixo de
-        // 4.5:1 no fundo escuro. Meio caminho para o neutral-100 (claro
-        // nos temas escuros, escuro no tema claro) mantem o tom e le-se.
+        // The admin color alone (e.g. gray #64748b) was below 4.5:1 on the dark
+        // background. Halfway to neutral-100 (light in dark themes, dark in the
+        // light theme) keeps the hue and is readable.
         color: `color-mix(in oklab, ${color} 50%, var(--color-neutral-100))`,
       }}
     >

@@ -8,7 +8,7 @@ import { ApprovalRulesController } from './approval-rules.controller';
   imports: [PrismaModule, AuthModule],
   controllers: [ApprovalRulesController],
   providers: [ApprovalRulesService],
-  // O endpoint de risco (N47) usa resolveRulesForArea(s).
+  // The risk endpoint (N47) uses resolveRulesForArea(s).
   exports: [ApprovalRulesService],
 })
 export class ApprovalRulesModule {}

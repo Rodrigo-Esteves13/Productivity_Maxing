@@ -1,19 +1,19 @@
 const GAP_PX = 16;
 
-// Posiciona cada item na coluna mais curta e estica o ÚLTIMO item de cada
-// coluna até ao fundo do contentor, para as duas colunas acabarem à mesma
-// altura. Mexe só em estilos inline (nunca na árvore React), por isso um
-// cartão nunca muda de pai nem é remontado: o estado e os dados que cada
-// cartão já carregou mantêm-se. Com stretchLast=false as colunas acabam
-// onde acabam (formulários de definições ficavam com fundo vazio esticado).
+// Places each item in the shortest column and stretches the LAST item of each
+// column to the bottom of the container, so both columns end at the same
+// height. Only touches inline styles (never the React tree), so a card
+// never changes parent nor is remounted: the state and data each card
+// already loaded are kept. With stretchLast=false the columns end
+// where they end (settings forms ended up with a stretched empty bottom).
 export function layoutTwoColumns(container: HTMLElement, stretchLast = true): void {
   const items = Array.from(container.children) as HTMLElement[];
   const columnWidth = (container.clientWidth - GAP_PX) / 2;
 
   container.style.position = 'relative';
 
-  // Primeiro a largura e a altura natural de todos, só depois se mede:
-  // a altura de um cartão depende da largura (o texto quebra).
+  // First the width and natural height of all, only then measure:
+  // the height of a card depends on the width (text wraps).
   for (const item of items) {
     item.style.position = 'absolute';
     item.style.width = `${columnWidth}px`;
@@ -26,7 +26,7 @@ export function layoutTwoColumns(container: HTMLElement, stretchLast = true): vo
 
   for (const item of items) {
     const height = item.offsetHeight;
-    // Cartões sem dados renderizam vazios (display:none): não ocupam lugar.
+    // Cards without data render empty (display:none): they take no space.
     if (height === 0) continue;
 
     const column = columnBottoms[0] <= columnBottoms[1] ? 0 : 1;
@@ -48,7 +48,7 @@ export function layoutTwoColumns(container: HTMLElement, stretchLast = true): vo
   }
 }
 
-// Numa coluna só volta ao fluxo normal do navegador (flex em coluna).
+// With a single column it returns to the normal browser flow (flex column).
 export function resetToFlow(container: HTMLElement): void {
   container.style.position = '';
   container.style.height = '';

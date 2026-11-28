@@ -33,7 +33,7 @@ interface DashboardFiltersProps {
 
 const SORT_OPTIONS = TASKS_TABLE_COLUMNS.filter((column) => isSortableColumn(column.id));
 
-// Texto do botao de direcao: o que 'asc' significa depende da coluna.
+// Text of the direction button: what 'asc' means depends on the column.
 function directionKeys(key: TasksTableColumnId): { asc: string; desc: string } {
   switch (key) {
     case 'date':
@@ -83,9 +83,9 @@ export default function DashboardFilters({
         </FormField>
 
         <FormField label={t('filters.area')} htmlFor="filter-area">
-          {/* O Dashboard já só passa aqui as Areas que têm tasks Académicas
-              a sério - não precisa de mais filtragem por Type aqui dentro,
-              o Dashboard inteiro já é implicitamente "só Académico". */}
+          {/* The Dashboard already only passes here the Areas that actually have
+              Academic tasks. No further filtering by Type is needed here,
+              the whole Dashboard is already implicitly "Academic only". */}
           <Select id="filter-area" value={filters.areaId} onChange={(e) => update({ areaId: e.target.value })}>
             <option value="">{t('filters.allAreas')}</option>
             {sortAreas(areas).map((a) => (

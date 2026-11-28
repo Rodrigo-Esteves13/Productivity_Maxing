@@ -8,19 +8,19 @@ import { IS_MAC } from './platform';
 interface PaletteResultRowProps {
   item: Exclude<PaletteItem, { kind: 'quick-add' }>;
   rowClass: string;
-  // Acoes rapidas a mostrar por baixo (so na linha de task destacada).
+  // Quick actions to show below (only on the highlighted task row).
   taskActions: PaletteTaskAction[];
   onSelect: () => void;
   onHover: () => void;
   onTaskAction: (task: Task, id: PaletteTaskActionId) => void;
 }
 
-// Uma linha de resultado (nav, recente, task, caderno ou nota de classGroup).
+// A result row (nav, recent, task, notebook or classGroup note).
 export default function PaletteResultRow({ item, rowClass, taskActions, onSelect, onHover, onTaskAction }: PaletteResultRowProps) {
   const { t } = useI18n();
 
-  // Paginas mostram a secao do mapa (Estudo, Em conjunto...), a mesma do
-  // trilho no topo de cada pagina.
+  // Pages show the map section (Study, Together...), the same as the
+  // trail at the top of each page.
   const navSectionLabel = (path: string) => {
     const section = owningPage(path)?.section;
     return section ? t(SECTION_LABEL_KEY[section]) : t('palette.kind.nav');

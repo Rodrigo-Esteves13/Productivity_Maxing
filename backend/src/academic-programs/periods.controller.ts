@@ -19,10 +19,10 @@ import { JwtOrApiKeyAuthGuard } from '../auth/guards/jwt-or-api-key-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 
-// Períodos são dados do PRÓPRIO user (ownership verificado via
-// findOwnedOrThrow em cada método do service), não um catálogo global
-// como Areas - por isso aceitam API Key sem exigir scope ADMIN, mesmo
-// perfil de risco que Tasks já tinha (ver JwtOrApiKeyAuthGuard).
+// Periods are the user's OWN data (ownership checked via
+// findOwnedOrThrow in each service method), not a global catalog
+// like Areas, so they accept an API Key without requiring the ADMIN scope, the same
+// risk profile Tasks already had (see JwtOrApiKeyAuthGuard).
 @ApiTags('AcademicPeriod')
 @ApiBearerAuth()
 @UseGuards(JwtOrApiKeyAuthGuard)

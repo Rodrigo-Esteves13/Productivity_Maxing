@@ -1,7 +1,7 @@
 import type { Subtask } from '../../types/models';
 import { useI18n } from '../../i18n/useI18n';
 
-// Mini contador "2/5" da checklist; nao mostra nada sem subtasks.
+// Mini "2/5" counter of the checklist; shows nothing without subtasks.
 export default function SubtaskProgress({
   subtasks,
   className = '',

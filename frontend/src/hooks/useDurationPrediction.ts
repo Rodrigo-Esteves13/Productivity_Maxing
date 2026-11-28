@@ -12,17 +12,17 @@ interface UseDurationPredictionArgs {
   difficulty: string;
   weightPercentage: string;
   taskId?: string;
-  // Area escolhida: o backend usa o tempo medio nessa cadeira (sem isto a
-  // estimativa caia sempre na media global).
+  // Chosen area: the backend uses the average time in that course (without
+  // this the estimate always fell to the global average).
   areaId?: string;
 }
 
-// Debounced para que trocar Type/Difficulty/Weight rapidamente enquanto se
-// preenche o formulário não dispare um pedido por tecla - mesma lógica de
-// qualquer campo "pesquisa enquanto escreves", só que feita à mão em vez
-// de puxar uma dependência só para isto. Um pedido ainda em voo e
-// cancelado quando os valores mudam outra vez, por isso uma resposta
-// atrasada nunca pisa o resultado mais recente.
+// Debounced so that quickly changing Type/Difficulty/Weight while filling
+// the form does not fire one request per keystroke - same logic as any
+// "search as you type" field, just done by hand instead of pulling in a
+// dependency only for this. A request still in flight is cancelled when the
+// values change again, so a late response never overwrites the most recent
+// result.
 export function useDurationPrediction({
   type,
   academicType,

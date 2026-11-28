@@ -165,11 +165,11 @@ export class PeriodsService {
   }
 
   /**
-   * Se o periodo arquivado era o ativo do user, passa o ativo para o
-   * periodo ativo mais recente (de preferencia do mesmo programa). Sem
-   * isto, as tasks criadas sem periodId (TaskForm, quick add, import, task
-   * packs) iam para um periodo arquivado e ficavam fora do plano do dia,
-   * do check-in de atraso e do plano de estudo, sem aviso.
+   * If the archived period was the user's active one, moves the active one to
+   * the most recent active period (preferably of the same program). Without
+   * this, tasks created without periodId (TaskForm, quick add, import, task
+   * packs) would go to an archived period and stay out of the daily plan,
+   * the overdue check-in and the study plan, without warning.
    */
   private async moveActiveOffArchived(
     userId: string,
@@ -189,7 +189,7 @@ export class PeriodsService {
     const next =
       candidates.find((p) => p.programId === archived.programId) ??
       candidates[0];
-    // archive() ja garante que existe pelo menos outro periodo ativo.
+    // archive() already guarantees that at least one other active period exists.
     if (!next) return;
     await this.prisma.user.update({
       where: { id: userId },
@@ -262,8 +262,8 @@ export class PeriodsService {
       userId,
       period.programId,
     );
-    // Tasks + seminarios/participacao (GradeComponent), no cenario pedido.
-    // So as notas reais sao arredondadas (nunca as preenchidas pelo plano).
+    // Tasks + seminars/participation (GradeComponent), in the requested scenario.
+    // Only real grades are rounded (never the ones filled in by the plan).
     const items = await loadScenarioGradedItems(
       this.prisma,
       { periodId: id },
@@ -288,9 +288,9 @@ export class PeriodsService {
   }
 
   /**
-   * Boletim de um periodo (pagina imprimivel): a media do periodo e, por
-   * cadeira, media/creditos/aprovado. Mesmas contas que getAverage e
-   * getCreditsSummary do programa, so que restritas a este periodo.
+   * Report card of a period (printable page): the period average and, per
+   * course, average/credits/passed. Same calculations as getAverage and
+   * getCreditsSummary of the program, only restricted to this period.
    */
   async getReportCard(userId: string, id: string) {
     const period = await this.findOwnedOrThrow(userId, id);
@@ -400,10 +400,10 @@ export class PeriodsService {
   }
 
   /**
-   * Utilizador no teto de programas sem periodo ativo: reaproveita o que
-   * existe. Por ordem: o periodo nao arquivado mais recente; um periodo
-   * novo num programa ainda abaixo do teto de periodos; o periodo mais
-   * recente, mesmo arquivado (todos os programas cheios).
+   * User at the program cap with no active period: reuses what
+   * exists. In order: the most recent non-archived period; a new period
+   * in a program still below the period cap; the most recent
+   * period, even if archived (all programs full).
    */
   private async reuseExistingPeriod(userId: string): Promise<string> {
     const latest = (where: { isArchived?: boolean }) =>
@@ -434,7 +434,7 @@ export class PeriodsService {
           })
         : await latest({});
     }
-    // Inalcancavel na pratica: programas cheios implicam ter periodos.
+    // Unreachable in practice: full programs imply having periods.
     if (!target) throw new NotFoundException('Period not found or no access.');
 
     await this.prisma.user.update({

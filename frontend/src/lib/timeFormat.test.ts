@@ -3,8 +3,8 @@ import { formatTaskDate } from './timeFormat';
 
 describe('formatTaskDate', () => {
   it('shows a date-only task on its own day in any timezone', () => {
-    // Num fuso a oeste de UTC (ex: America/Sao_Paulo) o antigo
-    // toLocaleDateString() sem timeZone dava 10/20/2026.
+    // In a time zone west of UTC (e.g. America/Sao_Paulo) the old
+    // toLocaleDateString() without timeZone gave 10/20/2026.
     expect(formatTaskDate('2026-10-21T00:00:00.000Z', 'en-US')).toBe('10/21/2026');
   });
 

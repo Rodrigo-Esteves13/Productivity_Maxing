@@ -5,8 +5,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AccountStatusService } from '../../account-status/account-status.service';
 import { AppealTokenPayload } from '../interfaces/jwt-payload.interface';
 
-// Regras de "esta conta pode entrar?" partilhadas pelo login por password e
-// pelo OAuth (os dois convergem aqui antes de emitir um JWT).
+// "Can this account sign in?" rules shared by password login and OAuth (both
+// converge here before issuing a JWT).
 @Injectable()
 export class AccountGuardService {
   private readonly logger = new Logger(AccountGuardService.name);
@@ -18,11 +18,11 @@ export class AccountGuardService {
   ) {}
 
   /**
-   * Bloqueia login (password e OAuth convergem ambos em syncLocalUser)
-   * para uma conta banida ou ainda dentro do período de suspensão. Ao
-   * contrário do JwtStrategy (que só pode confiar na cache por questões
-   * de performance), aqui compensa corrigir logo uma suspensão expirada
-   * na BD - é um caminho raro, não um pedido autenticado normal.
+   * Blocks login (password and OAuth both converge on syncLocalUser) for a banned
+   * account or one still within the suspension period. Unlike JwtStrategy (which
+   * can only rely on the cache for performance reasons), here it is worth fixing
+   * an expired suspension in the DB right away - it is a rare path, not a normal
+   * authenticated request.
    */
   assertAccountIsUsable(user: User): void {
     if (user.status === UserStatus.BANNED) {
@@ -54,19 +54,18 @@ export class AccountGuardService {
   }
 
   /**
-   * Corpo de erro estruturado partilhado pelos dois pontos de rejeição de
-   * login acima (banido / suspenso ainda dentro do prazo). O "code"
-   * (mesmo padrão de MaintenanceGuard/MAINTENANCE_MODE) é o que o
-   * interceptor do axios no frontend usa para distinguir isto de um 401
-   * qualquer e mostrar AccountBlockedPage em vez do formulário de login.
+   * Structured error body shared by the two login rejection points above (banned
+   * / suspended still within the term). The "code" (same pattern as
+   * MaintenanceGuard/MAINTENANCE_MODE) is what the axios interceptor in the
+   * frontend uses to tell this apart from any 401 and show AccountBlockedPage
+   * instead of the login form.
    *
-   * appealToken: token à parte (ver AppealTokenPayload), de 15 minutos,
-   * que deixa a pessoa ver o próprio estado (GET /account-status/me) e
-   * submeter um recurso (POST /appeals) via "Authorization: Bearer" SEM
-   * nenhuma sessão normal - só chega a este ponto porque o login em si
-   * FALHOU, não há cookie nenhum para reaproveitar. Ver
-   * JwtBlockedAwareStrategy para os detalhes de porque isto nunca serve
-   * para mais nenhuma rota.
+   * appealToken: separate token (see AppealTokenPayload), 15 minutes, that lets
+   * the person see their own status (GET /account-status/me) and submit an
+   * appeal (POST /appeals) via "Authorization: Bearer" WITHOUT any normal
+   * session - it only gets to this point because the login itself FAILED, there
+   * is no cookie to reuse. See JwtBlockedAwareStrategy for the details of why
+   * this never serves any other route.
    */
   private accountBlockedResponse(user: User) {
     const appealPayload: AppealTokenPayload = {

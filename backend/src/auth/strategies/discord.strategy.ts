@@ -50,9 +50,9 @@ export class DiscordStrategy extends PassportStrategy(Strategy, 'discord') {
         name: discordProfile.global_name || profile.username,
         accessToken,
         refreshToken,
-        // O perfil do Discord não expõe um campo "verified" para o email,
-        // por isso nunca podemos confiar nele para fazer auto-merge com
-        // um User existente - ver resolveIdentity() em auth.service.ts.
+        // The Discord profile does not expose a "verified" field for the email,
+        // so we can never trust it to auto-merge with an existing User.
+        // See resolveIdentity() in auth.service.ts.
         emailVerified: false,
         photo,
       };
@@ -85,7 +85,7 @@ export class DiscordStrategy extends PassportStrategy(Strategy, 'discord') {
   private assertLoginState(req: Request, state: string | undefined): void {
     const cookies = req.cookies as Record<string, string | undefined>;
     const expected = cookies?.[OAUTH_LOGIN_STATE_COOKIE];
-    // Comparação em tempo constante - ver isValidLoginState() em
+    // Constant-time comparison. See isValidLoginState() in
     // oauth-guard.helpers.ts.
     if (!isValidLoginState(expected, state)) {
       throw new UnauthorizedException('Invalid or missing OAuth state.');

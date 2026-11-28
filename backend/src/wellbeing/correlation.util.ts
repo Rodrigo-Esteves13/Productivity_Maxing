@@ -1,13 +1,13 @@
 import { MIN_CORRELATION_SAMPLES } from './wellbeing.constants';
 
-// Limites de |r| para a etiqueta mostrada ao utilizador (convencao de Cohen).
+// |r| thresholds for the label shown to the user (Cohen convention).
 const STRENGTH_THRESHOLDS: { min: number; label: CorrelationStrength }[] = [
   { min: 0.5, label: 'strong' },
   { min: 0.3, label: 'moderate' },
   { min: 0.1, label: 'weak' },
   { min: 0, label: 'none' },
 ];
-// Desvio abaixo disto = valores praticamente todos iguais (r indefinido).
+// Deviation below this = practically all values equal (r undefined).
 const MIN_STD = 1e-9;
 
 export type CorrelationStrength = 'none' | 'weak' | 'moderate' | 'strong';
@@ -18,7 +18,7 @@ export type CorrelationResult =
   | {
       kind: 'ok';
       sampleSize: number;
-      // Coeficiente de Pearson, -1 a 1, arredondado a 2 casas.
+      // Pearson coefficient, -1 to 1, rounded to 2 decimals.
       r: number;
       strength: CorrelationStrength;
     };
@@ -28,8 +28,8 @@ function mean(values: number[]): number {
 }
 
 /**
- * Coeficiente de Pearson cru (sem arredondar, sem amostra minima), ou null
- * se um dos lados nao varia. Partilhado com o Spearman de N48 (area-ratings).
+ * Raw Pearson coefficient (unrounded, no minimum sample), or null
+ * if one side does not vary. Shared with the Spearman of N48 (area-ratings).
  */
 export function pearsonCoefficient(pairs: [number, number][]): number | null {
   if (pairs.length === 0) return null;
@@ -49,8 +49,8 @@ export function pearsonCoefficient(pairs: [number, number][]): number | null {
   return cov / Math.sqrt(vx * vy);
 }
 
-// Correlacao de Pearson entre pares (x, y). Diz "dados insuficientes" ou
-// "sem variacao" em vez de inventar um numero.
+// Pearson correlation between (x, y) pairs. Says "not enough data" or
+// "no variation" instead of making up a number.
 export function pearson(pairs: [number, number][]): CorrelationResult {
   const sampleSize = pairs.length;
   if (sampleSize < MIN_CORRELATION_SAMPLES) {

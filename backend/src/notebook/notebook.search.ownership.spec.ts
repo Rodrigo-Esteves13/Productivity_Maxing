@@ -1,5 +1,5 @@
-// Pesquisa do caderno: sempre do proprio user (nunca entradas partilhadas
-// ou de outros), parametrizada pelo Prisma e com limites. Prisma mockado.
+// Notebook search: always the own entries of the user (never shared entries or
+// those of others), parameterized by Prisma and with limits. Mocked Prisma.
 import { NotebookService } from './notebook.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { PushService } from '../push/push.service';
@@ -12,7 +12,7 @@ jest.mock('@supabase/supabase-js', () => ({
 function setup(rows: unknown[] = [], dateRows: unknown[] = []) {
   process.env.SUPABASE_URL ??= 'http://localhost:54321';
   process.env.SUPABASE_SERVICE_ROLE_KEY ??= 'test-key';
-  // A leitura de datas seleciona so (id, date); a principal tem title.
+  // The date read selects only (id, date); the main one has title.
   const findMany = jest.fn((args: { select: Record<string, unknown> }) =>
     Promise.resolve('title' in args.select ? rows : dateRows),
   );
@@ -58,7 +58,7 @@ describe('NotebookService.search ownership and edge cases', () => {
     await service.search('u1', 'redes');
     const { where } = argsOf(findMany);
     expect(where.userId).toBe('u1');
-    // O OR so contem condicoes de texto, nunca um owner alternativo.
+    // The OR only contains text conditions, never an alternative owner.
     for (const clause of where.OR) {
       expect(Object.keys(clause)).not.toContain('userId');
       expect(Object.keys(clause)).not.toContain('shares');

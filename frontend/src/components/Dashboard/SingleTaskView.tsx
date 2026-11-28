@@ -17,8 +17,8 @@ interface SingleTaskViewProps {
   onExit: () => void;
 }
 
-// Modo "uma so task": substitui os cartoes por um unico cartao grande com a
-// task aberta mais urgente. Concluir usa o mesmo fluxo (com Undo) da tabela.
+// "Single task" mode: replaces the cards with a single large card with the
+// most urgent open task. Completing uses the same flow (with Undo) as the table.
 export default function SingleTaskView({ tasks, areas, onComplete, onExit }: SingleTaskViewProps) {
   const { t } = useI18n();
   const [isCompleting, setIsCompleting] = useState(false);

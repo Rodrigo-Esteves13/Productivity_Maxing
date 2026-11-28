@@ -10,8 +10,8 @@ import {
   type UserSortField,
 } from '../users.constants';
 
-// Sem limit/cursor/paginated a resposta continua a ser um array (ate ao teto
-// de listOrPage); com cursor ou paginated=true vem { items, nextCursor }.
+// Without limit/cursor/paginated the response is still an array (up to the cap
+// of listOrPage); with cursor or paginated=true it is { items, nextCursor }.
 export class ListUsersQueryDto extends CursorPaginationDto {
   @ApiPropertyOptional({
     description: 'Search in name, email and friend code (case-insensitive)',

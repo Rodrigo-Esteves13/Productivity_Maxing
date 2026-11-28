@@ -8,12 +8,12 @@ interface InlineRenameFormProps {
   initial: string;
   label: string;
   maxLength: number;
-  // Rejeitar mantem o formulario aberto (o aviso de erro e de quem chama).
+  // Rejecting keeps the form open (the error message belongs to the caller).
   onSave: (name: string) => Promise<void>;
   onCancel: () => void;
 }
 
-// Renomear na propria linha. Escape cancela sem fechar o modal por baixo.
+// Rename inline. Escape cancels without closing the modal underneath.
 export default function InlineRenameForm({ initial, label, maxLength, onSave, onCancel }: InlineRenameFormProps) {
   const { t } = useI18n();
   const [value, setValue] = useState(initial);

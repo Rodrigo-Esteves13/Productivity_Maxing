@@ -53,7 +53,7 @@ function setup() {
 }
 
 describe('ApprovalRulesService ownership', () => {
-  it('programa de outro user e 404 em get, put e delete', async () => {
+  it('another user program is 404 on get, put and delete', async () => {
     const { service, prisma } = setup();
     await expect(
       service.getForProgram(ME, OTHER_PROGRAM),
@@ -71,7 +71,7 @@ describe('ApprovalRulesService ownership', () => {
     expect(prisma.approvalRuleSet.deleteMany).not.toHaveBeenCalled();
   });
 
-  it('cadeira privada de outro user e 404', async () => {
+  it('another user private course is 404', async () => {
     const { service, prisma } = setup();
     prisma.area.findFirst.mockResolvedValue(null);
     await expect(
@@ -91,7 +91,7 @@ describe('ApprovalRulesService ownership', () => {
     expect(prisma.approvalRuleSet.upsert).not.toHaveBeenCalled();
   });
 
-  it('escritas e apagar ficam sempre presas ao userId', async () => {
+  it('writes and deletes are always bound to userId', async () => {
     const { service, prisma } = setup();
     prisma.academicProgram.findFirst.mockResolvedValue({
       id: PROGRAM,
@@ -121,7 +121,7 @@ describe('ApprovalRulesService ownership', () => {
     });
   });
 
-  it('override de cadeira grava so areaId', async () => {
+  it('course override saves only areaId', async () => {
     const { service, prisma } = setup();
     await service.upsertForArea(ME, AREA, { presetKey: 'pt-PT-ismai' });
     const [args] = prisma.approvalRuleSet.upsert.mock.calls[0] as [
@@ -137,7 +137,7 @@ describe('ApprovalRulesService ownership', () => {
 });
 
 describe('ApprovalRulesService.resolveRulesForArea', () => {
-  it('override da cadeira ganha ao programa', async () => {
+  it('course override beats the program', async () => {
     const { service, prisma } = setup();
     prisma.approvalRuleSet.findMany.mockResolvedValueOnce([
       ismaiRow({ areaId: AREA, passMark: 12 }),
@@ -149,7 +149,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     expect(prisma.task.findMany).not.toHaveBeenCalled();
   });
 
-  it('sem override usa as regras do programa da cadeira (via task/periodo)', async () => {
+  it('without override uses the rules of the course program (via task/period)', async () => {
     const { service, prisma } = setup();
     prisma.task.findMany.mockResolvedValue([
       { areaId: AREA, period: { programId: PROGRAM } },
@@ -169,7 +169,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     });
   });
 
-  it('o programa vem tambem dos componentes de nota', async () => {
+  it('the program also comes from the grade components', async () => {
     const { service, prisma } = setup();
     prisma.gradeComponent.findMany.mockResolvedValue([
       { areaId: AREA, period: { programId: PROGRAM } },
@@ -181,7 +181,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     expect(resolved.source).toBe('program');
   });
 
-  it('com varios programas prefere o ativo', async () => {
+  it('with several programs prefers the active one', async () => {
     const { service, prisma } = setup();
     prisma.user.findUnique.mockResolvedValue({ activeProgramId: 'p-active' });
     prisma.task.findMany.mockResolvedValue([
@@ -199,7 +199,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     expect(resolved.rules.passMark).toBe(9);
   });
 
-  it('sem nada cai no generico na escala do programa', async () => {
+  it('with nothing falls back to the generic one on the program scale', async () => {
     const { service, prisma } = setup();
     prisma.task.findMany.mockResolvedValue([
       { areaId: AREA, period: { programId: PROGRAM } },
@@ -216,7 +216,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     });
   });
 
-  it('o generico segue o roundFinalGrade do programa', async () => {
+  it('the generic one follows the program roundFinalGrade', async () => {
     const { service, prisma } = setup();
     prisma.task.findMany.mockResolvedValue([
       { areaId: AREA, period: { programId: PROGRAM, roundFinalGrade: null } },
@@ -234,7 +234,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     expect(plain.rounding).toBe('NONE');
   });
 
-  it('o roundFinalGrade do periodo sobrepoe-se ao do programa', async () => {
+  it('the period roundFinalGrade overrides the program one', async () => {
     const { service, prisma } = setup();
     prisma.academicProgram.findMany.mockResolvedValue([
       { id: PROGRAM, gradeScale: '0-20', roundFinalGrade: true },
@@ -255,7 +255,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     );
   });
 
-  it('o get do programa sem regras gravadas segue o roundFinalGrade', async () => {
+  it('program get without saved rules follows roundFinalGrade', async () => {
     const { service, prisma } = setup();
     prisma.academicProgram.findFirst.mockResolvedValue({
       id: PROGRAM,
@@ -267,13 +267,13 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
     expect(view.rules.rounding).toBe('UP_TO_INTEGER_AT_HALF');
   });
 
-  it('cadeira sem programa nenhum devolve o generico 0-20', async () => {
+  it('course without any program returns the generic 0-20', async () => {
     const { service } = setup();
     const rules = await service.resolveRulesForArea(ME, AREA);
     expect(rules).toEqual(presetRules(PRESET_GENERIC));
   });
 
-  it('todas as queries da resolucao filtram pelo user', async () => {
+  it('all resolution queries filter by user', async () => {
     const { service, prisma } = setup();
     prisma.task.findMany.mockResolvedValue([
       { areaId: AREA, period: { programId: PROGRAM } },
@@ -294,7 +294,7 @@ describe('ApprovalRulesService.resolveRulesForArea', () => {
 describe('mergeRules / assertRulesConsistent', () => {
   const generic = presetRules(PRESET_GENERIC);
 
-  it('presetKey troca a base e os campos do body sobrepoem-se', () => {
+  it('presetKey swaps the base and the body fields override it', () => {
     const rules = mergeRules(generic, {
       presetKey: 'pt-PT-ismai',
       componentMinGrade: null,
@@ -304,14 +304,14 @@ describe('mergeRules / assertRulesConsistent', () => {
     expect(rules.componentMinGrade).toBeNull();
   });
 
-  it('generico com escala nova move a nota de passagem', () => {
+  it('generic with a new scale moves the passing grade', () => {
     expect(mergeRules(generic, { scaleMax: 100 }).passMark).toBe(50);
     expect(mergeRules(generic, { scaleMax: 100, passMark: 60 }).passMark).toBe(
       60,
     );
   });
 
-  it('rejeita combinacoes incoerentes depois de juntar', () => {
+  it('rejects incoherent combinations after merging', () => {
     const ismai = presetRules(PRESET_PT_PT_ISMAI);
     expect(() =>
       assertRulesConsistent(mergeRules(ismai, { scaleMax: 5 })),
@@ -325,7 +325,7 @@ describe('mergeRules / assertRulesConsistent', () => {
     expect(() => assertRulesConsistent(ismai)).not.toThrow();
   });
 
-  it('put com body incoerente nao grava', async () => {
+  it('put with an incoherent body does not save', async () => {
     const { service, prisma } = setup();
     prisma.academicProgram.findFirst.mockResolvedValue({
       id: PROGRAM,
@@ -339,7 +339,7 @@ describe('mergeRules / assertRulesConsistent', () => {
 });
 
 describe('ApprovalRulesService.upsertForAllAreas', () => {
-  it('grava o mesmo override em todas as cadeiras acessiveis, presas ao userId', async () => {
+  it('saves the same override on all accessible courses, bound to userId', async () => {
     const { service, prisma } = setup();
     const dto = { presetKey: PRESET_PT_PT_ISMAI } as never;
     await expect(service.upsertForAllAreas(ME, dto)).resolves.toEqual({
@@ -366,7 +366,7 @@ describe('ApprovalRulesService.upsertForAllAreas', () => {
     }
   });
 
-  it('body incoerente nao grava nada', async () => {
+  it('incoherent body saves nothing', async () => {
     const { service, prisma } = setup();
     await expect(
       service.upsertForAllAreas(ME, { scaleMin: 10, scaleMax: 5 }),

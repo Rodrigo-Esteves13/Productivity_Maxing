@@ -5,11 +5,11 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { i18nSplitPlugin } from './scripts/i18n-split.ts';
 
-// Zonas frias (admin, auth, legal, landing, definições, rodapé): visitadas
-// pouco e quase só formulários/texto. Ficam fora do React Compiler porque
-// o código de memo que ele gera pesava 50-85% (gzip) a mais por chunk sem
-// ganho que se note. O resto da app (Dashboard, Tasks, Focus, Schedule,
-// Notebook, Social, Ctrl+K, UI partilhada, contexts, hooks) é compilado.
+// Cold zones (admin, auth, legal, landing, settings, footer): rarely
+// visited and almost only forms/text. Kept out of the React Compiler because
+// the memo code it generates weighed 50-85% (gzip) more per chunk with no
+// noticeable gain. The rest of the app (Dashboard, Tasks, Focus, Schedule,
+// Notebook, Social, Ctrl+K, shared UI, contexts, hooks) is compiled.
 const COMPILER_COLD_PAGES = [
   'AdminUserProfile', 'Agent', 'Appeals', 'Changelog', 'Developer', 'DmcaPolicy', 'Eula',
   'FeedbackAdmin', 'ForgotPassword', 'FriendCodeRequestsAdmin', 'Home', 'Login', 'LoginTwoFactor',
@@ -21,10 +21,10 @@ const COMPILER_COLD_COMPONENT_DIRS = [
   'Feedback', 'Footer', 'Home', 'Legal', 'Maintenance', 'Priorities', 'Security', 'TaskTypes', 'Users',
 ];
 
-// React Compiler (via Babel, só nos ficheiros com componentes/hooks):
-// memoiza sozinho componentes e valores, para listas e páginas não
-// voltarem a renderizar sem precisar. Componentes que quebram as regras
-// do React são saltados pelo compilador (ficam como antes).
+// React Compiler (through Babel, only on files with components/hooks):
+// memoizes components and values by itself, so lists and pages do not
+// re-render without need. Components that break the rules
+// of React are skipped by the compiler (they stay as before).
 const reactCompiler = reactCompilerPreset();
 reactCompiler.rolldown.filter = {
   ...reactCompiler.rolldown.filter,
@@ -32,21 +32,21 @@ reactCompiler.rolldown.filter = {
     exclude: [
       new RegExp(`[\\\\/]src[\\\\/]pages[\\\\/](${COMPILER_COLD_PAGES.join('|')})\\.tsx$`),
       new RegExp(`[\\\\/]src[\\\\/]components[\\\\/](${COMPILER_COLD_COMPONENT_DIRS.join('|')})[\\\\/]`),
-      // Profile é só definições, mas o Avatar aparece na Navbar e nas listas de amigos.
+      // Profile is only settings, but the Avatar appears in the Navbar and the friend lists.
       /[\\/]src[\\/]components[\\/]Profile[\\/](?!Avatar\.tsx$)/,
       /[\\/]src[\\/]pwa[\\/]/,
-      // Cartões/gráficos de analítica do Dashboard (folhas, lazy): a página
-      // compilada já os memoiza, não re-renderizam ao filtrar a tabela.
-      // O TaskCard é uma linha da lista e fica compilado.
+      // Dashboard analytics cards/charts (leaves, lazy): the compiled
+      // page already memoizes them, they do not re-render when filtering the table.
+      // TaskCard is a list row and stays compiled.
       /[\\/]src[\\/]components[\\/]Dashboard[\\/](?!TaskCard\.tsx$)\w+(Card|Chart)\.tsx$/,
     ],
   },
 };
 
-// URL da API para o service worker (public/push-sw.js nao passa pelo Vite e
-// nao ve import.meta.env). Escrito no build em push-sw-config.js, importado
-// pelo sw.js antes do push-sw.js: o botao "Tomei" das notificacoes de
-// medicacao faz POST aqui. Mesmo valor e fallback que src/api/apiBaseUrl.ts.
+// API URL for the service worker (public/push-sw.js does not go through Vite and
+// does not see import.meta.env). Written at build time to push-sw-config.js, imported
+// by sw.js before push-sw.js: the "Tomei" button of the medication
+// notifications POSTs here. Same value and fallback as src/api/apiBaseUrl.ts.
 const PUSH_SW_CONFIG_FILE = 'push-sw-config.js';
 const DEV_API_URL = 'http://localhost:3000';
 function pushSwConfig(): Plugin {
@@ -61,7 +61,7 @@ function pushSwConfig(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: PUSH_SW_CONFIG_FILE,
-        // JSON.stringify: o valor entra como string JS, nunca como codigo.
+        // JSON.stringify: the value goes in as a JS string, never as code.
         source: `self.PMAXING_API_BASE_URL = ${JSON.stringify(apiBaseUrl)};\n`,
       });
     },
@@ -69,25 +69,25 @@ function pushSwConfig(): Plugin {
 }
 
 export default defineConfig({
-  // i18nSplitPlugin: cada lingua em nucleo + resto (F-43, so no build).
+  // i18nSplitPlugin: each language split into core + rest (F-43, build only).
   plugins: [i18nSplitPlugin(), react(), babel({ presets: [reactCompiler] }), tailwindcss(), pushSwConfig(), VitePWA({
-    // 'autoUpdate' -> o SW troca de versão sozinho no próximo load,
-    // sem precisar de o user aceitar um prompt de "nova versão disponível".
-    // Combinado com o registerSW.ts (que força skipWaiting), garante que
-    // ninguém fica preso numa build antiga depois de um deploy.
+    // 'autoUpdate' -> the SW swaps version by itself on the next load,
+    // without the user having to accept a "new version available" prompt.
+    // Combined with registerSW.ts (which forces skipWaiting), guarantees that
+    // nobody is stuck on an old build after a deploy.
     registerType: 'autoUpdate',
-    // Regista o SW à mão em main.tsx via virtual:pwa-register, para termos
-    // controlo sobre o momento e podermos mostrar UI de "atualização
-    // aplicada" se algum dia quisermos.
+    // Registers the SW by hand in main.tsx through virtual:pwa-register, so we have
+    // control over the timing and can show an "update
+    // applied" UI if we ever want to.
     injectRegister: false,
     manifest: {
       name: 'Productivity Maxing',
       short_name: 'PMaxing',
       description: 'Gestão de tarefas académicas e produtividade pessoal.',
       theme_color: '#0d0920',
-      // violet-500 (accent da marca)
+      // violet-500 (brand accent)
       background_color: '#0d0920',
-      // neutral-950 (fundo dark do tema)
+      // neutral-950 (dark background of the theme)
       display: 'standalone',
       start_url: '/',
       scope: '/',
@@ -105,9 +105,9 @@ export default defineConfig({
         type: 'image/png',
         purpose: 'maskable'
       }],
-      // Toque longo (ou clique direito) no icone da app instalada. Os URLs
-      // tem de bater com as rotas: /tasks?new=1 abre o formulario de criar
-      // (ver NEW_TASK_PARAM em useTasksPage.ts).
+      // Long press (or right click) on the installed app icon. The URLs
+      // must match the routes: /tasks?new=1 opens the create form
+      // (see NEW_TASK_PARAM in useTasksPage.ts).
       shortcuts: [{
         name: 'New task',
         url: '/tasks?new=1',
@@ -129,37 +129,37 @@ export default defineConfig({
     workbox: {
       // A config primeiro: o push-sw.js le self.PMAXING_API_BASE_URL.
       importScripts: [PUSH_SW_CONFIG_FILE, 'push-sw.js'],
-      // Só JS/CSS/fontes/ícones do build entram no precache (imutáveis,
-      // têm hash no nome). NUNCA HTML aqui - o index.html é sempre
-      // pedido à rede para apanhar deploys novos (ver a regra de
-      // navegação em runtimeCaching: rede primeiro, cache só offline).
+      // Only build JS/CSS/fonts/icons go into the precache (immutable,
+      // hashed names). NEVER HTML here: index.html is always
+      // requested from the network to pick up new deploys (see the
+      // navigation rule in runtimeCaching: network first, cache only offline).
       globPatterns: ['**/*.{js,css,woff2,png,svg,ico}'],
       navigateFallback: null,
       runtimeCaching: [
-      // Qualquer chamada à API (domínio separado em produção,
-      // api.pmaxing.pt) NUNCA é cacheada - dados de utilizador,
-      // sessão, CSRF. NetworkOnly = passa sempre pelo SW sem tocar
-      // em cache nenhuma.
+      // Any API call (separate domain in production,
+      // api.pmaxing.pt) is NEVER cached: user data,
+      // session, CSRF. NetworkOnly = always passes through the SW without touching
+      // any cache.
       {
         urlPattern: ({
           url
         }) => url.pathname.startsWith('/auth/') || url.pathname.startsWith('/agent/') || url.hostname === 'api.pmaxing.pt' || url.hostname === 'localhost',
         handler: 'NetworkOnly'
       },
-      // Navegações da própria app (abrir/recarregar uma página): rede
-      // PRIMEIRO, para apanhar sempre o index.html de um deploy novo. Só
-      // sem rede é que serve a última cópia guardada, para a PWA instalada
-      // abrir offline (com o OfflineBanner) em vez da página de erro do
-      // browser (F-10). Sem networkTimeoutSeconds de propósito: uma rede
-      // lenta continua a ir à rede. Todas as rotas guardam-se na mesma
-      // chave ('/'), porque o Netlify serve o mesmo index.html para todas
-      // (_redirects) e assim qualquer rota abre offline. Só HTML da app
-      // (sem dados de utilizador): a API está noutro domínio e /auth/ é
-      // apanhado antes pela regra NetworkOnly acima.
+      // Navigations of the app itself (opening/reloading a page): network
+      // FIRST, to always get the index.html of a new deploy. Only
+      // without network does it serve the last saved copy, so the installed PWA
+      // opens offline (with OfflineBanner) instead of the browser
+      // error page (F-10). No networkTimeoutSeconds on purpose: a slow
+      // network still goes to the network. All routes are saved under the same
+      // key ('/'), because Netlify serves the same index.html for all of them
+      // (_redirects) and so any route opens offline. App HTML only
+      // (no user data): the API is on another domain and /auth/ is
+      // caught earlier by the NetworkOnly rule above.
       {
-        // Inline de propósito: esta função é copiada para o sw.js, não
-        // pode usar constantes deste ficheiro. /privacy e /terms são HTML
-        // estático próprio (_redirects), não o index.html da app.
+        // Inline on purpose: this function is copied into sw.js, it
+        // cannot use constants from this file. /privacy and /terms are their own
+        // static HTML (_redirects), not the app index.html.
         urlPattern: ({
           request,
           url,
@@ -179,8 +179,8 @@ export default defineConfig({
           }]
         }
       },
-      // Ícones/imagens estáticas servidas pelo Netlify: podem ser
-      // cache-first agressivo, mudam raramente.
+      // Static icons/images served by Netlify: can be
+      // aggressively cache-first, they rarely change.
       {
         urlPattern: ({
           request,
@@ -191,34 +191,34 @@ export default defineConfig({
           cacheName: 'pmaxing-icons',
           expiration: {
             maxEntries: 20,
-            maxAgeSeconds: 60 * 60 * 24 * 30 // 30 dias
+            maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
           }
         }
       }],
-      // Limpa caches de builds anteriores automaticamente.
+      // Cleans up caches of previous builds automatically.
       cleanupOutdatedCaches: true
     },
     devOptions: {
-      // Não ativar o SW em `npm run dev` - só queremos isto testado
-      // em build/preview, para não andar a debugar cache no HMR.
+      // Do not enable the SW in `npm run dev`: we only want this tested
+      // in build/preview, so as not to debug cache in HMR.
       enabled: false
     }
   })],
   build: {
     chunkSizeWarningLimit: 1500,
-    // 'hidden': gera os .map normalmente (útil para dar deobfuscate a um
-    // stack trace que caia no ErrorBoundary/telemetry), mas NÃO injeta o
-    // comentário `//# sourceMappingURL=` no JS servido - um visitante a
-    // abrir o DevTools não vê o teu código-fonte original, só o bundle
-    // minificado. Os .map ficam no output do build (dist/assets/*.map);
-    // não são publicados automaticamente só por existirem, mas confirma
-    // que o Netlify não os está a servir publicamente (não deviam estar
-    // referenciados por nada, logo ninguém os encontra por engano, mas
+    // 'hidden': generates the .map files normally (useful to deobfuscate a
+    // stack trace that lands in ErrorBoundary/telemetry), but does NOT inject the
+    // `//# sourceMappingURL=` comment in the served JS: a visitor
+    // opening DevTools does not see your original source code, only the minified
+    // bundle. The .map files stay in the build output (dist/assets/*.map);
+    // they are not published automatically just by existing, but confirm
+    // that Netlify is not serving them publicly (they should not be
+    // referenced by anything, so nobody finds them by mistake, but
    
-    // vale a pena um Disallow: /**/*.map no robots.txt se quiseres reforçar).
+    // a Disallow: /**/*.map in robots.txt is worth it if you want to reinforce).
     sourcemap: 'hidden',
-    // Vendor em chunks proprios (F-44): mudam raramente, por isso a cache do
-    // browser sobrevive aos deploys que so mexem no codigo da app.
+    // Vendor in its own chunks (F-44): they rarely change, so the browser
+    // cache survives deploys that only touch the app code.
     rolldownOptions: {
       output: {
         codeSplitting: {

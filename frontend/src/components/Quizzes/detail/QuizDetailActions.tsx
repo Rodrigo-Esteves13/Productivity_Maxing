@@ -13,7 +13,7 @@ export default function QuizDetailActions({ quiz, onShare, onRename, onDelete }:
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap gap-2">
-      {/* So o autor partilha; uma copia recebida nao volta a sair. */}
+      {/* Only the author shares; a received copy does not go out again. */}
       {!quiz.sharedBy && (
         <Button variant="secondary" size="sm" onClick={onShare}>
           {quiz.isShared ? t('quizzes.share.buttonActive') : t('quizzes.share.button')}

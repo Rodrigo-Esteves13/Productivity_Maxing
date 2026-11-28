@@ -21,9 +21,9 @@ const EMPTY_CATALOG: TaskCatalog = {
   progressStatuses: [],
 };
 
-// Areas e metadados das tasks (Dashboard e pagina Tasks). Nao dependem do
-// periodo academico, por isso arrancam logo no mount, em paralelo com a cadeia
-// AuthContext -> AcademicContext. A cache vive nos servicos (catalogCache.ts).
+// Areas and task metadata (Dashboard and Tasks page). They do not depend on the
+// academic period, so they start right on mount, in parallel with the chain
+// AuthContext -> AcademicContext. The cache lives in the services (catalogCache.ts).
 export function useTaskCatalog() {
   const [catalog, setCatalog] = useState<TaskCatalog>(EMPTY_CATALOG);
   const [isLoading, setIsLoading] = useState(true);
@@ -41,8 +41,8 @@ export function useTaskCatalog() {
           taskTypes: meta.taskTypes,
           academicTaskTypes: meta.academicTaskTypes,
           difficulties: meta.difficulties,
-          // `?? []`: um backend sem a Priority (deploy a meio) manda undefined,
-          // e o `.includes()` em DifficultyTypeFields rebentava.
+          // `?? []`: a backend without Priority (deploy halfway through) sends undefined,
+          // and the `.includes()` in DifficultyTypeFields crashed.
           priorities: meta.priorities ?? [],
           progressStatuses: meta.progressStatuses,
         });
@@ -59,7 +59,7 @@ export function useTaskCatalog() {
     };
   }, [attempt]);
 
-  // Tentar outra vez depois de um erro de carregamento.
+  // Try again after a loading error.
   const reload = useCallback(() => {
     setHasError(false);
     setIsLoading(true);

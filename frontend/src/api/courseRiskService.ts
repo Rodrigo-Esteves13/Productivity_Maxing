@@ -3,12 +3,12 @@ import type { CourseRiskOverview } from '../types/models';
 
 export interface CourseRiskParams {
   absenceLimitPct?: number;
-  // So este periodo (tem de ser do user). Sem ele, todos os nao arquivados.
+  // Only this period (must be the user's). Without it, all non-archived ones.
   periodId?: string;
 }
 
-// Todas as cadeiras do ambito (tambem as sem dados suficientes) mais o resumo.
-// Ambos os parametros sao opcionais.
+// All courses in scope (also those without enough data) plus the summary.
+// Both parameters are optional.
 export async function getCourseRiskOverview(
   params: CourseRiskParams = {},
   signal?: AbortSignal,

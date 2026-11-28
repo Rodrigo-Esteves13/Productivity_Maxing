@@ -24,9 +24,9 @@ async function fetchNotesAccess(): Promise<NotesAccess> {
 }
 
 export function useNotesAccess() {
-  // hasError so quando nunca carregou: sem isto o separador Pedidos dizia
-  // "nada por decidir" com pedidos de notas pendentes. Uma falha passageira
-  // depois disso mantem o que ja havia.
+  // hasError only when it never loaded: without this the Pedidos tab said
+  // "nada por decidir" with pending notes requests. A transient failure after
+  // that keeps what was already there.
   const { data, hasError, run } = useLivePolled({
     fetcher: fetchNotesAccess,
     initial: NO_ACCESS,

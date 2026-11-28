@@ -47,7 +47,7 @@ function BudgetLine({ label, spent, limit, currency }: { label: string; spent: n
   );
 }
 
-// Somas do mes (com as ocorrencias futuras) e limites de gastos/lazer.
+// Month totals (with future occurrences) and spending/leisure limits.
 export default function FinanceOverview({ summary, onSaveSettings }: FinanceOverviewProps) {
   const { t } = useI18n();
   const { settings, totals } = summary;

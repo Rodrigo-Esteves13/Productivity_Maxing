@@ -32,11 +32,11 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useI18n } from '../i18n/useI18n';
 import type { Flashcard } from '../types/models';
 
-// '' = todos; '-' = sem cadeira.
+// '' = all; '-' = no course.
 const ALL = '';
 const NO_AREA = '-';
 
-// Editor: fechado, novo cartao ou cartao existente.
+// Editor: closed, new card or existing card.
 type EditorState = null | 'new' | Flashcard;
 
 export default function Flashcards() {
@@ -52,7 +52,7 @@ export default function Flashcards() {
   const [editor, setEditor] = useState<EditorState>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [queue, setQueue] = useState<Flashcard[] | null>(null);
-  // ?test=1 (paleta) abre logo o teste de pratica.
+  // ?test=1 (palette) opens the practice test right away.
   const [searchParams] = useSearchParams();
   const [isTesting, setIsTesting] = useState(searchParams.get('test') === '1');
   const confirm = useConfirmAction(t('flashcards.saveError'));
@@ -62,18 +62,18 @@ export default function Flashcards() {
       filter === ALL ? cards : cards.filter((c) => (filter === NO_AREA ? c.areaId === null : c.areaId === filter)),
     [cards, filter],
   );
-  // Previsao depende de quantidade, area e vencimento das cartas.
+  // The forecast depends on the count, area and due dates of the cards.
   const forecastKey = useMemo(
     () => cards.map((c) => `${c.id}:${c.areaId ?? ''}:${c.dueAt}`).join('|'),
     [cards],
   );
   const hardCount = useMemo(() => inArea.filter(isLeech).length, [inArea]);
   const hardFiltered = useMemo(() => (onlyHard ? inArea.filter(isLeech) : inArea), [inArea, onlyHard]);
-  // Pesquisa so mexe na lista; estudar e testar seguem a cadeira escolhida.
+  // Search only affects the list; study and test follow the chosen course.
   const search = useListSearch(hardFiltered, (c) => [c.front, c.back]);
   const visible = search.filtered;
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  // So conta o que esta a vista: mudar o filtro nunca apaga cartoes escondidos.
+  // Only counts what is in view: changing the filter never deletes hidden cards.
   const selected = visible.filter((c) => picked.has(c.id));
   const selectedIds = new Set(selected.map((c) => c.id));
   const toggleSelect = (id: string) => {
@@ -92,9 +92,9 @@ export default function Flashcards() {
         setPicked(new Set());
       },
     });
-  // So abre o teste quando ha cartas suficientes no filtro.
+  // Only opens the test when there are enough cards in the filter.
   const showTest = isTesting && inArea.length >= TEST_MIN_CARDS;
-  // Estudar e testar seguem o filtro de area; "Hard cards" so muda a lista.
+  // Study and test follow the area filter; "Hard cards" only changes the list.
   const due = useMemo(() => inArea.filter((c) => isDue(c, Date.now())), [inArea]);
 
   const requestRemove = (card: Flashcard) =>

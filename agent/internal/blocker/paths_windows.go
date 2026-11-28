@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 )
 
-// HostsFilePath devolve o caminho do hosts file no Windows:
-// C:\Windows\System32\drivers\etc\hosts. Construído a partir de
-// %SystemRoot% em vez de hardcoded "C:\Windows", para funcionar também
-// nos (raros) sistemas onde o Windows está instalado noutra drive.
+// HostsFilePath returns the hosts file path on Windows:
+// C:\Windows\System32\drivers\etc\hosts. Built from
+// %SystemRoot% instead of a hardcoded "C:\Windows", so it also works
+// on the (rare) systems where Windows is installed on another drive.
 func HostsFilePath() string {
 	root := os.Getenv("SystemRoot")
 	if root == "" {

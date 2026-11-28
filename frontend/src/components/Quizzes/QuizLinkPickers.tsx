@@ -16,8 +16,8 @@ interface QuizLinkPickersProps {
   onChange: (value: QuizLinkValue) => void;
 }
 
-// Cadeira e (opcional) task de um quiz, ex.: "Redes" e "Frequencia 2". As
-// tasks mostradas sao so as da cadeira escolhida.
+// Course and (optional) task of a quiz, e.g. "Redes" and "Frequencia 2". The
+// tasks shown are only those of the chosen course.
 export default function QuizLinkPickers({ value, onChange }: QuizLinkPickersProps) {
   const { t } = useI18n();
   const { data: areas } = useLoadOnce(getUserAreas);

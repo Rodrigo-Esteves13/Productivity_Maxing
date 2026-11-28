@@ -121,7 +121,7 @@ describe('MedicationIntakesService', () => {
       [{ where: Record<string, unknown>; data: Record<string, unknown> }],
     ];
     expect(args.data).toEqual({ dose: '2 tabs', note: null });
-    // A escrita tambem leva o userId, nao so a leitura de posse.
+    // The write also carries the userId, not only the ownership read.
     expect(args.where).toEqual({ id: 'i1', userId: 'u1' });
   });
 

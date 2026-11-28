@@ -12,10 +12,10 @@ import { translateNow } from '../i18n/translate';
 import { TOAST_EXIT_MS } from '../hooks/usePresence';
 
 const TOAST_DURATION_MS = 6000;
-// Com botao (Undo) fica mais tempo, para dar tempo de reagir.
+// With a button (Undo) it stays longer, to give time to react.
 const TOAST_WITH_ACTION_DURATION_MS = 10000;
 const MAX_TOASTS = 4;
-// Chaves i18n, traduzidas quando o dialogo abre.
+// i18n keys, translated when the dialog opens.
 const DEFAULT_CONFIRM_TITLE = 'ui.areYouSure';
 const DEFAULT_CONFIRM_LABEL = 'ui.confirm';
 const DEFAULT_CANCEL_LABEL = 'common.cancel';
@@ -25,18 +25,18 @@ interface PendingConfirm {
   resolve: (confirmed: boolean) => void;
 }
 
-// Substitui window.alert/window.confirm: mensagens que desaparecem
-// sozinhas (notify) e um dialogo de confirmacao baseado em promessa
-// (confirm). Montado uma unica vez, na raiz da app.
+// Replaces window.alert/window.confirm: messages that disappear on their
+// own (notify) and a promise-based confirmation dialog (confirm). Mounted
+// a single time, at the app root.
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [pending, setPending] = useState<PendingConfirm | null>(null);
   const nextToastId = useRef(1);
-  // Guarda o resolve atual para que um segundo confirm() nunca deixe o
-  // primeiro promise pendurado para sempre.
+  // Keeps the current resolve so that a second confirm() never leaves the
+  // first promise pending forever.
   const pendingRef = useRef<PendingConfirm | null>(null);
 
-  // Marca como a sair (anima para fora) e so depois remove da lista.
+  // Marks as leaving (animates out) and only then removes from the list.
   const dismiss = useCallback((id: number) => {
     setToasts((prev) => prev.map((toast) => (toast.id === id ? { ...toast, leaving: true } : toast)));
     window.setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), TOAST_EXIT_MS);

@@ -10,10 +10,10 @@ interface WeightBudgetHintProps {
   weightPercentage: string;
 }
 
-// "Falta 10%": mostra quanto da cadeira ja tem peso atribuido (tasks +
-// componentes como seminarios) e avisa se o peso escrito estoura os 100%.
-// Quando falta peso, sugere um componente de nota (trabalho de aula,
-// comportamento) em vez de uma task a poluir a lista.
+// "Falta 10%": shows how much of the course already has weight assigned
+// (tasks + components such as seminars) and warns if the typed weight
+// goes over 100%. When weight is missing, suggests a grade component
+// (class work, behavior) instead of a task cluttering the list.
 export default function WeightBudgetHint({ areaId, taskId, weightPercentage }: WeightBudgetHintProps) {
   const { t } = useI18n();
   const { activePeriod } = useAcademic();

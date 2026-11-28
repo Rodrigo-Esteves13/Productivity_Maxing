@@ -8,21 +8,21 @@ import {
 import { type SentNotificationKind } from './sent-notification.constants';
 
 /**
- * Dedupe duravel dos avisos periodicos (uma linha por [user, tipo, periodo]
- * em SentNotification). Substitui os Maps em memoria, que um restart do
- * Render (deploy, sleep) apagava e deixava reenviar o aviso.
+ * Durable dedupe of periodic notifications (one row per [user, kind, period]
+ * in SentNotification). Replaces the in-memory Maps, which a Render
+ * restart (deploy, sleep) wiped, allowing the notification to be resent.
  *
- * Uso: `claim` ANTES do envio (a unique constraint garante que so uma
- * execucao ganha, mesmo com duas instancias), `release` se nenhum canal
- * recebeu (a execucao seguinte tenta outra vez). `claimedUserIds` e o
- * pre-filtro em lote (1 query por pagina) para nao refazer o trabalho de quem
- * ja foi avisado.
+ * Usage: `claim` BEFORE sending (the unique constraint ensures only one
+ * run wins, even with two instances), `release` if no channel
+ * received it (the next run tries again). `claimedUserIds` is the
+ * batch pre-filter (1 query per page) to avoid redoing the work for those who
+ * have already been notified.
  */
 @Injectable()
 export class SentNotificationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** true se este pedido ficou com o marcador; false se ja existia. */
+  /** true if this request got the marker; false if it already existed. */
   async claim(
     userId: string,
     kind: SentNotificationKind,
@@ -42,7 +42,7 @@ export class SentNotificationService {
     }
   }
 
-  /** Marca varios users de uma vez, sem envio (ex: mes sem atividade). */
+  /** Marks several users at once, without sending (e.g. month with no activity). */
   async markMany(
     userIds: readonly string[],
     kind: SentNotificationKind,
@@ -55,7 +55,7 @@ export class SentNotificationService {
     });
   }
 
-  /** Desfaz um claim (nenhum dispositivo/SMTP recebeu). */
+  /** Undoes a claim (no device/SMTP received it). */
   async release(
     userId: string,
     kind: SentNotificationKind,
@@ -66,7 +66,7 @@ export class SentNotificationService {
     });
   }
 
-  /** Dos users dados, os que ja tem o marcador deste tipo e periodo. */
+  /** Of the given users, those that already have the marker for this kind and period. */
   async claimedUserIds(
     userIds: readonly string[],
     kind: SentNotificationKind,
@@ -80,7 +80,7 @@ export class SentNotificationService {
     return new Set(rows.map((r) => r.userId));
   }
 
-  /** Apaga marcadores com mais de `days` dias; devolve quantos apagou. */
+  /** Deletes markers older than `days` days; returns how many were deleted. */
   async purgeOlderThan(days: number, now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - days * MS_PER_DAY);
     const { count } = await this.prisma.sentNotification.deleteMany({

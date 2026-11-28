@@ -29,7 +29,7 @@ describe('TaskTypesService task types', () => {
     expect(prisma.taskType.findMany).toHaveBeenLastCalledWith({
       where: { isActive: true },
       orderBy: { order: 'asc' },
-      include: { academicTaskTypes: true, _count: { select: { tasks: true } } },
+      include: { academicTaskTypes: true, _count: { select: { tasks: { where: { deletedAt: null } } } } },
     });
     await service.findAllTaskTypes(false);
     expect(prisma.taskType.findMany).toHaveBeenLastCalledWith(
@@ -117,7 +117,7 @@ describe('TaskTypesService academic task types', () => {
     expect(prisma.academicTaskType.findMany).toHaveBeenCalledWith({
       where: { isActive: true },
       orderBy: { order: 'asc' },
-      include: { taskType: true, _count: { select: { tasks: true } } },
+      include: { taskType: true, _count: { select: { tasks: { where: { deletedAt: null } } } } },
     });
   });
 

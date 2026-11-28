@@ -9,7 +9,7 @@ export const ENTRY_TYPE_ICON = {
   CLASS: GraduationCapIcon,
 } as const;
 
-// Tipos de entrada (Note/Study/Class) com labels traduzidas e icone.
+// Entry types (Note/Study/Class) with translated labels and icon.
 export function useEntryTypeOptions(): SegmentedOption<NotebookEntryType>[] {
   const { t } = useI18n();
   return [

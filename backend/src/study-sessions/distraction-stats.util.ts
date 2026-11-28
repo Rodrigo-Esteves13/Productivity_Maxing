@@ -1,21 +1,21 @@
 import { MINUTES_PER_HOUR, MS_PER_MINUTE } from '../common/time.constants';
 import { toLisbonWeekdayHour } from '../common/date-key.util';
 
-// Janela por omissao e limites do query param `days`.
+// Default window and limits of the `days` query param.
 export const DISTRACTION_STATS_DEFAULT_DAYS = 90;
 export const DISTRACTION_STATS_MIN_DAYS = 7;
 export const DISTRACTION_STATS_MAX_DAYS = 365;
 
-// Menos sessoes que isto num balde = amostra pequena (sinal inicial, nao
-// conclusao). O balde continua a ser devolvido, so marcado.
+// Fewer sessions than this in a bucket = small sample (early signal, not a
+// conclusion). The bucket is still returned, only flagged.
 export const DISTRACTION_STATS_MIN_SESSIONS = 3;
 
 export const HOURS_PER_DAY = 24;
 const PER_HOUR_DECIMALS = 100;
 
-// Ordem fixa dos niveis de esforco (enum Effort do schema). Uma task sem
-// esforco conta como MODERATE (regra do schema); uma sessao sem task nao
-// tem esforco e fica fora desta dimensao.
+// Fixed order of effort levels (Effort enum in the schema). A task without
+// effort counts as MODERATE (schema rule); a session without a task has no
+// effort and is left out of this dimension.
 export const EFFORT_ORDER = [
   'LIGHT',
   'MODERATE',
@@ -29,8 +29,8 @@ export interface DistractionSessionInput {
   endedAt: Date | null;
   distractionCount: number;
   area: { id: string; name: string; colorHex: string | null } | null;
-  // null = sessao sem task; task sem esforco chega ja resolvida pelo caller
-  // como `null` na task e e tratada aqui como DEFAULT_EFFORT.
+  // null = session without a task; a task without effort arrives already resolved by the caller
+  // as `null` on the task and is treated here as DEFAULT_EFFORT.
   task: { effort: string | null } | null;
 }
 
@@ -38,9 +38,9 @@ export interface DistractionBucket {
   sessions: number;
   totalMinutes: number;
   distractions: number;
-  // Denominador explicito de distractionsPerHour: horas de foco = minutos
-  // brutos / 60 (arredondado a 2 casas). distractionsPerHour = distractions
-  // / focusHours, com os minutos brutos (nao os arredondados).
+  // Explicit denominator of distractionsPerHour: focus hours = raw
+  // minutes / 60 (rounded to 2 places). distractionsPerHour = distractions
+  // / focusHours, with the raw minutes (not the rounded ones).
   focusHours: number;
   distractionsPerHour: number;
   lowSample: boolean;
@@ -63,7 +63,7 @@ export interface EffortBucket extends DistractionBucket {
 export interface DistractionStats {
   windowDays: number;
   minSessions: number;
-  // Sessoes terminadas, com duracao > 0, que entraram nas contas.
+  // Finished sessions, with duration > 0, that went into the numbers.
   totalSessions: number;
   byHour: HourBucket[];
   byArea: AreaBucket[];
@@ -103,11 +103,11 @@ function finish(acc: Accumulator, minSessions: number): DistractionBucket {
 }
 
 /**
- * Agrega sessoes terminadas em distracoes por hora do dia (hora de Lisboa do
- * INICIO da sessao), por Area e por nivel de esforco da task. A janela de
- * dias e aplicada pelo caller na query; aqui so se agrega. Baldes sem
- * minutos nao existem (sessao com duracao <= 0 e ignorada), por isso nunca
- * ha divisao por zero.
+ * Aggregates finished sessions into distractions per hour of day (Lisbon time of the
+ * session START), per Area and per task effort level. The day
+ * window is applied by the caller in the query; here it only aggregates. Buckets without
+ * minutes do not exist (a session with duration <= 0 is ignored), so there is never
+ * a division by zero.
  */
 export function aggregateDistractionStats(
   sessions: DistractionSessionInput[],

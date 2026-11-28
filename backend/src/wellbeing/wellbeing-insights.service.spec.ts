@@ -100,7 +100,7 @@ describe('WellbeingInsightsService.get', () => {
     const result = await service.get('u1');
     expect(result.moodVsFocus).toMatchObject({ kind: 'ok', r: 1 });
     expect(result.energyVsFocus).toMatchObject({ kind: 'ok', r: 1 });
-    // Stress nunca registado: nenhum par.
+    // Stress never recorded: no pairs.
     expect(result.stressVsFocus.kind).toBe('not_enough_data');
   });
 
@@ -113,12 +113,12 @@ describe('WellbeingInsightsService.get', () => {
     }));
     const { service } = setup(logs, []);
     const result = await service.get('u1');
-    // Todos os dias com 0 minutos: sem variacao, mas com amostra.
+    // All days with 0 minutes: no variation, but with a sample.
     expect(result.moodVsStudyMinutes).toMatchObject({
       kind: 'no_variation',
       sampleSize: 10,
     });
-    // Sem sessoes nao ha foco para correlacionar.
+    // Without sessions there is no focus to correlate.
     expect(result.moodVsFocus.kind).toBe('not_enough_data');
   });
 
@@ -162,7 +162,7 @@ describe('WellbeingInsightsService.get', () => {
     };
     const { service } = setup(logs, [backwards]);
     const result = await service.get('u1');
-    // Tudo a 0 minutos: continua sem variacao.
+    // Everything at 0 minutes: still no variation.
     expect(result.moodVsStudyMinutes).toMatchObject({ kind: 'no_variation' });
   });
 });

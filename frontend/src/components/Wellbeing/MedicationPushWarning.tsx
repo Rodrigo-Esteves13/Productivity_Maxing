@@ -3,8 +3,8 @@ import { usePushDeviceStatus } from '../../hooks/usePushDeviceStatus';
 import { usePushNotifications, type PushState } from '../../hooks/usePushNotifications';
 import { useI18n } from '../../i18n/useI18n';
 
-// Estados deste browser em que o botao "Ligar aqui" pode resolver. 'on' com
-// 0 dispositivos = o backend perdeu a linha; enable() volta a envia-la.
+// States of this browser in which the "Ligar aqui" button can solve it.
+// 'on' with 0 devices = the backend lost the row; enable() sends it again.
 const CAN_ENABLE_HERE: ReadonlySet<PushState> = new Set(['off', 'on']);
 
 // Explicacao extra conforme o estado deste browser.
@@ -13,9 +13,10 @@ const EXTRA_HINT: Partial<Record<PushState, string>> = {
   unsupported: 'wellbeing.meds.push.unsupported',
 };
 
-// Os lembretes de medicacao so chegam por push. Sem nenhum dispositivo da
-// conta com push (ou sem push no servidor) nunca chegava nada e o sino
-// continuava a dizer "ligado". Mostra-se so quando ha lembretes ligados.
+// Medication reminders only arrive by push. Without any device of the
+// account with push (or without push on the server) nothing ever arrived
+// and the bell kept saying "ligado". Only shown when there are reminders
+// turned on.
 export default function MedicationPushWarning({ hasReminders }: { hasReminders: boolean }) {
   const { t } = useI18n();
   const { status, reload } = usePushDeviceStatus(hasReminders);

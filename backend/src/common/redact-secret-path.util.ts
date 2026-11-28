@@ -1,10 +1,10 @@
-// Alguns URLs carregam um segredo no próprio caminho (o link do feed .ics:
-// /feed/<token>.ics). Estes URLs vão parar a logs de pedidos e à tabela
-// SecurityLog - nunca devem guardar o token em claro, senão quem lê os logs
-// (ou um dump da BD) leria o horário de toda a gente.
-// O mesmo para o token de um link de partilha de nota (quem o tem le a nota
-// em modo Public) e para o codigo de um pacote de tarefas. "with-me" e uma
-// rota literal, nao um token, e fica como esta.
+// Some URLs carry a secret in the path itself (the .ics feed link:
+// /feed/<token>.ics). These URLs end up in request logs and in the
+// SecurityLog table: they must never keep the token in plain text, otherwise
+// whoever reads the logs (or a DB dump) could read everyone's timetable.
+// The same for the token of a note share link (whoever has it reads the note
+// in Public mode) and for the code of a task pack. "with-me" is a
+// literal route, not a token, and stays as it is.
 const SECRET_PATH_PATTERNS: RegExp[] = [
   /^(\/feed\/)[^/?#]+/,
   /^(\/notebook\/shared\/)(?!with-me(?:[/?#]|$))[^/?#]+/,

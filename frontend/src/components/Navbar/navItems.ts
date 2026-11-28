@@ -6,10 +6,10 @@ export interface NavItem {
   labelKey: string;
 }
 
-// Uma so lista por menu: a barra (NavLinks), o painel mobile (MobileMenu),
-// o menu da conta (UserMenu) e o de admin liam cada um a sua copia, e o
-// mobile ja tinha ficado sem Weekly review e Changelog. O painel mobile e o
-// menu da conta agrupam por secao a partir do mapa (navGroups).
+// A single list per menu: the bar (NavLinks), the mobile panel (MobileMenu),
+// the account menu (UserMenu) and the admin one each read their own copy, and
+// mobile had already ended up without Weekly review and Changelog. The mobile panel and the
+// account menu group by section from the map (navGroups).
 export const MAIN_NAV: NavItem[] = [
   { to: '/dashboard', labelKey: 'nav.dashboard' },
   { to: '/tasks', labelKey: 'nav.tasks' },
@@ -27,17 +27,17 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-// Secoes do mapa que entram nos menus: o legal vive no rodape e o admin
-// tem o seu proprio menu.
+// Map sections that go into the menus: legal lives in the footer and admin
+// has its own menu.
 const MENU_SECTIONS: SiteSection[] = ['study', 'together', 'life', 'account', 'help'];
 
-// Paginas que a barra de cima ja mostra (no menu da conta seriam repetidas).
+// Pages the top bar already shows (they would be repeated in the account menu).
 export const BAR_PATHS: ReadonlySet<string> = new Set([...MAIN_NAV.map((item) => item.to), SOCIAL_PATH]);
 
 /**
- * As paginas por secao, pela mesma ordem do trilho e do rodape
- * (lib/siteMap.ts). O painel mobile mostra tudo; o menu da conta tira o que
- * ja esta na barra.
+ * The pages per section, in the same order as the trail and the footer
+ * (lib/siteMap.ts). The mobile panel shows everything; the account menu removes what
+ * is already in the bar.
  */
 export function navGroups(exclude: ReadonlySet<string> = new Set()): NavGroup[] {
   return MENU_SECTIONS.map((section) => ({
@@ -58,12 +58,12 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/pads-admin', labelKey: 'nav.admin.pads' },
 ];
 
-// Com pedidos por responder, o link do Social abre logo o separador deles.
+// With unanswered requests, the Social link opens their tab right away.
 export function socialNavTarget(pending: number): string {
   return pending > 0 ? socialTabPath('requests') : SOCIAL_PATH;
 }
 
-// Sub-paginas (ex: /social/friends/...) tambem marcam o link.
+// Sub-pages (e.g. /social/friends/...) also mark the link.
 export function isNavActive(currentPath: string, to: string): boolean {
   return currentPath === to || currentPath.startsWith(`${to}/`);
 }

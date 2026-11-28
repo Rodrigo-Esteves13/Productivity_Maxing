@@ -13,11 +13,11 @@ interface TaskListActionsOptions {
   setSelectedTask: Dispatch<SetStateAction<Task | null>>;
 }
 
-// Mudancas de um so campo sem abrir o formulario: concluir, estado, area,
-// pin, prioridade sugerida e ordem manual.
+// Single field changes without opening the form: complete, status, area,
+// pin, suggested priority and manual order.
 export function useTaskListActions({ tasks, setTasks, selectedTask, setSelectedTask }: TaskListActionsOptions) {
   const { notify } = useFeedback();
-  // Swipe para a direita nos cartoes (Undo na mensagem).
+  // Swipe right on the cards (Undo in the message).
   const { completeOne: completeTask } = useCompleteWithUndo(setTasks);
 
   // Lightweight counterpart to handleUpdateTask - sends only the one
@@ -33,7 +33,7 @@ export function useTaskListActions({ tasks, setTasks, selectedTask, setSelectedT
     await completeTask(selectedTask);
   }, [selectedTask, completeTask]);
 
-  // Aplica a prioridade sugerida (decisao do user, so um PATCH da prioridade).
+  // Applies the suggested priority (user decision, only a PATCH of the priority).
   const applyPrioritySuggestion = useCallback(
     async (key: string) => {
       if (!selectedTask) return;
@@ -48,9 +48,9 @@ export function useTaskListActions({ tasks, setTasks, selectedTask, setSelectedT
     [selectedTask, setTasks, setSelectedTask, notify],
   );
 
-  // Quadro Kanban: mudar de coluna = mudar o estado. Concluir passa pelo
-  // completeTask (Undo e tasks criadas ao concluir); o resto e otimista
-  // (o cartao muda logo de coluna) e volta atras se o PATCH falhar.
+  // Kanban board: changing column = changing status. Completing goes through
+  // completeTask (Undo and tasks created on completion); the rest is optimistic
+  // (the card changes column right away) and rolls back if the PATCH fails.
   const changeTaskStatus = useCallback(
     async (task: Task, status: string) => {
       if (task.progressStatus === status) return;
@@ -104,13 +104,13 @@ export function useTaskListActions({ tasks, setTasks, selectedTask, setSelectedT
     }
   }, [setTasks, setSelectedTask, notify]);
 
-  // Drag-and-drop no TaskGrid. orderedIds é a sequência VISÍVEL completa
-  // após o drop (já inclui a task movida na posição nova) - atualiza o
-  // estado local otimisticamente (a UI não espera pela rede) e só
-  // reverte se o PATCH falhar. Tasks que não estavam em orderedIds (ex:
-  // arquivadas e escondidas pelo toggle "Show archived") mantêm a sua
-  // posição relativa entre si, só são empurradas para depois das que
-  // foram reordenadas.
+  // Drag-and-drop in TaskGrid. orderedIds is the full VISIBLE sequence
+  // after the drop (already includes the moved task in its new position). Updates
+  // the local state optimistically (the UI does not wait for the network) and only
+  // reverts if the PATCH fails. Tasks that were not in orderedIds (e.g.
+  // archived ones hidden by the "Show archived" toggle) keep their
+  // position relative to each other, they are only pushed after the ones that
+  // were reordered.
   const reorderTasksInState = useCallback(
     async (orderedIds: string[]) => {
       const previousTasks = tasks;

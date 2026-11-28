@@ -1,9 +1,9 @@
-// Contagem de palavras das notas do Notebook, com as regras do Word:
-// ideogramas chineses/japoneses e kana contam um a um (essas linguas nao
-// separam palavras com espacos); o resto conta por blocos entre espacos
-// que tenham pelo menos uma letra ou numero ("guarda-chuva" e 1, "-" e 0).
-// Regex e nao Intl.Segmenter: corre a cada tecla em textos de 50 000
-// caracteres e tem de dar o mesmo numero em todos os browsers.
+// Word count of the Notebook notes, with the Word rules:
+// Chinese/Japanese ideograms and kana count one by one (those languages do not
+// separate words with spaces); the rest counts as blocks between spaces
+// that have at least one letter or number ("guarda-chuva" is 1, "-" is 0).
+// Regex and not Intl.Segmenter: runs on every keystroke on texts of 50 000
+// characters and must give the same number in all browsers.
 
 const EAST_ASIAN_CHAR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu;
 const HAS_LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;

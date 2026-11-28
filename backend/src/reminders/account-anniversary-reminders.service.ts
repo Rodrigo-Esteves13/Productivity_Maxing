@@ -11,7 +11,7 @@ const KIND = SENT_NOTIFICATION_KIND.ACCOUNT_ANNIVERSARY;
 
 const HOME_PATH = '/';
 const MONTHS_PER_YEAR = 12;
-// Marcos em meses; depois disso, a cada ano completo.
+// Milestones in months; after that, every full year.
 export const ANNIVERSARY_MONTHS: readonly number[] = [1, 3, 6];
 const SEND_WINDOW_START_MINUTES = 10 * MINUTES_PER_HOUR;
 const SEND_WINDOW_END_MINUTES = 20 * MINUTES_PER_HOUR;
@@ -22,9 +22,9 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /**
- * Meses completos desde `createdAt` se `today` (meia-noite UTC do dia de
- * Lisboa) e o dia do aniversario mensal (dia 31 num mes curto cai no ultimo
- * dia) e um marco; senao null.
+ * Full months since `createdAt` if `today` (UTC midnight of the Lisbon
+ * day) is the monthly anniversary day (day 31 in a short month falls on the last
+ * day) and a milestone; otherwise null.
  */
 export function anniversaryMonths(createdAt: Date, today: Date): number | null {
   const months =
@@ -42,11 +42,11 @@ export function anniversaryMonths(createdAt: Date, today: Date): number | null {
   return milestone ? months : null;
 }
 
-/** Push "ha X meses a usar a app" nos marcos de aniversario da conta. */
+/** "X months using the app" push on the account anniversary milestones. */
 @Injectable()
 export class AccountAnniversaryRemindersService {
   private readonly logger = new Logger(AccountAnniversaryRemindersService.name);
-  // Dia (Lisboa) ja varrido: a varredura e por dia, nao de 15 em 15 min.
+  // Day (Lisbon) already swept: the sweep is per day, not every 15 min.
   private scannedDay: string | null = null;
 
   constructor(
@@ -92,7 +92,7 @@ export class AccountAnniversaryRemindersService {
           if (await this.notify(user.id, months)) sent += 1;
         } catch (err) {
           this.logger.error(
-            `Aniversario: falhou o utilizador ${user.id} (${
+            `Anniversary: failed for user ${user.id} (${
               err instanceof Error ? err.name : 'erro'
             })`,
           );
@@ -101,7 +101,7 @@ export class AccountAnniversaryRemindersService {
       if (users.length < USER_BATCH_SIZE) break;
       cursor = users[users.length - 1].id;
     }
-    if (sent > 0) this.logger.log(`Aniversario: ${sent} avisos enviados`);
+    if (sent > 0) this.logger.log(`Anniversary: ${sent} notifications sent`);
     return sent;
   }
 

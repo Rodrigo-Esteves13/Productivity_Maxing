@@ -5,7 +5,7 @@ import {
   type FocusSample,
 } from './focus-effect.util';
 
-// Ruido determinista (sem Math.random) para os testes nao serem instaveis.
+// Deterministic noise (no Math.random) so the tests are not flaky.
 const noise = (i: number, amplitude: number) =>
   Math.sin(i * 12.9898) * amplitude;
 
@@ -22,7 +22,7 @@ function build(
 }
 
 describe('fitFocusEffect', () => {
-  it('pede mais dados quando ha poucas tasks', () => {
+  it('asks for more data when there are few tasks', () => {
     const samples = build(
       MIN_FOCUS_SAMPLES - 1,
       (i) => 1 + (i % 5),
@@ -31,7 +31,7 @@ describe('fitFocusEffect', () => {
     expect(fitFocusEffect(samples).kind).toBe('not_enough_data');
   });
 
-  it('nao mede nada se o foco foi sempre o mesmo', () => {
+  it('measures nothing if focus was always the same', () => {
     const samples = build(
       12,
       () => 4,
@@ -40,7 +40,7 @@ describe('fitFocusEffect', () => {
     expect(fitFocusEffect(samples).kind).toBe('no_variation');
   });
 
-  it('deteta um efeito claro do foco na nota', () => {
+  it('detects a clear effect of focus on the grade', () => {
     const samples = build(
       16,
       (i) => 1 + ((i * 3) % 5),
@@ -54,7 +54,7 @@ describe('fitFocusEffect', () => {
     }
   });
 
-  it('diz inconclusivo quando as notas nao seguem o foco', () => {
+  it('says inconclusive when grades do not follow focus', () => {
     const samples = build(
       10,
       (i) => 1 + ((i * 3) % 5),
@@ -63,7 +63,7 @@ describe('fitFocusEffect', () => {
     expect(fitFocusEffect(samples).kind).toBe('inconclusive');
   });
 
-  it('ignora amostras invalidas (foco fora de 1..5, tempo irrelevante)', () => {
+  it('ignores invalid samples (focus outside 1..5, irrelevant time)', () => {
     const valid = build(
       10,
       (i) => 1 + ((i * 3) % 5),
@@ -78,7 +78,7 @@ describe('fitFocusEffect', () => {
   });
 });
 
-// 6 cadeiras com interesse diferente, 3 tasks cada.
+// 6 courses with different interest, 3 tasks each.
 function buildByArea(
   gradeOf: (focus: number, interest: number, i: number) => number,
 ): FocusSample[] {
@@ -98,14 +98,14 @@ function buildByArea(
 }
 
 describe('fitInterestEffect', () => {
-  it('pede mais cadeiras quando so ha 3 com interesse', () => {
+  it('asks for more courses when only 3 have interest', () => {
     const samples = buildByArea(() => 0.5).filter((s) =>
       ['area-0', 'area-1', 'area-2'].includes(s.areaId ?? ''),
     );
     expect(fitInterestEffect(samples).kind).toBe('not_enough_data');
   });
 
-  it('ignora tasks sem interesse classificado', () => {
+  it('ignores tasks without rated interest', () => {
     const samples = buildByArea(() => 0.5).map((s) => {
       const rest: FocusSample = { ...s };
       delete rest.interest;
@@ -114,7 +114,7 @@ describe('fitInterestEffect', () => {
     expect(fitInterestEffect(samples).kind).toBe('not_enough_data');
   });
 
-  it('deteta o efeito do interesse a foco igual', () => {
+  it('detects the effect of interest at equal focus', () => {
     const samples = buildByArea(
       (focus, interest, i) =>
         0.2 + 0.03 * focus + 0.1 * interest + noise(i, 0.005),
@@ -124,7 +124,7 @@ describe('fitInterestEffect', () => {
     if (outcome.kind === 'clear') expect(outcome.effect).toBeCloseTo(0.1, 1);
   });
 
-  it('diz inconclusivo se as notas nao dependem do interesse', () => {
+  it('says inconclusive if grades do not depend on interest', () => {
     const samples = buildByArea((_f, _int, i) => 0.55 + noise(i, 0.2));
     expect(fitInterestEffect(samples).kind).toBe('inconclusive');
   });

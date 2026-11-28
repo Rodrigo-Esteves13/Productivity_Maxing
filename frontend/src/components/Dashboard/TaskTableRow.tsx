@@ -105,9 +105,9 @@ function TaskTableRow({
       </>
     ),
     difficulty: (
-      // Coluna em pilha: dificuldade, adiada e readiness ficam sempre na
-      // mesma ordem e alinhados a esquerda, sem alguns lado a lado e outros
-      // em linha propria conforme a largura.
+      // Stacked column: difficulty, postponed and readiness always stay in the
+      // same order and left aligned, without some side by side and others
+      // on their own line depending on the width.
       <div className="flex flex-col items-start gap-1">
         <DifficultyBadge difficulty={task.difficulty} />
         <PostponedIndicator count={task.postponedCount} />
@@ -146,7 +146,7 @@ function TaskTableRow({
     >
       {onToggleSelect && (
         <td className={`${cellPadding} align-middle print-hide`} onClick={(e) => e.stopPropagation()}>
-          {/* Alvo de 40px (-m-3 p-3), 44px em ecras tacteis, sem aumentar a linha. */}
+          {/* 40px target (-m-3 p-3), 44px on touch screens, without increasing the row. */}
           <label className="-m-3 flex w-fit cursor-pointer p-3 pointer-coarse:-m-3.5 pointer-coarse:p-3.5">
             <input
               type="checkbox"
@@ -173,5 +173,5 @@ function TaskTableRow({
   );
 }
 
-// memo: numa lista grande, escrever num filtro ou mudar uma linha ja nao volta a renderizar todas as outras.
+// memo: in a large list, typing in a filter or changing one row no longer re-renders all the others.
 export default memo(TaskTableRow);

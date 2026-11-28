@@ -68,7 +68,7 @@ describe('CircuitBreaker', () => {
     const probe = breaker.execute(
       () => new Promise<string>((resolve) => (release = resolve)),
     );
-    // Enquanto o teste decorre, os outros falham logo.
+    // While the test is running, the others fail immediately.
     const other = jest.fn(ok);
     await expect(breaker.execute(other)).rejects.toBeInstanceOf(
       CircuitOpenError,

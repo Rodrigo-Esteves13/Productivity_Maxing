@@ -9,6 +9,7 @@ import { Prisma, Role } from '@prisma/client';
 import { CreateAreaDto } from './dto/create-area.dto';
 import { UpdateAreaDto } from './dto/update-area.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { SoftDeletePurgeService } from '../soft-delete/soft-delete-purge.service';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { accessibleAreaWhere } from './area-access';
 import { isUniqueViolation } from '../common/prisma-errors';
@@ -29,15 +30,18 @@ type AreaRow = Prisma.AreaGetPayload<{ include: typeof AREA_INCLUDE }>;
 
 @Injectable()
 export class AreasService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly purge: SoftDeletePurgeService,
+  ) {}
 
-  // Traduz a "key" vinda do frontend (ex: "ACADEMICO") para o id real na BD,
-  // igual ao resolveTypes() do tasks.service.ts - mesma convenção em toda a
-  // app: o frontend nunca fala em UUIDs de TaskType, só em keys estáveis.
+  // Translates the "key" coming from the frontend (e.g. "ACADEMICO") into the real
+  // DB id, same as resolveTypes() in tasks.service.ts - the same convention across
+  // the app: the frontend never talks in TaskType UUIDs, only in stable keys.
   private async resolveDefaultTaskTypeId(
     key: string | null | undefined,
   ): Promise<string | null | undefined> {
-    if (key === undefined) return undefined; // não mexer no campo
+    if (key === undefined) return undefined; // do not touch the field
     if (key === null) return null; // desassociar explicitamente
 
     const taskType = await this.prisma.taskType.findUnique({ where: { key } });
@@ -47,8 +51,8 @@ export class AreasService {
     return taskType.id;
   }
 
-  // Nunca devolve ownerId (nem o de ninguém): o cliente só precisa de saber
-  // se a Area é oficial ou sua. O motivo de recusa só vai para o dono.
+  // Never returns ownerId (nor anyone's): the client only needs to know whether
+  // the Area is official or theirs. The rejection reason only goes to the owner.
   private toResponse(area: AreaRow, viewerId: string) {
     const { defaultTaskType, ownerId, proposalReviewNote, ...rest } = area;
     const isMine = ownerId === viewerId;
@@ -66,11 +70,11 @@ export class AreasService {
   }
 
   /**
-   * Carrega uma Area que o user pode GERIR (editar/apagar/propor):
-   * - oficial: só ADMIN;
-   * - privada: só o dono (o admin NÃO gere privadas dos outros, só revê
-   *   propostas).
-   * Privada de outro user = 404, igual a "não existe".
+   * Loads an Area the user can MANAGE (edit/delete/propose):
+   * - official: ADMIN only;
+   * - private: owner only (the admin does NOT manage other people's private
+   *   ones, only reviews proposals).
+   * Private to another user = 404, same as "does not exist".
    */
   private async findManageableOrThrow(user: AuthenticatedUser, id: string) {
     const area = await this.prisma.area.findUnique({ where: { id } });
@@ -104,10 +108,10 @@ export class AreasService {
   }
 
   /**
-   * B-31: o findFirst de assertOfficialNameFree nao apanha duas escritas em
-   * paralelo. Com o indice unico parcial (lower(name) WHERE ownerId IS NULL)
-   * a segunda falha com P2002, que aqui vira o mesmo 409. Sem o indice
-   * (antes da migracao) isto e um simples passa-through.
+   * B-31: the findFirst in assertOfficialNameFree does not catch two parallel
+   * writes. With the partial unique index (lower(name) WHERE ownerId IS NULL)
+   * the second one fails with P2002, which here becomes the same 409. Without the
+   * index (before the migration) this is a plain pass-through.
    */
   private async mapOfficialNameClash<T>(write: () => Promise<T>): Promise<T> {
     try {
@@ -122,7 +126,7 @@ export class AreasService {
 
   // --- Criar ---
 
-  /** Qualquer user autenticado: cria uma Area PRIVADA sua. */
+  /** Any authenticated user: creates a PRIVATE Area of their own. */
   async create(userId: string, dto: CreateAreaDto) {
     const count = await this.prisma.area.count({ where: { ownerId: userId } });
     if (count >= MAX_PRIVATE_AREAS_PER_USER) {
@@ -146,7 +150,7 @@ export class AreasService {
     return this.toResponse(area, userId);
   }
 
-  /** Só ADMIN (garantido no controller): cria uma Area OFICIAL. */
+  /** ADMIN only (enforced in the controller): creates an OFFICIAL Area. */
   async createOfficial(adminId: string, dto: CreateAreaDto) {
     const { defaultTaskType, name, ...rest } = dto;
     await this.assertOfficialNameFree(name);
@@ -169,10 +173,10 @@ export class AreasService {
 
   // --- Ler ---
 
-  // periodId nunca filtra o catálogo (uma cadeira pode ser real e atual
-  // mesmo sem task nenhuma ainda). Quando vem um periodId concreto, cada
-  // Area é só ANOTADA com usedInPeriod - o Notebook usa isto para agrupar/
-  // ordenar, nunca para esconder. Devolve as oficiais + as privadas DO USER.
+  // periodId never filters the catalogue (a course can be real and current even
+  // without any task yet). When a concrete periodId comes in, each Area is only
+  // ANNOTATED with usedInPeriod - the Notebook uses this to group/sort, never to
+  // hide. Returns the official ones + the private ones OF THE USER.
   async findAll(userId: string, periodId?: string, includeHidden = false) {
     const [areas, hiddenRows] = await Promise.all([
       this.prisma.area.findMany({
@@ -187,8 +191,8 @@ export class AreasService {
     ]);
     const hidden = new Set(hiddenRows.map((h) => h.areaId));
 
-    // Uma Area desligada some dos seletores - EXCETO se o user já a usa
-    // (tasks ou notas), senão essas tasks ficavam com a Area em branco.
+    // A disabled Area disappears from the selectors - EXCEPT if the user already
+    // uses it (tasks or notes), otherwise those tasks would show a blank Area.
     let inUse = new Set<string>();
     if (!includeHidden && hidden.size > 0) {
       const ids = [...hidden];
@@ -244,8 +248,8 @@ export class AreasService {
   async update(user: AuthenticatedUser, id: string, dto: UpdateAreaDto) {
     const existing = await this.findManageableOrThrow(user, id);
 
-    // Enquanto o admin pode estar a rever, o conteúdo não muda por baixo
-    // dele (senão aprovava-se algo diferente do que foi lido).
+    // While the admin may be reviewing, the content does not change underneath
+    // them (otherwise something different from what was read would be approved).
     if (existing.proposalStatus === 'PENDING') {
       throw new ConflictException(
         'This area is waiting for review. Withdraw the proposal to edit it.',
@@ -276,12 +280,12 @@ export class AreasService {
   async remove(user: AuthenticatedUser, id: string): Promise<void> {
     await this.findManageableOrThrow(user, id);
 
-    // Task.area é Restrict: sem isto, o delete rebentava com um erro de FK
-    // do Prisma (500). NotebookEntry e GradeComponent são onDelete: Cascade
-    // (schema.prisma): apagar a Area apagava em silêncio as notas do caderno
-    // e os componentes/entradas de nota. Contamos as três sem filtro de user
-    // (numa Area oficial contam as de TODOS os users) e recusamos com 409 e
-    // um código estável que o frontend traduz, com os números.
+    // Task.area is Restrict: without this, the delete would blow up with a Prisma
+    // FK error (500). NotebookEntry and GradeComponent are onDelete: Cascade
+    // (schema.prisma): deleting the Area would silently delete the notebook notes
+    // and the grade components/entries. We count all three without a user filter
+    // (on an official Area they count those of ALL users) and refuse with 409 and
+    // a stable code that the frontend translates, with the numbers.
     const [tasks, notebookEntries, gradeComponents] = await Promise.all([
       this.prisma.task.count({ where: { areaId: id } }),
       this.prisma.notebookEntry.count({ where: { areaId: id } }),
@@ -295,18 +299,22 @@ export class AreasService {
         counts: { tasks, notebookEntries, gradeComponents },
       });
     }
+    // Deleted rows still waiting for "Undo" point to the Area: remove them for
+    // good first (Task.area is Restrict, and a cascade would orphan note files).
+    await this.purge.purgeTasks({ areaId: id });
+    await this.purge.purgeNotebookEntries({ areaId: id });
     await this.prisma.area.delete({ where: { id } });
   }
 
-  // --- Desligar/ligar Areas oficiais (por user) ---
+  // - Disable/enable official Areas (per user) ---
 
-  /** Liga/desliga UMA Area oficial só para este user. */
+  /** Enables/disables ONE official Area for this user only. */
   async setHidden(userId: string, areaId: string, hidden: boolean) {
     const area = await this.prisma.area.findFirst({
       where: { id: areaId, ownerId: null },
       select: { id: true },
     });
-    // Só oficiais: as pessoais apagam-se, e a de outro user nem existe aqui.
+    // Official only: personal ones get deleted, and another user's does not even exist here.
     if (!area) throw new NotFoundException('Official area not found.');
 
     if (hidden) {
@@ -321,7 +329,7 @@ export class AreasService {
     return { areaId, isHidden: hidden };
   }
 
-  /** Liga/desliga TODAS as oficiais de uma vez. */
+  /** Enables/disables ALL official ones at once. */
   async setAllOfficialHidden(userId: string, hidden: boolean) {
     if (hidden) {
       const official = await this.prisma.area.findMany({
@@ -338,13 +346,13 @@ export class AreasService {
     return { isHidden: hidden };
   }
 
-  // --- Proposta de oficialização ---
+  // - Officialization proposal ---
 
   async propose(userId: string, id: string) {
     const area = await this.prisma.area.findFirst({
       where: { id, ownerId: userId },
     });
-    // Oficial ou de outro user: tudo "não encontrada".
+    // Official or of another user: all "not found".
     if (!area) throw new NotFoundException('Area not found.');
     if (area.proposalStatus === 'PENDING') {
       throw new ConflictException('This area was already proposed.');
@@ -359,8 +367,8 @@ export class AreasService {
       );
     }
 
-    // updateMany com a condição no WHERE: dois cliques simultâneos não
-    // criam dois estados inconsistentes.
+    // updateMany with the condition in the WHERE: two simultaneous clicks do not
+    // create two inconsistent states.
     const result = await this.prisma.area.updateMany({
       where: {
         id,
@@ -390,14 +398,14 @@ export class AreasService {
     return this.reloadFor(userId, id);
   }
 
-  /** ADMIN: fila de propostas, as mais antigas primeiro. */
+  /** ADMIN: proposal queue, oldest first. */
   async listProposals() {
     const rows = await this.prisma.area.findMany({
       where: { ownerId: { not: null }, proposalStatus: 'PENDING' },
       include: {
         ...AREA_INCLUDE,
-        // Só o nome de quem propôs - o admin não precisa de mais do que isto
-        // para decidir, e o email de um user não tem de andar em listas.
+        // Only the name of the proposer - the admin needs nothing more than this to
+        // decide, and a user's email should not travel around in lists.
         owner: { select: { name: true } },
       },
       orderBy: { proposedAt: 'asc' },
@@ -421,8 +429,8 @@ export class AreasService {
     if (!area) throw new NotFoundException('Proposal not found.');
     await this.assertOfficialNameFree(area.name);
 
-    // Condição repetida no WHERE: se o dono retirou a proposta (ou outro
-    // admin decidiu) entre o findFirst e aqui, não aprova nada.
+    // Condition repeated in the WHERE: if the owner withdrew the proposal (or
+    // another admin decided) between the findFirst and here, nothing is approved.
     const result = await this.mapOfficialNameClash(() =>
       this.prisma.area.updateMany({
         where: { id, ownerId: { not: null }, proposalStatus: 'PENDING' },
@@ -438,7 +446,7 @@ export class AreasService {
     return this.reloadFor(adminId, id);
   }
 
-  /** ADMIN: recusa - fica privada do dono, com o motivo (opcional). */
+  /** ADMIN: reject - stays private to the owner, with the reason (optional). */
   async reject(id: string, note?: string) {
     const result = await this.prisma.area.updateMany({
       where: { id, ownerId: { not: null }, proposalStatus: 'PENDING' },

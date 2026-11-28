@@ -33,7 +33,7 @@ describe('resolveShareAccess', () => {
     });
   });
 
-  it('AUTHORIZED sem sessao ou sem pedido nao entra', async () => {
+  it('AUTHORIZED without a session or without a request does not get in', async () => {
     const p = prismaWith(null, true);
     expect(await resolveShareAccess(p, share('AUTHORIZED'), null)).toEqual({
       state: 'login_required',
@@ -43,7 +43,7 @@ describe('resolveShareAccess', () => {
     });
   });
 
-  it('convite pendente distingue-se de pedido pendente', async () => {
+  it('pending invite is distinct from pending request', async () => {
     const invite = { id: 'r1', status: 'PENDING', invitedByOwner: true };
     const ask = { id: 'r2', status: 'PENDING', invitedByOwner: false };
     expect(
@@ -58,7 +58,7 @@ describe('resolveShareAccess', () => {
     ).toEqual({ state: 'pending' });
   });
 
-  it('convite aprovado so vale enquanto forem amigos', async () => {
+  it('approved invite is only valid while they are friends', async () => {
     const approved = {
       id: 'r1',
       status: 'APPROVED',
@@ -81,7 +81,7 @@ describe('resolveShareAccess', () => {
     ).toEqual({ state: 'denied' });
   });
 
-  it('pedido aprovado pelo link nao depende de amizade', async () => {
+  it('request approved through the link does not depend on friendship', async () => {
     const approved = {
       id: 'r1',
       status: 'APPROVED',

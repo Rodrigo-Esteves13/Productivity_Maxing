@@ -26,8 +26,8 @@ const CODEC: PersistedCodec<AmbientPref> = {
   serialize: (pref) => JSON.stringify(pref),
 };
 
-// Ultimo som e volume escolhidos no Focus (por dispositivo). Nunca guarda
-// "a tocar": o som so comeca com um clique, por causa do autoplay.
+// Last sound and volume chosen in Focus (per device). Never stores
+// "playing": the sound only starts with a click, because of autoplay.
 export function useAmbientSoundPref() {
   const [pref, setPref] = usePersistedState(STORAGE_KEY, CODEC);
 

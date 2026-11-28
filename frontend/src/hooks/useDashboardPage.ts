@@ -26,20 +26,20 @@ import { useTableDensity } from './useTableDensity';
 import { useTableSort } from './useTableSort';
 import { useTaskSelection } from './useTaskSelection';
 
-// Nomes dos parametros ?exam= / ?plan= / ?single= (paleta Ctrl+K).
+// Names of the ?exam= / ?plan= / ?single= parameters (Ctrl+K palette).
 const EXAM_MODE_PARAM = 'exam';
 const PLAN_MODE_PARAM = 'plan';
 const SINGLE_TASK_PARAM = 'single';
 
-// Estado e dados derivados do Dashboard; a pagina so trata de layout.
+// State and derived data of the Dashboard; the page only handles layout.
 export function useDashboardPage() {
   const [filters, setFilters] = useState<DashboardFiltersState>(EMPTY_DASHBOARD_FILTERS);
   const tableSort = useTableSort<TasksTableColumnId>();
   const { sort } = tableSort;
 
-  // O Dashboard segue sempre o periodo escolhido no topo da pagina
-  // (PeriodSelector): mudar de periodo = novo fetch. "Sem programa" tambem
-  // cai no 'all' do backend, que ja devolve tarefas de todos os programas.
+  // The Dashboard always follows the period chosen at the top of the page
+  // (PeriodSelector): changing period = new fetch. "No program" also falls
+  // into the backend 'all', which already returns tasks of all programs.
   const { activeProgram, activePeriod, isViewingAllPeriods, isViewingAllPrograms, isLoading: isAcademicLoading } = useAcademic();
   const periodParam = isViewingAllPeriods || isViewingAllPrograms ? 'all' : activePeriod?.id;
 
@@ -61,8 +61,8 @@ export function useDashboardPage() {
   useOnOffSearchParam(PLAN_MODE_PARAM, setIsPlanMode);
   useOnOffSearchParam(EXAM_MODE_PARAM, setIsExamMode);
 
-  // Em modo exame os cartoes ficam escondidos sem mexer nas preferencias
-  // de cada um: ao sair do modo volta tudo como estava.
+  // In exam mode the cards are hidden without touching each one's
+  // preferences: on leaving the mode everything comes back as it was.
   const cardVisibility = useMemo(
     () => (isExamMode ? examModeVisibility(widgets.visibility) : widgets.visibility),
     [isExamMode, widgets.visibility],
@@ -73,10 +73,10 @@ export function useDashboardPage() {
     [tasks],
   );
 
-  // Modo plano: os cartoes veem as notas "se tudo correr como planeado"
-  // (alvos + medianas, ver lib/planScenario.ts). A tabela e as acoes usam
-  // SEMPRE as tasks reais, para nunca se gravar uma nota inventada.
-  // Fora do PlanModeContext, este hook devolve os componentes reais.
+  // Plan mode: the cards see the grades "if everything goes as planned"
+  // (targets + medians, see lib/planScenario.ts). The table and actions
+  // ALWAYS use the real tasks, so an invented grade is never saved.
+  // Outside PlanModeContext, this hook returns the real components.
   const realComponents = usePeriodGradeComponents();
   const planFill = useMemo(() => buildPlanFill(academicTasks, realComponents), [academicTasks, realComponents]);
   const cardTasks = useMemo(
@@ -109,9 +109,9 @@ export function useDashboardPage() {
     [academicTasks],
   );
 
-  // Sem coluna escolhida ordena por prazo (TBD/Surprise no fim). A ordem
-  // do servidor e a manual da pagina Tasks (arrastar), que aqui so
-  // baralhava as datas.
+  // Without a chosen column, sorts by deadline (TBD/Surprise at the end). The
+  // server order is the manual one of the Tasks page (drag), which here only
+  // shuffled the dates.
   const filteredTasks = useMemo(
     () =>
       sortTasks(
@@ -122,13 +122,14 @@ export function useDashboardPage() {
     [academicTasks, filters, showArchived, isExamMode, sort],
   );
 
-  // A selecao cai quando mudam os filtros ou o periodo: nunca se apaga nem se
-  // altera uma task que ja nao esta a vista.
+  // The selection drops when filters or period change: a task that is no
+  // longer visible is never deleted or changed.
   const selectionKey = useMemo(() => ({ filters, periodParam }), [filters, periodParam]);
   const selection = useTaskSelection(filteredTasks, setTasks, selectionKey);
   const { completeOne } = useCompleteWithUndo(setTasks);
 
-  // Periodo, filtros e ordem: quando mudam, a tabela volta ao primeiro bloco.
+  // Period, filters and order: when they change, the table goes back to the
+  // first block.
   const listResetKey = JSON.stringify([dataPeriod, filters, sort, showArchived, isExamMode]);
 
   return {

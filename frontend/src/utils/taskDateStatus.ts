@@ -12,14 +12,14 @@ export type DateStatus = 'completed' | 'overdue' | 'today' | 'upcoming';
 // - otherwise, compares the task's `date` to today.
 export function getDateStatus(task: Task, now: Date = new Date()): DateStatus {
   if (task.progressStatus === 'COMPLETED') return 'completed';
-  // Data por marcar ou surpresa: a data e so um palpite, nunca fica em atraso
-  // nem e "hoje" (mesma regra que ACTIONABLE_DEADLINE_WHERE no backend).
+  // Date not set or surprise: the date is only a guess, never overdue
+  // nor "today" (same rule as ACTIONABLE_DEADLINE_WHERE in the backend).
   if (!hasFirmDate(task)) return 'upcoming';
 
-  // "Hoje" e o dia local da pessoa (regra em lib/dateKey.ts). Uma task sem
-  // hora vale pelo dia guardado (meia-noite UTC), uma com hora pelo dia local
-  // do instante. Comparar em UTC punha "today" no dia errado entre 00:00 e
-  // 01:00 em Lisboa no verao e todas as noites a oeste de UTC (F-09).
+  // "Today" is the person's local day (rule in lib/dateKey.ts). A task without a
+  // time counts by the stored day (UTC midnight), one with a time by the local day
+  // of the instant. Comparing in UTC put "today" on the wrong day between 00:00 and
+  // 01:00 in Lisbon in summer and every night west of UTC (F-09).
   const todayKey = localTodayKey(now);
   const taskKey = taskDayKey(new Date(task.date));
 
@@ -28,10 +28,10 @@ export function getDateStatus(task: Task, now: Date = new Date()): DateStatus {
 }
 
 
-// Prazo real de uma task. As tasks sem hora (o formulario so tem data) ficam
-// guardadas a meia-noite UTC desse dia, e o prazo e o FIM desse dia. Contar
-// ate a meia-noite em si mostrava "1h left" as 23h da vespera de um teste e
-// "overdue" durante o proprio dia, ao contrario do getDateStatus ("today").
+// Real deadline of a task. Tasks without a time (the form only has a date) are
+// stored at UTC midnight of that day, and the deadline is the END of that day. Counting
+// up to midnight itself showed "1h left" at 11pm on the eve of a test and
+// "overdue" during the day itself, unlike getDateStatus ("today").
 export function getDeadlineMs(task: Pick<Task, 'date'>): number {
   const date = new Date(task.date);
   return isUtcMidnight(date) ? date.getTime() + MS_PER_DAY : date.getTime();
@@ -48,7 +48,7 @@ const NO_COUNTDOWN_LABEL: Partial<Record<Task['dateCertainty'], string>> = {
 
 export function getRemainingTimeLabel(task: Task, now: Date = new Date()): string {
   if (task.progressStatus === 'COMPLETED') return 'N/A';
-  // Sem prazo real nao ha contagem: dizer "3d left" a um palpite enganava.
+  // Without a real deadline there is no countdown: saying "3d left" on a guess was misleading.
   const noCountdownKey = NO_COUNTDOWN_LABEL[task.dateCertainty];
   if (noCountdownKey) return translateNow(noCountdownKey);
 
@@ -58,7 +58,7 @@ export function getRemainingTimeLabel(task: Task, now: Date = new Date()): strin
   const days = Math.floor(absMs / MS_PER_DAY);
   const hours = Math.floor((absMs % MS_PER_DAY) / MS_PER_HOUR);
 
-  // Unidades e frase na lingua da app ("3d 4h left", "剩余 3天4小时").
+  // Units and sentence in the app language ("3d 4h left", "剩余 3天4小时").
   let amount: string;
   if (days >= 1) {
     amount = hours > 0 ? translateNow('time.daysHours', { days, hours }) : translateNow('time.days', { days });

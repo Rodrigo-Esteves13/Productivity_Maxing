@@ -15,7 +15,7 @@ const DOSE_ACTION_ALGORITHM = 'HS256';
 const DOSE_ACTION_TTL_SECONDS =
   (MEDICATION_REMINDER_WINDOW_MINUTES * MS_PER_MINUTE) / MS_PER_SECOND;
 
-/** A toma a que o token se refere. */
+/** The intake the token refers to. */
 export interface DoseActionTarget {
   userId: string;
   medicationId: string;
@@ -23,14 +23,14 @@ export interface DoseActionTarget {
   slotMinutes: number;
 }
 
-/** Claims ja validados de um token de "Tomei". */
+/** Already validated claims of a "Tomei" token. */
 export interface DoseActionClaims {
   userId: string;
   medicationId: string;
   dateKey: string;
   slotMinutes: number;
   jti: string;
-  /** Expiracao em segundos (epoch), como no JWT. */
+  /** Expiry in seconds (epoch), as in JWT. */
   exp: number;
 }
 
@@ -49,22 +49,22 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 /**
- * Token do botao "Tomei" das notificacoes de medicacao.
+ * Token of the "Tomei" (taken) button of the medication notifications.
  *
- * - Assinado (HS256) com um segredo DERIVADO do JWT_SECRET com rotulo
- *   proprio: nunca e aceite como sessao (o JwtStrategy usa o JWT_SECRET
- *   direto) nem como link de email/2FA, e nenhum desses vale aqui.
- * - Claims: dono (sub), medicamento (mid), dia (date) e hora (slot) de UMA
- *   toma, purpose fixo e jti unico. Expira com o proprio push.
- * - Uso unico por processo: o jti fica em memoria ate expirar. Uma segunda
- *   chamada nao volta a escrever (ver MedicationsService.takeDoseFromAction).
+ * - Signed (HS256) with a secret DERIVED from JWT_SECRET with its own
+ *   label: never accepted as a session (JwtStrategy uses JWT_SECRET
+ *   directly) nor as an email/2FA link, and none of those is valid here.
+ * - Claims: owner (sub), medication (mid), day (date) and time (slot) of ONE
+ *   intake, fixed purpose and unique jti. Expires with the push itself.
+ * - Single use per process: the jti stays in memory until it expires. A second
+ *   call does not write again (see MedicationsService.takeDoseFromAction).
  */
 @Injectable()
 export class MedicationDoseActionTokenService {
-  // Sem dependencias: o segredo vem do ambiente, como nos outros tokens
-  // derivados (password-link, verificacao de email).
+  // No dependencies: the secret comes from the environment, as in the other derived
+  // tokens (password-link, email verification).
   private readonly jwt = new JwtService();
-  // jti -> exp (ms). Map guarda a ordem de insercao: o mais antigo sai primeiro.
+  // jti -> exp (ms). Map keeps insertion order: the oldest leaves first.
   private readonly consumed = new Map<string, number>();
 
   private signingSecret(): string {
@@ -93,7 +93,7 @@ export class MedicationDoseActionTokenService {
     );
   }
 
-  /** Claims validados, ou null (assinatura, expiracao, purpose ou forma). */
+  /** Validated claims, or null (signature, expiry, purpose or shape). */
   verify(token: string): DoseActionClaims | null {
     let raw: RawDoseActionPayload;
     try {
@@ -130,13 +130,13 @@ export class MedicationDoseActionTokenService {
     };
   }
 
-  /** Este token ja foi usado (e ainda nao expirou)? */
+  /** Has this token already been used (and not yet expired)? */
   wasConsumed(claims: DoseActionClaims, now = Date.now()): boolean {
     const exp = this.consumed.get(claims.jti);
     return exp !== undefined && exp > now;
   }
 
-  /** Marca o token como usado ate expirar. */
+  /** Marks the token as used until it expires. */
   markConsumed(claims: DoseActionClaims, now = Date.now()): void {
     this.prune(now);
     this.consumed.set(claims.jti, claims.exp * MS_PER_SECOND);
@@ -146,7 +146,7 @@ export class MedicationDoseActionTokenService {
     for (const [jti, exp] of this.consumed) {
       if (exp <= now) this.consumed.delete(jti);
     }
-    // Ainda cheio: descarta os mais antigos (expiram primeiro).
+    // Still full: discards the oldest ones (they expire first).
     while (this.consumed.size >= MAX_CONSUMED_DOSE_ACTION_TOKENS) {
       const oldest = this.consumed.keys().next();
       if (oldest.done) break;

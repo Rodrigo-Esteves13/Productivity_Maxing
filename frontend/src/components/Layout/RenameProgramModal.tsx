@@ -61,7 +61,7 @@ export default function RenameProgramModal({
     }
   };
 
-  // Arquivar esconde o programa do seletor sem apagar nada; restaurar volta atras.
+  // Archiving hides the program from the selector without deleting anything; restoring reverts it.
   const handleToggleArchive = async () => {
     setIsSubmitting(true);
     setError(null);

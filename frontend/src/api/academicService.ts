@@ -54,7 +54,7 @@ export const getProgramPeriods = async (programId: string): Promise<AcademicPeri
 };
 
 // Cumulative average of the WHOLE program (archived periods included).
-// 'plan' = modo plano do Dashboard (ver GradeScenario no backend).
+// 'plan' = Dashboard plan mode (see GradeScenario in the backend).
 export type GradeScenario = 'real' | 'plan';
 const scenarioParams = (scenario: GradeScenario) => (scenario === 'plan' ? { params: { scenario } } : undefined);
 

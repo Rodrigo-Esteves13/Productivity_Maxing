@@ -2,11 +2,11 @@ import { createHmac } from 'crypto';
 
 const HASH_LENGTH = 32;
 
-// HMAC do IP de quem grava um pad sem conta: a moderacao ve que a mesma
-// origem encheu varios pads de lixo, sem nunca guardar o IP. Chave DERIVADA
-// do JWT_SECRET com um rotulo proprio (mesmo padrao das visitas a notas
-// partilhadas, NotebookService.visitorKey): o mesmo segredo nao serve dois
-// fins. Sem IP ou sem segredo, nao guarda nada.
+// HMAC of the IP of whoever saves a pad without an account: moderation sees that the
+// same origin filled several pads with junk, without ever storing the IP. Key DERIVED
+// from JWT_SECRET with its own label (same pattern as visits to shared
+// notes, NotebookService.visitorKey): the same secret does not serve two
+// purposes. Without IP or secret, stores nothing.
 export function hashPadIp(ip: string | undefined): string | null {
   const base = process.env.JWT_SECRET;
   if (!base || !ip) return null;

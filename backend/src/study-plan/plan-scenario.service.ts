@@ -17,9 +17,9 @@ import type { PlanScenarioResult } from './study-plan.types';
 const DEFAULT_SCALE_TEXT = '0-20';
 
 /**
- * Cartao "If all goes according to plan" (ver plan-scenario.util.ts para as
- * regras). So o periodo ativo: e o que o Dashboard mostra. Tudo filtrado por
- * userId; areas so as que tem avaliacoes com peso neste periodo.
+ * "If all goes according to plan" card (see plan-scenario.util.ts for the
+ * rules). Only the active period: it is what the Dashboard shows. Everything filtered by
+ * userId; areas only those with weighted assessments in this period.
  */
 @Injectable()
 export class PlanScenarioService {
@@ -114,8 +114,8 @@ export class PlanScenarioService {
         aggregation: component.aggregation,
         bestOfCount: component.bestOfCount,
         expectedEntries: component.expectedEntries,
-        // Entradas cruas: so a nota agregada do componente e arredondada
-        // (buildCourseScenario), a mesma regra de grade-scenario.ts.
+        // Raw entries: only the aggregated component grade is rounded
+        // (buildCourseScenario), the same rule as grade-scenario.ts.
         grades: component.entries.map((e) => e.grade),
       });
       componentsByArea.set(component.areaId, list);

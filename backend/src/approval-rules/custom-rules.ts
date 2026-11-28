@@ -11,41 +11,41 @@ import {
   CUSTOM_RULES_MAX,
 } from './custom-rules.constants';
 
-// Regras custom de aprovacao (somadas as duas fixas do motor). Puro: sem Nest
-// nem Prisma, usado pelo motor de risco, pela probabilidade de passar e pelo
-// servico (sanitizeCustomRules le a coluna Json).
+// Custom passing rules (added to the two fixed engine ones). Pure: no Nest
+// nor Prisma, used by the risk engine, by the passing probability and by the
+// service (sanitizeCustomRules reads the Json column).
 //
-// So se avaliam componentes JA avaliados (conservador): nao se simula o que
-// os componentes futuros fariam a estas regras. Uma regra violada pelas notas
-// ja tiradas decide a continua (como as regras fixas).
+// Only ALREADY assessed components are evaluated (conservative): what future
+// components would do to these rules is not simulated. A rule violated by the grades
+// already obtained decides continuous assessment (like the fixed rules).
 //
-// MAX_BELOW: no maximo `maxBelow` componentes avaliados (filtrados por
-//   labelContains) com nota < threshold.
-// GROUP_AVG_MIN: media ponderada pelo peso (share) dos componentes avaliados
-//   filtrados tem de ser >= threshold. So conta com pelo menos um componente
-//   que encaixe no filtro.
+// MAX_BELOW: at most `maxBelow` assessed components (filtered by
+//   labelContains) with grade < threshold.
+// GROUP_AVG_MIN: average weighted by weight (share) of the filtered assessed
+//   components has to be >= threshold. Only counts with at least one component
+//   that matches the filter.
 
-/** Tolerancia de virgula flutuante, igual a do motor. */
+/** Floating point tolerance, same as the engine. */
 const FLOAT_EPSILON = 1e-9;
-/** Casas decimais do threshold (o DTO aceita 2). */
+/** Decimal places of the threshold (the DTO accepts 2). */
 const THRESHOLD_DECIMALS = 2;
 
 export interface CustomRuleComponent {
   label: string;
   grade: number;
-  /** Fracao (0-1) do peso total da cadeira. */
+  /** Fraction (0-1) of the total course weight. */
   share: number;
 }
 
 export type CustomRuleViolation = {
   rule: CustomRule;
-  /** MAX_BELOW: componentes abaixo do limiar. GROUP_AVG_MIN: componentes no grupo. */
+  /** MAX_BELOW: components below the threshold. GROUP_AVG_MIN: components in the group. */
   count: number;
-  /** GROUP_AVG_MIN: media ponderada do grupo. MAX_BELOW: null. */
+  /** GROUP_AVG_MIN: weighted average of the group. MAX_BELOW: null. */
   average: number | null;
 };
 
-/** Sem acentos, minusculas, espacos colapsados: para comparar nomes. */
+/** No accents, lowercase, collapsed spaces: for comparing names. */
 export function normalizeLabel(text: string): string {
   return text
     .normalize('NFD')
@@ -66,8 +66,8 @@ const isBelow = (grade: number, threshold: number): boolean =>
   grade < threshold - FLOAT_EPSILON;
 
 /**
- * O DTO ja obriga a [scaleMin, scaleMax]; se a escala mudou depois, uma regra
- * fora dela ignora-se em vez de chumbar (ou passar) tudo sem sentido.
+ * The DTO already enforces [scaleMin, scaleMax]; if the scale changed afterwards, a rule
+ * outside it is ignored instead of failing (or passing) everything meaninglessly.
  */
 const thresholdInScale = (threshold: number, rules: ApprovalRules): boolean =>
   Number.isFinite(threshold) &&
@@ -90,7 +90,7 @@ const EVALUATORS: Record<CustomRuleKind, RuleEvaluator> = {
   GROUP_AVG_MIN: (rule, matching) => {
     if (matching.length === 0) return null;
     const totalShare = matching.reduce((acc, c) => acc + c.share, 0);
-    // Sem peso nenhum (dados estranhos) cai para a media simples.
+    // With no weight at all (odd data) falls back to the simple average.
     const average =
       totalShare > FLOAT_EPSILON
         ? matching.reduce((acc, c) => acc + c.grade * c.share, 0) / totalShare
@@ -101,7 +101,7 @@ const EVALUATORS: Record<CustomRuleKind, RuleEvaluator> = {
   },
 };
 
-/** Regras custom violadas pelos componentes ja avaliados. [] sem regras. */
+/** Custom rules violated by the already assessed components. [] without rules. */
 export function evaluateCustomRules(
   components: readonly CustomRuleComponent[],
   rules: ApprovalRules,
@@ -134,8 +134,8 @@ const DESCRIBERS: Record<CustomRuleKind, (rule: CustomRule) => string> = {
 };
 
 /**
- * Texto curto e neutro da regra para os params da razao (a UI traduz a frase
- * a volta). Ex: `max 1 < 8 "teste"`, `avg >= 9.5`.
+ * Short, neutral text of the rule for the reason params (the UI translates the sentence
+ * around it). E.g.: `max 1 < 8 "teste"`, `avg >= 9.5`.
  */
 export function describeCustomRule(rule: CustomRule): string {
   const describe = DESCRIBERS[rule.kind];
@@ -180,9 +180,9 @@ function sanitizeRule(value: unknown): CustomRule | undefined {
 }
 
 /**
- * Le a coluna Json das regras custom com desconfianca: qualquer coisa que
- * nao seja um array da []; itens malformados sao descartados; no maximo
- * CUSTOM_RULES_MAX regras.
+ * Reads the Json column of the custom rules with suspicion: anything that
+ * is not an array yields []; malformed items are discarded; at most
+ * CUSTOM_RULES_MAX rules.
  */
 export function sanitizeCustomRules(value: unknown): CustomRule[] {
   if (!Array.isArray(value)) return [];

@@ -7,7 +7,7 @@ import { parseSpreadsheetFile, mapImportRows, toSheetRowNumbers } from '../utils
 import type { AcademicPeriod, ImportTaskRow, ImportTasksResult } from '../types/models';
 import { translateNow } from '../i18n/translate';
 
-// 'preview': ficheiro lido e validado, a espera de o utilizador confirmar.
+// 'preview': file read and validated, waiting for the user to confirm.
 export type ImportStage = 'idle' | 'reading' | 'preview' | 'importing' | 'done' | 'error';
 
 // Must match the backend's @ArrayMaxSize(500) on ImportTasksDto.rows (see
@@ -26,7 +26,7 @@ export interface ImportOutcome {
   backendResult: ImportTasksResult | null;
 }
 
-// Linhas prontas a enviar (e a sua posicao na folha) depois de lido o ficheiro.
+// Rows ready to send (and their position in the sheet) after reading the file.
 interface ImportPreview {
   rows: ImportTaskRow[];
   sheetRows: number[];
@@ -110,8 +110,8 @@ export function useTaskImport() {
     setStage('importing');
     try {
       const sent = await importTasks(rows);
-      // Numeros de linha do backend = posicao no array enviado; converte
-      // para a linha da folha (as linhas com erro de parse nao foram enviadas).
+      // Backend row numbers = position in the sent array; converts
+      // to the sheet row (rows with parse errors were not sent).
       const backendResult = { ...sent, results: toSheetRowNumbers(sent.results, sheetRows) };
       setOutcome({ parseErrors, backendResult });
       setPreview(null);

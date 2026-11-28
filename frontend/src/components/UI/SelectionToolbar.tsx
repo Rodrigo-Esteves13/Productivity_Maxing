@@ -2,15 +2,16 @@ import { useI18n } from '../../i18n/useI18n';
 
 interface SelectionToolbarProps {
   selectedCount: number;
-  // Quantos podem ficar selecionados de uma vez (total da lista ou um limite).
+  // How many can be selected at once (list total or a limit).
   selectableCount: number;
   onSelectAll: () => void;
   onSelectNone: () => void;
   className?: string;
 }
 
-// "Selecionar tudo / nenhum" para listas com checkboxes (pacotes de tarefas ao
-// criar e ao importar). Cada botao fica desativado quando ja nao faz nada.
+// "Select all / none" for lists with checkboxes (task packs when creating
+// and importing). Each button is disabled when it no longer does
+// anything.
 export default function SelectionToolbar({
   selectedCount,
   selectableCount,

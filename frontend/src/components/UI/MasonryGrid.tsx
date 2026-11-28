@@ -6,8 +6,8 @@ import { layoutTwoColumns, resetToFlow } from '../../lib/masonryLayout';
 interface MasonryGridProps {
   children: ReactNode;
   className?: string;
-  // Estica o último cartão de cada coluna até ao fundo (default). Desligar
-  // em páginas de formulários, onde um cartão esticado é só espaço vazio.
+  // Stretches the last card of each column to the bottom (default). Turn
+  // off on form pages, where a stretched card is just empty space.
   stretchLast?: boolean;
 }
 
@@ -24,7 +24,7 @@ export default function MasonryGrid({ children, className = '', stretchLast = tr
     else resetToFlow(container);
   }, [columnCount, stretchLast]);
 
-  // Síncrono antes do paint: sem um frame com os cartões todos empilhados.
+  // Synchronous before paint: no frame with all the cards stacked.
   useLayoutEffect(() => {
     layout();
   }, [layout, items.length]);
@@ -35,12 +35,11 @@ export default function MasonryGrid({ children, className = '', stretchLast = tr
 
     const resizeObserver = new ResizeObserver(() => schedule());
 
-    // Observa cada wrapper e o cartão lá dentro. Os cartões são lazy: no
-    // primeiro render o wrapper ainda está vazio (Suspense), por isso o
-    // cartão só existe mais tarde e tem de ser observado nessa altura. Sem
-    // isto, o último cartão de cada coluna (com altura fixa) não via o
-    // próprio conteúdo crescer e ficava cortado. observe() repetido no
-    // mesmo elemento não faz nada.
+    // Observes each wrapper and the card inside it. Cards are lazy: on the
+    // first render the wrapper is still empty (Suspense), so the card only
+    // exists later and has to be observed then. Without this, the last card
+    // of each column (with fixed height) did not see its own content grow and
+    // got clipped. A repeated observe() on the same element does nothing.
     const observeItems = () => {
       for (const item of Array.from(container.children)) {
         resizeObserver.observe(item);
@@ -48,7 +47,7 @@ export default function MasonryGrid({ children, className = '', stretchLast = tr
       }
     };
 
-    // rAF agrupa várias notificações num único cálculo por frame.
+    // rAF batches several notifications into a single calculation per frame.
     const schedule = () => {
       cancelAnimationFrame(frameRef.current);
       frameRef.current = requestAnimationFrame(() => {
@@ -60,16 +59,16 @@ export default function MasonryGrid({ children, className = '', stretchLast = tr
     resizeObserver.observe(container);
     observeItems();
 
-    // Cartões que carregam dados, aparecem ou desaparecem mexem no DOM
-    // dentro do wrapper sem mudar o tamanho dele (porque o último está
-    // esticado): o MutationObserver apanha esses casos. characterData apanha
-    // texto que muda no mesmo nó (trocar de língua).
+    // Cards that load data, appear or disappear change the DOM inside the
+    // wrapper without changing its size (because the last one is stretched):
+    // the MutationObserver catches those cases. characterData catches text
+    // that changes in the same node (switching language).
     const mutationObserver = new MutationObserver(schedule);
     mutationObserver.observe(container, { childList: true, subtree: true, characterData: true });
 
-    // Fontes do sistema (CJK sobretudo) podem chegar depois do primeiro
-    // desenho e mudar a altura do texto sem mexer no DOM.
-    // (jsdom nos testes nao tem document.fonts.)
+    // System fonts (CJK especially) may arrive after the first paint and
+    // change the text height without touching the DOM.
+    // (jsdom in tests does not have document.fonts.)
     const fonts: FontFaceSet | undefined = document.fonts;
     fonts?.addEventListener('loadingdone', schedule);
 
@@ -84,10 +83,10 @@ export default function MasonryGrid({ children, className = '', stretchLast = tr
   return (
     <div ref={containerRef} className={`flex flex-col gap-4 ${className}`}>
       {items.map((item, index) => (
-        // [&>*]:flex-1 faz o cartão preencher o wrapper quando este é
-        // esticado; [&>*]:mb-0 anula margens próprias de cada cartão (já
-        // há o gap). empty:hidden esconde o wrapper de um cartão que
-        // renderiza null, para não deixar buraco nem gap.
+        // [&>*]:flex-1 makes the card fill the wrapper when it is stretched;
+        // [&>*]:mb-0 cancels each card's own margins (there is already the gap).
+        // empty:hidden hides the wrapper of a card that renders null, so as not
+        // to leave a hole or gap.
         <div
           key={isValidElement(item) && item.key !== null ? item.key : index}
           className="flex flex-col empty:hidden [&>*]:flex-1 [&>*]:mb-0"

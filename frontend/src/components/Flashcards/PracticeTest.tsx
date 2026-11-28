@@ -17,16 +17,16 @@ import {
 import type { Flashcard } from '../../types/models';
 
 interface PracticeTestProps {
-  // Cartas do filtro atual (todas, nao so as devidas).
+  // Cards of the current filter (all of them, not only the due ones).
   cards: Flashcard[];
   onExit: () => void;
 }
 
-// 0 = todas as cartas do filtro.
+// 0 = all cards of the filter.
 const ALL_CARDS = 0;
 const SIZE_OPTIONS: number[] = [...TEST_SIZES, ALL_CARDS];
 
-// Teste de pratica: configurar, responder uma a uma, ver nota e erradas.
+// Practice test: configure, answer one by one, see score and wrong ones.
 export default function PracticeTest({ cards, onExit }: PracticeTestProps) {
   const { t } = useI18n();
   const [size, setSize] = useState<number>(TEST_SIZES[1]);

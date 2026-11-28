@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
 export type SharedWithMeStatus = 'APPROVED' | 'PENDING' | 'DENIED' | 'PUBLIC';
 export type SharedWithMeRole = 'VIEWER' | 'EDITOR' | 'CO_OWNER';
@@ -8,11 +9,11 @@ export interface SharedWithMeItem {
   token: string;
   status: SharedWithMeStatus;
   role: SharedWithMeRole;
-  /** Convite do dono a espera de resposta tua (aceitar/recusar). */
+  /** Invite from the owner waiting for your response (accept/decline). */
   invited: boolean;
-  /** Id do convite, so quando `invited`. */
+  /** Invite id, only when `invited`. */
   requestId: string | null;
-  /** null enquanto o acesso nao esta aprovado: nao se revela conteudo/metadados. */
+  /** null while access is not approved: content/metadata is not revealed. */
   title: string | null;
   areaName: string | null;
   areaColor: string | null;
@@ -27,12 +28,12 @@ export class NotebookSharedWithMeService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Aulas que OUTRAS pessoas partilharam comigo: pedidos de acesso meus
-   * (qualquer estado) + partilhas publicas que abri com sessao. Nunca inclui
-   * as minhas proprias partilhas. Metadados (titulo, cadeira, dono) so saem
-   * quando o acesso esta aprovado ou e publico - um pedido pendente/recusado
-   * mostra apenas o estado, para a lista nao ser um atalho para ver o que o
-   * dono nao aprovou.
+   * Classes that OTHER people shared with me: my access requests
+   * (any status) + public shares I opened with a session. Never includes
+   * my own shares. Metadata (title, course, owner) is only returned
+   * when access is approved or public. A pending/declined request
+   * shows only the status, so the list is not a shortcut to see what the
+   * owner did not approve.
    */
   async list(userId: string): Promise<SharedWithMeItem[]> {
     const shareSelect = {
@@ -52,7 +53,10 @@ export class NotebookSharedWithMeService {
       this.prisma.notebookShareAccessRequest.findMany({
         where: {
           requestingUserId: userId,
-          notebookShare: { createdByUserId: { not: userId } },
+          notebookShare: {
+            createdByUserId: { not: userId },
+            notebookEntry: NOT_DELETED,
+          },
         },
         orderBy: { createdAt: 'desc' },
         take: MAX_ITEMS,
@@ -72,6 +76,7 @@ export class NotebookSharedWithMeService {
           notebookShare: {
             visibility: 'PUBLIC',
             createdByUserId: { not: userId },
+            notebookEntry: NOT_DELETED,
           },
         },
         orderBy: { lastVisitAt: 'desc' },
@@ -87,8 +92,8 @@ export class NotebookSharedWithMeService {
 
     for (const r of requests) {
       const share = r.notebookShare;
-      // Convite pendente: o dono escolheu mostrar-te a nota, por isso ja
-      // ves titulo/dono para decidir. Pedido teu pendente continua escondido.
+      // Pending invite: the owner chose to show you the note, so you already
+      // see title/owner to decide. A pending request of yours stays hidden.
       const invited = r.invitedByOwner === true && r.status === 'PENDING';
       const visible = r.status === 'APPROVED' || invited;
       items.set(share.token, {

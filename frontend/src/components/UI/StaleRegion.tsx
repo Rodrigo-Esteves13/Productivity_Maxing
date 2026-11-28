@@ -2,15 +2,15 @@ import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface StaleRegionProps {
-  // O conteudo e do periodo anterior e o novo ainda esta a chegar.
+  // The content is from the previous period and the new one is still arriving.
   isStale: boolean;
   children: ReactNode;
 }
 
-// Mantem o conteudo antigo no ecra enquanto o novo carrega, sem esqueleto.
-// `inert` impede qualquer clique ou tecla sobre dados que ja nao sao os
-// escolhidos. O atraso da opacidade evita um piscar quando a resposta e quase
-// imediata (cache).
+// Keeps the old content on screen while the new one loads, without a
+// skeleton. `inert` prevents any click or key on data that is no longer
+// the chosen one. The opacity delay avoids a flash when the response is
+// almost immediate (cache).
 export default function StaleRegion({ isStale, children }: StaleRegionProps) {
   const { t } = useI18n();
   return (

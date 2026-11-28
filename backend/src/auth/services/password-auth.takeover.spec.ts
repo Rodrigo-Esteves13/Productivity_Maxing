@@ -11,9 +11,9 @@ import type { AccountGuardService } from './account-guard.service';
 import type { EmailVerificationService } from './email-verification.service';
 import type { PasswordLinkService } from './password-link.service';
 
-// SCR-002: uma conta que ja existe (ex: so-OAuth) nunca pode ser aberta por
-// quem cria uma password com o mesmo email. So o dono do email (link
-// enviado para a caixa dele) lhe junta uma password.
+// SCR-002: an account that already exists (e.g. OAuth-only) can never be opened by
+// whoever creates a password with the same email. Only the email owner (link sent
+// to their inbox) can add a password to it.
 const OAUTH_USER = {
   id: 'victim',
   email: 'victim@example.test',
@@ -97,13 +97,13 @@ describe('PasswordAuthService account takeover guards', () => {
       email: OAUTH_USER.email,
     });
     expect(passwordLink.send).toHaveBeenCalledWith(OAUTH_USER);
-    // Nenhuma credencial nova com a password de quem fez o pedido.
+    // No new credential with the password of whoever made the request.
     expect(clients.anon.auth.signUp).not.toHaveBeenCalled();
   });
 
   it('answers without waiting for the email to be sent', async () => {
     const { service, passwordLink } = setup(OAUTH_USER, 1);
-    // SMTP pendurado (ex: porta bloqueada): o registo responde na mesma.
+    // Hung SMTP (e.g. blocked port): signup still responds.
     passwordLink.send.mockReturnValue(new Promise<void>(() => undefined));
     await expect(
       service.registerWithPassword({
@@ -201,7 +201,7 @@ describe('PasswordAuthService password link', () => {
   it('forgot password on an account without a password sends the link', async () => {
     const { service, clients, passwordLink } = setup(OAUTH_USER, 1);
     await service.forgotPassword(OAUTH_USER.email);
-    // O envio corre em background (S-11): deixa a fila de promessas esvaziar.
+    // The send runs in the background (S-11): let the promise queue drain.
     await new Promise((resolve) => setImmediate(resolve));
     expect(passwordLink.send).toHaveBeenCalledWith(OAUTH_USER);
     expect(clients.admin.auth.admin.generateLink).not.toHaveBeenCalled();

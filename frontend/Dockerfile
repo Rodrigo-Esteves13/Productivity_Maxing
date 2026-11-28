@@ -6,10 +6,10 @@ RUN npm ci
 
 COPY . .
 
-# O Vite "cozinha" as variáveis VITE_* dentro do bundle no momento do build -
-# ao contrário do backend, isto NÃO pode vir de uma env var passada em
-# runtime ao container (nessa altura já é tarde, o JS já está compilado).
-# Por isso entra como build arg, definido no docker-compose.yml em
+# Vite "bakes" the VITE_* variables into the bundle at build time:
+# unlike the backend, this CANNOT come from an env var passed to the
+# container at runtime (by then it is too late, the JS is already compiled).
+# So it comes in as a build arg, defined in docker-compose.yml under
 # services.frontend.build.args.
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL

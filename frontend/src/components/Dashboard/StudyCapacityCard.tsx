@@ -9,16 +9,16 @@ import { useI18n } from '../../i18n/useI18n';
 
 const WINDOW_DAYS = 7;
 
-// Resumo do plano de estudo no Dashboard: diz, num relance, se a carga
-// dos próximos 7 dias cabe no tempo livre (aulas, trabalho, deslocações e
-// horas de sono já descontadas) ou se é preciso overtime. O detalhe por
-// dia e por task vive na página Schedule.
+// Summary of the study plan on the Dashboard: says, at a glance, whether the load
+// of the next 7 days fits in free time (classes, work, commutes and
+// sleep hours already subtracted) or whether overtime is needed. The detail per
+// day and per task lives on the Schedule page.
 export default function StudyCapacityCard() {
   const { t } = useI18n();
   const { plan, isLoading, error } = useStudyPlan(WINDOW_DAYS);
 
-  // Sem dados (a carregar, erro ou nada por fazer) o cartão não ocupa
-  // espaço: um buraco no layout é pior do que não mostrar nada.
+  // With no data (loading, error or nothing to do) the card takes no
+  // space: a gap in the layout is worse than showing nothing.
   if (isLoading || error || !plan || plan.summary.status === 'no_work') return null;
 
   const { summary, dailyLimitMinutes } = plan;

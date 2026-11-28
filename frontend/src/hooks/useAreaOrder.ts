@@ -18,15 +18,16 @@ const CODEC: PersistedCodec<string[]> = {
   serialize: (order) => (order.length === 0 ? null : JSON.stringify(order)),
 };
 
-// Ordem manual das Areas, so neste browser e por conta (mesmo padrao do
-// useTasksTableColumnOrder). Usada na pagina Areas (onde se arrasta) e nos
-// seletores de Area do formulario de task e dos filtros do Dashboard.
+// Manual order of the Areas, only in this browser and per account (same
+// pattern as useTasksTableColumnOrder). Used on the Areas page (where you
+// drag) and in the Area selectors of the task form and the Dashboard
+// filters.
 export function useAreaOrder() {
   const [order, setOrder] = usePersistedState(accountStorageKey(ACCOUNT_SCOPED_KEYS.areaOrder), CODEC);
 
   const sortAreas = useCallback(<T extends { id: string }>(items: T[]) => sortByAreaOrder(items, order), [order]);
 
-  // `currentIds`: todas as Areas pela ordem em que estao a ser mostradas.
+  // `currentIds`: all Areas in the order they are being shown.
   const moveArea = useCallback((currentIds: string[], draggedId: string, targetId: string) => {
     setOrder(moveAreaId(currentIds, draggedId, targetId));
   }, [setOrder]);

@@ -1,6 +1,6 @@
-// Mesma regra do backend (roundInterimGrade em grade-average.util.ts): com a
-// opcao roundInterimGrades do programa, cada nota real lancada conta
-// arredondada ao inteiro (15.5 conta como 16). Sem a opcao, fica igual.
+// Same rule as the backend (roundInterimGrade in grade-average.util.ts): with the
+// program option roundInterimGrades, each real grade entered counts
+// rounded to the integer (15.5 counts as 16). Without the option, unchanged.
 export function roundInterimGrade(grade: number, roundInterimGrades: boolean): number {
   return roundInterimGrades ? Math.round(grade) : grade;
 }

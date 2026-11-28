@@ -9,13 +9,13 @@ import { toDateKey } from '../lib/dateKey';
 import { todayUtcAnchored } from '../lib/weekDates';
 import type { StudyPlanSuggestion, Task } from '../types/models';
 
-// So o dia de hoje: o plano de estudo e o pedido mais pesado, e aqui so
-// interessam os blocos de hoje.
+// Only today: the study plan is the heaviest request, and here only
+// today's blocks matter.
 const STUDY_PLAN_DAYS = 1;
 
-// O cartao "Hoje" e o resumo diario montam ao mesmo tempo no Dashboard e
-// pedem exatamente o mesmo (F-09): partilham um so resultado durante 30 s.
-// Qualquer escrita limpa a cache (ver mutationInvalidation.ts).
+// The "Today" card and the daily digest mount at the same time on the Dashboard
+// and request exactly the same (F-09): they share a single result for 30 s.
+// Any write clears the cache (see mutationInvalidation.ts).
 const TODAY_FRESH_MS = 30_000;
 
 export interface TodayOverview {
@@ -33,7 +33,7 @@ const TODAY_QUERY: QueryOptions<TodayOverview> = {
 const valueOr = <T,>(result: PromiseSettledResult<T>, fallback: T): T =>
   result.status === 'fulfilled' ? result.value : fallback;
 
-// Tudo falhou: nao fica em cache (o proximo pedido tenta de novo).
+// Everything failed: not cached (the next request tries again).
 class TodayOverviewUnavailable extends Error {}
 
 async function fetchTodayOverview(dateKey: string, signal: AbortSignal): Promise<TodayOverview> {
@@ -48,7 +48,7 @@ async function fetchTodayOverview(dateKey: string, signal: AbortSignal): Promise
   }
   return {
     dueToday: valueOr(due, []),
-    // Aula desmarcada (professor faltou) nao entra no "hoje".
+    // Cancelled class (teacher was absent) does not go into "today".
     agenda: mergeAgenda(
       valueOr(classes, []).filter((c) => !c.cancelled),
       valueOr(shifts, []),
@@ -57,16 +57,16 @@ async function fetchTodayOverview(dateKey: string, signal: AbortSignal): Promise
   };
 }
 
-// Marca "ainda nao correu" (undefined e null sao chaves validas).
+// "Not run yet" marker (undefined and null are valid keys).
 const NOT_RUN = Symbol('not-run');
 
-// Dados do cartao "Hoje": tasks que vencem hoje (/tasks/today), aulas e
-// turnos de hoje e os blocos de estudo do plano. Cada parte e best-effort:
-// se uma falhar o cartao mostra as outras; se falharem todas fica null e o
-// cartao nao aparece (como o StudyCapacityCard).
-// `refreshKey` (opcional): quando muda, volta a pedir em silencio (o cartao
-// mantem o que tinha), sempre a rede. O digest diario nao o passa: so le uma
-// vez, e reaproveita o pedido do cartao.
+// Data of the "Today" card: tasks due today (/tasks/today), today's classes and
+// shifts and the study blocks of the plan. Each part is best-effort:
+// if one fails the card shows the others; if all fail it stays null and the
+// card does not show (like StudyCapacityCard).
+// `refreshKey` (optional): when it changes, requests again silently (the card
+// keeps what it had), always from the network. The daily digest does not pass it:
+// it only reads once, and reuses the card's request.
 export function useTodayOverview(refreshKey?: string | null) {
   const [overview, setOverview] = useState<TodayOverview | null>(null);
   const lastKey = useRef<string | null | undefined | typeof NOT_RUN>(NOT_RUN);
@@ -74,8 +74,8 @@ export function useTodayOverview(refreshKey?: string | null) {
   useEffect(() => {
     const controller = new AbortController();
     const dateKey = toDateKey(todayUtcAnchored());
-    // Primeira leitura (ou a mesma chave outra vez, ex: StrictMode): pode
-    // vir da cache. Chave nova: os dados mudaram, vai a rede.
+    // First read (or the same key again, e.g. StrictMode): may come from the
+    // cache. New key: the data changed, goes to the network.
     const force = lastKey.current !== NOT_RUN && lastKey.current !== refreshKey;
     lastKey.current = refreshKey;
     cachedQuery(`today|${dateKey}`, (signal) => fetchTodayOverview(dateKey, signal), TODAY_QUERY, {
@@ -86,7 +86,7 @@ export function useTodayOverview(refreshKey?: string | null) {
         if (!controller.signal.aborted) setOverview(result);
       },
       () => {
-        // Falhou tudo ou foi cancelado: fica o que havia.
+        // Everything failed or was cancelled: keeps what was there.
       },
     );
     return () => controller.abort();

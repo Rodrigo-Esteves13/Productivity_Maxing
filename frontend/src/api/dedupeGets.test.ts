@@ -31,7 +31,7 @@ describe('dedupeGets', () => {
     const [a, b] = await Promise.all([first, second]);
     expect(network).toHaveBeenCalledTimes(1);
     expect(a.data).toBe('"/heatmap"');
-    // Cada um com a sua resposta e o seu config.
+    // Each with its own response and config.
     expect(a).not.toBe(b);
   });
 
@@ -78,7 +78,7 @@ describe('dedupeGets', () => {
     expect(signals[0]?.aborted).toBe(true);
     await expect(a).rejects.toSatisfy(isCancel);
     await expect(b).rejects.toSatisfy(isCancel);
-    // O pedido seguinte ja nao se junta ao cancelado.
+    // The next request no longer joins the cancelled one.
     void adapter(request('/tasks'));
     expect(network).toHaveBeenCalledTimes(2);
   });

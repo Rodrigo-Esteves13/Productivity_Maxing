@@ -17,7 +17,7 @@ export default function EstimationAccuracyCard() {
   const { t } = useI18n();
   const [data, setData] = useState<EstimationAccuracy | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  // Concluir uma task ou gravar sessoes (tempo real) muda a precisao.
+  // Completing a task or saving sessions (real time) changes the accuracy.
   const refreshKey = useStudyDataKey(PLAN_DOMAINS);
 
   useEffect(() => {

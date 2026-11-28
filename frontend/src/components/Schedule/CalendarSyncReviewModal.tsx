@@ -20,7 +20,7 @@ const ACTION_CLASS: Record<SyncAction, string> = {
 
 function Summary({ preview }: { preview: SchedulePreview }) {
   const { t } = useI18n();
-  // Por ordem de ocorrencia (dia e hora), nao pela ordem em que o servidor as calculou.
+  // By order of occurrence (day and time), not the order the server computed them.
   const sortedItems = [...preview.items].sort(
     (a, b) => a.date.localeCompare(b.date) || a.startMinutes - b.startMinutes,
   );
@@ -68,15 +68,15 @@ function Summary({ preview }: { preview: SchedulePreview }) {
   );
 }
 
-// Montado uma vez na app (AppRouter): abre sozinho quando algo que o
-// calendário devia refletir mudou, e pede Confirm ou Deny. Ao contrário de
-// um botão "Check changes" + "Sync now", não depende de a pessoa se lembrar.
+// Mounted once in the app (AppRouter): opens on its own when something the
+// calendar should reflect changed, and asks Confirm or Deny. Unlike
+// a "Check changes" + "Sync now" button, it does not depend on the person remembering.
 export default function CalendarSyncReviewModal() {
   const { isAuthenticated } = useAuth();
-  // So monta o hook com sessao: ele pede GET /calendar/status ao montar, e
-  // sem sessao o 401 passava pelo interceptor do api/client.ts, que manda
-  // para /login - um visitante em /terms era levado para o login. (E a
-  // cache de useCalendarStatus ficava com `false` ate recarregar.)
+  // Only mounts the hook with a session: it requests GET /calendar/status on mount, and
+  // without a session the 401 went through the api/client.ts interceptor, which sends
+  // to /login. A visitor on /terms was taken to login. (And the
+  // useCalendarStatus cache stayed `false` until reload.)
   return isAuthenticated ? <CalendarSyncReview /> : null;
 }
 
@@ -93,7 +93,7 @@ function CalendarSyncReview() {
   return (
     <Modal
       isOpen
-      // Esc e clique no fundo contam como Deny, exceto enquanto escreve.
+      // Esc and backdrop click count as Deny, except while writing.
       onClose={() => !isBusy && deny()}
       title={t('ui.updateGoogleCalendar')}
     >

@@ -1,19 +1,19 @@
 import type { LanguageCode } from '../i18n/languages';
 
-// Numeros de emergencia e de apoio (saude mental, intoxicacoes, linha de
-// saude) por pais. So entram numeros confirmados numa fonte oficial ou em
-// varias fontes publicas; na duvida, fica de fora. Numeros e horarios
-// mudam: rever SUPPORT_LINES_REVIEWED_AT periodicamente.
+// Emergency and support numbers (mental health, poisoning, health
+// line) by country. Only numbers confirmed in an official source or in
+// several public sources are included; when in doubt, left out. Numbers and hours
+// change: review SUPPORT_LINES_REVIEWED_AT periodically.
 export const SUPPORT_LINES_REVIEWED_AT = '2026-10-24';
 
-// Diretorio internacional de linhas de apoio, para paises fora da lista.
+// International directory of support lines, for countries not on the list.
 export const INTERNATIONAL_HELPLINES_URL = 'https://findahelpline.com';
 
 export type SupportLineKind = 'EMERGENCY' | 'MENTAL_HEALTH' | 'POISON' | 'HEALTH_ADVICE';
 
 export interface SupportLine {
   kind: SupportLineKind;
-  // Nome proprio do servico (nao se traduz).
+  // Proper name of the service (not translated).
   name: string;
   number: string;
 }
@@ -85,8 +85,8 @@ export const SUPPORT_LINES: Record<string, SupportLine[]> = {
 
 export const SUPPORT_COUNTRIES = Object.keys(SUPPORT_LINES);
 
-// Pais por defeito sem pedir a localizacao: a regiao das linguas do browser
-// (ex: "pt-BR"), senao o pais mais provavel da lingua da app.
+// Default country without asking for location: the region of the browser languages
+// (e.g. "pt-BR"), otherwise the most likely country for the app language.
 const COUNTRY_BY_LANGUAGE: Record<LanguageCode, string> = {
   en: 'GB',
   pt: 'PT',
@@ -106,5 +106,5 @@ export function guessSupportCountry(lang: LanguageCode, browserLanguages: readon
   return COUNTRY_BY_LANGUAGE[lang];
 }
 
-// "tel:" sem espacos nem hifens.
+// "tel:" without spaces or hyphens.
 export const telHref = (number: string) => `tel:${number.replace(/[^\d+]/g, '')}`;

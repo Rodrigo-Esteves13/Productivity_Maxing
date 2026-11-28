@@ -1,7 +1,7 @@
 import type { GradeAggregationKind } from './grade-components.constants';
 
-// Funcoes puras (sem BD): juntam as notas de um componente numa so nota e
-// convertem componentes em "itens avaliados" para as medias da cadeira.
+// Pure functions (no DB): combine the grades of a component into a single grade and
+// convert components into "assessed items" for the course averages.
 
 function mean(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -12,12 +12,12 @@ function round2(value: number): number {
 }
 
 /**
- * Nota de um componente a partir das notas das suas entradas.
- * - AVERAGE: media de todas.
- * - BEST_OF: media das `bestOfCount` melhores (sem `bestOfCount`, todas).
- * - DROP_LOWEST: media sem a pior (com 1 so entrada, essa entrada).
- * Sem entradas -> null (nao entra nas medias: um 0 inventado puxaria a
- * media para baixo).
+ * Grade of a component from the grades of its entries.
+ * - AVERAGE: average of all.
+ * - BEST_OF: average of the `bestOfCount` best (without `bestOfCount`, all).
+ * - DROP_LOWEST: average without the worst (with only 1 entry, that entry).
+ * No entries -> null (not included in averages: a made-up 0 would pull the
+ * average down).
  */
 export function computeComponentGrade(
   grades: number[],
@@ -64,9 +64,9 @@ export interface ComponentGradedItem {
 }
 
 /**
- * Componentes -> itens com o mesmo formato das tasks avaliadas
- * (realGrade + weightPercentage), prontos para computeWeightedAverage.
- * Componentes sem notas ficam de fora.
+ * Components -> items in the same format as graded tasks
+ * (realGrade + weightPercentage), ready for computeWeightedAverage.
+ * Components without grades are left out.
  */
 export function componentsToGradedItems(
   components: ComponentForAverage[],

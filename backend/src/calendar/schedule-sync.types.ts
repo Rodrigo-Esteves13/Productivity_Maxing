@@ -7,15 +7,15 @@ export type ScheduleEventKind =
   | 'study_overtime'
   | 'holiday';
 
-// Um evento que DEVIA existir no Google Calendar, calculado a partir do
-// horário, dos turnos e do plano de estudo.
+// An event that SHOULD exist in Google Calendar, computed from the
+// timetable, the shifts and the study plan.
 export interface DesiredEvent {
-  // Identidade estável entre syncs (nunca o id da Google): é o que permite
-  // saber se um evento já foi criado por nós, e atualizá-lo em vez de o
-  // duplicar.
+  // Stable identity across syncs (never the Google id): it is what makes it
+  // possible to know whether we already created an event, and to update it
+  // instead of duplicating it.
   sourceKey: string;
   kind: ScheduleEventKind;
-  date: string; // YYYY-MM-DD, hora de Lisboa
+  date: string; // YYYY-MM-DD, Lisbon time
   startMinutes: number;
   endMinutes: number;
   title: string;
@@ -24,7 +24,7 @@ export interface DesiredEvent {
   contentHash: string;
 }
 
-// Linha de CalendarSyncedEvent, já com a data como chave de dia.
+// CalendarSyncedEvent row, with the date already as a day key.
 export interface ExistingSyncedEvent {
   id: string;
   sourceKey: string;
@@ -45,7 +45,7 @@ export interface SyncDiff {
 
 export type SyncAction = 'create' | 'update' | 'remove';
 
-// Uma linha do modal de confirmação: o que vai acontecer a que evento.
+// One line of the confirmation modal: what will happen to which event.
 export interface SyncPreviewItem {
   action: SyncAction;
   title: string;
@@ -59,11 +59,11 @@ export interface SyncPreview {
   update: number;
   remove: number;
   unchanged: number;
-  // false quando o nº de alterações excede o limite por sync.
+  // false when the number of changes exceeds the per sync limit.
   withinLimit: boolean;
   days: number;
-  // Primeiros MAX_PREVIEW_ITEMS eventos afetados, por data; o resto só
-  // aparece em `hiddenCount` (o modal não precisa de 200 linhas).
+  // First MAX_PREVIEW_ITEMS affected events, by date; the rest only
+  // show up in `hiddenCount` (the modal does not need 200 lines).
   items: SyncPreviewItem[];
   hiddenCount: number;
 }

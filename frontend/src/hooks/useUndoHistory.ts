@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// Quanto tempo sem mexer ate uma alteracao virar um passo de undo. Assim um
-// undo apaga uma "rajada" de escrita, nao uma letra de cada vez.
+// How long without activity until a change becomes an undo step. This way an
+// undo erases a typing "burst", not one letter at a time.
 const COMMIT_DELAY_MS = 600;
-// Passos guardados por entrada. Os mais antigos caem.
+// Steps kept per entry. The oldest ones drop off.
 const HISTORY_LIMIT = 100;
 
 type Snapshot = Record<string, unknown>;
 
-// Igualdade por campo (referencia). Os setters do rascunho repoem as mesmas
-// referencias, por isso um undo nao conta como uma alteracao nova.
+// Per-field equality (reference). The draft setters restore the same
+// references, so an undo does not count as a new change.
 function sameSnapshot(a: Snapshot, b: Snapshot): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
 }
 
-// Historico de undo/redo para um rascunho (objeto memoizado com os campos).
-// `apply` repoe um snapshot no rascunho. `resetKey` limpa o historico
-// (trocar de entrada nao pode desfazer para a entrada anterior).
+// Undo/redo history for a draft (memoized object with the fields).
+// `apply` restores a snapshot into the draft. `resetKey` clears the history
+// (switching entry must not undo into the previous entry).
 export function useUndoHistory<T extends Snapshot>(value: T, apply: (snapshot: T) => void, resetKey: string) {
   const pastRef = useRef<T[]>([]);
   const futureRef = useRef<T[]>([]);

@@ -3,11 +3,11 @@ import { flushSync } from 'react-dom';
 import { useIncrementalReveal } from './useIncrementalReveal';
 import { minVisibleForIndex } from '../lib/incrementalReveal';
 
-// Tasks desenhadas de cada vez na tabela, no quadro, na grelha e na timeline.
+// Tasks rendered at a time in the table, board, grid and timeline.
 export const TASKS_PAGE_SIZE = 50;
 
-// Ao imprimir, a lista tem de sair inteira. flushSync: o browser tira a
-// "fotografia" logo a seguir ao beforeprint.
+// When printing, the list must come out whole. flushSync: the browser takes the
+// "snapshot" right after beforeprint.
 function useIsPrinting(): boolean {
   const [isPrinting, setIsPrinting] = useState(false);
   useEffect(() => {
@@ -23,10 +23,10 @@ function useIsPrinting(): boolean {
   return isPrinting;
 }
 
-// Desenha uma lista grande aos bocados. So afeta o que aparece: selecao,
-// arrastar, atalhos, pesquisa e exportacao continuam sobre a lista completa.
-// `resetKey` (periodo, filtros, ordem) volta ao primeiro bloco; editar uma
-// task nao. `keepIndex` e uma linha que tem de continuar visivel.
+// Renders a large list in chunks. Only affects what appears: selection, drag,
+// shortcuts, search and export still work on the full list.
+// `resetKey` (period, filters, order) goes back to the first block; editing a
+// task does not. `keepIndex` is a row that must stay visible.
 export function useRevealedTasks<T>(items: T[], resetKey?: string, keepIndex = -1) {
   const { visibleCount, hasMore, showMore } = useIncrementalReveal(
     items.length,

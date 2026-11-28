@@ -5,13 +5,13 @@ import type { SortDirection } from '../../lib/sortDirection';
 interface SortDirectionButtonProps {
   direction: SortDirection;
   onToggle: () => void;
-  // Texto de ajuda para cada sentido, ex: "Nearest first" / "Furthest first".
+  // Help text for each direction, e.g. "Nearest first" / "Furthest first".
   ascLabel: string;
   descLabel: string;
 }
 
-// Botao unico que alterna crescente/decrescente. Reutilizado pela pagina
-// de Tasks (junto ao seletor Manual/Date/Priority).
+// Single button that toggles ascending/descending. Reused by the Tasks
+// page (next to the Manual/Date/Priority selector).
 export default function SortDirectionButton({ direction, onToggle, ascLabel, descLabel }: SortDirectionButtonProps) {
   const { t } = useI18n();
   const label = direction === 'asc' ? ascLabel : descLabel;

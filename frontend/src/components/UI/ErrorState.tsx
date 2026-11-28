@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n/useI18n';
 
 interface ErrorStateProps {
   message: string;
-  // Quando existe, mostra um botao "Try again" que volta a pedir os dados.
+  // When present, shows a "Try again" button that requests the data again.
   onRetry?: () => void;
 }
 

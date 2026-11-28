@@ -61,8 +61,8 @@ import {
   CLASS_GROUP_WRITES_PER_MINUTE,
 } from './class-groups.constants';
 
-// Todas as rotas exigem sessao; a pertenca a classGroup e verificada em cada
-// servico (ClassGroupAccessService), nunca so aqui.
+// All routes require a session; class group membership is checked in each
+// service (ClassGroupAccessService), never only here.
 @ApiTags('ClassGroups')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -89,12 +89,17 @@ export class ClassGroupsController {
 
   @Post()
   @Throttle(perMinute(CLASS_GROUP_WRITES_PER_MINUTE))
-  @ApiOperation({ summary: 'Creates a class. You become its class representative.' })
-  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateClassGroupDto) {
+  @ApiOperation({
+    summary: 'Creates a class. You become its class representative.',
+  })
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateClassGroupDto,
+  ) {
     return this.classGroups.create(user.id, dto);
   }
 
-  // Rotas literais antes das rotas com :id.
+  // Literal routes before the routes with :id.
   @Get('search')
   @ApiOperation({
     summary:
@@ -114,7 +119,7 @@ export class ClassGroupsController {
     return this.classGroups.join(user.id, dto.code);
   }
 
-  // Convites diretos: rotas literais antes de ':id'.
+  // Direct invites: literal routes before ':id'.
   @Get('invites')
   @ApiOperation({ summary: 'Your pending class invites.' })
   listInvites(@CurrentUser() user: AuthenticatedUser) {
@@ -168,7 +173,8 @@ export class ClassGroupsController {
   @Patch(':id')
   @Throttle(perMinute(CLASS_GROUP_WRITES_PER_MINUTE))
   @ApiOperation({
-    summary: 'Renames the class or changes its settings (class representative).',
+    summary:
+      'Renames the class or changes its settings (class representative).',
   })
   update(
     @CurrentUser() user: AuthenticatedUser,
@@ -193,7 +199,8 @@ export class ClassGroupsController {
   @Post(':id/invite-code')
   @Throttle(perMinute(CLASS_GROUP_WRITES_PER_MINUTE))
   @ApiOperation({
-    summary: 'Replaces the invite code; the old one stops working (class representative).',
+    summary:
+      'Replaces the invite code; the old one stops working (class representative).',
   })
   regenerateInviteCode(
     @CurrentUser() user: AuthenticatedUser,
@@ -227,7 +234,10 @@ export class ClassGroupsController {
 
   @Put(':id/representative')
   @Throttle(perMinute(CLASS_GROUP_WRITES_PER_MINUTE))
-  @ApiOperation({ summary: 'Makes another member the class representative (class representative).' })
+  @ApiOperation({
+    summary:
+      'Makes another member the class representative (class representative).',
+  })
   transferRepresentative(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -236,7 +246,7 @@ export class ClassGroupsController {
     return this.classGroups.transferRepresentative(user.id, id, dto);
   }
 
-  // Avisos
+  // Announcements
 
   @Get(':id/announcements')
   @ApiOperation({ summary: 'Latest announcements (members only).' })
@@ -250,7 +260,8 @@ export class ClassGroupsController {
   @Post(':id/announcements')
   @Throttle(perMinute(CLASS_GROUP_WRITES_PER_MINUTE))
   @ApiOperation({
-    summary: 'Posts an announcement and notifies members (class representative).',
+    summary:
+      'Posts an announcement and notifies members (class representative).',
   })
   createAnnouncement(
     @CurrentUser() user: AuthenticatedUser,
@@ -271,7 +282,7 @@ export class ClassGroupsController {
     return this.announcements.remove(user.id, id, announcementId);
   }
 
-  // Notas da classGroup
+  // Class group notes
 
   @Get(':id/notes')
   @ApiOperation({ summary: 'Class notes, most recently changed first.' })
@@ -320,7 +331,9 @@ export class ClassGroupsController {
 
   @Delete(':id/notes/:noteId')
   @Throttle(perMinute(CLASS_GROUP_WRITES_PER_MINUTE))
-  @ApiOperation({ summary: 'Deletes a class note (class representative or author).' })
+  @ApiOperation({
+    summary: 'Deletes a class note (class representative or author).',
+  })
   removeNote(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -329,7 +342,7 @@ export class ClassGroupsController {
     return this.notes.remove(user.id, id, noteId);
   }
 
-  // Ficheiros
+  // Files
 
   @Get(':id/files')
   @ApiOperation({ summary: 'Class files with short-lived download URLs.' })
@@ -361,7 +374,9 @@ export class ClassGroupsController {
 
   @Delete(':id/files/:fileId')
   @Throttle(perMinute(CLASS_GROUP_WRITES_PER_MINUTE))
-  @ApiOperation({ summary: 'Deletes a file (class representative or uploader).' })
+  @ApiOperation({
+    summary: 'Deletes a file (class representative or uploader).',
+  })
   removeFile(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -370,7 +385,7 @@ export class ClassGroupsController {
     return this.files.remove(user.id, id, fileId);
   }
 
-  // Pacotes de tasks partilhados com a classGroup
+  // Task packs shared with the class group
 
   @Get(':id/packs')
   @ApiOperation({ summary: 'Task packs shared with the class.' })
@@ -409,7 +424,7 @@ export class ClassGroupsController {
     return this.packs.unshare(user.id, id, linkId);
   }
 
-  // Prazos da classGroup (frequencias, trabalhos) que cada um junta as tasks
+  // Class group deadlines (midterm tests, assignments) each one adds to their tasks
 
   @Get(':id/deadlines')
   @ApiOperation({ summary: 'Upcoming class deadlines.' })
@@ -472,7 +487,7 @@ export class ClassGroupsController {
     return this.deadlines.adopt(user.id, id, deadlineId, dto);
   }
 
-  // Licenciatura partilhada (estrutura do Grades, sem notas)
+  // Shared degree (Grades structure, without grades)
 
   @Get(':id/programs')
   @ApiOperation({ summary: 'Degree programs shared with the class.' })
@@ -522,7 +537,7 @@ export class ClassGroupsController {
     return this.programs.import(user.id, id, linkId);
   }
 
-  // Horario partilhado (cada membro escolhe; desligado por defeito)
+  // Shared timetable (each member chooses; off by default)
 
   @Get(':id/schedule')
   @ApiOperation({
@@ -562,7 +577,7 @@ export class ClassGroupsController {
     return this.schedule.copySubject(user.id, id, dto.subject);
   }
 
-  // Cadeiras do caderno publicadas pelos membros
+  // Notebook courses published by members
 
   @Get(':id/linked-areas')
   @ApiOperation({ summary: 'Notebook subjects members shared with the class.' })

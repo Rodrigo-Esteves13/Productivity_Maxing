@@ -2,12 +2,13 @@ import { useState, type DragEvent } from 'react';
 import TaskCard from './TaskCard';
 import ShowMoreTasksButton from '../UI/ShowMoreTasksButton';
 import { useRevealedTasks } from '../../hooks/useRevealedTasks';
-import { useI18n } from '../../i18n/useI18n';
+import SelectShownCheckbox from './SelectShownCheckbox';
+import { useIsSelectingTasks, useTaskSelectionContext } from '../../context/taskSelectionContext';
 import type { Task, Area } from '../../types/models';
 
 interface TaskGridProps {
   tasks: Task[];
-  // Muda com periodo, filtros e ordem: volta aos primeiros cartoes.
+  // Changes with period, filters and order: goes back to the first cards.
   resetKey?: string;
   onSelect: (task: Task) => void;
   onReschedule?: (e: React.MouseEvent | null, task: Task) => void;
@@ -16,22 +17,16 @@ interface TaskGridProps {
   areas?: Area[];
   onMoveArea?: (task: Task, areaId: string) => void;
   onTogglePin?: (task: Task) => void;
-  // Chamado com a sequência completa de IDs já na nova ordem, assim que
-  // um drag termina num alvo diferente do de origem - ver
-  // useTasksPage.reorderTasksInState, que trata do optimistic update e
-  // do PATCH /tasks/reorder. NOTA: como o card inteiro fica draggable
-  // (não há um "handle" dedicado), arrastar a partir de um controlo
-  // interativo do card (o select de Area, o botão de pin) pode competir
-  // com o clique nesse controlo em alguns browsers - aceitável para v1,
-  // mas se isso incomodar no uso real, a solução é mover `draggable`
-  // para um pequeno ícone de "arrastar" dentro do TaskCard em vez do
-  // wrapper inteiro.
+  // Called with the full sequence of IDs already in the new order, as soon
+  // as a drag ends on a target different from the source. See
+  // useTasksPage.reorderTasksInState, which handles the optimistic update
+  // and the PATCH /tasks/reorder. NOTE: since the whole card is draggable
+  // (there is no dedicated "handle"), dragging from an interactive control
+  // of the card (the Area select, the pin button) may compete with the
+  // click on that control in some browsers. Acceptable for v1, but if it
+  // is annoying in real use, the fix is to move `draggable` to a small
+  // "drag" icon inside TaskCard instead of the whole wrapper.
   onReorder?: (orderedIds: string[]) => void;
-  // Selecao multipla (as tres juntas). "Selecionar tudo" so apanha os
-  // cartoes desenhados, nunca os que estao atras do "mostrar mais".
-  selectedIds?: Set<string>;
-  onToggleSelect?: (id: string) => void;
-  onToggleSelectMany?: (ids: string[]) => void;
 }
 
 export default function TaskGrid({
@@ -45,19 +40,18 @@ export default function TaskGrid({
   onMoveArea,
   onTogglePin,
   onReorder,
-  selectedIds,
-  onToggleSelect,
-  onToggleSelectMany,
 }: TaskGridProps) {
-  const { t } = useI18n();
+  const selection = useTaskSelectionContext();
+  const isSelecting = useIsSelectingTasks();
+  const canDrag = Boolean(onReorder) && !isSelecting;
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const { visible, remaining, showMore } = useRevealedTasks(tasks, resetKey);
 
-  // Mesmo algoritmo (remover + inserir antes do alvo) do reorderColumns
-  // em useTasksTableColumnOrder.ts, só que aqui a lista reordenada é
-  // logo mandada para fora via onReorder - este componente não guarda
-  // ordem nenhuma a mais, tasks[] (vindo do pai) já é a fonte da verdade.
+  // Same algorithm (remove + insert before the target) as reorderColumns
+  // in useTasksTableColumnOrder.ts, except that here the reordered list is
+  // immediately sent out through onReorder. This component keeps no extra
+  // order, tasks[] (from the parent) is already the source of truth.
   const handleDrop = (targetId: string) => (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (onReorder && draggedId && draggedId !== targetId) {
@@ -73,37 +67,25 @@ export default function TaskGrid({
 
   const handleDragStart = (id: string) => (e: DragEvent<HTMLDivElement>) => {
     setDraggedId(id);
-    // Firefox exige um setData para o drag sequer começar - o valor em si
-    // nunca é lido de volta, onDrop usa o estado do componente (draggedId).
+    // Firefox requires a setData for the drag to even start. The value
+    // itself is never read back, onDrop uses the component state (draggedId).
     e.dataTransfer.setData('text/plain', id);
     e.dataTransfer.effectAllowed = 'move';
   };
 
   const handleDragOver = (id: string) => (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault(); // obrigatório para onDrop disparar
+    e.preventDefault(); // required for onDrop to fire
     if (id !== dragOverId) setDragOverId(id);
   };
 
-  const allShownSelected = visible.length > 0 && visible.every((task) => selectedIds?.has(task.id));
-
   return (
     <>
-    {onToggleSelectMany && (
-      <label className="print-hide mb-3 inline-flex cursor-pointer select-none items-center gap-2 text-sm text-neutral-400 pointer-coarse:min-h-11">
-        <input
-          type="checkbox"
-          checked={allShownSelected}
-          onChange={() => onToggleSelectMany(visible.map((task) => task.id))}
-          className="h-4 w-4 cursor-pointer accent-violet-500"
-        />
-        {t('f7Tasks.selectShown', { count: visible.length })}
-      </label>
-    )}
+    <SelectShownCheckbox tasks={visible} className="mb-3" />
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {visible.map((task) => (
         <div
           key={task.id}
-          draggable={!!onReorder}
+          draggable={canDrag}
           onDragStart={handleDragStart(task.id)}
           onDragOver={handleDragOver(task.id)}
           onDrop={handleDrop(task.id)}
@@ -111,7 +93,7 @@ export default function TaskGrid({
             setDraggedId(null);
             setDragOverId(null);
           }}
-          className={`rounded-xl transition-[opacity,box-shadow] duration-[var(--duration-quick)] ease-smooth-out h-full ${onReorder ? 'cursor-grab active:cursor-grabbing' : ''} ${
+          className={`rounded-xl transition-[opacity,box-shadow] duration-[var(--duration-quick)] ease-smooth-out h-full ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''} ${
             dragOverId === task.id && draggedId !== task.id
               ? 'ring-2 ring-violet-500/60'
               : ''
@@ -126,8 +108,8 @@ export default function TaskGrid({
             areas={areas}
             onMoveArea={onMoveArea}
             onTogglePin={onTogglePin}
-            isSelected={selectedIds?.has(task.id)}
-            onToggleSelect={onToggleSelect}
+            isSelected={selection?.selectedIds.has(task.id)}
+            onToggleSelect={selection?.toggleSelect}
           />
         </div>
       ))}

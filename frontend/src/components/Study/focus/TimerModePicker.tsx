@@ -19,8 +19,8 @@ interface TimerModePickerProps {
 const sameAs = (a: TimerPlan | null, b: TimerPlan) =>
   a !== null && a.focusMinutes === b.focusMinutes && a.breakMinutes === b.breakMinutes;
 
-// Escolha do modo: cronometro livre (conta para cima) ou bloco com fim
-// (conta para baixo, com pausa a seguir).
+// Mode choice: free stopwatch (counts up) or block with an end
+// (counts down, with a break after).
 export default function TimerModePicker({ value, onChange }: TimerModePickerProps) {
   const { t } = useI18n();
   const [isCustom, setIsCustom] = useState(false);

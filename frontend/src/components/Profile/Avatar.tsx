@@ -5,7 +5,7 @@ interface AvatarProps {
   avatarUrl?: string | null;
   alt?: string;
   size?: 'sm' | 'md' | 'lg';
-  // Classes extra da moldura (ex: nivel do avatar).
+  // Extra classes for the frame (e.g. avatar level).
   ringClass?: string;
 }
 

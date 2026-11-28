@@ -1,4 +1,4 @@
-// Tipos do relatorio da verificacao de um quiz importado.
+// Types of the check report of an imported quiz.
 
 import type { Quiz } from './quizFormat';
 

@@ -7,9 +7,9 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { AccountGuardService } from './account-guard.service';
 import type { SecurityLogsService } from '../../security-logs/security-logs.service';
 
-// S-10: cada desafio de login 2FA aceita MAX_CHALLENGE_ATTEMPTS tentativas.
-// Esgotadas, o desafio morre (e preciso a password outra vez) e fica uma
-// linha no SecurityLog.
+// S-10: each 2FA login challenge accepts MAX_CHALLENGE_ATTEMPTS attempts. Once
+// exhausted, the challenge dies (the password is needed again) and a row is added
+// to the SecurityLog.
 const RECOVERY_CODE = 'abcde-12345';
 const WRONG_CODE = 'fffff-00000';
 const EXPIRED_MESSAGE = 'Login expired. Please sign in again.';

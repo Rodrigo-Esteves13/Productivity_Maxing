@@ -1,12 +1,12 @@
-// Acoes em massa feitas com os endpoints de um so registo.
+// Bulk actions done with the single record endpoints.
 
-// Pedidos em simultaneo em cada lote.
+// Simultaneous requests in each batch.
 export const BATCH_CONCURRENCY = 5;
-// Registos por acao com um pedido cada: fica abaixo dos limites por minuto do
-// backend (60 escritas de flashcards, 100 por rota no resto).
+// Records per action with one request each: stays below the backend per minute
+// limits (60 flashcard writes, 100 per route for the rest).
 export const BULK_ACTION_MAX = 50;
-// Tasks apagadas em massa que ainda tem "Anular": o TASK_BULK_MAX do backend
-// (a reposicao vai em lotes por POST /tasks/bulk-restore).
+// Bulk deleted tasks that still have "Undo": the backend TASK_BULK_MAX
+// (the restore goes in batches through POST /tasks/bulk-restore).
 export const TASK_UNDO_MAX = 200;
 
 export interface BatchOutcome<T, R> {
@@ -14,7 +14,7 @@ export interface BatchOutcome<T, R> {
   failed: T[];
 }
 
-// Corre `run` por cada item, `size` de cada vez. Uma falha nao para o resto.
+// Runs `run` for each item, `size` at a time. One failure does not stop the rest.
 export async function settleInBatches<T, R>(
   items: readonly T[],
   run: (item: T) => Promise<R>,

@@ -1,11 +1,12 @@
 import Skeleton from './Skeleton';
 import { useI18n } from '../../i18n/useI18n';
 
-// Larguras fixas (classes estaticas para o Tailwind as encontrar).
+// Fixed widths (static classes so Tailwind can find them).
 const WIDTHS = ['w-full', 'w-5/6', 'w-2/3'];
 
-// Placeholder de texto/lista para dentro de cartoes e seccoes. Substitui o
-// "Loading..." de texto: mostra a forma do conteudo e mantem a altura estavel.
+// Text/list placeholder for inside cards and sections. Replaces the
+// "Loading..." text: shows the shape of the content and keeps the height
+// stable.
 export default function LinesSkeleton({ lines = 3, className = '' }: { lines?: number; className?: string }) {
   const { t } = useI18n();
   return (

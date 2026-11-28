@@ -1,13 +1,13 @@
 import { foldText } from './textSearch';
 
-// Filtro de lista por texto livre, sem diferenca entre maiusculas e acentos.
-// Varias palavras na pesquisa tem de aparecer todas (em qualquer campo).
+// Free text list filter, ignoring case and accents.
+// Several words in the search must all appear (in any field).
 
 export function splitQuery(query: string): string[] {
   return foldText(query).split(/\s+/).filter(Boolean);
 }
 
-/** true se todas as palavras da pesquisa aparecem em algum dos campos. */
+/** true if all search words appear in some of the fields. */
 export function matchesQuery(query: string, fields: ReadonlyArray<string | null | undefined>): boolean {
   const words = splitQuery(query);
   if (words.length === 0) return true;
@@ -15,7 +15,7 @@ export function matchesQuery(query: string, fields: ReadonlyArray<string | null 
   return words.every((word) => haystack.includes(word));
 }
 
-/** Filtra `items` pelo texto devolvido por `getFields`. Pesquisa vazia devolve a lista original. */
+/** Filters `items` by the text returned by `getFields`. An empty search returns the original list. */
 export function filterByQuery<T>(
   items: readonly T[],
   query: string,

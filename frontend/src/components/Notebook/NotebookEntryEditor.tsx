@@ -31,38 +31,38 @@ import { clearUnsavedEntryDraft, readUnsavedEntryDraft, saveUnsavedEntryDraft } 
 
 interface NotebookEntryEditorProps {
   entry: NotebookEntry;
-  // Maior classNumber já usado nesta Area (entre entradas CLASS) + 1 -
-  // calculado em Notebook.tsx a partir das entradas já carregadas, só
-  // usado como placeholder/sugestão quando o campo está vazio, nunca
-  // força o valor.
+  // Highest classNumber already used in this Area (among CLASS entries) + 1.
+  // Computed in Notebook.tsx from the entries already loaded, only
+  // used as placeholder/suggestion when the field is empty, never
+  // forces the value.
   suggestedClassNumber: number;
-  // True só na entrada acabada de criar - nada para estragar, por isso
-  // abre logo em edição em vez do modo leitura por omissão.
+  // True only on the just created entry. Nothing to break, so
+  // it opens straight in edit mode instead of the default read mode.
   startInEditMode?: boolean;
-  // Chamado pelo auto save (e por "Done"/Ctrl+S). Nunca fecha a edição.
+  // Called by auto save (and by "Done"/Ctrl+S). Never closes editing.
   onSave: (payload: NotebookEntrySavePayload) => Promise<void>;
   onDelete: () => Promise<void>;
   onUploadPhoto: (file: File) => Promise<void>;
   onDeletePhoto: (photoId: string) => Promise<void>;
   onUploadAttachment: (file: File) => Promise<void>;
   onDeleteAttachment: (attachmentId: string) => Promise<void>;
-  // Descarrega a entrada (como esta gravada) em Markdown.
+  // Downloads the entry (as saved) in Markdown.
   onExport?: () => void;
-  // Cadeiras para onde a entrada pode ir, e a mudanca em si.
+  // Courses the entry can go to, and the move itself.
   moveTargets: Area[];
   onMove: (areaId: string) => Promise<void>;
-  // Passa a usar esta versao do servidor como base (conflito resolvido).
+  // Starts using this server version as base (conflict resolved).
   onAdoptServerVersion: (entry: NotebookEntry) => void;
-  // Remonta o editor com a entrada atual (versao dos outros, copia reposta).
+  // Remounts the editor with the current entry (others' version, restored copy).
   onReopen: () => void;
-  // Uma proposta aprovada mudou a entrada no servidor: atualizar a cache.
+  // An approved proposal changed the entry on the server: update the cache.
   onProposalApplied?: () => void;
 }
 
-// Wrapper fino: só gere leitura vs edição. Abre sempre em leitura (medo de
-// mexer sem querer numa entrada só ao consultá-la). Em edição tudo é
-// gravado sozinho (useEntryAutosave); "Done" grava o que falta e volta à
-// leitura.
+// Thin wrapper: only manages read vs edit. Always opens in read mode (fear of
+// accidentally changing an entry when just consulting it). In edit mode everything is
+// saved automatically (useEntryAutosave); "Done" saves what is left and goes back to
+// read mode.
 export default function NotebookEntryEditor({
   entry,
   suggestedClassNumber,
@@ -72,8 +72,8 @@ export default function NotebookEntryEditor({
   ...handlers
 }: NotebookEntryEditorProps) {
   const [isEditing, setIsEditing] = useState(startInEditMode);
-  // Uma proposta de um editor aprovada muda titulo/notas no servidor: o
-  // formulario recebe-as aqui para o rascunho (e o auto save) as manter.
+  // An approved editor proposal changes title/notes on the server: the
+  // form receives them here so the draft (and the auto save) keeps them.
   const [applied, setApplied] = useState<{ seq: number; fields: ChangeProposalFields } | null>(null);
   const share = useEntryShare(entry.id, (fields) => {
     setApplied((prev) => ({ seq: (prev?.seq ?? 0) + 1, fields }));
@@ -133,25 +133,25 @@ function NotebookEntryEditorForm({
   const { textareaRef, insertAtCursor } = useTextareaInsertion(draft.textContent, draft.setTextContent);
   const deletion = useConfirmDelete(onDelete, () => notify(t('notebook.deleteError'), 'error'));
 
-  // Aplica ao rascunho o que uma proposta aprovada mudou no servidor.
+  // Applies to the draft what an approved proposal changed on the server.
   useEffect(() => {
     if (!appliedChanges) return;
     const { title, textContent, usefulLinks } = appliedChanges.fields;
     if (title !== undefined) draft.setTitle(title);
     if (textContent !== undefined) draft.setTextContent(textContent);
     if (usefulLinks !== undefined) draft.setUsefulLinks(usefulLinks);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- so reage a uma nova proposta aplicada (seq)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reacts to a newly applied proposal (seq)
   }, [appliedChanges?.seq]);
 
-  // Data original so serve de fallback se o campo da data ficar invalido;
-  // em ref para a resposta do servidor nao refazer o payload.
+  // Original date only serves as fallback if the date field becomes invalid;
+  // in a ref so the server response does not rebuild the payload.
   const fallbackDateRef = useRef(entry.date);
 
   const payload = useMemo<NotebookEntrySavePayload>(() => {
-    // null (nao undefined) para o backend limpar o numero antigo.
+    // null (not undefined) so the backend clears the old number.
     const parsedClassNumber = draft.classNumber.trim() ? Number(draft.classNumber) : null;
-    // Meio-dia local evita a data saltar um dia por causa do arredondamento
-    // UTC - o utilizador escolheu um DIA, não uma hora.
+    // Local noon prevents the date from jumping a day due to UTC
+    // rounding. The user chose a DAY, not a time.
     const parsedDate = new Date(`${draft.dateValue}T12:00:00`);
     return {
       title: draft.title,
@@ -184,8 +184,8 @@ function NotebookEntryEditorForm({
     textLayer.texts,
   ]);
 
-  // Undo/redo do texto, titulo, tabelas e links. O quadro tem o seu proprio
-  // undo (por traco), por isso fica de fora.
+  // Undo/redo of text, title, tables and links. The whiteboard has its own
+  // undo (per stroke), so it is left out.
   const undoSnapshot = useMemo(
     () => ({
       title: draft.title,
@@ -214,15 +214,15 @@ function NotebookEntryEditorForm({
     blocked: draft.textContent.length > MAX_TEXT_CONTENT_LENGTH,
     textLength: draft.textContent.length,
     onSave,
-    // Sair da entrada com a gravacao a falhar: guarda a copia neste separador
-    // e avisa (o editor ja nao esta no ecra para mostrar o erro).
+    // Leaving the entry with the save failing: keeps the copy in this tab
+    // and warns (the editor is no longer on screen to show the error).
     onLeaveSaveFailed: (unsavedPayload) => {
       saveUnsavedEntryDraft(entry.id, unsavedPayload);
       notify(t('notebook.unsaved.leaveFailed', { title: unsavedPayload.title }), 'error');
     },
   });
 
-  // Copia que ficou por gravar da ultima vez que saiu desta entrada.
+  // Copy left unsaved the last time this entry was left.
   const [unsaved, setUnsaved] = useState(() => readUnsavedEntryDraft<NotebookEntrySavePayload>(entry.id));
   const [isRestoring, setIsRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState('');
@@ -244,7 +244,7 @@ function NotebookEntryEditorForm({
     setUnsaved(null);
   };
 
-  // Conflito: alguem gravou esta entrada depois de ela abrir aqui.
+  // Conflict: someone saved this entry after it was opened here.
   const keepMine = () => {
     if (!autosave.conflict) return;
     onAdoptServerVersion(autosave.conflict);
@@ -265,14 +265,14 @@ function NotebookEntryEditorForm({
   };
 
   const [isMoveOpen, setIsMoveOpen] = useState(false);
-  // Em edicao, grava o que falta antes de mudar a entrada de sitio.
+  // In edit mode, saves what is left before moving the entry.
   const moveEntry = async (areaId: string) => {
     if (isEditing && !(await autosave.flush())) throw new Error('unsaved');
     await onMove(areaId);
   };
 
-  // Ctrl/Cmd+S grava já (sem esperar pelo auto save). A ref evita
-  // re-registar o listener a cada render.
+  // Ctrl/Cmd+S saves now (without waiting for auto save). The ref avoids
+  // re-registering the listener on every render.
   const flushRef = useRef(autosave.flush);
   flushRef.current = autosave.flush;
   const historyRef = useRef(history);
@@ -287,9 +287,9 @@ function NotebookEntryEditorForm({
         void flushRef.current();
         return;
       }
-      // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y usam o historico do rascunho (o undo
-      // nativo da textarea perde-se quando se insere texto por codigo). O
-      // quadro marca-se com data-native-undo e fica com o undo dele.
+      // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y use the draft history (the native
+      // textarea undo is lost when text is inserted by code). The
+      // whiteboard is marked with data-native-undo and keeps its own undo.
       const isUndoKey = key === 'z' || key === 'y';
       if (!isUndoKey || (e.target instanceof Element && e.target.closest('[data-native-undo]'))) return;
       e.preventDefault();

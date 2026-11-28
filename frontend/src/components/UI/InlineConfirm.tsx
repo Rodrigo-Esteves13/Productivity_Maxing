@@ -8,8 +8,8 @@ interface InlineConfirmProps {
   className?: string;
 }
 
-// Pergunta de confirmacao dentro da propria linha/cartao, para acoes
-// destrutivas pequenas onde um modal seria demasiado.
+// Confirmation question inside the row/card itself, for small
+// destructive actions where a modal would be too much.
 export default function InlineConfirm({
   message,
   confirmLabel,

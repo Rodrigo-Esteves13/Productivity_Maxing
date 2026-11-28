@@ -1,15 +1,15 @@
-// Pedidos a Google Calendar API com retry. A sincronizacao em massa batia
-// muitas vezes em 429/403 (rateLimitExceeded) e 5xx passageiros, e a pessoa
-// tinha de carregar em "sync" varias vezes. Aqui volta-se a tentar com
-// espera exponencial (respeitando Retry-After) antes de dar erro.
+// Requests to the Google Calendar API with retry. Bulk sync often hit
+// 429/403 (rateLimitExceeded) and transient 5xx, and the person
+// had to click "sync" several times. Here we retry with
+// exponential backoff (respecting Retry-After) before raising an error.
 import { GOOGLE_API_TIMEOUT_MS } from '../common/http-resilience.constants';
 
 export const GOOGLE_MAX_RETRIES = 4;
 export const GOOGLE_RETRY_BASE_MS = 500;
 export const GOOGLE_RETRY_MAX_MS = 8_000;
-// Um pedido que estourou o timeout so e repetido isto de vezes: a Google
-// pendurada faria cada operacao esperar GOOGLE_MAX_RETRIES timeouts e o
-// sync inteiro demorar quase uma hora.
+// A request that hit the timeout is only retried this many times: a hung
+// Google would make each operation wait GOOGLE_MAX_RETRIES timeouts and the
+// whole sync take almost an hour.
 export const GOOGLE_MAX_TIMEOUT_RETRIES = 1;
 const TIMEOUT_ERROR_NAME = 'TimeoutError';
 
@@ -17,7 +17,7 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVER_ERROR_MIN = 500;
 const MS_PER_SECOND = 1000;
-// 403 so e repetivel quando e limite de ritmo (nao falta de permissao).
+// 403 is only retryable when it is a rate limit (not a missing permission).
 const RATE_LIMIT_REASONS = ['rateLimitExceeded', 'userRateLimitExceeded'];
 
 type Sleep = (ms: number) => Promise<void>;
@@ -28,7 +28,7 @@ async function isRetryable(res: Response): Promise<boolean> {
   if (res.status === HTTP_TOO_MANY_REQUESTS) return true;
   if (res.status >= HTTP_SERVER_ERROR_MIN) return true;
   if (res.status !== HTTP_FORBIDDEN) return false;
-  // clone(): quem chama ainda pode ler o corpo da resposta final.
+  // clone(): the caller can still read the body of the final response.
   const body = await res
     .clone()
     .text()
@@ -46,7 +46,7 @@ export function retryDelayMs(
     return Math.min(seconds * MS_PER_SECOND, GOOGLE_RETRY_MAX_MS);
   }
   const exponential = GOOGLE_RETRY_BASE_MS * 2 ** attempt;
-  // Jitter: pedidos em paralelo nao voltam a bater todos ao mesmo tempo.
+  // Jitter: parallel requests do not all hit again at the same time.
   return Math.min(
     exponential + random() * GOOGLE_RETRY_BASE_MS,
     GOOGLE_RETRY_MAX_MS,
@@ -66,14 +66,14 @@ export async function googleFetch(
     const isLast = attempt >= GOOGLE_MAX_RETRIES;
     let res: Response;
     try {
-      // Timeout novo em cada tentativa: um pedido pendurado nao prende o sync.
+      // New timeout on each attempt: a hung request does not stall the sync.
       res = await fetch(url, {
         ...init,
         signal: init.signal ?? AbortSignal.timeout(GOOGLE_API_TIMEOUT_MS),
       });
     } catch (error) {
-      // Falha de rede: repete; na ultima tentativa propaga. Timeout: no
-      // maximo GOOGLE_MAX_TIMEOUT_RETRIES repeticoes.
+      // Network failure: retry; on the last attempt propagate. Timeout: at
+      // most GOOGLE_MAX_TIMEOUT_RETRIES repetitions.
       if (isTimeoutError(error) && timeouts++ >= GOOGLE_MAX_TIMEOUT_RETRIES) {
         throw error;
       }

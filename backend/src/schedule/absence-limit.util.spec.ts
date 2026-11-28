@@ -19,13 +19,13 @@ describe('absence-limit util', () => {
 
   it('ignores courses below the minimum sample', () => {
     expect(MIN_HELD_CLASSES).toBe(4);
-    expect(absenceRisk(row(0, 1))).toBe('none'); // 100% de 1 aula
-    expect(absenceRisk(row(1, 2))).toBe('none'); // 66% de 3 aulas
+    expect(absenceRisk(row(0, 1))).toBe('none'); // 100% of 1 class
+    expect(absenceRisk(row(1, 2))).toBe('none'); // 66% of 3 classes
   });
 
   it('flags near/over once the minimum sample is reached', () => {
-    expect(absenceRisk(row(3, 1))).toBe('over'); // 25% de 4
-    expect(absenceRisk(row(4, 1))).toBe('near'); // 20% de 5
+    expect(absenceRisk(row(3, 1))).toBe('over'); // 25% of 4
+    expect(absenceRisk(row(4, 1))).toBe('near'); // 20% of 5
     expect(absenceRisk(row(9, 1))).toBe('none'); // 10%
   });
 

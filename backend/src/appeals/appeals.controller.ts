@@ -35,11 +35,11 @@ import { APPEAL_CREATES_PER_MINUTE } from './appeals.constants';
 export class AppealsController {
   constructor(private readonly appealsService: AppealsService) {}
 
-  // A própria conta está SUSPENDED/BANNED aqui - JwtAuthGuard normal já
-  // rejeitaria isto com 401 antes de chegar cá (ver JwtStrategy). Este é
-  // um dos dois ÚNICOS endpoints de toda a app que usam
-  // JwtBlockedAwareGuard - ver o comentário completo em
-  // jwt-blocked-aware.strategy.ts sobre o que isto nunca deve proteger.
+  // The account itself is SUSPENDED/BANNED here: the normal JwtAuthGuard would already
+  // reject this with 401 before getting here (see JwtStrategy). This is
+  // one of the ONLY two endpoints in the whole app that use
+  // JwtBlockedAwareGuard, see the full comment in
+  // jwt-blocked-aware.strategy.ts about what this must never protect.
   @Post()
   @UseGuards(JwtBlockedAwareGuard)
   @Throttle(perMinute(APPEAL_CREATES_PER_MINUTE))

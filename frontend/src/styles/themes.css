@@ -1,9 +1,9 @@
 /*
- * Temas (escolhidos em Profile > Appearance, guardados em localStorage).
- * O tema por defeito (Nightshade) esta em index.css; cada tema abaixo
- * so redefine as MESMAS variaveis de cor que o Tailwind ja usa
- * (neutral-*, violet-*...), por isso nenhuma classe precisa de mudar.
- * Ficheiro gerado a partir de escalas fixas - editar os valores a vontade.
+ * Themes (chosen in Profile > Appearance, saved in localStorage).
+ * The default theme (Nightshade) is in index.css; each theme below
+ * only redefines the SAME colour variables Tailwind already uses
+ * (neutral-*, violet-*...), so no class needs to change.
+ * File generated from fixed scales: edit the values freely.
  */
 
 :root[data-theme='midnight'] {
@@ -12,7 +12,7 @@
   --color-neutral-200: #d0d0d4;
   --color-neutral-300: #aeaeb5;
   --color-neutral-400: #909099;
-  --color-neutral-500: #888893; /* >= 4.5:1 sobre neutral-900 e cartoes por cima de neutral-800 (WCAG AA) */
+  --color-neutral-500: #888893; /* >= 4.5:1 on neutral-900 and cards on top of neutral-800 (WCAG AA) */
   --color-neutral-600: #54545d;
   --color-neutral-700: #3d3d45;
   --color-neutral-800: #27272d;
@@ -39,7 +39,7 @@
   --color-neutral-200: #c3d7ee;
   --color-neutral-300: #97b8dc;
   --color-neutral-400: #759bc8;
-  --color-neutral-500: #7691bb; /* >= 4.5:1 sobre neutral-900 e cartoes por cima de neutral-800 (WCAG AA) */
+  --color-neutral-500: #7691bb; /* >= 4.5:1 on neutral-900 and cards on top of neutral-800 (WCAG AA) */
   --color-neutral-600: #3f5d85;
   --color-neutral-700: #2e4565;
   --color-neutral-800: #1e2f49;
@@ -66,7 +66,7 @@
   --color-neutral-200: #c4dfcc;
   --color-neutral-300: #9cc6aa;
   --color-neutral-400: #77a98a;
-  --color-neutral-500: #6c9f7e; /* >= 4.5:1 sobre neutral-900 e cartoes por cima de neutral-800 (WCAG AA) */
+  --color-neutral-500: #6c9f7e; /* >= 4.5:1 on neutral-900 and cards on top of neutral-800 (WCAG AA) */
   --color-neutral-600: #456e56;
   --color-neutral-700: #335242;
   --color-neutral-800: #223829;
@@ -93,7 +93,7 @@
   --color-neutral-200: #e8d4b0;
   --color-neutral-300: #d2b684;
   --color-neutral-400: #b99a64;
-  --color-neutral-500: #ad8856; /* >= 4.5:1 sobre neutral-900 e cartoes por cima de neutral-800 (WCAG AA) */
+  --color-neutral-500: #ad8856; /* >= 4.5:1 on neutral-900 and cards on top of neutral-800 (WCAG AA) */
   --color-neutral-600: #735c38;
   --color-neutral-700: #544229;
   --color-neutral-800: #382b1b;
@@ -115,14 +115,14 @@
 }
 
 :root[data-theme='light'] {
-  /* Nas cores de destaque o 400 (o tom do texto: text-red-400, text-amber-400...)
-     e igual ao 300: o tom invertido anterior ficava a 3-4:1 no fundo branco. */
+  /* In the accent colours the 400 (the text shade: text-red-400, text-amber-400...)
+     equals the 300: the previous inverted shade was at 3-4:1 on the white background. */
   --color-neutral-50: #140f26;
   --color-neutral-100: #231e38;
   --color-neutral-200: #342e4b;
   --color-neutral-300: #4f4868;
   --color-neutral-400: #645c80;
-  --color-neutral-500: #6c638d; /* >= 4.5:1 sobre neutral-900 e cartoes por cima de neutral-800 (WCAG AA) */
+  --color-neutral-500: #6c638d; /* >= 4.5:1 on neutral-900 and cards on top of neutral-800 (WCAG AA) */
   --color-neutral-600: #b9b2d1;
   --color-neutral-700: #d6d1e6;
   --color-neutral-800: #e9e6f3;
@@ -358,11 +358,11 @@
   --color-amber-950: oklch(98.7% 0.026 102.212);
 }
 
-/* Texto sobre fundos de cor forte: no tema claro `text-white` passa a escuro
-   (titulos), por isso os botoes/badges de cor mantem texto branco. A lista e
-   de classes exatas: o seletor antigo ([class*='bg-violet-5']) apanhava
-   tambem os fundos translucidos (bg-violet-500/10) e o hover:bg-red-600,
-   e punha texto branco sobre lilas claro. */
+/* Text on strong colour backgrounds: in the light theme `text-white` becomes dark
+   (headings), so coloured buttons/badges keep white text. The list is made
+   of exact classes: the old selector ([class*='bg-violet-5']) also caught
+   the translucent backgrounds (bg-violet-500/10) and hover:bg-red-600,
+   and put white text on light lilac. */
 :root[data-theme='light'] .text-white {
   color: var(--color-neutral-50);
 }
@@ -385,11 +385,11 @@
   color: #fff;
 }
 
-/* Fundos solidos no tema claro. As escalas estao invertidas (o 700 do
-   violeta e o 600 do vermelho/ambar/verde passam a tons claros, para os
-   fundos translucidos), e um botao "bg-violet-700 text-white" ficava
-   lilas claro com texto branco (1.4:1). Os fundos solidos usam o tom
-   escuro da mesma cor; o hover fica um pouco mais escuro. */
+/* Solid backgrounds in the light theme. The scales are inverted (violet 700
+   and red/amber/green 600 become light shades, for the
+   translucent backgrounds), and a "bg-violet-700 text-white" button ended up
+   light lilac with white text (1.4:1). Solid backgrounds use the dark
+   shade of the same colour; hover is slightly darker. */
 :root[data-theme='light'] .bg-violet-700 {
   background-color: var(--color-violet-600);
 }
@@ -417,7 +417,7 @@
 
 /* ---- Acessibilidade ---- */
 
-/* Foco visivel para quem navega so com o teclado (nao aparece com o rato). */
+/* Visible focus for keyboard-only navigation (does not show with the mouse). */
 @layer base {
   :focus-visible {
     outline: 2px solid var(--color-violet-400);
@@ -425,8 +425,8 @@
   }
 }
 
-/* Menos movimento: segue o sistema operativo, ou o interruptor em
-   Profile > Appearance (data-motion="reduced" no <html>). */
+/* Reduced motion: follows the operating system, or the switch in
+   Profile > Appearance (data-motion="reduced" on <html>). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

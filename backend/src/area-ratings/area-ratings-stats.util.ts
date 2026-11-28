@@ -33,8 +33,8 @@ const roundOrNull = (value: number | null): number | null =>
   value === null ? null : roundTo(value, RATING_STATS_DECIMALS);
 
 /**
- * Ordens (1..n) com empates a receberem a ordem media, como manda o
- * Spearman: [10, 20, 20, 30] -> [1, 2.5, 2.5, 4].
+ * Ranks (1..n) with ties receiving the average rank, as Spearman requires:
+ * [10, 20, 20, 30] -> [1, 2.5, 2.5, 4].
  */
 export function averageRanks(values: number[]): number[] {
   const order = values
@@ -49,7 +49,7 @@ export function averageRanks(values: number[]): number[] {
       Math.abs(order[end + 1].value - order[start].value) <= EPSILON
     )
       end++;
-    // Posicoes start..end (0-based) partilham a media das ordens 1-based.
+    // Positions start..end (0-based) share the average of the 1-based ranks.
     const rank = (start + end) / 2 + 1;
     for (let i = start; i <= end; i++) ranks[order[i].index] = rank;
     start = end + 1;
@@ -66,9 +66,9 @@ function correlationReason(
 }
 
 /**
- * Spearman = Pearson sobre as ordens medias. r null com menos de
- * MIN_PAIRS_FOR_COEFFICIENT pares ou sem variacao num dos lados; enough so
- * com pelo menos RATING_STATS_MIN_SAMPLE pares.
+ * Spearman = Pearson over the average ranks. r null with fewer than
+ * MIN_PAIRS_FOR_COEFFICIENT pairs or without variation on one side; enough only
+ * with at least RATING_STATS_MIN_SAMPLE pairs.
  */
 export function spearman(pairs: [number, number][]): RatingCorrelation {
   const n = pairs.length;
@@ -85,7 +85,7 @@ export function spearman(pairs: [number, number][]): RatingCorrelation {
   return { r, n, enough, reason: correlationReason(r, enough) };
 }
 
-/** Pares (x, y) das cadeiras que tem os dois valores. */
+/** (x, y) pairs of the courses that have both values. */
 function pairsOf(
   rows: RatingCourseRow[],
   x: NumericField,
@@ -105,7 +105,7 @@ const emptyQuadrants = (): RatingQuadrants => ({
   notLikedGradeLow: 0,
 });
 
-// Lookup (gostou?, nota alta?) -> quadrante. Avaliacao 3 nao tem entrada.
+// Lookup (liked?, high grade?) -> quadrant. Rating 3 has no entry.
 const QUADRANT_KEY: Record<
   'liked' | 'notLiked',
   Record<'high' | 'low', keyof RatingQuadrants>
@@ -121,8 +121,8 @@ function likingBucket(rating: number): 'liked' | 'notLiked' | null {
 }
 
 /**
- * "Nota alta" = estritamente acima da media das cadeiras com nota, com folga
- * EPSILON (notas iguais nunca contam como altas por erro de arredondamento).
+ * "High grade" = strictly above the average of the courses with a grade, with
+ * EPSILON slack (equal grades never count as high due to rounding error).
  */
 export function buildQuadrants(
   rows: RatingCourseRow[],
@@ -144,7 +144,7 @@ export function buildQuadrants(
   return quadrants;
 }
 
-/** Agrupa por docente (mesma chave que N45: sem maiusculas nem espacos). */
+/** Groups by teacher (same key as N45: ignoring case and spaces). */
 export function buildByTeacher(
   rows: RatingCourseRow[],
 ): TeacherRatingSummary[] {

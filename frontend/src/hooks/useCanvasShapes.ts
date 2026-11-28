@@ -17,18 +17,18 @@ export interface UseCanvasShapesResult {
   translateShapes: (ids: string[], dx: number, dy: number) => void;
 }
 
-// Espalha as novas formas em vez de as empilhar sempre no mesmo canto -
-// cada shape nova fica um pouco mais abaixo/direita da anterior (o mesmo
-// truque que qualquer editor de diagramas usa para "New shape" não cair
-// sempre em cima da última).
+// Spreads new shapes instead of always stacking them in the same corner -
+// each new shape ends up a bit further down/right than the previous one
+// (the same trick any diagram editor uses so "New shape" does not always
+// land on top of the last one).
 const STAGGER_STEP = 24;
 const MAX_STAGGER = 4;
 
 /**
- * Estado do canvas shapes (router/switch/firewall/...) - guardado à
- * parte de useDrawingCanvas (traço à mão) de propósito: são dois modelos
- * de dados diferentes (posição/tamanho próprios vs. pontos de um traço
- * imutável), só partilham o mesmo <svg>/coordenadas no NotebookCanvas.
+ * State of the canvas shapes (router/switch/firewall/...) - kept apart
+ * from useDrawingCanvas (freehand strokes) on purpose: they are two
+ * different data models (own position/size vs. points of an immutable
+ * stroke), they only share the same <svg>/coordinates in NotebookCanvas.
  */
 export function useCanvasShapes(initialShapes: CanvasShape[] = []): UseCanvasShapesResult {
   const [shapes, setShapes] = useState<CanvasShape[]>(initialShapes);

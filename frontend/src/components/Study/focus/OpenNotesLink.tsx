@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../../i18n/useI18n';
 
-// Atalho para o caderno da cadeira da sessao. O Notebook le ?area= ao abrir.
+// Shortcut to the notebook of the session course. The Notebook reads ?area= on open.
 export default function OpenNotesLink({ areaId }: { areaId: string | null | undefined }) {
   const { t } = useI18n();
   if (!areaId) return null;

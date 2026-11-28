@@ -1,7 +1,7 @@
 import type { FinanceOccurrence } from '../api/financeService';
 import type { SortDirection } from './sortDirection';
 
-// Ordenacao da lista de movimentos do mes. Puro, sem estado.
+// Sorting of the month transaction list. Pure, stateless.
 
 export const FINANCE_SORT_FIELDS = ['date', 'amount', 'category'] as const;
 export type FinanceSortField = (typeof FINANCE_SORT_FIELDS)[number];
@@ -13,7 +13,7 @@ export interface FinanceEntrySort {
 
 export const DEFAULT_FINANCE_SORT: FinanceEntrySort = { field: 'date', direction: 'desc' };
 
-/** Copia ordenada. Empates ficam pela data, a mais recente primeiro. */
+/** Sorted copy. Ties go by date, most recent first. */
 export function sortOccurrences(
   occurrences: readonly FinanceOccurrence[],
   { field, direction }: FinanceEntrySort,

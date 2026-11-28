@@ -7,13 +7,13 @@ const CODEC: PersistedCodec<StreakRestMode> = {
   parse: (raw) => (isStreakRestMode(raw) ? raw : DEFAULT_STREAK_REST_MODE),
 };
 
-/** Valor atual fora de React (ex: avisos de conquistas). */
+/** Current value outside React (e.g. achievement notices). */
 export function readStreakRestMode(): StreakRestMode {
   return readPersisted(STORAGE_KEY, CODEC);
 }
 
-// Preferencia de descanso da streak. Mesmo padrao do useAbsenceLimitPref:
-// localStorage best-effort, com default e reset.
+// Streak rest preference. Same pattern as useAbsenceLimitPref: best-effort
+// localStorage, with default and reset.
 export function useStreakRestPref() {
   const [mode, setMode] = usePersistedState(STORAGE_KEY, CODEC);
   return {

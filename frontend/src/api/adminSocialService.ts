@@ -1,7 +1,7 @@
 import api from './client';
 import type { Role, UserStatus } from '../types/models';
 
-// Admin: ligacoes sociais de uma conta (ver admin-social.service.ts no backend).
+// Admin: social links of an account (see admin-social.service.ts in the backend).
 export interface AdminPerson {
   userId: string;
   name: string | null;

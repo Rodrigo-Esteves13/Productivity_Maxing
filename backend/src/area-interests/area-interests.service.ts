@@ -6,7 +6,7 @@ import { accessibleAreaWhere } from '../areas/area-access';
 export class AreaInterestsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Interesse (1 a 5) que o user deu a cada cadeira. */
+  /** Interest (1 to 5) the user gave to each course. */
   list(userId: string) {
     return this.prisma.areaInterest.findMany({
       where: { userId },
@@ -15,7 +15,7 @@ export class AreaInterestsService {
   }
 
   async set(userId: string, areaId: string, rating: number) {
-    // Oficial ou privada deste user (o interesse em si e sempre do user).
+    // Official or private to this user (the interest itself always belongs to the user).
     const area = await this.prisma.area.findFirst({
       where: { id: areaId, ...accessibleAreaWhere(userId) },
       select: { id: true },
@@ -30,7 +30,7 @@ export class AreaInterestsService {
     });
   }
 
-  /** Remove o interesse; apagar um que nao existe nao e erro. */
+  /** Removes the interest; deleting one that does not exist is not an error. */
   async remove(userId: string, areaId: string): Promise<void> {
     await this.prisma.areaInterest.deleteMany({ where: { userId, areaId } });
   }

@@ -3,17 +3,17 @@ import { REFRESH_TOKEN_TTL_MS } from './session.constants';
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
-// O refresh token so e enviado para esta rota (Path restrito): nunca viaja
-// nos outros pedidos da app.
+// The refresh token is only sent to this route (restricted Path): it never travels
+// on the other requests of the app.
 export const REFRESH_TOKEN_PATH = '/auth/refresh';
 
 const isProd = process.env.NODE_ENV === 'production';
 
-// Permite testar a imagem "production" localmente sem HTTPS (docker compose
-// prod local) sem mexer no NODE_ENV - que continua a controlar tudo o resto
-// (swagger desligado, logging, etc). Sem esta env var definida explicitamente,
-// mantém-se sempre === isProd, por isso o Render nunca fica menos seguro por
-// omissão - só um COOKIE_SECURE=false explícito no compose local destranca isto.
+// Allows testing the "production" image locally without HTTPS (local docker
+// compose prod) without touching NODE_ENV - which still controls everything else
+// (swagger off, logging, etc). Without this env var set explicitly, it always
+// stays === isProd, so Render never becomes less secure by default - only an
+// explicit COOKIE_SECURE=false in the local compose unlocks this.
 const cookieSecureOverride = process.env.COOKIE_SECURE;
 const isSecureCookies =
   cookieSecureOverride !== undefined ? cookieSecureOverride === 'true' : isProd;
@@ -22,16 +22,16 @@ export function isSecureCookieEnv(): boolean {
   return isSecureCookies;
 }
 
-// Prefixo __Host-: o browser so aceita o cookie se for Secure, Path=/ e SEM
-// atributo Domain, e impede que um subdominio irmao (app.pmaxing.pt, ou um
-// subdominio esquecido de pmaxing.pt) defina um cookie com o mesmo nome por
-// cima ("cookie tossing"). So se usa quando os cookies sao Secure (em
-// desenvolvimento, sem HTTPS, o browser rejeitaria o prefixo). O frontend
-// nunca le estes cookies pelo nome, por isso a mudanca fica toda aqui.
+// __Host- prefix: the browser only accepts the cookie if it is Secure, Path=/ and
+// WITHOUT a Domain attribute, and it prevents a sibling subdomain (app.pmaxing.pt,
+// or a forgotten subdomain of pmaxing.pt) from setting a cookie with the same name
+// over it ("cookie tossing"). Only used when cookies are Secure (in development,
+// without HTTPS, the browser would reject the prefix). The frontend never reads
+// these cookies by name, so the whole change stays here.
 const HOST_PREFIX = isSecureCookies ? '__Host-' : '';
-// O cookie do refresh token tem Path=/auth/refresh, que o prefixo __Host-
-// proibe (exige Path=/). __Secure- continua a obrigar a Secure, e o cookie
-// nao leva Domain, por isso fica na mesma preso ao host da API.
+// The refresh token cookie has Path=/auth/refresh, which the __Host- prefix forbids
+// (it requires Path=/). __Secure- still enforces Secure, and the cookie carries no
+// Domain, so it remains bound to the API host.
 const SECURE_PREFIX = isSecureCookies ? '__Secure-' : '';
 
 export const ACCESS_TOKEN_COOKIE = `${HOST_PREFIX}access_token`;
@@ -39,16 +39,16 @@ export const CSRF_COOKIE = `${HOST_PREFIX}csrf_token`;
 export const OAUTH_LOGIN_STATE_COOKIE = `${HOST_PREFIX}oauth_login_state`;
 export const REFRESH_TOKEN_COOKIE = `${SECURE_PREFIX}refresh_token`;
 
-// Frontend (app.pmaxing.pt) e API (api.pmaxing.pt) sao do MESMO site, por
-// isso 'lax' chega para o frontend enviar os cookies nos seus pedidos, e o
-// browser deixa de os enviar em pedidos iniciados por outros sites. 'none'
-// so seria preciso com frontend e API em sites diferentes.
+// Frontend (app.pmaxing.pt) and API (api.pmaxing.pt) are on the SAME site, so
+// 'lax' is enough for the frontend to send the cookies on its requests, and the
+// browser stops sending them on requests initiated by other sites. 'none' would
+// only be needed with frontend and API on different sites.
 const SESSION_SAME_SITE = 'lax' as const;
 
-// O JWT la dentro so vale 15 minutos (ACCESS_TOKEN_TTL_SECONDS), mas o
-// cookie dura o mesmo que o refresh: o logout precisa de ler a claim `sid`
-// de um JWT ja expirado para saber que sessao terminar (a assinatura
-// continua a ser verificada). Um JWT expirado nunca autentica nada.
+// The JWT inside is only valid for 15 minutes (ACCESS_TOKEN_TTL_SECONDS), but the
+// cookie lasts as long as the refresh one: logout needs to read the `sid` claim of
+// an already expired JWT to know which session to end (the signature is still
+// verified). An expired JWT never authenticates anything.
 export function accessTokenCookieOptions(): CookieOptions {
   return {
     httpOnly: true,
@@ -59,8 +59,8 @@ export function accessTokenCookieOptions(): CookieOptions {
   };
 }
 
-// Mesma validade do refresh: depois de um refresh o frontend volta a ter o
-// mesmo token CSRF (o cookie e reutilizado, ver AuthController.refresh).
+// Same validity as the refresh: after a refresh the frontend gets the same CSRF
+// token again (the cookie is reused, see AuthController.refresh).
 export function csrfCookieOptions(): CookieOptions {
   return {
     httpOnly: false,
@@ -81,7 +81,7 @@ export function refreshTokenCookieOptions(): CookieOptions {
   };
 }
 
-// Apagar um cookie exige o mesmo Path com que foi criado.
+// Deleting a cookie requires the same Path it was created with.
 export function clearRefreshCookieOptions(): CookieOptions {
   return {
     httpOnly: true,

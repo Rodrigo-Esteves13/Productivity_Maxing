@@ -1,12 +1,12 @@
-// Importacao de cartoes a partir de texto colado (Quizlet, Anki, folhas de
-// calculo): um cartao por linha, frente e verso separados por TAB, ponto e
-// virgula ou virgula (a primeira que aparecer na linha; o verso pode ter mais
-// virgulas). Puro e sem rede.
+// Card import from pasted text (Quizlet, Anki, spreadsheets):
+// one card per line, front and back separated by TAB, semicolon or
+// comma (the first that appears in the line; the back may have more
+// commas). Pure, no network.
 import { unneutralizeFormulaPrefix } from '../utils/csvParse';
 
 export const IMPORT_FRONT_MAX = 300;
 export const IMPORT_BACK_MAX = 2000;
-// Espelha FLASHCARD_BULK_MAX do backend (flashcards.constants.ts).
+// Mirrors the backend FLASHCARD_BULK_MAX (flashcards.constants.ts).
 export const IMPORT_BATCH_MAX = 100;
 const SEPARATORS = ['\t', ';', ','] as const;
 
@@ -33,7 +33,7 @@ function splitLine(line: string): [string, string] | null {
     const at = line.indexOf(separator);
     if (at !== -1 && (best === -1 || at < best)) best = at;
   }
-  // Tab ganha sempre que existir (e o formato do Quizlet e do Anki).
+  // Tab wins whenever present (it is the Quizlet and Anki format).
   const tab = line.indexOf('\t');
   if (tab !== -1) best = tab;
   if (best === -1) return null;
@@ -41,7 +41,7 @@ function splitLine(line: string): [string, string] | null {
   return [field(line.slice(0, best)), field(line.slice(best + 1))];
 }
 
-/** `existingFronts`: frentes que o user ja tem (comparacao sem maiusculas). */
+/** `existingFronts`: fronts the user already has (case-insensitive comparison). */
 export function parseFlashcardText(text: string, existingFronts: readonly string[] = []): ImportParseResult {
   const seen = new Set(existingFronts.map((front) => front.trim().toLowerCase()));
   const cards: ImportedCard[] = [];
@@ -70,25 +70,26 @@ export function chunkCards<T>(cards: readonly T[], size: number = IMPORT_BATCH_M
   return chunks;
 }
 
-// Espelha MAX_FLASHCARDS_PER_USER do backend.
+// Mirrors the backend MAX_FLASHCARDS_PER_USER.
 export const FLASHCARD_USER_MAX = 2000;
 
 export interface ReverseResult {
-  // Cartoes finais: originais seguidos dos inversos aceites.
+  // Final cards: originals followed by the accepted reversed ones.
   cards: ImportedCard[];
   reverseCount: number;
-  // Inversos nao criados: verso maior que a frente aceita / frente repetida /
-  // limite de cartoes por utilizador.
+  // Reversed ones not created: back larger than the front accepts / repeated front /
+  // per user card limit.
   skippedTooLong: number;
   skippedDuplicate: number;
   skippedOverCap: number;
 }
 
 /**
- * Junta o cartao inverso (verso vira frente) a cada cartao. `existingFronts`
- * sao as frentes que o user ja tem; `existingCount` entra no limite global.
- * Um inverso e ignorado se o verso nao cabe numa frente, se a frente ja existe
- * (ou e de outro cartao do lote) ou se passaria o limite de cartoes.
+ * Adds the reversed card (back becomes front) to each card. `existingFronts`
+ * are the fronts the user already has; `existingCount` counts toward the global limit.
+ * A reversed one is skipped if the back does not fit in a front, if the front
+ * already exists (or belongs to another card in the batch) or if it would exceed
+ * the card limit.
  */
 export function withReverseCards(
   cards: readonly ImportedCard[],

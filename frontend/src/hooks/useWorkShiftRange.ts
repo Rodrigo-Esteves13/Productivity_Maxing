@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { getWorkShiftRange } from '../api/workShiftsService';
 import type { WorkShiftOccurrence } from '../types/models';
 
-// Turnos expandidos para um intervalo concreto (a semana visível no
-// WeekGrid). `refreshKey` muda quando o utilizador adiciona/remove turnos.
-// withSkipped: a grelha semanal tambem recebe os que nao acontecem (folga,
-// ferias, feriado), para os mostrar riscados.
+// Shifts expanded to a concrete range (the week visible in
+// WeekGrid). `refreshKey` changes when the user adds/removes shifts.
+// withSkipped: the weekly grid also gets those that do not happen (day off,
+// vacation, holiday), to show them struck through.
 export function useWorkShiftRange(fromKey: string, toKey: string, refreshKey: number, withSkipped = false) {
   const [occurrences, setOccurrences] = useState<WorkShiftOccurrence[]>([]);
 
@@ -15,8 +15,8 @@ export function useWorkShiftRange(fromKey: string, toKey: string, refreshKey: nu
       .then((data) => {
         if (!cancelled) setOccurrences(data);
       })
-      // Falhar aqui não deve partir a grelha de aulas: só deixa de
-      // mostrar os turnos por cima.
+      // Failing here must not break the class grid: it only stops
+      // showing the shifts on top.
       .catch(() => {
         if (!cancelled) setOccurrences([]);
       });

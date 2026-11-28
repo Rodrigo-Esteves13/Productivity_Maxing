@@ -1,12 +1,12 @@
 import type { FlashcardForecast, FlashcardForecastDay, FlashcardForecastExam } from '../api/flashcardsService';
 
-// Dia com mais cartoes que isto, perto de um exame, e sinal de aviso.
+// A day with more cards than this, near an exam, is a warning sign.
 export const FLASHCARD_FORECAST_HEAVY_DAY = 40;
-// Quantos dias antes do exame contam como "perto".
+// How many days before the exam count as "near".
 export const FLASHCARD_FORECAST_EXAM_WINDOW_DAYS = 3;
-// Janela do resumo "a vencer nos proximos dias".
+// Window of the "due in the coming days" summary.
 export const FLASHCARD_FORECAST_SUMMARY_DAYS = 7;
-// Chave do backend para cartoes sem cadeira.
+// Backend key for cards without a course.
 export const FLASHCARD_FORECAST_NO_AREA = 'none';
 
 const MS_PER_DAY = 86_400_000;
@@ -15,10 +15,10 @@ const FULL_HEIGHT = 100;
 export interface ForecastBar {
   date: string;
   count: number;
-  // 0..100, relativo ao maior dia do filtro.
+  // 0..100, relative to the largest day of the filter.
   heightPercent: number;
   examTitles: string[];
-  // Dia pesado nos dias antes de um exame.
+  // Heavy day in the days before an exam.
   heavyBeforeExam: boolean;
 }
 
@@ -37,7 +37,7 @@ export function examsForArea(exams: FlashcardForecastExam[], areaId: string | nu
   return areaId === null ? exams : exams.filter((e) => e.areaId === areaId);
 }
 
-// Areas com cartoes a vencer na janela, para o seletor (mais cartoes primeiro).
+// Areas with cards due in the window, for the selector (most cards first).
 export function areaIdsWithCards(days: FlashcardForecastDay[]): string[] {
   const totals = new Map<string, number>();
   for (const day of days) {
@@ -46,7 +46,7 @@ export function areaIdsWithCards(days: FlashcardForecastDay[]): string[] {
   return [...totals.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id]) => id);
 }
 
-// Dias com mais de `heavy` cartoes que ficam 1 a 3 dias antes de um exame.
+// Days with more than `heavy` cards that fall 1 to 3 days before an exam.
 export function heavyDaysBeforeExam(
   days: FlashcardForecastDay[],
   exams: FlashcardForecastExam[],
@@ -81,7 +81,7 @@ export function buildBars(forecast: FlashcardForecast, areaId: string | null): F
   }));
 }
 
-// Dia mais carregado (o primeiro em caso de empate); null se nao ha cartoes.
+// Busiest day (the first on a tie); null if there are no cards.
 export function busiestDay(bars: ForecastBar[]): BusiestDay | null {
   let best: BusiestDay | null = null;
   for (const bar of bars) {

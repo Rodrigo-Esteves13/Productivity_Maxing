@@ -8,15 +8,15 @@ import { useI18n } from '../../i18n/useI18n';
 interface AppealRowProps {
   appeal: AppealAdmin;
   onResolve: (id: string, resolution: AppealResolution, resolutionNote?: string) => Promise<void>;
-  // Linha do historico: mostra a decisao em vez dos botoes.
+  // History row: shows the decision instead of the buttons.
   readOnly?: boolean;
 }
 
-// Faixa lateral colorida por severidade - mesma cor que UserStatusBadge já
-// usa para BANNED/SUSPENDED, só que aqui carrega a informação sem precisar
-// de outra borda inteira à volta do cartão. ACTIVE não deveria acontecer
-// (um appeal só existe enquanto a conta está restringida), mas o tipo
-// UserStatus inclui-o, daí o fallback neutro.
+// Side strip colored by severity: same color UserStatusBadge already
+// uses for BANNED/SUSPENDED, only here it carries the information without needing
+// another full border around the card. ACTIVE should not happen
+// (an appeal only exists while the account is restricted), but the
+// UserStatus type includes it, hence the neutral fallback.
 const ACCENT: Record<UserStatus, string> = {
   BANNED: 'border-l-red-600',
   SUSPENDED: 'border-l-amber-500',
@@ -27,12 +27,12 @@ export default function AppealRow({ appeal, onResolve, readOnly = false }: Appea
   const { t, lang } = useI18n();
   const [note, setNote] = useState('');
   const [showNoteFor, setShowNoteFor] = useState<AppealResolution | null>(null);
-  // Enquanto o pedido segue os botoes ficam desativados (sem duplo envio).
+  // While the request is in progress the buttons stay disabled (no double submit).
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // A linha sai da lista no mesmo render (remocao otimista em
-  // useAppealsPage); o estado so cobre o instante ate sair, e o caso em que
-  // falha e a linha volta (volta montada de novo, com os botoes livres).
+  // The row leaves the list in the same render (optimistic removal in
+  // useAppealsPage); the state only covers the instant until it leaves, and the case where it
+  // fails and the row returns (it returns freshly mounted, with the buttons free).
   const confirm = async (resolution: AppealResolution) => {
     if (isSubmitting) return;
     setIsSubmitting(true);

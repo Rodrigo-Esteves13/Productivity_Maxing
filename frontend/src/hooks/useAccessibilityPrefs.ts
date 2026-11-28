@@ -3,14 +3,14 @@ import { readPersisted, usePersistedState, type PersistedCodec } from './usePers
 
 export type FontScale = 'normal' | 'large' | 'larger' | 'largest';
 
-// Temas: o "nightshade" (roxo escuro) e o original. Os restantes redefinem as
-// mesmas variaveis de cor em styles/themes.css. "system" segue o sistema
-// operativo (claro -> light, escuro -> nightshade).
+// Themes: "nightshade" (dark purple) is the original. The others redefine
+// the same color variables in styles/themes.css. "system" follows the
+// operating system (light -> light, dark -> nightshade).
 export type ThemeId = 'system' | 'nightshade' | 'midnight' | 'light' | 'ocean' | 'forest' | 'sunset';
 
 export interface ThemeOption {
   id: ThemeId;
-  // Cores so para a pre-visualizacao no seletor (fundo, cartao, destaque).
+  // Colors only for the preview in the picker (background, card, accent).
   preview: { bg: string; card: string; accent: string };
 }
 
@@ -27,11 +27,11 @@ export interface AccessibilityPrefs {
   fontScale: FontScale;
   highContrast: boolean;
   theme: ThemeId;
-  // Paleta alternativa para estados (bom/mau/aviso) sem depender de verde/vermelho.
+  // Alternative palette for states (good/bad/warning) without relying on green/red.
   colorblind: boolean;
-  // Forca menos movimento (alem de seguir a definicao do sistema operativo).
+  // Forces less motion (besides following the operating system setting).
   reduceMotion: boolean;
-  // Vibracao + animacao curta ao concluir tasks (ver completionFeedback.ts).
+  // Vibration + short animation when completing tasks (see completionFeedback.ts).
   celebrate: boolean;
 }
 
@@ -91,18 +91,18 @@ export function applyToDocument(prefs: AccessibilityPrefs): void {
   toggle('data-motion', prefs.reduceMotion ? 'reduced' : null);
 
   const theme = resolveTheme(prefs.theme);
-  // O tema original nao precisa de atributo (e o :root por defeito).
+  // The original theme needs no attribute (it is the default :root).
   toggle('data-theme', theme === 'nightshade' ? null : theme);
 
-  // Barra de estado do telemovel com a cor de fundo do tema (antes ficava
-  // sempre roxa, a destoar da app escura).
+  // Phone status bar with the theme background color (before it was always
+  // purple, clashing with the dark app).
   const background = getComputedStyle(root).getPropertyValue('--color-neutral-950').trim();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && background) meta.setAttribute('content', background);
 }
 
-// Chamado antes do primeiro render (main.tsx): evita o "flash" do tema
-// por defeito ate o React montar.
+// Called before the first render (main.tsx): avoids the "flash" of the
+// default theme until React mounts.
 export function applyStoredPrefs(): void {
   applyToDocument(loadPrefs());
 }
@@ -118,7 +118,7 @@ export function useAccessibilityPrefs() {
     applyToDocument(prefs);
   }, [prefs]);
 
-  // "system": acompanha a mudanca de claro/escuro do sistema em tempo real.
+  // "system": follows the system light/dark change in real time.
   useEffect(() => {
     if (prefs.theme !== 'system' || !window.matchMedia) return;
     const query = window.matchMedia('(prefers-color-scheme: light)');

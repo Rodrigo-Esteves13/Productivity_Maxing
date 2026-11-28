@@ -1,12 +1,12 @@
-// Caminhos da app usados nos avisos push (e noutros links gerados no
-// servidor). Num so sitio para o frontend e o backend nao divergirem.
+// App paths used in push notifications (and in other links generated on the
+// server). In a single place so frontend and backend do not diverge.
 
-/** Abre a nota no caderno do dono, com o painel de partilha aberto. */
+/** Opens the note in the owner's notebook, with the share panel open. */
 export const notebookEntrySharePath = (entryId: string): string =>
   `/notebook?entry=${encodeURIComponent(entryId)}&share=1`;
 
-/** Social no separador de pedidos (amizade, convites, leitura de notas). */
+/** Social on the requests tab (friendship, invites, note reading). */
 export const SOCIAL_REQUESTS_PATH = '/social?tab=requests';
 
-/** Lista de dispositivos com sessao iniciada (onde se termina uma sessao). */
+/** List of signed-in devices (where a session can be ended). */
 export const DEVICES_PATH = '/devices';

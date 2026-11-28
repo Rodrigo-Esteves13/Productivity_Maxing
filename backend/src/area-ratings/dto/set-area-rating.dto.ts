@@ -8,7 +8,7 @@ import { RATING_MAX, RATING_MIN } from '../area-ratings.constants';
 
 const RATING_FIELDS = ['teacherRating', 'courseLiking'] as const;
 
-/** Ausente = nao mexe; null = limpa; senao inteiro RATING_MIN-RATING_MAX. */
+/** Absent = leave unchanged; null = clear; otherwise integer RATING_MIN-RATING_MAX. */
 export function isRatingOrNull(value: unknown): boolean {
   return (
     value === undefined ||
@@ -20,8 +20,8 @@ export function isRatingOrNull(value: unknown): boolean {
   );
 }
 
-// Validadores proprios (sem IsOptional/ValidateIf): estes saltariam todas as
-// regras da propriedade quando ela falta, incluindo a de "pelo menos um".
+// Own validators (no IsOptional/ValidateIf): those would skip all the property
+// rules when it is missing, including the "at least one" rule.
 function IsRatingOrNull(options?: ValidationOptions) {
   return (target: object, propertyName: string) => {
     registerDecorator({
@@ -37,7 +37,7 @@ function IsRatingOrNull(options?: ValidationOptions) {
   };
 }
 
-/** Pelo menos um dos campos tem de vir no corpo (pode ser null). */
+/** At least one of the fields must be present in the body (may be null). */
 function HasAtLeastOneRating(options?: ValidationOptions) {
   return (target: object, propertyName: string) => {
     registerDecorator({

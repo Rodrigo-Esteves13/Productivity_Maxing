@@ -62,12 +62,12 @@ function QuestionList({ title, items, render }: { title: string; items: Question
   );
 }
 
-// Estatisticas do quiz: numeros gerais, areas a melhorar, perguntas mais
-// lentas e mais falhadas, e a evolucao das tentativas.
+// Quiz statistics: general numbers, areas to improve, slowest
+// and most missed questions, and the evolution of attempts.
 export default function QuizStatsPanel({ quiz, wrongNow, onPractise, generators, onPractiseGenerator }: QuizStatsPanelProps) {
   const { t } = useI18n();
   const overview = useMemo(() => quizOverview(quiz, quiz.stats, quiz.attempts, wrongNow, generators), [quiz, wrongNow, generators]);
-  // Topicos do banco e geradores ligados (cada gerador conta como uma area).
+  // Bank topics and enabled generators (each generator counts as an area).
   const insights = useMemo(
     () => [...topicInsights(quiz, quiz.stats), ...generatorInsights(quiz.stats, generators, (kind) => t(`quizGen.${kind}.name`))],
     [quiz, generators, t],

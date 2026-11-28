@@ -1,10 +1,10 @@
 import { APP_TIME_ZONE } from './dateKey';
 
 /**
- * O relogio do dispositivo marca agora a mesma hora que Lisboa? As horas da
- * medicacao (e as horas de silencio) sao guardadas e disparadas em hora de
- * Lisboa; fora desse fuso o aviso chega a outra hora local. Compara a hora
- * de parede (nao o nome do fuso): Londres ou Madeira contam como iguais.
+ * Does the device clock currently show the same time as Lisbon? Medication
+ * times (and quiet hours) are stored and fired in Lisbon time; outside that
+ * time zone the alert arrives at another local time. Compares the wall
+ * time (not the zone name): London or Madeira count as equal.
  */
 export function deviceMatchesAppTimeZone(now: Date = new Date()): boolean {
   try {

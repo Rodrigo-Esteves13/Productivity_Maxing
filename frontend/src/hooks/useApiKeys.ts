@@ -7,19 +7,18 @@ import { translateNow } from '../i18n/translate';
 interface UseApiKeysReturn {
   keys: ApiKeySummary[];
   isLoading: boolean;
-  // Falha a carregar a lista (E-11): sem isto aparecia "não tens keys".
+  // Failed to load the list (E-11): without this "não tens keys" appeared.
   loadError: boolean;
   isCreating: boolean;
-  // Falha a criar (ex: 429 com 5/min); limpo na tentativa seguinte.
+  // Failed to create (e.g. 429 at 5/min); cleared on the next attempt.
   createError: boolean;
-  // Só fica preenchido logo a seguir a criar uma key - é a única vez em
-  // que o valor em texto simples existe algures. Limpar isto (clearNewKey)
-  // depois de o user fechar o aviso é intencional, não dá para voltar a
-  // mostrar a mesma key outra vez.
+  // Only filled right after creating a key - it is the only time the plain
+  // text value exists anywhere. Clearing this (clearNewKey) after the user
+  // closes the notice is intentional, the same key cannot be shown again.
   newlyCreatedKey: string | null;
   createKey: (name: string, scope?: ApiKeyScope) => Promise<boolean>;
   removeKey: (id: string) => Promise<void>;
-  // Rejeita se falhar (o formulario fica aberto).
+  // Rejects on failure (the form stays open).
   renameKey: (id: string, name: string) => Promise<void>;
   reload: () => Promise<void>;
   clearNewKey: () => void;
@@ -73,9 +72,9 @@ export function useApiKeys(): UseApiKeysReturn {
   );
 
   const removeKey = useCallback(async (id: string) => {
-    // Otimista: tira já da lista, sem esperar pela resposta - revogar é
-    // destrutivo e imediato, não há motivo para o user ver a key "morta"
-    // na lista por mais um segundo.
+    // Optimistic: removes from the list right away, without waiting for the
+    // response - revoking is destructive and immediate, there is no reason
+    // for the user to see the "dead" key in the list for one more second.
     setKeys((prev) => prev.filter((k) => k.id !== id));
     try {
       await revokeApiKey(id);
@@ -83,7 +82,7 @@ export function useApiKeys(): UseApiKeysReturn {
     } catch (error: unknown) {
       console.error('Failed to revoke API key:', error);
       notify(translateNow('ux4admin.keys.revokeFailed'), 'error');
-      // Falhou de verdade - repõe a lista real do servidor.
+      // Really failed - restores the real list from the server.
       await refresh();
     }
   }, [refresh, notify]);

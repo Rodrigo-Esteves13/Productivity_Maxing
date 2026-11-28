@@ -13,12 +13,12 @@ import { FeedbackModule } from '../feedback/feedback.module';
 import { FeedbackService } from '../feedback/feedback.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-// file-type e ESM puro (usado pelo AvatarService), o Jest nao o transforma.
+// file-type is pure ESM (used by AvatarService), Jest does not transform it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
-// Valores falsos so para os construtores (strategies OAuth, Supabase, JWT)
-// nao rebentarem. Sao lidos quando o modulo de teste instancia os providers
-// (beforeAll), nao quando os ficheiros sao importados.
+// Fake values only so that the constructors (OAuth strategies, Supabase, JWT) do
+// not blow up. They are read when the test module instantiates the providers
+// (beforeAll), not when the files are imported.
 const FAKE_ENV: Record<string, string> = {
   JWT_SECRET: 'shared-providers-spec-secret',
   API_KEY_SECRET: 'shared-providers-spec-api-key',
@@ -50,7 +50,7 @@ describe('PushService and SecurityLogsService are single instances (R13)', () =>
     for (const [key, value] of Object.entries(FAKE_ENV)) {
       process.env[key] ??= value;
     }
-    // Sem VAPID: o PushService avisa uma vez por instancia no arranque.
+    // No VAPID: PushService warns once per instance at startup.
     delete process.env.VAPID_PUBLIC_KEY;
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     jest.spyOn(Logger.prototype, 'log').mockImplementation();

@@ -21,7 +21,7 @@ function makePrisma() {
 describe('bulkRescheduleTasks', () => {
   const date = new Date('2026-10-21T00:00:00.000Z');
 
-  it('so incrementa postponedCount nas tasks cuja data avanca', async () => {
+  it('only increments postponedCount on tasks whose date moves forward', async () => {
     const { prisma, updateMany } = makePrisma();
     const result = await bulkRescheduleTasks(
       prisma as never,
@@ -35,11 +35,11 @@ describe('bulkRescheduleTasks', () => {
     const [handIn, later, earlier] = updateMany.mock.calls.map(
       ([args]) => args,
     );
-    // Duas fases: a entrega que ficaria depois da nova data passa para ela.
+    // Two phases: the submission that would fall after the new date moves to it.
     expect(handIn.where.submissionDate).toEqual({ gt: date });
     expect(handIn.data).toEqual({ submissionDate: date });
     expect(later.where.date).toEqual({ lt: date });
-    // So prazos reais contam como adiados (palpites por marcar/surpresa nao).
+    // Only real deadlines count as postponed (unscheduled/surprise guesses do not).
     expect(later.where.dateCertainty).toEqual({ in: ['EXACT', 'APPROXIMATE'] });
     expect(later.data).toEqual({ date, postponedCount: { increment: 1 } });
     expect(earlier.where.OR).toEqual([
@@ -49,7 +49,7 @@ describe('bulkRescheduleTasks', () => {
     expect(earlier.data).toEqual({ date });
   });
 
-  it('limita sempre ao dono e deixa as concluidas de fora', async () => {
+  it('always limits to the owner and leaves completed ones out', async () => {
     const { prisma, updateMany } = makePrisma();
     await bulkRescheduleTasks(prisma as never, 'user-1', ['a'], date);
 

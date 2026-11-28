@@ -1,4 +1,4 @@
-/** Agrupa por chave, mantendo a ordem de entrada dentro de cada grupo. */
+/** Groups by key, keeping the input order within each group. */
 export function groupByKey<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>();
   for (const item of items) {

@@ -7,16 +7,16 @@ import Button from '../../UI/Button';
 import { useI18n } from '../../../i18n/useI18n';
 import { fillNodes } from '../../../i18n/fillNodes';
 
-// Pausa entre blocos: contagem decrescente e, no fim, aviso e "comecar o
-// proximo bloco" com a mesma task.
+// Break between blocks: countdown and, at the end, warning and "start the
+// next block" with the same task.
 export default function BreakBanner() {
   const { t } = useI18n();
   const { restBreak, endBreak, start, isSubmitting } = useActiveStudySession();
   const [now, setNow] = useState(() => Date.now());
   const alertedFor = useRef<number | null>(null);
 
-  // setInterval direto de proposito (nao useVisibleInterval): o aviso e o som
-  // do fim da pausa tem de disparar com o separador escondido.
+  // Direct setInterval on purpose (not useVisibleInterval): the end of break
+  // warning and sound must fire with the tab hidden.
   useEffect(() => {
     if (!restBreak) return;
     const interval = setInterval(() => setNow(Date.now()), 1000);

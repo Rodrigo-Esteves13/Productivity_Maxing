@@ -1,7 +1,7 @@
-// Guarda o csrf token só em memória (nunca em localStorage/sessionStorage),
-// exatamente para não ficar exposto a um XSS - é a mesma razão pela qual o
-// JWT deixou de ir para o localStorage. Perde-se ao dar refresh à página,
-// mas o AuthProvider já trata disso (pede um novo em /auth/csrf no arranque).
+// Keeps the csrf token only in memory (never in localStorage/sessionStorage),
+// precisely so it is not exposed to an XSS: the same reason the
+// JWT stopped going to localStorage. It is lost on page refresh,
+// but AuthProvider already handles that (requests a new one at /auth/csrf at startup).
 
 let csrfToken: string | null = null;
 
@@ -13,10 +13,10 @@ export function getCsrfToken(): string | null {
   return csrfToken;
 }
 
-// Id do utilizador que ESTA tab mostra (posto pelo AuthProvider). O cliente
-// HTTP compara-o com o dono da sessao antes de repetir um pedido apos um 403
-// de CSRF: se outra tab entrou com outra conta, o pedido desta tab nao pode
-// ser gravado nessa conta (F-05).
+// Id of the user THIS tab shows (set by AuthProvider). The HTTP client
+// compares it with the session owner before retrying a request after a CSRF
+// 403: if another tab logged in with another account, this tab's request must not
+// be saved to that account (F-05).
 let sessionUserId: string | null = null;
 
 export function setSessionUserId(id: string | null) {

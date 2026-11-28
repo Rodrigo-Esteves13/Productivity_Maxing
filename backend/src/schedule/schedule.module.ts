@@ -10,8 +10,8 @@ import { MapsModule } from '../maps/maps.module';
   imports: [PrismaModule, AuthModule, MapsModule],
   controllers: [ScheduleController],
   providers: [ScheduleService, ItineraryService],
-  // StudyPlanModule precisa de ler ocorrências de aulas para calcular
-  // tempo livre - exporta o service em vez de duplicar a query lá.
+  // StudyPlanModule needs to read class occurrences to compute
+  // free time: exports the service instead of duplicating the query there.
   exports: [ScheduleService, ItineraryService],
 })
 export class ScheduleModule {}

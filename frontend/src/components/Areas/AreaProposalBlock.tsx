@@ -8,7 +8,7 @@ interface AreaProposalBlockProps {
   onWithdraw: (area: Area) => void;
 }
 
-// Só para áreas pessoais do próprio user: propor à oficialização.
+// Only for the user's own personal areas: propose to make official.
 export default function AreaProposalBlock({ area, onPropose, onWithdraw }: AreaProposalBlockProps) {
   const { t } = useI18n();
   if (!area.isMine) return null;

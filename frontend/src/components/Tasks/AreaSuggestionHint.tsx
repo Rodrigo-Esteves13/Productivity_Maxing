@@ -7,12 +7,12 @@ interface AreaSuggestionHintProps {
   title: string;
   areas: AreaCandidate[];
   tasks: Task[];
-  // So sugere enquanto nenhuma cadeira estiver escolhida.
+  // Only suggests while no course is chosen.
   currentAreaId: string;
   onApply: (areaId: string) => void;
 }
 
-// Sugestao discreta: a cadeira e sempre escolhida pelo user.
+// Discreet suggestion: the course is always chosen by the user.
 export default function AreaSuggestionHint({ title, areas, tasks, currentAreaId, onApply }: AreaSuggestionHintProps) {
   const { t } = useI18n();
   const suggestedId = useMemo(() => suggestAreaId(title, areas, tasks), [title, areas, tasks]);

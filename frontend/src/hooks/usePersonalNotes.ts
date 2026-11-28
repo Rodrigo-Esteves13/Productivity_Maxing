@@ -11,8 +11,8 @@ import { useFeedback } from '../context/useFeedback';
 import { translateNow } from '../i18n/translate';
 import { useUndoableDelete } from './useUndoableDelete';
 
-// Mesma ordem do backend: por fazer primeiro, depois afixadas, depois as
-// mais recentes. Reaplicada localmente depois de cada alteracao.
+// Same order as the backend: to do first, then pinned, then the most recent.
+// Reapplied locally after each change.
 export function sortNotes(notes: PersonalNote[]): PersonalNote[] {
   return [...notes].sort(
     (a, b) =>
@@ -22,8 +22,8 @@ export function sortNotes(notes: PersonalNote[]): PersonalNote[] {
   );
 }
 
-// Notas pessoais: lista e acoes. Erros viram um toast; as acoes devolvem
-// true quando correram bem (para o formulario fechar).
+// Personal notes: list and actions. Errors become a toast; actions return
+// true when they went well (so the form closes).
 export function usePersonalNotes() {
   const { notify } = useFeedback();
   const offerUndoDelete = useUndoableDelete();
@@ -42,7 +42,7 @@ export function usePersonalNotes() {
     fetchNotes();
   }, [fetchNotes]);
 
-  // "Tentar de novo" do estado de erro.
+  // "Tentar de novo" of the error state.
   const reload = useCallback(() => {
     setIsLoading(true);
     setError(false);
@@ -102,7 +102,8 @@ export function usePersonalNotes() {
             title: note.title,
             body: note.body,
             pinned: note.pinned,
-            // Um lembrete ja passado seria recusado; so volta se ainda for futuro.
+            // An already past reminder would be refused; it only comes back if still in
+            // the future.
             remindAt: note.remindAt && new Date(note.remindAt).getTime() > Date.now() ? note.remindAt : undefined,
             done: note.doneAt !== null ? true : undefined,
           }),

@@ -11,7 +11,7 @@ export interface Deck {
 
 export const isDue = (card: Flashcard, now: number) => Date.parse(card.dueAt) <= now;
 
-// Um baralho por cadeira (null = sem cadeira, no fim), com os cartoes por vencer primeiro.
+// One deck per course (null = no course, at the end), with the due cards first.
 export function groupDecks(cards: Flashcard[], now: number, compare: CardComparator = cardComparator('due')): Deck[] {
   const byArea = new Map<string | null, Flashcard[]>();
   for (const card of cards) byArea.set(card.areaId, [...(byArea.get(card.areaId) ?? []), card]);

@@ -12,10 +12,10 @@ import { translateNow } from '../i18n/translate';
 
 const COMPLETED_STATUS = 'COMPLETED';
 
-// Selecao de linhas (tabela ou cartoes) e acoes em massa. `resetKey` limpa a
-// selecao quando muda (ex: filtros), porque uma selecao de tarefas que ja nao
-// se veem confunde mais do que ajuda. Uma task que saia de `visibleTasks` (ex:
-// concluida com o filtro "pendentes") deixa de contar como selecionada.
+// Row selection (table or cards) and bulk actions. `resetKey` clears the
+// selection when it changes (e.g. filters), because a selection of tasks that
+// are no longer visible confuses more than it helps. A task that leaves
+// `visibleTasks` (e.g. completed with the "pending" filter) stops counting as selected.
 export function useTaskSelection(
   visibleTasks: Task[],
   setTasks: Dispatch<SetStateAction<Task[]>>,
@@ -48,8 +48,8 @@ export function useTaskSelection(
     });
   }, [visibleTasks]);
 
-  // "Selecionar tudo" de uma lista parcial (cartoes ja desenhados): marca as
-  // que faltam; se ja estavam todas, desmarca-as.
+  // "Select all" of a partial list (cards already drawn): checks the missing
+  // ones; if all were already checked, unchecks them.
   const toggleSelectMany = useCallback((ids: string[]) => {
     setSelectedIds((prev) => {
       const allSelected = ids.length > 0 && ids.every((id) => prev.has(id));
@@ -70,10 +70,10 @@ export function useTaskSelection(
     setSelectedIds(new Set());
   }, [completeMany, selectedIds, visibleTasks]);
 
-  // Mover a selecao para um dia ("YYYY-MM-DD"). Mesma conta local do
-  // backend: so as que avancam contam como adiadas, as concluidas nao mexem.
-  // Tasks com evento no Google Calendar sao re-sincronizadas como no "+1
-  // Day" (useQuickReschedule); falha silenciosa, a task ja esta guardada.
+  // Move the selection to a day ("YYYY-MM-DD"). Same local calculation as the
+  // backend: only those that move forward count as postponed, completed ones stay.
+  // Tasks with a Google Calendar event are re-synced as in "+1
+  // Day" (useQuickReschedule); silent failure, the task is already saved.
   const rescheduleSelected = useCallback(
     async (dateKey: string) => {
       const date = new Date(dateKey).toISOString();
@@ -97,7 +97,7 @@ export function useTaskSelection(
     [selectedIds, setTasks, visibleTasks],
   );
 
-  // "Set effort" da selecao (null limpa). Devolve quantas ficaram alteradas.
+  // "Set effort" of the selection (null clears). Returns how many were changed.
   const setEffortSelected = useCallback(
     async (effort: Task['effort']) => {
       const ids = Array.from(selectedIds);
@@ -111,17 +111,17 @@ export function useTaskSelection(
     [selectedIds, setTasks],
   );
 
-  // Quantas das selecionadas tem evento no Google Calendar: a barra so
-  // pergunta "remover tambem os eventos?" quando ha algum (como o apagar
-  // individual em useTasksPage).
+  // How many of the selected ones have a Google Calendar event: the bar only
+  // asks "also remove the events?" when there is at least one (like single
+  // delete in useTasksPage).
   const selectedSyncedCount = useMemo(
     () => visibleTasks.filter((t) => selectedIds.has(t.id) && t.googleCalendarEventId).length,
     [selectedIds, visibleTasks],
   );
 
-  // removeFromCalendar: remove primeiro os eventos ligados (antes do delete,
-  // depois ja nao ha task para o backend encontrar o evento). Uma falha no
-  // Calendar nao impede apagar, tal como no apagar individual.
+  // removeFromCalendar: first removes the linked events (before the delete,
+  // afterwards there is no task for the backend to find the event). A Calendar
+  // failure does not block deleting, just like in single delete.
   const deleteSelected = useCallback(async (removeFromCalendar = false) => {
     const ids = Array.from(selectedIds);
     if (removeFromCalendar) {
@@ -134,13 +134,13 @@ export function useTaskSelection(
         }
       }
     }
-    // Guardadas antes de apagar: e com elas que o "Anular" recria.
+    // Saved before deleting: "Undo" recreates with them.
     const removed = visibleTasks.filter((t) => selectedIds.has(t.id));
     await bulkDeleteTasks(ids);
     const deleted = new Set(ids);
     setTasks((prev) => prev.filter((t) => !deleted.has(t.id)));
     setSelectedIds(new Set());
-    // Acima do limite nao ha Anular (a confirmacao avisa).
+    // Above the limit there is no Undo (the confirmation warns).
     if (ids.length > TASK_UNDO_MAX) return;
     offerUndoDelete({
       message: translateNow(ids.length === 1 ? 'ux4global.tasks.deletedOne' : 'ux4global.tasks.deletedMany', {

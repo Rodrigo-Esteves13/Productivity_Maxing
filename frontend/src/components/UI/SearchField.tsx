@@ -5,13 +5,13 @@ import { useI18n } from '../../i18n/useI18n';
 interface SearchFieldProps {
   value: string;
   onChange: (value: string) => void;
-  // Texto do placeholder e do rotulo acessivel (ja traduzido).
+  // Placeholder and accessible label text (already translated).
   label: string;
   className?: string;
 }
 
-// Campo de pesquisa partilhado das listas: lupa, botao de limpar, Esc limpa,
-// alvo de toque >=44px em ecras de toque.
+// Shared search field of the lists: magnifier, clear button, Esc clears,
+// touch target >=44px on touch screens.
 export default function SearchField({ value, onChange, label, className = '' }: SearchFieldProps) {
   const { t } = useI18n();
   const id = useId();

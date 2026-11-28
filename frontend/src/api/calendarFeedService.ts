@@ -8,7 +8,7 @@ export const getCalendarFeed = async (): Promise<CalendarFeedStatus> => {
   return response.data;
 };
 
-// Liga o feed, ou RODA o segredo (o link antigo deixa de funcionar).
+// Turns on the feed, or ROTATES the secret (the old link stops working).
 export const enableCalendarFeed = async (): Promise<CalendarFeedStatus> => {
   const response = await api.post<CalendarFeedStatus>('/calendar/feed');
   return response.data;
@@ -19,9 +19,9 @@ export const disableCalendarFeed = async (): Promise<CalendarFeedStatus> => {
   return response.data;
 };
 
-// tasksOnly: so os prazos das tasks (?only=tasks), sem aulas/turnos/estudo.
+// tasksOnly: only the task deadlines (?only=tasks), without classes/shifts/study.
 export const feedUrl = (token: string, tasksOnly = false): string =>
   `${API_BASE_URL}/feed/${token}.ics${tasksOnly ? '?only=tasks' : ''}`;
-// webcal:// abre direto a app de calendario (Apple/Outlook).
+// webcal:// opens the calendar app directly (Apple/Outlook).
 export const feedWebcalUrl = (token: string, tasksOnly = false): string =>
   feedUrl(token, tasksOnly).replace(/^https?:/, 'webcal:');

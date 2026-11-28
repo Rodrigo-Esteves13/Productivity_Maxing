@@ -1,5 +1,5 @@
-// Avisos de fim de bloco/pausa: som curto e, se a pessoa deixou, notificacao
-// do sistema (funciona com a tab em segundo plano).
+// End of block/break alerts: short sound and, if the person allowed it, a system
+// notification (works with the tab in the background).
 
 export type NotifyPermission = NotificationPermission | 'unsupported';
 
@@ -16,12 +16,12 @@ export async function requestNotifyPermission(): Promise<NotifyPermission> {
   }
 }
 
-// Mesma tag para os avisos do Focus: o novo substitui o anterior em vez de
-// empilhar. O clique abre /focus (ver notificationclick em public/push-sw.js).
+// Same tag for Focus alerts: the new one replaces the previous one instead of
+// stacking. Clicking opens /focus (see notificationclick in public/push-sw.js).
 const FOCUS_NOTIFICATION_TAG = 'pmaxing-focus';
 const FOCUS_PATH = '/focus';
 
-// `renotify` ainda nao esta no lib.dom do TypeScript, mas os browsers aceitam.
+// `renotify` is not yet in the TypeScript lib.dom, but browsers accept it.
 type AlertOptions = NotificationOptions & { renotify?: boolean };
 
 function notifyViaConstructor(title: string, body: string): void {
@@ -33,16 +33,16 @@ function notifyViaConstructor(title: string, body: string): void {
       notification.close();
     };
   } catch {
-    // Sem forma de notificar: ficam o som e o cartao no ecra.
+    // No way to notify: the sound and the on screen card remain.
   }
 }
 
-// Primeiro pelo service worker: em Android e na app instalada, `new
-// Notification` lanca erro e o aviso perdia-se em silencio.
+// Through the service worker first: on Android and in the installed app, `new
+// Notification` throws and the alert was silently lost.
 export function notify(title: string, body: string): void {
   if (notifyPermission() !== 'granted') return;
-  // renotify: o aviso do fim da pausa substitui o do fim do bloco (mesma
-  // tag, requireInteraction mantem-no na bandeja); sem isto vinha sem som.
+  // renotify: the end of break alert replaces the end of block one (same
+  // tag, requireInteraction keeps it in the tray); without this it came with no sound.
   const options: AlertOptions = {
     body,
     tag: FOCUS_NOTIFICATION_TAG,
@@ -65,20 +65,20 @@ export function notify(title: string, body: string): void {
     .catch(() => notifyViaConstructor(title, body));
 }
 
-// Som do aviso: dois toques de 880 Hz (A5), o segundo 0,25 s depois.
+// Alert sound: two beeps at 880 Hz (A5), the second 0.25 s later.
 const CHIME_OFFSETS_S = [0, 0.25];
 const CHIME_FREQUENCY_HZ = 880;
-// Ganho minimo > 0 porque o exponentialRamp nao aceita zero.
+// Minimum gain > 0 because exponentialRamp does not accept zero.
 const CHIME_SILENT_GAIN = 0.0001;
 const CHIME_PEAK_GAIN = 0.2;
 const CHIME_ATTACK_S = 0.02;
 const CHIME_DECAY_S = 0.2;
 const CHIME_STOP_S = 0.22;
-// Fecha o AudioContext depois de o ultimo toque acabar.
+// Closes the AudioContext after the last beep ends.
 const CHIME_CLOSE_DELAY_MS = 800;
 
-// Dois toques curtos. O AudioContext so toca depois de um gesto da pessoa
-// (ela clicou em "Start" para chegar aqui); se for bloqueado, falha em silencio.
+// Two short beeps. The AudioContext only plays after a user gesture
+// (they clicked "Start" to get here); if blocked, fails silently.
 export function playChime(): void {
   try {
     const AudioCtx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -97,6 +97,6 @@ export function playChime(): void {
     });
     setTimeout(() => void ctx.close(), CHIME_CLOSE_DELAY_MS);
   } catch {
-    // Sem audio: o aviso visual e a notificacao continuam.
+    // No audio: the visual notice and the notification remain.
   }
 }

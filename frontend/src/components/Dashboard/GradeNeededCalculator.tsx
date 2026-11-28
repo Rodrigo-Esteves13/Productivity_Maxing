@@ -36,7 +36,7 @@ export default function GradeNeededCalculator({ tasks, areas, scale }: GradeNeed
   }, [tasks, areas]);
 
   const [scope, setScope] = useState<string>(WHOLE_PERIOD_VALUE);
-  // Alvo por Area guardado neste browser: nao se repoe a cada visita.
+  // Target per Area saved in this browser: not reset on every visit.
   const [targets, setTargets] = useState<GradeTargets>(loadGradeTargets);
   const target = targets[scope] ?? '';
   const setTarget = (value: string) => {
@@ -52,8 +52,8 @@ export default function GradeNeededCalculator({ tasks, areas, scale }: GradeNeed
   const graded = scopedTasks.filter((t) => t.realGrade !== null);
   const ungraded = scopedTasks.filter((t) => t.realGrade === null);
 
-  // Notas reais com a mesma regra de arredondamento que o backend usa nas
-  // medias (opcao roundInterimGrades do programa ativo).
+  // Real grades with the same rounding rule the backend uses in the
+  // averages (roundInterimGrades option of the active program).
   const roundInterim = activeProgram?.roundInterimGrades ?? false;
   const weightedSumGraded = graded.reduce(
     (sum, t) => sum + roundInterimGrade(t.realGrade!, roundInterim) * (t.weightPercentage ?? 1),

@@ -12,14 +12,14 @@ import { QUIZ_IMPORT_PATH } from './quizzes.constants';
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_TOO_LARGE = 413;
-// Maior que o limite por defeito (100 KB), menor que o do import.
+// Larger than the default limit (100 KB), smaller than the import one.
 const BIG_BODY_BYTES = 500 * 1024;
-// Objeto largo do audit H1 (~110k chaves): 4.6 s no class-transformer.
+// Wide object from audit H1 (~110k keys): 4.6 s in class-transformer.
 const WIDE_KEYS = 110_000;
 const DEEP_NESTING = 100_000;
-// Tempo maximo da ValidationPipe para um corpo hostil ja lido. Antes da
-// correcao eram 4.6 s; o limite tem folga para runners de CI lentos e com
-// workers em paralelo, mas continua muito abaixo do caso vulneravel.
+// Maximum ValidationPipe time for an already read hostile body. Before the
+// fix it was 4.6 s; the limit has slack for slow CI runners and parallel
+// workers, but is still far below the vulnerable case.
 const HOSTILE_BODY_MAX_MS = 1000;
 
 const pipe = new ValidationPipe({
@@ -31,7 +31,7 @@ const pipe = new ValidationPipe({
 const wideObject = (n: number) =>
   `{${Array.from({ length: n }, (_, i) => `"${i.toString(36)}":1`).join(',')}}`;
 
-// App minima como a do main.ts: o parser do import antes do parser global.
+// Minimal app like the main.ts one: the import parser before the global parser.
 function app() {
   const server = express();
   server.use(createQuizImportBodyParser());
@@ -73,8 +73,8 @@ describe('importBodyReviver', () => {
       `{"quizJson":${wideObject(WIDE_KEYS)}}`,
     ];
     for (const text of bodies) {
-      // O JSON.parse nativo fica fora da medicao: varia com a maquina e
-      // nao era o problema (o custo quadratico estava na pipe).
+      // Native JSON.parse stays out of the measurement: it varies with the machine and
+      // was not the problem (the quadratic cost was in the pipe).
       const body = parse(text);
       const start = performance.now();
       await expect(

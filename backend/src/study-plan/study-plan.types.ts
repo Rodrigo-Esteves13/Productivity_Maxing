@@ -2,28 +2,28 @@ import type { CourseScenario } from './plan-scenario.util';
 import type { PredictionMethod } from '../prediction/prediction.types';
 
 export interface StudyPlanBlock {
-  date: string; // YYYY-MM-DD, hora de Lisboa
+  date: string; // YYYY-MM-DD, Lisbon time
   startMinutes: number;
   endMinutes: number;
-  // 'task': estudo de uma task. 'review': revisão leve de consolidação de
-  // uma cadeira (sem task; taskId é sintético, "review:<areaId>").
+  // 'task': study of a task. 'review': light consolidation review of
+  // a course (no task; taskId is synthetic, "review:<areaId>").
   kind: 'task' | 'review';
   taskId: string;
   taskTitle: string;
   areaId: string;
   areaName: string;
   areaColorHex: string;
-  // true quando este bloco empurra o dia acima do limite diário.
+  // true when this block pushes the day above the daily limit.
   isOvertime: boolean;
 }
 
-// De onde veio a estimativa usada para uma task.
+// Where the estimate used for a task came from.
 export type EstimateSource =
   | 'manual' // Task.estimatedMinutes tal como escrito
-  | 'manual_calibrated' // manual x fator aprendido do histórico
-  | 'predicted' // modelo de PredictionService
-  | 'course_history' // média das tuas tasks já feitas nesta cadeira
-  | 'default'; // tabela por dificuldade (e se tem peso na nota)
+  | 'manual_calibrated' // manual x factor learned from history
+  | 'predicted' // PredictionService model
+  | 'course_history' // average of your finished tasks in this course
+  | 'default'; // difficulty table (and whether it is weighted in the grade)
 
 export interface StudyPlanTask {
   taskId: string;
@@ -34,7 +34,7 @@ export interface StudyPlanTask {
   estimateMinutes: number;
   estimateSource: EstimateSource;
   loggedMinutes: number;
-  // O que falta estudar: estimativa menos o já registado.
+  // Study still left: estimate minus what is already logged.
   neededMinutes: number;
   plannedMinutes: number;
   overtimeMinutes: number;
@@ -46,7 +46,7 @@ export interface StudyPlanDay {
   classMinutes: number;
   workMinutes: number;
   studyMinutes: number;
-  // Parte de studyMinutes que é revisão de consolidação.
+  // Part of studyMinutes that is consolidation review.
   reviewMinutes: number;
   overtimeMinutes: number;
   freeMinutes: number;
@@ -60,15 +60,15 @@ export interface StudyPlanSummary {
   plannedMinutes: number;
   overtimeMinutes: number;
   shortfallMinutes: number;
-  // Soma, por dia, do menor entre tempo livre e o limite diário: quanto
-  // estudo cabe sem overtime.
+  // Sum, per day, of the smaller of free time and the daily limit: how much
+  // study fits without overtime.
   availableMinutes: number;
   calibrationFactor: number | null;
   predictionMethod: PredictionMethod;
 }
 
 export interface StudyPlanResult {
-  // Dias que o plano cobre nos blocos/dias devolvidos.
+  // Days the plan covers in the returned blocks/days.
   horizonDays: number;
   suggestions: StudyPlanBlock[];
   tasks: StudyPlanTask[];
@@ -78,28 +78,28 @@ export interface StudyPlanResult {
   overtimeExtraMinutes: number;
 }
 
-// Dados reais de uma cadeira, para saber quanto tempo costuma pedir.
+// Real data of a course, to know how much time it usually requires.
 export interface CourseForecast {
   areaId: string;
   areaName: string;
   areaColorHex: string;
   studiedMinutes: number;
   completedTasks: number;
-  // Média do tempo REAL gasto nas tasks já concluídas (null sem histórico).
+  // Average of the REAL time spent on completed tasks (null without history).
   avgMinutesPerCompletedTask: number | null;
-  // Idem só para tasks com peso na nota (frequências, testes, projetos).
+  // Same, only for tasks weighted in the grade (midterms, tests, projects).
   avgMinutesPerGradedTask: number | null;
   pendingTasks: number;
-  // O que ainda falta estudar nas tasks pendentes (mesmas estimativas do plano).
+  // Study still left on pending tasks (same estimates as the plan).
   remainingMinutes: number;
   nextDeadline: string | null;
 }
 
 export type GradeProjectionStatus =
-  | 'ready' // há tasks pendentes com nota e pelo menos um modelo utilizável
-  | 'not_enough_data' // poucas tasks concluídas com nota e tempo registado
-  | 'no_clear_link' // há dados, mas o estudo não explica as notas
-  | 'nothing_pending'; // sem tasks com nota por fazer
+  | 'ready' // there are pending graded tasks and at least one usable model
+  | 'not_enough_data' // few completed tasks with grade and logged time
+  | 'no_clear_link' // there is data, but study does not explain the grades
+  | 'nothing_pending'; // no pending graded tasks
 
 export interface GradeProjectionTask {
   taskId: string;
@@ -109,28 +109,28 @@ export interface GradeProjectionTask {
   areaColorHex: string;
   deadline: string; // YYYY-MM-DD
   weightPercentage: number;
-  // Minutos de estudo em que a projeção se baseia (a estimativa do plano).
+  // Study minutes the projection is based on (the plan estimate).
   minutesBasis: number;
-  // null quando não há modelo utilizável para esta cadeira.
+  // null when there is no usable model for this course.
   projectedGrade: number | null;
   rangeGrade: { low: number; high: number } | null;
-  // Pontos de nota esperados por cada hora extra de estudo (>= 0).
+  // Grade points expected for each extra study hour (>= 0).
   gainPerExtraHour: number | null;
-  // Minutos de estudo para a nota esperada chegar ao alvo. null sem alvo,
-  // sem modelo, ou quando nem com o máximo de estudo o modelo lá chega.
+  // Study minutes for the expected grade to reach the target. null without a target,
+  // without a model, or when not even the maximum study gets the model there.
   minutesForTarget: number | null;
   targetGrade: number | null;
   basis: 'course' | 'overall' | null;
-  // Com quantas tasks passadas o modelo foi ajustado.
+  // How many past tasks the model was fitted with.
   sampleSize: number;
-  // Explicação curta quando projectedGrade é null.
+  // Short explanation when projectedGrade is null.
   reason: 'not_enough_data' | 'no_clear_link' | null;
   gradeMin: number;
   gradeMax: number;
 }
 
-// Avaliação antiga com nota mas sem tempo de estudo conhecido: o utilizador
-// pode escrever, de memória, quanto estudou, para as previsões arrancarem.
+// Old assessment with a grade but no known study time: the user
+// can enter, from memory, how much they studied, so predictions can get started.
 export interface BackfillCandidate {
   taskId: string;
   title: string;
@@ -143,7 +143,7 @@ export interface BackfillCandidate {
 
 export interface GradeProjectionResult {
   status: GradeProjectionStatus;
-  // Tasks concluídas com nota e tempo de estudo (todas as cadeiras).
+  // Completed tasks with grade and study time (all courses).
   trainingSamples: number;
   minSamplesNeeded: number;
   tasks: GradeProjectionTask[];
@@ -153,36 +153,36 @@ export interface GradeProjectionResult {
 export type FocusEffectStatus =
   'not_enough_data' | 'no_variation' | 'inconclusive' | 'clear';
 
-// Efeito de um fator (foco ou interesse) na nota, em pontos da escala por
-// cada ponto do fator a mais.
+// Effect of a factor (focus or interest) on the grade, in scale points per
+// additional factor point.
 export interface FactorEffect {
   status: FocusEffectStatus;
-  // Tasks avaliadas que entraram no calculo.
+  // Graded tasks that entered the calculation.
   sampleSize: number;
   gradePointsPerPoint: number | null;
-  // So em 'clear'.
+  // Only on 'clear'.
   rangeGradePoints: { low: number; high: number } | null;
 }
 
-// Efeito do foco (1 a 5) e do interesse na cadeira (1 a 5) na nota,
-// medidos nos dados da propria pessoa.
+// Effect of focus (1 to 5) and of interest in the course (1 to 5) on the grade,
+// measured on the person's own data.
 export interface FocusEffectResult {
   focus: FactorEffect & {
     minSamplesNeeded: number;
-    // Tasks avaliadas deixadas de fora por as sessoes nao terem foco.
+    // Graded tasks left out because the sessions had no focus.
     excludedUnrated: number;
   };
   interest: FactorEffect & {
     minSamplesNeeded: number;
     minAreasNeeded: number;
-    // Cadeiras com tasks avaliadas em que ainda nao deste interesse.
+    // Courses with graded tasks where you have not given interest yet.
     areasMissingInterest: number;
   };
-  // Escala usada nos pontos (a da task avaliada mais recente).
+  // Scale used for the points (that of the most recent graded task).
   scale: { min: number; max: number };
 }
 
-// Foco medio (1 a 5) e nota media (% da escala) por semana.
+// Average focus (1 to 5) and average grade (% of the scale) per week.
 export interface FocusTrendWeek {
   weekStart: string;
   avgFocus: number | null;
@@ -195,7 +195,7 @@ export interface FocusTrendResult {
   weeks: FocusTrendWeek[];
 }
 
-// Uma bolinha por task avaliada: foco medio antes do prazo contra a nota.
+// One dot per graded task: average focus before the deadline against the grade.
 export interface FocusScatterPoint {
   taskId: string;
   title: string;
@@ -219,7 +219,7 @@ export interface PlanScenarioCourse extends CourseScenario {
 export interface PlanScenarioResult {
   gradeMin: number;
   gradeMax: number;
-  // Nota de passagem da escala (ver getPassThreshold).
+  // Passing grade of the scale (see getPassThreshold).
   passThreshold: number;
   courses: PlanScenarioCourse[];
 }

@@ -5,9 +5,9 @@ export type AgendaItem =
   | { kind: 'shift'; id: string; startMinutes: number; endMinutes: number; occurrence: WorkShiftOccurrence };
 
 /**
- * Junta aulas e turnos de UM dia numa so lista por ordem de hora. Antes
- * a grelha mostrava primeiro todas as aulas e depois todos os turnos, por
- * isso um turno as 08:00 aparecia depois de uma aula as 14:00.
+ * Merges classes and shifts of ONE day into a single list in time order. Before,
+ * the grid showed all classes first and then all shifts, so a shift at 08:00
+ * appeared after a class at 14:00.
  */
 export function mergeAgenda(classes: ClassOccurrence[], shifts: WorkShiftOccurrence[]): AgendaItem[] {
   const items: AgendaItem[] = [

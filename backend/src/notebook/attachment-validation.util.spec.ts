@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { fileTypeFromBuffer } from 'file-type';
 import { validateAttachmentUpload } from './attachment-validation.util';
 
-// file-type e ESM puro e o jest nao o carrega.
+// file-type is pure ESM and jest does not load it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 const detect = jest.mocked(fileTypeFromBuffer);

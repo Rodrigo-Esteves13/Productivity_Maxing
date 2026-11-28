@@ -1,7 +1,7 @@
 import type { Flashcard } from '../types/models';
 import { neutralizeFormulaPrefix } from '../utils/taskExportFormats';
 
-// Ordenacao e exportacao da lista de cartoes. Puro e sem rede.
+// Sorting and export of the card list. Pure, no network.
 
 export const CARD_SORTS = ['due', 'newest', 'front', 'lapses'] as const;
 export type CardSort = (typeof CARD_SORTS)[number];
@@ -15,26 +15,26 @@ const COMPARATORS: Record<CardSort, (a: Flashcard, b: Flashcard) => number> = {
   lapses: (a, b) => b.lapses - a.lapses || a.dueAt.localeCompare(b.dueAt),
 };
 
-/** Comparador de cartoes para a ordenacao pedida. */
+/** Card comparator for the requested sort order. */
 export function cardComparator(sort: CardSort): (a: Flashcard, b: Flashcard) => number {
   return COMPARATORS[sort];
 }
 
-/** Copia ordenada; nunca altera a lista original. */
+/** Sorted copy; never changes the original list. */
 export function sortCards(cards: readonly Flashcard[], sort: CardSort): Flashcard[] {
   return [...cards].sort(COMPARATORS[sort]);
 }
 
-// Uma linha por cartao, frente e verso separados por TAB: tem de ficar numa
-// so linha e sem TAB dentro dos campos para o import ler de volta.
+// One line per card, front and back separated by TAB: it must stay on a single
+// line with no TAB inside the fields so the import can read it back.
 const flattenField = (text: string) => text.replace(/\s*[\r\n]+\s*/g, ' ').replace(/\t/g, ' ').trim();
 
-// Um campo que comece por = + - @ seria uma formula ao abrir o ficheiro numa
-// folha de calculo (os cartoes podem vir de quizzes de outra pessoa). Mesmo
-// apostrofo do CSV; o import tira-o.
+// A field starting with = + - @ would be a formula when opening the file in a
+// spreadsheet (cards may come from other people's quizzes). Same
+// apostrophe as CSV; the import strips it.
 const exportField = (text: string) => neutralizeFormulaPrefix(flattenField(text));
 
-/** Inverso do import (lib/flashcardImport): "frente<TAB>verso" por linha. */
+/** Inverse of the import (lib/flashcardImport): "front<TAB>back" per line. */
 export function cardsToTsv(cards: readonly Pick<Flashcard, 'front' | 'back'>[]): string {
   return cards.map((card) => `${exportField(card.front)}\t${exportField(card.back)}`).join('\n');
 }

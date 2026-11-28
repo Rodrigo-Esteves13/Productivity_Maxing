@@ -11,7 +11,7 @@ import {
   QUIZ_QUESTION_ID,
 } from './quizzes.constants';
 
-// quizzes.service so entra como tipo.
+// quizzes.service only comes in as a type.
 const first: LoggedAttempt = { id: 'a1', at: 100, a: [['q1', 0, 500]] };
 const second: LoggedAttempt = {
   id: 'a2',
@@ -46,11 +46,11 @@ const stats = (): QuizStats => ({
 });
 
 describe('quiz attempt log', () => {
-  it('a chave do registo nunca e um id de pergunta valido', () => {
+  it('the log key is never a valid question id', () => {
     expect(QUIZ_QUESTION_ID.test(QUIZ_ATTEMPT_LOG_KEY)).toBe(false);
   });
 
-  it('apagar a mais recente repoe o estado da anterior', () => {
+  it('deleting the most recent restores the state of the previous one', () => {
     const s = stats();
     subtractAttempt(s, second, [first]);
     expect(s.q1).toMatchObject({
@@ -65,7 +65,7 @@ describe('quiz attempt log', () => {
     expect(s.q2).toBeUndefined();
   });
 
-  it('apagar a unica errada limpa wrongAt e nao mexe na ultima resposta', () => {
+  it('deleting the only wrong one clears wrongAt and keeps the last answer', () => {
     const s = stats();
     subtractAttempt(s, first, [second]);
     expect(s.q1).toMatchObject({
@@ -77,7 +77,7 @@ describe('quiz attempt log', () => {
     });
   });
 
-  it('corta as tentativas mais antigas ao passar o limite de respostas', () => {
+  it('trims the oldest attempts when exceeding the answer limit', () => {
     const big = (id: string, n: number): LoggedAttempt => ({
       id,
       at: 1,
@@ -90,11 +90,11 @@ describe('quiz attempt log', () => {
     expect(log.map((e) => e.id)).toEqual(['mid', 'new']);
   });
 
-  it('tira do registo as tentativas que sairam do historico', () => {
+  it('removes from the log the attempts that left the history', () => {
     expect(appendAttempt([first], second, ['a1'])).toEqual([second]);
   });
 
-  it('ignora lixo guardado no Json', () => {
+  it('ignores junk stored in the Json', () => {
     expect(
       readAttemptLog({
         [QUIZ_ATTEMPT_LOG_KEY]: [

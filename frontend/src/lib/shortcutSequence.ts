@@ -1,4 +1,4 @@
-// Sequencias de teclas da paleta: "g" seguido de uma letra navega.
+// Palette key sequences: "g" followed by a letter navigates.
 export const SEQUENCE_PREFIX = 'g';
 export const SEQUENCE_TIMEOUT_MS = 1000;
 export const HELP_KEY = '?';
@@ -19,7 +19,7 @@ export const GO_TARGETS: GoTarget[] = [
   { key: 'a', path: '/areas', labelKey: 'nav.areas' },
 ];
 
-// armedAt: instante (ms) em que o prefixo foi premido; null = a espera.
+// armedAt: instant (ms) when the prefix was pressed; null = waiting.
 export interface SequenceState {
   armedAt: number | null;
 }
@@ -29,8 +29,8 @@ export const INITIAL_SEQUENCE: SequenceState = { armedAt: null };
 export interface SequenceResult {
   state: SequenceState;
   path: string | null;
-  // A tecla fez parte da sequencia (armou ou completou): quem a ouve deve
-  // impedir os outros atalhos da pagina de a tratar tambem (ex: g n vs n).
+  // The key was part of the sequence (armed or completed it): the listener must
+  // prevent the other page shortcuts from handling it too (e.g. g n vs n).
   consumed: boolean;
 }
 

@@ -5,7 +5,7 @@ import { LEGACY_LIST_CAP } from '../common/pagination.util';
 import { MS_PER_DAY } from '../common/time.constants';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// file-type e ESM puro (AuthService -> AvatarService), o Jest nao o transforma.
+// file-type is pure ESM (AuthService -> AvatarService), Jest does not transform it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 function setup(users: { id: string }[] = []) {

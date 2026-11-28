@@ -1,5 +1,5 @@
-// Casos de borda que faltam em grade-component.util.spec.ts e
-// grade-components.service.spec.ts: BEST_OF/DROP_LOWEST, pesos e limites.
+// Edge cases missing from grade-component.util.spec.ts and
+// grade-components.service.spec.ts: BEST_OF/DROP_LOWEST, weights and limits.
 import {
   BadRequestException,
   ConflictException,
@@ -296,7 +296,7 @@ describe('GradeComponentsService.create edge cases', () => {
       { title: 'Quiz', weightPercentage: 10, recurrenceFrequency: 'WEEKLY' },
       { title: 'Exam', weightPercentage: 50, recurrenceFrequency: null },
     ]);
-    // usado = 10 + 50 = 60, sobram 40
+    // used = 10 + 50 = 60, 40 left
     await expect(
       service.create('u1', { ...dto, weightPercentage: 40 }),
     ).resolves.toBeDefined();
@@ -375,7 +375,7 @@ describe('GradeComponentsService.update edge cases', () => {
 
   it('rejects a weight increase that busts 100%, excluding itself from the sum', async () => {
     const { prisma, service } = setup();
-    // outros componentes: 90 (o proprio ja foi excluido pelo filtro)
+    // other components: 90 (its own was already excluded by the filter)
     prisma.gradeComponent.aggregate.mockResolvedValue({
       _sum: { weightPercentage: 90 },
     });

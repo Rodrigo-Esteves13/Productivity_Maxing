@@ -5,7 +5,7 @@ import { ClassGroupPacksService } from './class-group-packs.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { PushService } from '../push/push.service';
 
-// PushService puxa o web-push (ESM); aqui so interessa que e chamado.
+// PushService pulls in web-push (ESM); here it only matters that it is called.
 jest.mock('../push/push.service', () => ({ PushService: jest.fn() }));
 
 const member = (role: ClassGroupRole) => ({
@@ -29,7 +29,9 @@ function setup() {
     },
   };
   const push = { notifyUser: jest.fn().mockResolvedValue(undefined) };
-  const access = new ClassGroupAccessService(prisma as unknown as PrismaService);
+  const access = new ClassGroupAccessService(
+    prisma as unknown as PrismaService,
+  );
   const service = new ClassGroupPacksService(
     prisma as unknown as PrismaService,
     access,
@@ -89,7 +91,9 @@ describe('ClassGroupPacksService', () => {
 
   it('the class representative can remove any pack', async () => {
     const { prisma, service } = setup();
-    prisma.classGroupMember.findUnique.mockResolvedValue(member(ClassGroupRole.REPRESENTATIVE));
+    prisma.classGroupMember.findUnique.mockResolvedValue(
+      member(ClassGroupRole.REPRESENTATIVE),
+    );
     prisma.classGroupPack.findFirst.mockResolvedValue({
       id: 'link-1',
       sharedById: 'other',

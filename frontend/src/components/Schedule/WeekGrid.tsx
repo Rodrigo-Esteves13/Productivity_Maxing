@@ -23,7 +23,7 @@ import ToolbarButton from '../UI/ToolbarButton';
 
 const NO_DEADLINES: DeadlineChip[] = [];
 
-// Na lingua da app, nao na do browser (antes dava "Oct 26" com a app em PT).
+// In the app language, not the browser one (before it gave "Oct 26" with the app in PT).
 function formatRangeLabel(start: Date, end: Date, locale: string): string {
   const fmt = (d: Date) =>
     d.toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -31,25 +31,25 @@ function formatRangeLabel(start: Date, end: Date, locale: string): string {
 }
 
 interface WeekGridProps {
-  // Muda sempre que um import de horário termina (ver Schedule.tsx) -
-  // useSchedule é dono do seu próprio fetch, só precisa de um sinal
-  // externo para saber que vale a pena repetir o pedido.
+  // Changes whenever a schedule import finishes (see Schedule.tsx).
+  // useSchedule owns its own fetch, it only needs an external
+  // signal to know the request is worth repeating.
   refreshKey: number;
-  // Dia cuja semana abre primeiro (ex: o dia clicado na vista mensal).
+  // Day whose week opens first (e.g. the day clicked in the monthly view).
   initialDate?: Date;
-  // Botao Semana/Mes, desenhado ao lado da navegacao.
+  // Week/Month button, drawn next to navigation.
   viewToggle?: ReactNode;
-  // Chamado depois de gravar uma presenca (o resumo de presencas refaz o fetch).
+  // Called after saving an attendance (the attendance summary refetches).
   onAttendanceChanged?: () => void;
-  // Turno mudado: a pagina refaz grelha e dependentes e pergunta se o Google
-  // Calendar deve ser atualizado.
+  // Shift changed: the page refreshes grid and dependents and asks whether Google
+  // Calendar should be updated.
   onScheduleChanged?: () => void;
-  // Aula desmarcada (ou desfeito): a grelha ja mostra o resultado, so os
-  // cartoes que contam horas de aulas e o Google Calendar precisam de saber.
+  // Class cancelled (or undone): the grid already shows the result, only the
+  // cards that count class hours and Google Calendar need to know.
   onCancellationChanged?: () => void;
-  // Prazos das tasks, carregados uma vez pela pagina.
+  // Task deadlines, loaded once by the page.
   tasks: Task[];
-  // Abre o formulario de editar uma aula.
+  // Opens the form to edit a class.
   onEditClass?: (occurrence: ClassOccurrence) => void;
 }
 
@@ -105,7 +105,7 @@ export default function WeekGrid({
 
   useEffect(() => {
     if (refreshKey > 0) void refetch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- só queremos reagir a refreshKey, refetch já está sempre atualizado
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- we only want to react to refreshKey, refetch is always up to date
   }, [refreshKey]);
 
   const shiftOccurrences = useWorkShiftRange(
@@ -114,12 +114,12 @@ export default function WeekGrid({
     refreshKey,
     true,
   );
-  // Prazos sao best-effort, como os turnos: se falharem a grelha de aulas
-  // continua a aparecer (a vista mensal e que mostra o erro).
+  // Deadlines are best-effort, like shifts: if they fail the class grid
+  // still appears (the monthly view is what shows the error).
   const deadlinesByDay = useMemo(() => buildDeadlineChips(tasks), [tasks]);
 
-  // Memo a mao: o eslint-disable do efeito acima pode fazer o React Compiler
-  // saltar este componente.
+  // Manual memo: the eslint-disable of the effect above may make React Compiler
+  // skip this component.
   const shiftsByDay = useMemo(() => groupByKey(shiftOccurrences, (shift) => shift.date), [shiftOccurrences]);
 
   const days = useMemo(
@@ -143,14 +143,14 @@ export default function WeekGrid({
     return holiday ? t(`holiday.${holiday.key}`) : undefined;
   };
   const nowMinutes = minutesSinceMidnight(new Date());
-  // So aulas que ja comecaram podem ter presenca (ver WeekDayCell).
+  // Only classes that already started can have attendance (see WeekDayCell).
   const markableUntil = (key: string): number | null =>
     key < todayKey ? Number.POSITIVE_INFINITY : key === todayKey ? nowMinutes : null;
 
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        {/* O titulo "Schedule" ja esta no cabecalho da pagina: aqui so a semana. */}
+        {/* The "Schedule" title is already in the page header: here only the week. */}
         <h2 className="text-lg font-semibold tabular-nums text-white">{formatRangeLabel(weekStart, weekEnd, lang)}</h2>
         <div className="flex flex-wrap items-center gap-2">
           {viewToggle}
@@ -170,8 +170,8 @@ export default function WeekGrid({
       {!isLoading && error && <ErrorState message={error} onRetry={() => void refetch()} />}
 
       {!isLoading && !error && (
-        // 1 coluna no telemovel, 2 em ecras medios e 7 so em ecras largos:
-        // 7 colunas em 640px deixavam cada dia com ~80px e o texto cortado.
+        // 1 column on phones, 2 on medium screens and 7 only on wide screens:
+        // 7 columns at 640px left each day with ~80px and the text cut.
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
           {days.map((date) => {
             const key = toDateKey(date);

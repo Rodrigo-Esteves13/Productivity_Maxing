@@ -1,18 +1,18 @@
 import type { ReactNode } from 'react';
 
 interface ProgressRingProps {
-  // 0 a 100; valores fora do intervalo ficam presos aos limites.
+  // 0 to 100; values outside the range are clamped to the limits.
   percent: number;
   size?: number;
   strokeWidth?: number;
-  // Classe de cor do traco (ex: 'text-violet-500'); usa currentColor.
+  // Stroke color class (e.g. 'text-violet-500'); uses currentColor.
   colorClassName?: string;
   label: string;
   children?: ReactNode;
 }
 
-// Anel de progresso (o resto da app usa barras; o anel serve para um numero
-// grande no centro, como o estudo de hoje).
+// Progress ring (the rest of the app uses bars; the ring is for a large
+// number in the center, such as today's study).
 export default function ProgressRing({
   percent,
   size = 104,

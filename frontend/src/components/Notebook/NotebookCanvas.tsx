@@ -27,20 +27,20 @@ interface NotebookCanvasProps {
   shapes: UseCanvasShapesResult;
   links: UseCanvasLinksResult;
   texts: UseCanvasTextsResult;
-  // Desativa a captura de pointer events sem esconder o desenho já feito -
-  // usado quando a entrada está só a ser vista, não editada.
+  // Disables pointer event capture without hiding the drawing already made.
+  // Used when the entry is only being viewed, not edited.
   readOnly?: boolean;
-  // Altura do viewBox (largura fica sempre em VIEW_WIDTH) - default
-  // DEFAULT_VIEW_HEIGHT quando a entrada ainda não tem canvasHeight
-  // guardado. Ver NotebookEntry.canvasHeight no schema.
+  // viewBox height (width is always VIEW_WIDTH). Defaults to
+  // DEFAULT_VIEW_HEIGHT when the entry does not have a saved canvasHeight
+  // yet. See NotebookEntry.canvasHeight in the schema.
   canvasHeight?: number;
-  // Presente só quando editável - mostra o botão "Add more space" que
-  // aumenta canvasHeight em GROW_STEP, até MAX_VIEW_HEIGHT. Resolve o
-  // "fiquei sem espaço a meio da aula" sem mexer no modelo de dados.
+  // Present only when editable. Shows the "Add more space" button that
+  // increases canvasHeight by GROW_STEP, up to MAX_VIEW_HEIGHT. Solves
+  // "I ran out of space in the middle of class" without touching the data model.
   onGrowCanvas?: () => void;
 }
 
-// Folga entre o que esta seleccionado e o contorno desenhado a volta.
+// Gap between what is selected and the outline drawn around it.
 const SELECTION_PADDING = 6;
 
 function cursorClassFor(tool: DrawTool, readOnly: boolean): string {
@@ -91,18 +91,18 @@ export default function NotebookCanvas({
         </>
       )}
 
-      {/* Fundo tipo papel de propósito, não o Nightshade escuro do resto
-          da app - é uma superfície de escrita, não um painel de UI, e
-          tinta preta (o default de quase todos) só é visível assim.
-          "relative" aqui é o que permite ao input de edição de texto
-          posicionar-se exatamente por cima do sítio certo. */}
+      {/* Paper-like background on purpose, not the dark Nightshade of the rest
+          of the app. It is a writing surface, not a UI panel, and
+          black ink (the default of almost everyone) is only visible this way.
+          "relative" here is what allows the text editing input
+          to be positioned exactly over the right spot. */}
       <div className="relative">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${VIEW_WIDTH} ${viewHeight}`}
-          // Focável só quando editável - é o que faz o Delete/Backspace do
-          // teclado apagar a forma/ligação/texto selecionado sem
-          // interferir com nenhum input fora do canvas.
+          // Focusable only when editable. It is what makes the keyboard
+          // Delete/Backspace erase the selected shape/link/text without
+          // interfering with any input outside the canvas.
           tabIndex={readOnly ? undefined : 0}
           style={{ backgroundColor: CANVAS_PAPER_COLOR }}
           className={`w-full rounded-lg border border-neutral-800 outline-none ${cursorClassFor(tool, readOnly)}`}
@@ -141,8 +141,8 @@ export default function NotebookCanvas({
             />
           ))}
 
-          {/* Selecao por caixa: a caixa a ser arrastada e o contorno do
-              que ficou seleccionado. Nao recebem cliques. */}
+          {/* Box selection: the box being dragged and the outline of
+              what got selected. They do not receive clicks. */}
           {selection.marquee && (
             <rect
               {...selection.marquee}

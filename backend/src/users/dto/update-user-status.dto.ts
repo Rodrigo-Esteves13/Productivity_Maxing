@@ -1,11 +1,11 @@
 import { IsString, IsNotEmpty, IsDateString, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-// Motivo é sempre obrigatório (ao contrário do BannedIp, onde reason é
-// opcional) - suspender/banir uma CONTA (não um IP anónimo) é uma ação
-// bem mais grave, fica sempre registada com justificação.
+// The reason is always mandatory (unlike BannedIp, where reason is
+// optional): suspending/banning an ACCOUNT (not an anonymous IP) is a far
+// more serious action, it is always recorded with a justification.
 export class SuspendUserDto {
-  @ApiProperty({ example: 'Spam nas notas partilhadas - 3 denúncias.' })
+  @ApiProperty({ example: 'Spam in shared notes - 3 reports.' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
@@ -18,7 +18,7 @@ export class SuspendUserDto {
 
 export class BanUserDto {
   @ApiProperty({
-    example: 'Conta usada para distribuir malware nos anexos do Notebook.',
+    example: 'Account used to distribute malware in Notebook attachments.',
   })
   @IsString()
   @IsNotEmpty()

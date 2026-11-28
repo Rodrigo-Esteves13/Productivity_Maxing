@@ -15,9 +15,9 @@ import { useMedications } from '../hooks/useMedications';
 import { useWellbeingInsights } from '../hooks/useWellbeingInsights';
 import { useI18n } from '../i18n/useI18n';
 
-// Bem-estar: check-in diario do humor, medicacao e o que o humor tem a ver
-// com o foco (e o foco com as notas, cartao ja existente do Dashboard).
-// O "Nesta pagina" leva direto a medicacao, sem descer o humor no telemovel.
+// Wellbeing: daily mood check-in, medication and what mood has to do
+// with focus (and focus with grades, existing Dashboard card).
+// "On this page" goes straight to medication, without scrolling past mood on mobile.
 const SECTIONS = [
   { id: 'mood', labelKey: 'wellbeing.mood.title' },
   { id: 'medication', labelKey: 'wellbeing.meds.title' },
@@ -32,9 +32,9 @@ export default function Wellbeing() {
   useDocumentTitle(t('nav.wellbeing'));
   const mood = useMoodToday();
   const meds = useMedications();
-  // Recalcula as correlacoes depois de gravar ou apagar o humor de um dia. O
-  // backend so cruza humor e sessoes de estudo: a medicacao e as dadivas nao
-  // entram nos insights.
+  // Recalculates the correlations after saving or deleting the mood of a day. The
+  // backend only crosses mood and study sessions: medication and donations are not
+  // part of the insights.
   const { insights, isLoading, error, reload: reloadInsights } = useWellbeingInsights(String(mood.version));
 
   return (

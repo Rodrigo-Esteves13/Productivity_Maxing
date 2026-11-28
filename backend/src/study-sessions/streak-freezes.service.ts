@@ -33,15 +33,15 @@ export interface StreakFreezeRow {
 export interface StreakFreezeStatus {
   todayKey: string;
   freezes: StreakFreezeRow[];
-  // Id do descanso de hoje (so esse pode ser desfeito), ou null.
+  // Id of today's rest (only that one can be undone), or null.
   todayFreezeId: string | null;
   usedThisWeek: number;
   maxPerWeek: number;
-  // Hoje: sem descanso ainda, semana com vaga e sem sessao de estudo hoje.
+  // Today: no rest yet, week with a free slot and no study session today.
   canFreezeToday: boolean;
 }
 
-/** Segunda e domingo (chaves YYYY-MM-DD) da semana ISO de `dateKey`. */
+/** Monday and Sunday (YYYY-MM-DD keys) of the ISO week of `dateKey`. */
 export function isoWeekRange(dateKey: string): { from: string; to: string } {
   const day = parseDateKey(dateKey);
   const sinceMonday = (day.getUTCDay() + ISO_WEEK_MONDAY_SHIFT) % DAYS_PER_WEEK;
@@ -53,10 +53,10 @@ export function isoWeekRange(dateKey: string): { from: string; to: string } {
 }
 
 /**
- * Dias de descanso da streak de estudo: o user diz "hoje (ou ontem) nao
- * estudo", e esse dia faz ponte na streak (nao a aumenta nem a parte, ver
- * walkStreak). No maximo FREEZE_MAX_PER_WEEK por semana ISO e nunca num dia
- * que ja tem sessao de estudo. Todas as queries filtram pelo userId.
+ * Study streak rest days: the user says "today (or yesterday) I do not
+ * study", and that day bridges the streak (neither extends nor breaks it, see
+ * walkStreak). At most FREEZE_MAX_PER_WEEK per ISO week and never on a day
+ * that already has a study session. All queries filter by userId.
  */
 @Injectable()
 export class StreakFreezesService {
@@ -94,7 +94,7 @@ export class StreakFreezesService {
     };
   }
 
-  /** Idempotente: pedir de novo o mesmo dia devolve o descanso existente. */
+  /** Idempotent: requesting the same day again returns the existing rest. */
   async create(userId: string, dateKey?: string): Promise<StreakFreezeRow> {
     const todayKey = toDateKey(getLisbonNow().today);
     const key = dateKey ?? todayKey;
@@ -130,7 +130,7 @@ export class StreakFreezesService {
         select: FREEZE_SELECT,
       });
     } catch (err) {
-      // Pedido duplicado em paralelo para o mesmo dia: devolve o que ganhou.
+      // Parallel duplicate request for the same day: returns the one that won.
       if (isUniqueViolation(err)) {
         const winner = await this.prisma.streakFreeze.findUnique({
           where: { userId_dateKey: { userId, dateKey: key } },
@@ -140,8 +140,8 @@ export class StreakFreezesService {
       }
       throw err;
     }
-    // Dois pedidos em paralelo para dias diferentes da mesma semana podem
-    // passar os dois a contagem: o que fica acima do limite e desfeito.
+    // Two parallel requests for different days of the same week can
+    // both pass the count: whatever is above the limit is undone.
     if (
       (await this.prisma.streakFreeze.count({ where: weekWhere })) >
       FREEZE_MAX_PER_WEEK
@@ -154,7 +154,7 @@ export class StreakFreezesService {
     return created;
   }
 
-  /** So o descanso de hoje pode ser desfeito (o passado fica como esta). */
+  /** Only today's rest can be undone (the past stays as is). */
   async remove(userId: string, id: string): Promise<void> {
     const row = await this.prisma.streakFreeze.findFirst({
       where: { id, userId },
@@ -169,7 +169,7 @@ export class StreakFreezesService {
   }
 
   private assertAllowedDay(key: string, todayKey: string): void {
-    // A regex do DTO aceita 2026-02-31: so conta se a data existir mesmo.
+    // The DTO regex accepts 2026-02-31: it only counts if the date really exists.
     const parsed = parseDateKey(key);
     if (Number.isNaN(parsed.getTime()) || toDateKey(parsed) !== key) {
       throw new BadRequestException('Invalid date.');
@@ -182,7 +182,7 @@ export class StreakFreezesService {
     }
   }
 
-  // Qualquer sessao comecada nesse dia de Lisboa (terminada ou a decorrer).
+  // Any session started on that Lisbon day (finished or in progress).
   private async hasActivity(userId: string, dateKey: string): Promise<boolean> {
     const { start, end } = lisbonDayBounds(dateKey);
     const session = await this.prisma.studySession.findFirst({

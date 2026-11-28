@@ -14,9 +14,9 @@ const CODEC: PersistedCodec<ScheduleView> = {
   parse: (raw) => (isScheduleView(raw) ? raw : DEFAULT_VIEW),
 };
 
-// Semana ou mes no Schedule. Mesmo formato de useTableDensity: preferencia
-// local, gravada so por conveniencia, e a semana continua a ser o default
-// para quem nunca mexeu no botao.
+// Week or month in Schedule. Same format as useTableDensity: local preference,
+// saved only for convenience, and the week remains the default for anyone who
+// never touched the button.
 export function useScheduleView() {
   const [view, setView] = usePersistedState(STORAGE_KEY, CODEC);
 

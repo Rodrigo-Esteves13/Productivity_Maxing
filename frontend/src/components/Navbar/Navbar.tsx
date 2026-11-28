@@ -12,7 +12,7 @@ import { useSocialPending } from '../../hooks/useSocialPending';
 import { OPEN_COMMAND_PALETTE_EVENT } from '../CommandPalette/CommandPaletteHost';
 import { MODAL_EXIT_MS, usePresence } from '../../hooks/usePresence';
 
-// Lazy: so carrega quando alguem abre o feedback.
+// Lazy: only loads when someone opens feedback.
 const FeedbackModal = lazy(() => import('../Feedback/FeedbackModal'));
 
 export default function Navbar() {
@@ -23,12 +23,12 @@ export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const mobileMenu = usePresence(isMobileMenuOpen, MODAL_EXIT_MS);
-  // Pedidos/convites a espera de resposta: numero ao lado de Social, para
-  // um convite para uma nota nao passar despercebido.
+  // Requests/invites awaiting a response: number next to Social, so
+  // an invite to a note does not go unnoticed.
   const socialPending = useSocialPending(isAuthenticated)?.total ?? 0;
 
-  // O role vem agora diretamente dos dados reais do user (AuthContext),
-  // em vez de andar a descodificar o JWT à mão.
+  // The role now comes directly from the real user data (AuthContext),
+  // instead of decoding the JWT by hand.
   const role = user?.role;
 
   const handleLogout = async () => {
@@ -50,19 +50,19 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* 2. Links Normais + dropdown de Admin - só a partir de md. Em
-              mobile isto vivia sempre aberto e não cabia (Areas/Users
-              nunca escondiam), por isso passa a viver no MobileMenu. Os 4
-              links de admin deixaram de ir soltos para a barra (era isso
-              que estourava a largura em ecrãs de portátil, ~1280-1366px);
-              agora vivem atrás de um único trigger "Admin" (AdminMenu). */}
+          {/* 2. Normal links + Admin dropdown, only from md up. On
+              mobile this was always open and did not fit (Areas/Users
+              never hid), so it now lives in MobileMenu. The 4
+              admin links are no longer loose in the bar (that was what
+              blew up the width on laptop screens, ~1280-1366px);
+              they now live behind a single "Admin" trigger (AdminMenu). */}
           <div className="hidden xl:flex items-center gap-4">
             {isAuthenticated && <NavLinks currentPath={location.pathname} socialPending={socialPending} />}
 
             {role === 'ADMIN' && <AdminMenu currentPath={location.pathname} />}
           </div>
 
-          {/* 3. Menu do Utilizador + botão de hambúrguer em mobile */}
+          {/* 3. User menu + hamburger button on mobile */}
           <div className="flex items-center gap-2">
             {isAuthenticated && (
               <button

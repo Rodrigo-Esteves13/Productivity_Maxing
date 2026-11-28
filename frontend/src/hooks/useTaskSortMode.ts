@@ -20,9 +20,9 @@ const DIRECTION_CODEC: PersistedCodec<SortDirection> = {
   parse: (raw) => (isSortDirection(raw) ? raw : DEFAULT_SORT_DIRECTION),
 };
 
-// Mesmo padrão de preferência local do useShowArchivedTasks.ts - só decide
-// COMO ordenar, nunca vai à API (drag-and-drop continua a persistir a
-// ordem manual via /tasks/reorder só quando o modo é 'manual').
+// Same local preference pattern as useShowArchivedTasks.ts. It only decides
+// HOW to sort, never goes to the API (drag-and-drop keeps persisting the
+// manual order via /tasks/reorder only when the mode is 'manual').
 export function useTaskSortMode() {
   const [sortMode, setSortMode] = usePersistedState(STORAGE_KEY, MODE_CODEC);
   const [direction, setDirection] = usePersistedState(DIRECTION_STORAGE_KEY, DIRECTION_CODEC);

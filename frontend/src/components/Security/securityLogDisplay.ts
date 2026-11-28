@@ -1,7 +1,7 @@
 import type { SecurityLog } from '../../types/models';
 
-// Linhas que nao sao bloqueios de rate limit (moderacao de pads pelo
-// admin, E-08): mostradas com um rotulo em vez de parecerem um ataque.
+// Rows that are not rate limit blocks (pad moderation by the
+// admin, E-08): shown with a label instead of looking like an attack.
 export const SECURITY_LOG_TYPE_LABEL_KEYS: Partial<Record<SecurityLog['type'], string>> = {
   ADMIN_PAD_DELETED: 'ui.securityTypeAdminPadDeleted',
   ADMIN_PAD_SOURCE_BLOCKED: 'ui.securityTypeAdminPadSourceBlocked',

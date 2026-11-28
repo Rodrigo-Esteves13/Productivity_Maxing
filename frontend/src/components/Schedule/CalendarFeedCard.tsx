@@ -16,15 +16,15 @@ import ToggleRow from '../UI/ToggleRow';
 import ErrorState from '../UI/ErrorState';
 import LinesSkeleton from '../UI/LinesSkeleton';
 
-// Feed .ics subscrivivel: classes, turnos, viagens, blocos de estudo e tasks
-// no Google/Apple/Outlook Calendar sem OAuth. So leitura.
+// Subscribable .ics feed: classes, shifts, trips, study blocks and tasks
+// in Google/Apple/Outlook Calendar without OAuth. Read only.
 export default function CalendarFeedCard() {
   const { t } = useI18n();
   const { confirm, notify } = useFeedback();
   const [status, setStatus] = useState<CalendarFeedStatus | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  // So muda o link mostrado; o mesmo token serve as duas variantes.
+  // Only changes the shown link; the same token serves both variants.
   const [tasksOnly, setTasksOnly] = useState(false);
 
   const load = useCallback(async () => {

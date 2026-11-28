@@ -6,12 +6,12 @@ interface RequestContext {
 
 const storage = new AsyncLocalStorage<RequestContext>();
 
-/** Corre `fn` com o requestId disponivel via getRequestId() em toda a cadeia async. */
+/** Runs `fn` with the requestId available via getRequestId() in the whole async chain. */
 export function runWithRequestId<T>(requestId: string, fn: () => T): T {
   return storage.run({ requestId }, fn);
 }
 
-/** requestId do pedido em curso, ou undefined fora de um pedido (arranque, cron interno). */
+/** requestId of the current request, or undefined outside a request (startup, internal cron). */
 export function getRequestId(): string | undefined {
   return storage.getStore()?.requestId;
 }

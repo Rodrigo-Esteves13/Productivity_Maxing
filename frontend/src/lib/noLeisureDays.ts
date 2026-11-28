@@ -1,12 +1,12 @@
 import type { FinanceEntry, FinanceOccurrence } from '../api/financeService';
 import { toLocalDateKey } from './dateKey';
 
-// Mesma categoria do backend (LEISURE_CATEGORY em finance.constants.ts).
+// Same category as the backend (LEISURE_CATEGORY in finance.constants.ts).
 export const LEISURE_CATEGORY = 'LEISURE';
 export const DEFAULT_NO_LEISURE_GOAL = 10;
 export const MIN_NO_LEISURE_GOAL = 1;
 export const MAX_NO_LEISURE_GOAL = 31;
-// Com menos dias decorridos nao ha streak com sentido: so os pontos.
+// With fewer elapsed days there is no meaningful streak: only the dots.
 export const MIN_DAYS_FOR_STREAK = 3;
 
 export type NoLeisureDayStatus = 'spent' | 'free' | 'future';
@@ -21,12 +21,12 @@ export interface NoLeisureDay {
 export interface NoLeisureResult {
   days: NoLeisureDay[];
   totalDays: number;
-  /** Dias ja decorridos (hoje incluido) no mes; futuros nao contam. */
+  /** Elapsed days (today included) in the month; future ones do not count. */
   elapsedDays: number;
   freeDays: number;
   currentStreak: number;
   bestStreak: number;
-  /** Ha lancamentos neste mes (de qualquer categoria). */
+  /** There are entries this month (of any category). */
   hasData: boolean;
 }
 
@@ -35,7 +35,7 @@ export function clampNoLeisureGoal(value: number): number {
   return Math.min(MAX_NO_LEISURE_GOAL, Math.max(MIN_NO_LEISURE_GOAL, Math.round(value)));
 }
 
-/** Valor guardado -> meta. So inteiros nao negativos validos; o resto da o default. */
+/** Stored value -> goal. Only valid non negative integers; anything else gives the default. */
 export function parseStoredNoLeisureGoal(raw: string | null): number {
   if (raw === null || !/^\d+$/.test(raw.trim())) return DEFAULT_NO_LEISURE_GOAL;
   return clampNoLeisureGoal(Number(raw));
@@ -46,9 +46,9 @@ type EntryLike = Pick<FinanceEntry, 'id' | 'date' | 'kind' | 'category'> &
   Partial<Pick<FinanceEntry, 'recurring' | 'frequency'>>;
 
 /**
- * Dias de lazer do mes. `occurrences` ja expande os recorrentes (o backend
- * materializa-os); `entries` so entra para os pontuais que nao vieram nas
- * ocorrencias, e o conjunto de chaves evita contar um dia duas vezes.
+ * Leisure days of the month. `occurrences` already expands the recurring ones
+ * (the backend materializes them); `entries` only counts for one-off ones that
+ * did not come in the occurrences, and the key set avoids counting a day twice.
  */
 export function computeNoLeisureDays(
   month: string,
@@ -74,7 +74,7 @@ export function computeNoLeisureDays(
     const key = e.date.slice(0, 10);
     if (!key.startsWith(prefix)) continue;
     hasData = true;
-    // Recorrente como no backend (finance.service.ts): flag ou frequencia.
+    // Recurring as in the backend (finance.service.ts): flag or frequency.
     if (e.recurring || e.frequency != null || seenEntries.has(e.id)) continue;
     if (e.kind === 'EXPENSE' && e.category === LEISURE_CATEGORY) spentKeys.add(key);
   }
@@ -96,7 +96,7 @@ export function computeNoLeisureDays(
     bestStreak = Math.max(bestStreak, run);
   }
 
-  // Termina hoje; se hoje ja tem lazer, termina ontem (o dia ainda pode correr).
+  // Ends today; if today already has leisure, ends yesterday (the day can still go on).
   let end = elapsed.length - 1;
   if (end >= 0 && elapsed[end].status === 'spent') end -= 1;
   let currentStreak = 0;

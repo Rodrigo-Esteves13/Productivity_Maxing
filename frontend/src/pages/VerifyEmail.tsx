@@ -11,7 +11,7 @@ import { fillNodes } from '../i18n/fillNodes';
 
 type State = { kind: 'loading' } | { kind: 'ok'; email: string } | { kind: 'error'; message: string };
 
-// Destino do link do email de verificacao: /verify-email?token=...
+// Destination of the verification email link: /verify-email?token=...
 export default function VerifyEmail() {
   const { t } = useI18n();
   useDocumentTitle(t('auth.verifyEmail.docTitle'));

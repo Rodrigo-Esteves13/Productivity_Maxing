@@ -9,7 +9,7 @@ import { PersonalNotesService } from './personal-notes.service';
   imports: [PrismaModule, AuthModule, PushModule],
   controllers: [PersonalNotesController],
   providers: [PersonalNotesService],
-  // RemindersModule envia os lembretes no mesmo cron.
+  // RemindersModule sends the reminders in the same cron.
   exports: [PersonalNotesService],
 })
 export class PersonalNotesModule {}

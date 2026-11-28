@@ -27,8 +27,8 @@ function blockMinutes(block: StudyPlanSuggestion): number {
   return block.endMinutes - block.startMinutes;
 }
 
-// Os blocos que o plano de estudo reservou para hoje, com "Start" que abre
-// uma sessao ja ligada a task e com o tempo do bloco.
+// The blocks the study plan reserved for today, with "Start" which opens
+// a session already linked to the task and with the block time.
 export default function TodayBlocks({ plan, isLoading, error }: TodayBlocksProps) {
   const { t } = useI18n();
   const { activeSession, isSubmitting, start } = useActiveStudySession();
@@ -43,7 +43,7 @@ export default function TodayBlocks({ plan, isLoading, error }: TodayBlocksProps
   const handleStart = async (block: StudyPlanSuggestion) => {
     void requestNotifyPermission();
     const minutes = Math.min(Math.max(blockMinutes(block), MIN_FOCUS_MINUTES), MAX_FOCUS_MINUTES);
-    // Bloco de revisao: sessao ligada a cadeira (nao ha task).
+    // Review block: session linked to the course (no task).
     const target = block.kind === 'review' && block.areaId ? { areaId: block.areaId } : { taskId: block.taskId };
     await start(target, normalizePlan(minutes, DEFAULT_BREAK_MINUTES));
   };

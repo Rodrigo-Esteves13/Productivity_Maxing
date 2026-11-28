@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { applyAccent, DEFAULT_ACCENT, loadAccent, saveAccent, type AccentId } from '../lib/accentColor';
 
-// Estado do seletor de cor de destaque; aplica ao <html> e guarda no browser.
-// O valor guardado e aplicado no arranque por applyStoredAccent (main.tsx).
+// State of the accent color picker; applies to <html> and saves in the browser.
+// The saved value is applied at startup by applyStoredAccent (main.tsx).
 export function useAccentColor() {
   const [accent, setAccentState] = useState<AccentId>(loadAccent);
 

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ACCOUNT_BLOCKED_EVENT } from '../../lib/accountBlockedEvents';
 
-// Lazy: so quem tem a conta suspensa/banida descarrega esta pagina.
+// Lazy: only users with a suspended/banned account download this page.
 const AccountBlockedPage = lazy(() => import('./AccountBlockedPage'));
 
 interface AccountBlockedGateProps {

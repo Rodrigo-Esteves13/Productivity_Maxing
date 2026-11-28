@@ -5,7 +5,7 @@ import { mergeRenewalOccurrences, renewalSpilloverMonth } from '../lib/moneySnap
 
 interface MoneySnapshotState {
   data: FinanceSummary | null;
-  /** Ocorrencias para a proxima renovacao: mes atual + o seguinte quando a janela o cruza. */
+  /** Occurrences for the next renewal: current month + the next when the window crosses it. */
   renewalOccurrences: FinanceOccurrence[];
   isLoading: boolean;
   hasError: boolean;
@@ -13,10 +13,10 @@ interface MoneySnapshotState {
 
 const EMPTY: FinanceOccurrence[] = [];
 
-// Um pedido do mes atual ao montar e, so quando hoje + janela de renovacoes
-// passa para o mes seguinte, um segundo pedido desse mes (no maximo um extra).
-// Falhar o extra nao esconde o cartao. Sem refetch; ignora a resposta se o
-// cartao ja saiu do ecra.
+// One request for the current month on mount and, only when today + renewal
+// window crosses into the next month, a second request for that month (at
+// most one extra). Failing the extra one does not hide the card. No refetch;
+// ignores the response if the card has already left the screen.
 export function useMoneySnapshot(): MoneySnapshotState {
   const [state, setState] = useState<MoneySnapshotState>({ data: null, renewalOccurrences: EMPTY, isLoading: true, hasError: false });
 

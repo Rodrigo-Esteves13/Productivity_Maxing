@@ -26,7 +26,7 @@ interface FinanceGoalPlanSummaryProps {
   currency: string;
 }
 
-// Contas dos planos: so aritmetica sobre o que a pessoa escreveu, sem conselhos.
+// Plan math: only arithmetic on what the person typed, no advice.
 export default function FinanceGoalPlanSummary({ summary, goals, currency }: FinanceGoalPlanSummaryProps) {
   const { t } = useI18n();
   const names = new Map(goals.map((g) => [g.id, g.name]));

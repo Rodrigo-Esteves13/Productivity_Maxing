@@ -6,7 +6,7 @@ import {
 } from './ics-feed.builder';
 
 describe('ics-feed.builder', () => {
-  it('escapa vírgulas, ponto e vírgula, barras e quebras de linha', () => {
+  it('escapes commas, semicolons, slashes and line breaks', () => {
     expect(escapeIcsText('a,b;c\\d\ne')).toBe('a\\,b\\;c\\\\d\\ne');
   });
 
@@ -18,7 +18,7 @@ describe('ics-feed.builder', () => {
     expect(folded.replace(/\r\n /g, '')).toBe(`SUMMARY:${'ção'.repeat(40)}`);
   });
 
-  it('converte hora de Lisboa para UTC (verão +1h, inverno +0h)', () => {
+  it('converts Lisbon time to UTC (summer +1h, winter +0h)', () => {
     // 15 jul: Lisboa = UTC+1 -> 09:00 local = 08:00Z
     expect(lisbonWallClockToUtc('2026-07-15', 9 * 60).toISOString()).toBe(
       '2026-07-15T08:00:00.000Z',
@@ -29,7 +29,7 @@ describe('ics-feed.builder', () => {
     );
   });
 
-  it('gera VCALENDAR válido com evento com hora e de dia inteiro', () => {
+  it('generates a valid VCALENDAR with a timed and an all-day event', () => {
     const ics = buildIcsFeed(
       [
         {

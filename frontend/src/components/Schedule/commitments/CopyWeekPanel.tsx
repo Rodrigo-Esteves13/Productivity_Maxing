@@ -33,7 +33,7 @@ export default function CopyWeekPanel({ isSaving, result, onCopy, onClose }: Cop
 
   const [mode, setMode] = useState<CopyWeekMode>('one-off');
   const [from, setFrom] = useState(sourceWeeks[0].value);
-  // Por omissão copia para a semana seguinte (a primeira opção é a atual).
+  // By default copies to the following week (the first option is the current one).
   const [to, setTo] = useState(targetWeeks[1].value);
 
   const isFixed = mode === 'fixed';

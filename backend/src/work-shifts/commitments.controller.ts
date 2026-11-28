@@ -70,7 +70,7 @@ export class CommitmentsController {
 
   @Post('commute/estimate')
   @HttpCode(HttpStatus.OK)
-  // Cada chamada gasta quota da Google Maps: limite apertado por utilizador.
+  // Each call spends Google Maps quota: tight per-user limit.
   @Throttle(perMinute(COMMUTE_ESTIMATES_PER_MINUTE))
   @ApiOperation({
     summary:

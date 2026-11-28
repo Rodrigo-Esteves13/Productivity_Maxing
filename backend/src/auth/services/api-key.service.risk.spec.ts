@@ -93,7 +93,7 @@ describe('ApiKeyService risk', () => {
   describe('revoke', () => {
     it('deletes scoped by owner: another user key id cannot be removed', async () => {
       const { service, prisma } = setup();
-      // Prisma real: 0 linhas para (id, userId) -> P2025 -> 404 no filtro global.
+      // Real Prisma: 0 rows for (id, userId) -> P2025 -> 404 in the global filter.
       prisma.apiKey.delete.mockRejectedValue({ code: 'P2025' });
       await expect(
         service.revokeApiKey('attacker', 'victim-key'),

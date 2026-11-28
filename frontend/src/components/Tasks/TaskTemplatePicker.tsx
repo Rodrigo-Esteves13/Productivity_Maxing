@@ -6,16 +6,16 @@ import { useI18n } from '../../i18n/useI18n';
 import { useFeedback } from '../../context/useFeedback';
 
 interface TaskTemplatePickerProps {
-  // Valores atuais do formulario, para "Guardar como modelo".
+  // Current form values, for "Guardar como modelo".
   buildDraft: (name: string) => Omit<TaskTemplate, 'id'>;
   onApply: (template: TaskTemplate) => void;
-  // Nome sugerido ao guardar (o titulo atual da task).
+  // Suggested name when saving (the current title of the task).
   suggestedName: string;
 }
 
 const LINK_BUTTON = 'text-xs text-violet-400 hover:text-violet-300 underline decoration-dotted disabled:opacity-50';
 
-// Topo do formulario de nova task: aplicar um modelo ou guardar o atual.
+// Top of the new task form: apply a template or save the current one.
 export default function TaskTemplatePicker({ buildDraft, onApply, suggestedName }: TaskTemplatePickerProps) {
   const { t } = useI18n();
   const { notify, confirm } = useFeedback();
@@ -23,7 +23,7 @@ export default function TaskTemplatePicker({ buildDraft, onApply, suggestedName 
     useTaskTemplates();
   const [selectedId, setSelectedId] = useState('');
   const [naming, setNaming] = useState<string | null>(null);
-  // Modo do campo de nome: guardar o formulario atual ou renomear o modelo escolhido.
+  // Mode of the name field: save the current form or rename the chosen template.
   const [isRenaming, setIsRenaming] = useState(false);
   const [message, setMessage] = useState('');
   const selected = templates.find((tpl) => tpl.id === selectedId) ?? null;
@@ -49,7 +49,7 @@ export default function TaskTemplatePicker({ buildDraft, onApply, suggestedName 
 
   const handleSave = async () => {
     if (naming === null) return;
-    // Mesmo nome: substitui em silencio so depois de confirmar.
+    // Same name: replaces silently only after confirming.
     const existing = findByName(naming);
     if (existing) {
       const replace = await confirm({
@@ -146,7 +146,7 @@ export default function TaskTemplatePicker({ buildDraft, onApply, suggestedName 
             placeholder={t('taskTemplates.nameLabel')}
             onChange={(e) => setNaming(e.target.value)}
             onKeyDown={(e) => {
-              // Enter grava o modelo, nao submete o formulario da task.
+              // Enter saves the template, does not submit the task form.
               if (e.key === 'Enter') {
                 e.preventDefault();
                 if (isRenaming) handleRename();

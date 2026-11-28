@@ -3,7 +3,7 @@ interface TechBadgeProps {
   dimmed?: boolean;
 }
 
-// Um "selo" pequenino para mostrar a stack usada no projeto
+// A tiny "badge" to show the stack used in the project
 export default function TechBadge({ label, dimmed = false }: TechBadgeProps) {
   return (
     <span

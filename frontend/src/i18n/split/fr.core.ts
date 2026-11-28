@@ -1,4 +1,4 @@
-// Nucleo do dicionario 'fr' (ver scripts/i18n-split.ts). Sem o plugin do
-// build (dev, testes) e o dicionario inteiro; no build fica so com as chaves
-// do codigo que corre antes de qualquer componente lazyWithPreload.
+// Core of the 'fr' dictionary (see scripts/i18n-split.ts). Without the build
+// plugin (dev, tests) it is the whole dictionary; in the build it keeps only the keys
+// of the code that runs before any lazyWithPreload component.
 export { fr as dict } from '../messages/fr';

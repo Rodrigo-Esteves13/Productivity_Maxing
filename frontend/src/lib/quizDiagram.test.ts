@@ -25,7 +25,7 @@ const base = (extra: Record<string, unknown> = {}) => ({
   links: [{ from: 'r1', to: 'r2' }],
   ...extra,
 });
-// Sanitiza e devolve o diagrama (falha o teste se for null).
+// Sanitizes and returns the diagram (fails the test if null).
 const clean = (raw: unknown): QuizDiagram => {
   const { diagram } = sanitizeQuizDiagram(raw);
   if (!diagram) throw new Error('expected a diagram');
@@ -47,7 +47,7 @@ const INJECTIONS = [
   'data:text/html,<b>x</b>',
   ['a', 0x202e, 'b', 0x0, 'c', 0x200b, 'd'].map((p) => (typeof p === 'number' ? String.fromCodePoint(p) : p)).join(''),
 ];
-// Abaixo do tab so ha caracteres de controlo.
+// Below tab there are only control characters.
 const TAB = 9;
 const HARMFUL = /<\s*\/?\s*(script|svg|img|iframe|style)\b|javascript\s*:|data\s*:\s*text\/html|<[^<>]*\bon[a-z]+\s*=|[\u200b-\u200f\u202a-\u202e\ud800-\udfff]/i;
 
@@ -143,7 +143,7 @@ describe('sanitizeQuizDiagram: whole-diagram rejection', () => {
   it('returns null when nothing is drawable', () => {
     expect(sanitizeQuizDiagram({ w: W, h: H }).diagram).toBeNull();
     expect(sanitizeQuizDiagram(base({ nodes: [node('a', { kind: 'bogus' })], links: [] })).diagram).toBeNull();
-    // Uma ligacao sozinha nao desenha nada: precisa de nos.
+    // A link on its own draws nothing: it needs nodes.
     expect(sanitizeQuizDiagram(base({ nodes: [] })).diagram).toBeNull();
     expect(clean(base({ nodes: [], links: [], labels: [{ x: 1, y: 1, text: 'only' }] })).labels).toHaveLength(1);
   });
@@ -324,7 +324,7 @@ describe('sanitizeQuizDiagram: string injection ends as harmless plain text', ()
     const result = sanitizeQuizDiagram(raw);
     const diagram = result.diagram;
     expect(diagram).not.toBeNull();
-    // Um bloco sem fecho ("<svg ...>") leva o resto do texto, por isso a etiqueta pode sair.
+    // An unclosed block ("<svg ...>") takes the rest of the text, so the label may be removed.
     const texts = [diagram!.nodes[0].label, diagram!.nodes[0].sub, diagram!.links[0]?.label ?? '', diagram!.labels[0]?.text ?? '', diagram!.areas[0].label];
     texts.forEach((text) => {
       expect(text).not.toMatch(HARMFUL);
@@ -333,7 +333,7 @@ describe('sanitizeQuizDiagram: string injection ends as harmless plain text', ()
       expect(text).toBe(text.trim());
       expect(() => encodeURIComponent(text)).not.toThrow();
     });
-    // E o resultado volta a passar igual, sem nada contado.
+    // And the result passes again unchanged, with nothing counted.
     expect(sanitizeQuizDiagram(JSON.parse(JSON.stringify(diagram)))).toEqual({ diagram, removed: 0 });
   });
 

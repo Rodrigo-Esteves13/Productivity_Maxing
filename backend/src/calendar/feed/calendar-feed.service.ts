@@ -21,17 +21,17 @@ import {
 } from './ics-feed.builder';
 import { MS_PER_MINUTE } from '../../common/time.constants';
 
-// Janela do feed: um pouco do passado (para a semana atual ficar completa) e
-// ~2 meses para a frente. 7 + 55 = 62 dias, o máximo que o expandRange dos
-// turnos aceita (MAX_RANGE_DAYS).
+// Feed window: a bit of the past (so the current week is complete) and
+// ~2 months ahead. 7 + 55 = 62 days, the maximum that the shifts
+// expandRange accepts (MAX_RANGE_DAYS).
 const PAST_DAYS = 7;
 const FUTURE_DAYS = 54;
-// O plano de estudo só se calcula para poucos dias (mais é ruído e caro).
+// The study plan is only computed for a few days (more is noise and costly).
 const STUDY_PLAN_DAYS = 14;
-// Tasks sem hora: a app guarda "dia" como meia-noite UTC.
+// Tasks without a time: the app stores "day" as midnight UTC.
 const DEFAULT_TASK_MINUTES = 60;
-// Clientes de calendário repetem o pedido de hora a hora ou mais; esta cache
-// em memória evita refazer ~6 queries se o mesmo link for pedido em rajada.
+// Calendar clients repeat the request hourly or more often; this in-memory
+// cache avoids redoing ~6 queries if the same link is requested in a burst.
 const FEED_CACHE_TTL_MS = 60_000;
 
 interface CachedFeed {
@@ -39,9 +39,10 @@ interface CachedFeed {
   body: string;
 }
 
-// O que o feed inclui. 'all' = tudo (aulas, turnos, viagens, estudo e
-// tasks); 'tasks' = so os prazos das tasks, para quem nao quer o horario
-// duplicado no calendario. Vem do URL (?only=tasks), nunca da BD.
+// What the feed includes. 'all' = everything (classes, shifts, trips, study
+// and tasks); 'tasks' = only task deadlines, for those who do not want the
+// timetable duplicated in the calendar. Comes from the URL (?only=tasks),
+// never from the DB.
 export const FEED_SCOPES = ['all', 'tasks'] as const;
 export type FeedScope = (typeof FEED_SCOPES)[number];
 
@@ -67,7 +68,7 @@ export class CalendarFeedService {
     private readonly itineraryService: ItineraryService,
   ) {}
 
-  // ---------------------------------------------------------------- gestão
+  // -------------------------------------------------------------- management
 
   async getStatus(userId: string): Promise<CalendarFeedStatus> {
     const user = await this.prisma.user.findUniqueOrThrow({
@@ -80,7 +81,7 @@ export class CalendarFeedService {
     };
   }
 
-  /** Cria o link, ou RODA-O (o antigo deixa de funcionar de imediato). */
+  /** Creates the link, or ROTATES it (the old one stops working immediately). */
   async enableOrRotate(userId: string): Promise<CalendarFeedStatus> {
     const previous = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -112,18 +113,18 @@ export class CalendarFeedService {
     return { enabled: false, token: null };
   }
 
-  // ---------------------------------------------------------- feed público
+  // -------------------------------------------------------------- public feed
 
   /**
-   * Texto .ics para um token. 404 (nunca 401/403) para token desconhecido,
-   * revogado ou de uma conta bloqueada: não confirma a ninguém que um token
-   * "quase certo" existiu.
+   * .ics text for a token. 404 (never 401/403) for an unknown or revoked
+   * token or a blocked account: does not confirm to anyone that an "almost
+   * right" token existed.
    */
   async buildFeedForToken(
     token: string,
     scope: FeedScope = 'all',
   ): Promise<string> {
-    // Tokens válidos são sempre 64 hex - rejeita lixo sem tocar na BD.
+    // Valid tokens are always 64 hex. Rejects junk without touching the DB.
     if (!/^[0-9a-f]{64}$/.test(token)) throw new NotFoundException();
 
     const cacheKey = `${token}:${scope}`;
@@ -197,7 +198,7 @@ export class CalendarFeedService {
         });
       }
 
-      // Trabalho em duas fases: a entrega e um dia proprio no calendario.
+      // Two-phase work: the submission is a separate day in the calendar.
       if (
         task.submissionDate &&
         hasFirmDate(task.dateCertainty) &&
@@ -222,7 +223,7 @@ export class CalendarFeedService {
     return body;
   }
 
-  // Aulas, turnos, viagens e blocos de estudo (tudo menos tasks).
+  // Classes, shifts, trips and study blocks (everything except tasks).
   private async buildScheduleEvents(
     userId: string,
     rangeStart: Date,
@@ -238,9 +239,9 @@ export class CalendarFeedService {
       this.studyPlanService.generate(userId, STUDY_PLAN_DAYS),
     ]);
 
-    // Viagens pelo mesmo itinerario do sync, mas so com tempos ja guardados:
-    // o feed e publico (pedido pelos calendarios) e nunca gera custos na
-    // Google.
+    // Trips use the same itinerary as the sync, but only with already stored
+    // times: the feed is public (requested by the calendars) and never generates
+    // costs at Google.
     const travel = flattenItinerary(
       await this.itineraryService.buildRange(
         userId,
@@ -255,8 +256,8 @@ export class CalendarFeedService {
       ),
     );
 
-    // Reaproveita o MESMO construtor do sync com o Google Calendar: aulas,
-    // viagens, turnos e blocos de estudo ficam iguais nos dois sítios.
+    // Reuses the SAME builder as the Google Calendar sync: classes,
+    // trips, shifts and study blocks look the same in both places.
     const desired = buildDesiredEvents({
       classes: classes.map((c) => ({
         id: c.id,
@@ -273,8 +274,8 @@ export class CalendarFeedService {
     });
 
     return desired.map((d) => ({
-      // O sourceKey tem ":" - válido num UID; o domínio evita colisões com
-      // outros calendários subscritos.
+      // The sourceKey has ":", valid in a UID; the domain avoids collisions with
+      // other subscribed calendars.
       uid: `${d.sourceKey}@productivitymaxing`,
       title: d.title,
       description: d.description,
@@ -285,7 +286,7 @@ export class CalendarFeedService {
     }));
   }
 
-  // Um token revogado deixa de servir logo, em todas as variantes (?only=).
+  // A revoked token stops being served right away, in all variants (?only=).
   private forgetToken(token: string): void {
     for (const scope of FEED_SCOPES) this.cache.delete(`${token}:${scope}`);
   }

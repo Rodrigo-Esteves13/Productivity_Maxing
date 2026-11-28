@@ -37,6 +37,8 @@ import Select from '../components/UI/Select';
 import { useListSearch } from '../hooks/useListSearch';
 import { useTaskSelection } from '../hooks/useTaskSelection';
 import BulkActionsBar from '../components/Dashboard/BulkActionsBar';
+import { TaskSelectionContext } from '../context/taskSelectionContext';
+import { selectableTasksForView } from '../lib/taskViewSelection';
 import TaskExportButtons from '../components/Dashboard/TaskExportButtons';
 import {
   ALL_AREAS,
@@ -54,7 +56,7 @@ const STATE_FILTER_LABEL_KEY: Record<TaskStateFilter, string> = {
   overdue: 'ux4tasks.stateOverdue',
 };
 
-// ?view=board (ou grid) vem da paleta Ctrl+K.
+// ?view=board (or grid) comes from the Ctrl+K palette.
 const VIEW_PARAM = 'view';
 const VIEW_LABEL_KEY: Record<TasksView, string> = {
   grid: 'board.view.grid',
@@ -115,7 +117,7 @@ export default function Tasks() {
   useEffect(() => {
     if (!isTasksView(viewParam)) return;
     setView(viewParam);
-    // Tira o parametro para nao lutar com o botao Grelha/Quadro depois.
+    // Removes the parameter so it does not fight the Grid/Board button later.
     setSearchParams(
       (params) => {
         params.delete(VIEW_PARAM);
@@ -126,7 +128,7 @@ export default function Tasks() {
   }, [viewParam, setView, setSearchParams]);
 
   const [isReplanOpen, setIsReplanOpen] = useState(false);
-  // O periodo mudou: o modal fecha e nao volta a abrir quando o novo chega.
+  // The period changed: the modal closes and does not reopen when the new one arrives.
   if (isReplanOpen && isStale) setIsReplanOpen(false);
   const overdueCount = useMemo(() => overdueTasks(tasks).length, [tasks]);
 
@@ -148,11 +150,11 @@ export default function Tasks() {
     [tasks, showArchived],
   );
 
-  // Pinned flutua sempre para o topo, em qualquer modo. Dentro de cada
-  // grupo (pinned / não-pinned): 'manual' preserva a ordem que já veio do
-  // backend (sortOrder, ver reorderTasksInState); 'date' e 'priority'
-  // ordenam por esse campo na direção escolhida (asc: data mais próxima /
-  // prioridade mais alta primeiro). Sem prioridade fica sempre no fim.
+  // Pinned always floats to the top, in any mode. Within each
+  // group (pinned / not pinned): 'manual' keeps the order that already came from the
+  // backend (sortOrder, see reorderTasksInState); 'date' and 'priority'
+  // sort by that field in the chosen direction (asc: nearest date /
+  // highest priority first). No priority always goes last.
   const [areaFilter, setAreaFilter] = useState(ALL_AREAS);
   const [stateFilter, setStateFilter] = useState<TaskStateFilter>('all');
   const areaStateTasks = useMemo(
@@ -175,11 +177,17 @@ export default function Tasks() {
     return [...sortTasks(pinned, sortMode, direction), ...sortTasks(rest, sortMode, direction)];
   }, [filteredTasks, sortMode, direction]);
 
-  // Periodo, filtros e ordem: quando mudam, as listas voltam ao primeiro bloco.
+  // Period, filters and order: when they change, the lists go back to the first block.
   const listResetKey = [dataPeriod, areaFilter, stateFilter, search.query, sortMode, direction, showArchived].join('|');
 
-  // Selecao multipla (so na grelha): mudar de vista, periodo, filtros ou ordem limpa-a.
-  const selection = useTaskSelection(sortedTasks, setTasks, `${view}|${listResetKey}`);
+  // Multiple selection (every view): changing view, period, filters or order clears it.
+  const selectableTasks = useMemo(() => selectableTasksForView(view, sortedTasks), [view, sortedTasks]);
+  const selection = useTaskSelection(selectableTasks, setTasks, `${view}|${listResetKey}`);
+  const { selectedIds, toggleSelect, toggleSelectMany } = selection;
+  const selectionValue = useMemo(
+    () => ({ selectedIds, toggleSelect, toggleSelectMany }),
+    [selectedIds, toggleSelect, toggleSelectMany],
+  );
 
   // 'n' anywhere on the page (unless a detail view is already open, to
   // avoid stacking a second modal on top of it); 'c'/'e'/Delete only while
@@ -293,8 +301,9 @@ export default function Tasks() {
       {isLoading ? (
         <CardGridSkeleton cards={6} />
       ) : (
-        // motion-page: do esqueleto para o conteudo ha um fade curto, sem corte seco.
+        // motion-page: from skeleton to content there is a short fade, no hard cut.
         <div className="motion-page">
+          <TaskSelectionContext.Provider value={selectionValue}>
           {error ? (
             <ErrorState message={error} onRetry={reload} />
           ) : tasks.length === 0 ? (
@@ -327,9 +336,6 @@ export default function Tasks() {
             <TaskTimeline tasks={sortedTasks} resetKey={listResetKey} onSelect={handleSelectTask} />
           ) : (
             <TaskGrid
-              selectedIds={selection.selectedIds}
-              onToggleSelect={selection.toggleSelect}
-              onToggleSelectMany={selection.toggleSelectMany}
               tasks={sortedTasks}
               resetKey={listResetKey}
               onSelect={handleSelectTask}
@@ -342,7 +348,8 @@ export default function Tasks() {
               onReorder={sortMode === 'manual' ? reorderTasksInState : undefined}
             />
           )}
-          {/* Depois da lista: preso ao fundo do ecra enquanto ha selecao. */}
+          </TaskSelectionContext.Provider>
+          {/* After the list: stuck to the bottom of the screen while there is a selection. */}
           <BulkActionsBar
             selectedCount={selection.selectedIds.size}
             onMarkDone={selection.markSelectedDone}
@@ -358,7 +365,7 @@ export default function Tasks() {
 
       {isReplanOpen && !isStale && <ReplanOverdueModal tasks={tasks} onApply={replanTasks} onClose={() => setIsReplanOpen(false)} />}
 
-      {/* Modal de criação */}
+      {/* Creation modal */}
       <Modal isOpen={isCreateModalOpen} onClose={closeCreateModal} title={t('ui.createNewTask')} isDirty={createDirty.isDirty}>
         <div onInput={createDirty.markDirty}>
         <TaskForm
@@ -375,7 +382,7 @@ export default function Tasks() {
         </div>
       </Modal>
 
-      {/* Modal de detalhe / edição */}
+      {/* Detail / edit modal */}
       <Modal
         isOpen={selectedTask !== null}
         onClose={closeDetailModal}

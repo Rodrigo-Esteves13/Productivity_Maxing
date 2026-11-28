@@ -18,7 +18,7 @@ import { getApiMessage } from '../lib/httpError';
 import { useLoadOnce } from './useLoadOnce';
 import { useVersionedDoc, type VersionedSnapshot } from './useVersionedDoc';
 
-// Hook de um recurso de uma classGroup, com fetcher estavel por classGroupId (F-33).
+// Hook for a classGroup resource, with a stable fetcher per classGroupId (F-33).
 function makeClassGroupHook<T>(load: (classGroupId: string) => Promise<T>) {
   return function useClassGroupResource(classGroupId: string) {
     const fetcher = useCallback(() => load(classGroupId), [classGroupId]);
@@ -26,12 +26,12 @@ function makeClassGroupHook<T>(load: (classGroupId: string) => Promise<T>) {
   };
 }
 
-// Lista das minhas classGroups.
+// List of my classGroups.
 export const useMyClassGroups = () => useLoadOnce(getMyClassGroups);
 export const useClassGroupInvites = () => useLoadOnce(getClassGroupInvites);
 
-// Acao com estado de "a correr" e mensagem de erro do backend. Usado pelos
-// formularios e botoes da ClassGroup.
+// Action with "running" state and backend error message. Used by the
+// ClassGroup forms and buttons.
 export function useClassGroupAction<A extends unknown[], R>(run: (...args: A) => Promise<R>, fallbackError: string) {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
@@ -80,9 +80,10 @@ function parseNoteConflict(body: unknown): VersionedSnapshot<ClassGroupNoteDraft
   return current && typeof current.content === 'string' ? toSnapshot(current) : null;
 }
 
-// Nota da classGroup aberta: titulo e texto com gravacao automatica e versoes.
-// untitledTitle: o backend exige titulo; um titulo apagado grava este.
-// onForbidden: o representative tirou a permissao de editar notas (recarregar a classGroup).
+// Note of the open classGroup: title and text with auto save and versions.
+// untitledTitle: the backend requires a title; a deleted title saves this one.
+// onForbidden: the representative removed the permission to edit notes
+// (reload the classGroup).
 export function useClassGroupNote(classGroupId: string, noteId: string, untitledTitle: string, onForbidden?: () => void) {
   const load = useCallback(async () => toSnapshot(await getClassGroupNote(classGroupId, noteId)), [classGroupId, noteId]);
   const save = useCallback(

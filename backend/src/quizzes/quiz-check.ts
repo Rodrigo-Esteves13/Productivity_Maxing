@@ -1,8 +1,8 @@
-// Copia da verificacao do frontend
-// (frontend/src/lib/quizImport{Types,Shared,Json,Meta,Question,Check}.ts). O
-// servidor nunca confia no que o browser ja limpou: volta a correr tudo
-// antes de gravar e so aceita o quiz se ja vier na forma canonica
-// (recheckCanonicalQuiz). Manter as duas em sincronia.
+// Copy of the frontend check
+// (frontend/src/lib/quizImport{Types,Shared,Json,Meta,Question,Check}.ts). The
+// server never trusts what the browser already cleaned: it runs everything again
+// before saving and only accepts the quiz if it already comes in canonical form
+// (recheckCanonicalQuiz). Keep both in sync.
 import {
   QUIZ_CODE_MAX,
   QUIZ_DEFAULT_SECONDS_PER_QUESTION,
@@ -85,19 +85,19 @@ export interface QuizImportReport {
   skipped: QuizSkip[];
 }
 
-// Chaves que nunca podem aparecer (poluicao de prototipos), nem como ids.
+// Keys that can never appear (prototype pollution), not even as ids.
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-// Ids de perguntas e figuras servem de chave (estatisticas, figuras): nunca um
-// nome herdado de Object.prototype ("toString", "valueOf", "hasOwnProperty"...).
+// Question and figure ids serve as keys (statistics, figures): never a
+// name inherited from Object.prototype ("toString", "valueOf", "hasOwnProperty"...).
 const isReservedId = (id: string): boolean =>
   FORBIDDEN_KEYS.has(id) || id in Object.prototype;
-// Bloco ```json de uma resposta de chat (procurado com indexOf, sem regex).
+// ```json block of a chat response (found with indexOf, no regex).
 const FENCE = '```';
 const FENCE_LANG = 'json';
 const CLOSING_FENCE = `\n${FENCE}`;
 const WHITESPACE = /\s/;
 const QUESTION_ID_MAX = 40;
-// So https: http (sem TLS) conta como ligacao recusada.
+// https only: http (without TLS) counts as a rejected link.
 const SAFE_PROTOCOL = 'https:';
 
 const KIND_ALIASES: Record<string, QuizKind> = {
@@ -119,11 +119,11 @@ const KIND_ALIASES: Record<string, QuizKind> = {
 interface Counters {
   dangerous: number;
   badLinks: number;
-  // Figuras recusadas, partes retiradas de figuras e referencias sem figura.
+  // Rejected figures, parts removed from figures and references without a figure.
   badFigures: number;
 }
 
-// Figuras lidas do quiz: id -> diagrama canonico. As usadas passam para o quiz final.
+// Figures read from the quiz: id -> canonical diagram. The used ones go into the final quiz.
 type Figures = Map<string, QuizDiagram>;
 
 type Json = Record<string, unknown>;
@@ -133,7 +133,7 @@ const isObject = (v: unknown): v is Json =>
 const pick = (obj: Json, ...keys: string[]): unknown =>
   keys.map((k) => obj[k]).find((v) => v !== undefined);
 
-// Texto limpo: HTML conhecido passa a markdown minimo, o resto sai.
+// Cleaned text: known HTML becomes minimal markdown, the rest is dropped.
 export function sanitizeQuizText(
   raw: unknown,
   max: number,
@@ -155,7 +155,7 @@ function safeUrl(raw: unknown, counters: Counters): string | null {
     if (url.protocol === SAFE_PROTOCOL && url.href.length <= QUIZ_URL_MAX)
       return url.href;
   } catch {
-    // Cai para o contador abaixo.
+    // Falls through to the counter below.
   }
   counters.badLinks += 1;
   return null;
@@ -177,9 +177,9 @@ function hasForbiddenKey(value: unknown): boolean {
   );
 }
 
-// Conteudo do primeiro bloco ```json (ou ```) com quebra de linha depois da
-// abertura, ate ao proximo "\n```". Linear: cada parte do texto e lida uma vez
-// (um regex com [\s\S]*? voltava a percorrer o texto a cada abertura).
+// Content of the first ```json (or ```) block with a line break after the
+// opening, up to the next "\n```". Linear: each part of the text is read once
+// (a regex with [\s\S]*? would traverse the text again at each opening).
 function fencedBlock(text: string): string | null {
   for (
     let open = text.indexOf(FENCE);
@@ -189,12 +189,12 @@ function fencedBlock(text: string): string | null {
     let i = open + FENCE.length;
     const lang = text.slice(i, i + FENCE_LANG.length);
     if (lang.toLowerCase() === FENCE_LANG) i += FENCE_LANG.length;
-    // O conteudo comeca depois da ultima quebra de linha dos espacos seguintes.
+    // The content starts after the last line break of the following whitespace.
     let start = -1;
     for (; i < text.length && WHITESPACE.test(text[i]); i += 1)
       if (text[i] === '\n') start = i + 1;
     if (start !== -1) {
-      // Sem fecho depois desta abertura tambem nao ha depois das seguintes.
+      // With no closing after this opening, there is none after the next ones either.
       const end = text.indexOf(CLOSING_FENCE, start);
       return end === -1 ? null : text.slice(start, end);
     }
@@ -202,7 +202,7 @@ function fencedBlock(text: string): string | null {
   return null;
 }
 
-// JSON puro, ou dentro de um bloco ```json (resposta colada de um chat).
+// Pure JSON, or inside a ```json block (response pasted from a chat).
 export function parseQuizJson(text: string): unknown {
   const clean = stripUnsafeChars(text).trim();
   try {
@@ -258,7 +258,7 @@ function readSources(raw: unknown, counters: Counters): QuizSource[] {
       false,
     );
     if (!url && !title) return [];
-    // Sem titulo fica o dominio, limpo como os outros textos (pode passar do maximo).
+    // Without a title it gets the domain, cleaned like other texts (may exceed the maximum).
     return [
       {
         title:
@@ -275,13 +275,13 @@ function readSources(raw: unknown, counters: Counters): QuizSource[] {
   });
 }
 
-// Id vazio (recusado) se o resultado fosse uma chave proibida (ex.: "__proto__!").
+// Empty id (rejected) if the result would be a forbidden key (e.g. "__proto__!").
 function figureId(raw: string): string {
   const id = raw.replace(/[^\w-]/g, '').slice(0, QUIZ_FIGURE_ID_MAX);
   return isReservedId(id) ? '' : id;
 }
 
-// Id livre para uma figura inline: nunca substitui uma figura ja lida.
+// Free id for an inline figure: never replaces an already read figure.
 function freeFigureId(figures: Figures, base: string): string {
   let id = base;
   for (let n = 2; figures.has(id); n += 1) id = `${base}-${n}`;
@@ -314,14 +314,14 @@ function readFigures(raw: unknown, counters: Counters): Figures {
   return figures;
 }
 
-// "figure": id de uma figura, o proprio diagrama (objeto), ou ["id"] como no quiz de exemplo.
+// "figure": id of a figure, the diagram itself (object), or ["id"] as in the example quiz.
 function readFigureRef(
   q: Json,
   index: number,
   figures: Figures,
   counters: Counters,
 ): string | null {
-  // 'd' so conta como figura quando e uma lista (formato de exemplo); "d": "hard" e dificuldade.
+  // 'd' only counts as a figure when it is a list (example format); "d": "hard" is difficulty.
   const rawD = Array.isArray(q.d) ? q.d : undefined;
   const raw = pick(q, 'figure', 'fig') ?? rawD;
   const ref: unknown = Array.isArray(raw) ? (raw as unknown[])[0] : raw;
@@ -352,7 +352,7 @@ function inferKind(q: Json, options: unknown[]): QuizKind | null {
 const inRange = (list: number[], size: number) =>
   list.every((n) => n >= 0 && n < size) && new Set(list).size === list.length;
 
-// Valida os campos especificos de cada tipo. Devolve o motivo ou null.
+// Validates the fields specific to each type. Returns the reason or null.
 function checkKind(q: QuizQuestion): QuizSkipReason | null {
   const { kind, options, answer } = q;
   if (kind === 'single' || kind === 'multi' || kind === 'truefalse') {
@@ -383,7 +383,7 @@ function checkKind(q: QuizQuestion): QuizSkipReason | null {
   const pairsOk =
     q.pairs.length === q.left.length &&
     q.pairs.every((p) => p >= 0 && p < q.right.length);
-  // Varios itens podem ligar a mesma escolha (ex.: classificar em 2 categorias).
+  // Several items may link to the same choice (e.g. sorting into 2 categories).
   const sizes =
     q.left.length >= 2 &&
     q.left.length <= QUIZ_MAX_ITEMS &&
@@ -397,8 +397,8 @@ function checkKind(q: QuizQuestion): QuizSkipReason | null {
     : 'match';
 }
 
-// Correspondencia: formato longo (left/right/pairs) ou o do quiz de exemplo
-// (c = escolhas, p = [[etiqueta, indice], ...]).
+// Matching: long format (left/right/pairs) or that of the example quiz
+// (c = choices, p = [[label, index], ...]).
 function readMatch(
   q: Json,
   counters: Counters,
@@ -454,7 +454,7 @@ function readQuestion(
           .replace(/[^\w-]/g, '')
           .slice(0, QUESTION_ID_MAX)
       : '';
-  // Os ids servem de chave nas estatisticas: nunca uma chave proibida.
+  // Ids serve as keys in the statistics: never a forbidden key.
   const id = isReservedId(cleanId) ? '' : cleanId;
   const question: QuizQuestion = {
     id: id || `q${index + 1}`,
@@ -501,7 +501,7 @@ function fail(checks: QuizCheck[], id: QuizCheckId): QuizImportReport {
   };
 }
 
-// Ponto de entrada: texto (do ficheiro ou colado) -> relatorio + quiz limpo.
+// Entry point: text (from file or pasted) -> report + clean quiz.
 export function checkQuizText(text: string): QuizImportReport {
   const bytes = new TextEncoder().encode(text).length;
   if (bytes > QUIZ_MAX_FILE_BYTES) return fail([], 'size');
@@ -546,7 +546,7 @@ export function checkQuizText(text: string): QuizImportReport {
       return;
     }
     seenStems.add(stem);
-    // Id repetido: gera outro, sem nunca repetir um ja usado.
+    // Repeated id: generates another, never repeating one already used.
     let id = result.id;
     for (let n = seenIds.size; seenIds.has(id); n += 1)
       id = `q${index + 1}-${n}`;
@@ -616,7 +616,7 @@ export function checkQuizText(text: string): QuizImportReport {
       [...figures].filter(([id]) => questions.some((q) => q.figure === id)),
     ),
   };
-  // O servidor volta a medir exatamente este texto (o quiz normalizado pode crescer).
+  // The server measures exactly this text again (the normalized quiz may grow).
   if (
     new TextEncoder().encode(canonicalQuizText(quiz)).length >
     QUIZ_MAX_FILE_BYTES
@@ -625,7 +625,7 @@ export function checkQuizText(text: string): QuizImportReport {
   return { ok: true, quiz, checks, skipped };
 }
 
-// Chaves de topo do texto canonico, pela ordem (formato e depois o Quiz).
+// Top level keys of the canonical text, in order (format and then the Quiz).
 const CANONICAL_KEYS: readonly string[] = [
   'format',
   'version',
@@ -637,8 +637,8 @@ const CANONICAL_KEYS: readonly string[] = [
   'figures',
 ] satisfies readonly ('format' | 'version' | keyof Quiz)[];
 
-// Texto que o servidor verifica: o quiz canonico com o identificador do formato.
-// Uma chave "format" ou "version" no proprio quiz sobrepoe-se e faz falhar a comparacao.
+// Text that the server verifies: the canonical quiz with the format identifier.
+// A "format" or "version" key in the quiz itself overrides it and makes the comparison fail.
 export function canonicalQuizText(quiz: object): string {
   return JSON.stringify({
     format: QUIZ_FORMAT_ID,
@@ -647,16 +647,16 @@ export function canonicalQuizText(quiz: object): string {
   });
 }
 
-// Regra estrita do servidor: so aceita um quiz que ja e exatamente a saida
-// canonica de checkQuizText (todos os checks em 'pass', nada saltado, mesmas
-// chaves pela mesma ordem). `payload` e o texto de canonicalQuizText lido com
-// JSON.parse (com "format" e "version"). Devolve o quiz verificado agora, nunca
-// o recebido. Quem recebe o texto compara ainda canonicalQuizText(quiz) com os
-// bytes recebidos (chaves repetidas, numeros e escapes \u escritos de outra forma).
+// Strict server rule: only accepts a quiz that already is exactly the canonical
+// output of checkQuizText (all checks 'pass', nothing skipped, same
+// keys in the same order). `payload` is the canonicalQuizText text read with
+// JSON.parse (with "format" and "version"). Returns the quiz verified now, never
+// the received one. The receiver of the text also compares canonicalQuizText(quiz) with the
+// received bytes (repeated keys, numbers and \u escapes written differently).
 export function recheckCanonicalQuiz(payload: unknown): Quiz | null {
-  // Recusas baratas primeiro: chaves de topo diferentes (ex.: um objeto com
-  // 110k chaves) saem logo; depthOk antes do stringify (um JSON muito aninhado
-  // rebentava a pilha).
+  // Cheap rejections first: different top level keys (e.g. an object with
+  // 110k keys) exit immediately; depthOk before stringify (a deeply nested JSON
+  // would blow the stack).
   if (!isObject(payload)) return null;
   const keys = Object.keys(payload);
   if (

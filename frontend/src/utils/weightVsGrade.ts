@@ -1,10 +1,10 @@
 import type { Task } from '../types/models';
 
-// Minimo de tasks com peso e nota para o coeficiente ter algum sentido.
+// Minimum number of tasks with weight and grade for the coefficient to make any sense.
 export const MIN_WEIGHT_GRADE_SAMPLE = 3;
-// |r| abaixo de WEAK_R = sem ligacao clara.
+// |r| below WEAK_R = no clear link.
 export const WEAK_R = 0.2;
-// Fronteiras (em % do peso) dos baldes leve / medio / pesado.
+// Boundaries (in % of weight) of the light / medium / heavy buckets.
 export const LIGHT_MAX_WEIGHT = 10;
 export const MEDIUM_MAX_WEIGHT = 25;
 
@@ -19,7 +19,7 @@ export interface WeightGradeBucket {
 
 export interface WeightVsGrade {
   sampleCount: number;
-  // Pearson entre peso e nota; null sem amostra minima ou sem variancia.
+  // Pearson between weight and grade; null without minimum sample or without variance.
   coefficient: number | null;
   kind: WeightCorrelationKind | null;
   buckets: WeightGradeBucket[];
@@ -59,7 +59,7 @@ const kindOf = (r: number): WeightCorrelationKind => {
   return r > 0 ? 'higherOnHeavy' : 'lowerOnHeavy';
 };
 
-// Peso da avaliacao vs a nota que saiu: tiras melhor nas que valem mais?
+// Assessment weight vs the grade that came out: do you do better on those worth more?
 export function computeWeightVsGrade(tasks: Task[]): WeightVsGrade {
   const pairs = tasks
     .filter((t) => hasValue(t.weightPercentage) && t.weightPercentage > 0 && hasValue(t.realGrade))

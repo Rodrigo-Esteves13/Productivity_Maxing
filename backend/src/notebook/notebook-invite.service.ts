@@ -9,18 +9,19 @@ import { areFriends } from '../social/friendship.util';
 import type { ShareAccessRoleKind } from './dto/decide-access-request.dto';
 import { notebookEntrySharePath } from '../common/app-links.util';
 import { MS_PER_DAY } from '../common/time.constants';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
-/** Maximo de pessoas com acesso (convites + pedidos) por nota. */
+/** Maximum people with access (invites + requests) per note. */
 const MAX_PEOPLE_PER_ENTRY = 30;
-/** Depois de recusar um convite, o dono so pode voltar a convidar passado isto. */
+/** After declining an invite, the owner can only invite again after this long. */
 const REINVITE_COOLDOWN_MS = MS_PER_DAY;
 
-// Qualquer falha de "esta pessoa nao pode ser convidada" da o mesmo 404, para
-// nao revelar quem e (ou deixou de ser) amigo, nem se bloqueou.
+// Any "this person cannot be invited" failure gives the same 404, so as
+// not to reveal who is (or stopped being) a friend, nor whether they blocked.
 const NOT_INVITABLE = 'Friend not found.';
 
-// Codigos estaveis nos 409 do convite: o frontend mostra a causa certa em
-// vez de tratar todos como "link publico".
+// Stable codes in the invite 409s: the frontend shows the right cause
+// instead of treating them all as "public link".
 export const INVITE_CONFLICT_CODE = {
   needsAuthorized: 'INVITE_NEEDS_AUTHORIZED',
   noteFull: 'INVITE_NOTE_FULL',
@@ -35,9 +36,9 @@ export class NotebookInviteService {
   ) {}
 
   /**
-   * Dono convida um AMIGO para UMA nota com um papel. O convidado tem de
-   * aceitar (ninguem recebe acesso sem querer). Exige link AUTHORIZED: num
-   * link PUBLIC os papeis nao existem. Sem partilha ainda, cria-a AUTHORIZED.
+   * Owner invites a FRIEND to ONE note with a role. The invitee has to
+   * accept (nobody receives access unwillingly). Requires an AUTHORIZED link: on a
+   * PUBLIC link roles do not exist. With no share yet, creates it as AUTHORIZED.
    */
   async invite(
     ownerId: string,
@@ -101,7 +102,7 @@ export class NotebookInviteService {
       }
     }
 
-    // Ja tem acesso (pediu pelo link ou aceitou antes): so muda o papel.
+    // Already has access (requested through the link or accepted before): only changes the role.
     if (existing?.status === 'APPROVED') {
       const updated = await this.prisma.notebookShareAccessRequest.update({
         where: key,
@@ -110,7 +111,7 @@ export class NotebookInviteService {
       return { id: updated.id, status: updated.status, accessRole: role };
     }
 
-    // Pediu acesso pelo link e esta pendente: o dono esta a decidir agora.
+    // Requested access through the link and it is pending: the owner is deciding now.
     if (existing && !existing.invitedByOwner && existing.status === 'PENDING') {
       const updated = await this.prisma.notebookShareAccessRequest.update({
         where: key,
@@ -163,14 +164,14 @@ export class NotebookInviteService {
     void this.push.notifyUser(friendId, 'shareInvited', {
       name: owner?.name ?? owner?.email?.split('@')[0] ?? '',
       title: entry.title,
-      // Tocar na notificacao abre logo o convite (aceitar/recusar), sem ter
-      // de procurar a nota no Social.
+      // Tapping the notification opens the invite right away (accept/decline), without
+      // having to look for the note in Social.
       url: `/shared/${share.token}`,
     });
     return { id: row.id, status: row.status, accessRole: row.accessRole };
   }
 
-  /** Convidado aceita ou recusa. So o proprio, so convites pendentes. */
+  /** Invitee accepts or declines. Only themselves, only pending invites. */
   async respond(userId: string, requestId: string, accept: boolean) {
     const request = await this.prisma.notebookShareAccessRequest.findFirst({
       where: {
@@ -178,6 +179,7 @@ export class NotebookInviteService {
         requestingUserId: userId,
         invitedByOwner: true,
         status: 'PENDING',
+        notebookShare: { notebookEntry: NOT_DELETED },
       },
       select: {
         id: true,
@@ -193,7 +195,7 @@ export class NotebookInviteService {
     });
     if (!request) throw new NotFoundException('Invitation not found.');
 
-    // Deixaram de ser amigos entre o convite e a resposta: o convite morre.
+    // They stopped being friends between the invite and the response: the invite dies.
     if (
       accept &&
       !(await areFriends(
@@ -209,7 +211,7 @@ export class NotebookInviteService {
       where: { id: request.id },
       data: { status: accept ? 'APPROVED' : 'DENIED', decidedAt: new Date() },
     });
-    // So avisa o dono quando aceitam (uma recusa nao apita, evita mal-estar).
+    // Only notifies the owner on accept (a decline does not ping, avoids awkwardness).
     if (accept) {
       const me = await this.prisma.user.findUnique({
         where: { id: userId },
@@ -232,7 +234,7 @@ export class NotebookInviteService {
     };
   }
 
-  /** Dono tira o acesso (ou cancela um convite) a uma pessoa desta nota. */
+  /** Owner removes access (or cancels an invite) for a person on this note. */
   async removeAccess(ownerId: string, entryId: string, requestId: string) {
     const result = await this.prisma.notebookShareAccessRequest.deleteMany({
       where: {

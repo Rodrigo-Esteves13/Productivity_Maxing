@@ -11,7 +11,7 @@ import {
 
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abc';
 
-// Chaves reais como as do browser (PushSubscription.toJSON): base64url.
+// Real keys like the browser ones (PushSubscription.toJSON): base64url.
 function browserKeys() {
   const ecdh = createECDH('prime256v1');
   ecdh.generateKeys();

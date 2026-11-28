@@ -32,12 +32,12 @@ import {
   QUIZ_QUESTION_MAX_TIME_MS,
 } from '../quizzes.constants';
 
-// O quiz chega como texto (canonicalQuizText), nunca como objeto: assim nao
-// passa pelo class-transformer (quadratico em objetos largos, e reescrevia o
-// que foi enviado). O servidor le-o com JSON.parse, verifica-o campo a campo em
-// quiz-check.ts e so o aceita se o texto canonico dele for byte a byte igual.
-// MaxLength conta unidades UTF-16, sempre <= bytes UTF-8: um quiz dentro de
-// QUIZ_MAX_FILE_BYTES passa sempre; o tamanho em bytes e medido na verificacao.
+// The quiz arrives as text (canonicalQuizText), never as an object: that way it does not
+// pass through class-transformer (quadratic on wide objects, and it rewrote
+// what was sent). The server reads it with JSON.parse, checks it field by field in
+// quiz-check.ts and only accepts it if its canonical text is byte for byte equal.
+// MaxLength counts UTF-16 units, always <= UTF-8 bytes: a quiz within
+// QUIZ_MAX_FILE_BYTES always passes; the byte size is measured in the check.
 export class ImportQuizDto {
   @IsString()
   @MaxLength(QUIZ_MAX_FILE_BYTES)
@@ -51,7 +51,7 @@ export class UpdateQuizDto {
   @MaxLength(QUIZ_TITLE_MAX)
   title?: string;
 
-  // Tipos de geradores ligados (lista fechada, sem repetidos).
+  // Types of enabled generators (closed list, no duplicates).
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(GENERATOR_KINDS.length)
@@ -59,12 +59,12 @@ export class UpdateQuizDto {
   @ArrayUnique()
   generators?: GeneratorKind[];
 
-  // Cadeira (Area) ligada; null = desligar. Ausente = nao mexer.
+  // Linked course (Area); null = unlink. Absent = do not change.
   @ValidateIf((o: UpdateQuizDto) => o.areaId !== undefined && o.areaId !== null)
   @IsUUID()
   areaId?: string | null;
 
-  // Task ligada (ex: exame); null = desligar. Ausente = nao mexer.
+  // Linked task (e.g. exam); null = unlink. Absent = do not change.
   @ValidateIf((o: UpdateQuizDto) => o.taskId !== undefined && o.taskId !== null)
   @IsUUID()
   taskId?: string | null;
@@ -78,7 +78,7 @@ export class AttemptResultDto {
   @IsBoolean()
   correct!: boolean;
 
-  // Tempo ativo gasto nesta resposta (opcional; clientes antigos nao enviam).
+  // Active time spent on this answer (optional; old clients do not send it).
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -95,7 +95,7 @@ export class SubmitAttemptDto {
   @Max(QUIZ_ATTEMPT_MAX_DURATION_MS)
   durationMs!: number;
 
-  // Perguntas planeadas (maior que results = tentativa parcial).
+  // Planned questions (greater than results = partial attempt).
   @IsOptional()
   @IsInt()
   @Min(1)

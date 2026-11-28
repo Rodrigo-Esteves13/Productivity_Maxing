@@ -1,5 +1,5 @@
-// Contas das posicoes (ETF, acoes, cripto) com fracoes de unidade. Usa o
-// Decimal do Prisma (decimal.js) para nao perder casas com floats.
+// Holding calculations (ETFs, stocks, crypto) with fractional units. Uses the
+// Prisma Decimal (decimal.js) so as not to lose decimals with floats.
 
 import { FinanceAccountType, Prisma } from '@prisma/client';
 import {
@@ -12,7 +12,7 @@ import {
 const Decimal = Prisma.Decimal;
 type DecimalLike = Prisma.Decimal | string | number;
 
-/** Quantidade comprada com `investedCents` a `priceCents` por unidade. */
+/** Quantity bought with `investedCents` at `priceCents` per unit. */
 export function quantityFromInvested(
   investedCents: number,
   priceCents: number,
@@ -24,15 +24,15 @@ export function quantityFromInvested(
 }
 
 export interface HoldingMetrics {
-  /** Texto decimal com 6 casas (ex.: "0.666152"). */
+  /** Decimal text with 6 places (e.g. "0.666152"). */
   quantity: string;
-  /** quantity x lastPriceCents, arredondado. null sem preco. */
+  /** quantity x lastPriceCents, rounded. null without a price. */
   valueCents: number | null;
   gainCents: number | null;
   gainPercent: number | null;
-  /** Preco de uma unidade inteira (o mesmo que lastPriceCents). */
+  /** Price of a whole unit (the same as lastPriceCents). */
   fullSharePriceCents: number | null;
-  /** Quanto de uma unidade inteira se tem (0.666152 => 66.62). */
+  /** How much of a whole unit is held (0.666152 => 66.62). */
   percentOfFullShare: number;
 }
 
@@ -65,8 +65,9 @@ export function holdingMetrics(holding: {
 }
 
 /**
- * Balde onde o valor de uma posicao soma: o tipo da conta ligada; sem
- * conta, CRYPTO para simbolos BASE-MOEDA (BTC-EUR) e INVESTMENT no resto.
+ * Bucket where the value of a holding adds up: the linked account type;
+ * without an account, CRYPTO for BASE-CURRENCY symbols (BTC-EUR) and
+ * INVESTMENT for the rest.
  */
 export function holdingBucket(
   symbol: string,

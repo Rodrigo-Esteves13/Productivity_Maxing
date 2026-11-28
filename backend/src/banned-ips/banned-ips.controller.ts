@@ -18,7 +18,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 
-// ADMIN only, mesmo padrão do /admin/security-logs.
+// ADMIN only, same pattern as /admin/security-logs.
 @ApiTags('Security (Admin)')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
@@ -28,7 +28,9 @@ export class BannedIpsController {
   constructor(private readonly bannedIpsService: BannedIpsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lists every currently banned IP (ADMIN only)' })
+  @ApiOperation({
+    summary: 'Lists every IP ban, including expired ones (ADMIN only)',
+  })
   findAll() {
     return this.bannedIpsService.findAll();
   }

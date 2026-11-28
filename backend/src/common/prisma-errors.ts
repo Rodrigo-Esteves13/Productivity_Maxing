@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 
-// Codigos de erro do Prisma Client (PrismaClientKnownRequestError.code) que a
-// app trata. Antes cada service definia a sua copia de 'P2002'.
+// Prisma Client error codes (PrismaClientKnownRequestError.code) that the
+// app handles. Before, each service defined its own copy of 'P2002'.
 export const PRISMA_UNIQUE_VIOLATION = 'P2002';
 export const PRISMA_FOREIGN_KEY_VIOLATION = 'P2003';
 export const PRISMA_RECORD_NOT_FOUND = 'P2025';
@@ -25,10 +25,10 @@ export function isNotFound(error: unknown): boolean {
 }
 
 /**
- * Resumo do erro para o log, sem os valores do pedido. A mensagem do Prisma
- * (sobretudo a de validacao) despeja os argumentos da query: notas, emails,
- * hashes de tokens. Fica so o codigo, o modelo e os campos do constraint, ou
- * a primeira linha da validacao ("Invalid `prisma.x.y()` invocation...").
+ * Error summary for the log, without the request values. The Prisma message
+ * (especially the validation one) dumps the query arguments: grades, emails,
+ * token hashes. Only the code, the model and the constraint fields are kept,
+ * or the first line of the validation ("Invalid `prisma.x.y()` invocation...").
  */
 export function safePrismaSummary(exception: unknown): string {
   if (exception instanceof Prisma.PrismaClientKnownRequestError) {

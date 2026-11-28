@@ -27,42 +27,42 @@ function setup(o: { pending?: boolean; recent?: number; claim?: number } = {}) {
 }
 
 describe('FriendCodeRequestsService', () => {
-  it('cria um pedido pendente', async () => {
+  it('creates a pending request', async () => {
     const { service, prisma } = setup();
     const res = await service.create('u1', 'Recebi spam no meu codigo');
     expect(res.status).toBe('PENDING');
     expect(prisma.friendCodeChangeRequest.create).toHaveBeenCalled();
   });
 
-  it('so um pedido pendente de cada vez', async () => {
+  it('only one pending request at a time', async () => {
     const { service } = setup({ pending: true });
     await expect(
       service.create('u1', 'Outro motivo valido'),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('limite de pedidos em 30 dias', async () => {
+  it('request limit within 30 days', async () => {
     const { service } = setup({ recent: 3 });
     await expect(
       service.create('u1', 'Mais um motivo valido'),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('aprovar roda o codigo do dono do pedido', async () => {
+  it('approving rotates the code of the requester', async () => {
     const { service, social } = setup({ pending: true });
     const res = await service.decide('admin', 'r1', true);
     expect(res.status).toBe('APPROVED');
     expect(social.rotateFriendCode).toHaveBeenCalledWith('u1');
   });
 
-  it('recusar nao roda o codigo', async () => {
+  it('rejecting does not rotate the code', async () => {
     const { service, social } = setup({ pending: true });
-    const res = await service.decide('admin', 'r1', false, 'Sem motivo claro');
+    const res = await service.decide('admin', 'r1', false, 'No clear reason');
     expect(res.status).toBe('REJECTED');
     expect(social.rotateFriendCode).not.toHaveBeenCalled();
   });
 
-  it('dois admins ao mesmo tempo: so um decide', async () => {
+  it('two admins at the same time: only one decides', async () => {
     const { service, social } = setup({ pending: true, claim: 0 });
     await expect(service.decide('admin', 'r1', true)).rejects.toBeInstanceOf(
       NotFoundException,
@@ -70,7 +70,7 @@ describe('FriendCodeRequestsService', () => {
     expect(social.rotateFriendCode).not.toHaveBeenCalled();
   });
 
-  it('pedido inexistente ou ja decidido: 404', async () => {
+  it('missing or already decided request: 404', async () => {
     const { service } = setup({ pending: false });
     await expect(service.decide('admin', 'r1', true)).rejects.toBeInstanceOf(
       NotFoundException,

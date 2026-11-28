@@ -10,7 +10,7 @@ interface AreaTeacherFieldProps {
   area: Area;
 }
 
-// Docente da cadeira. Nota PRIVADA do aluno (nunca vai para classGroups/partilhas).
+// Course teacher. PRIVATE note of the student (never goes to classGroups/shares).
 export default function AreaTeacherField({ area }: AreaTeacherFieldProps) {
   const { t } = useI18n();
   const { teacherName, autoFromSchedule, isLoading, isSaving, error, save } = useAreaTeacher(area.id);
@@ -37,7 +37,7 @@ export default function AreaTeacherField({ area }: AreaTeacherFieldProps) {
         disabled={isLoading}
         onChange={(event) => setDraft(event.target.value)}
       />
-      {/* Editar o texto torna-o manual: a dica some assim que o valor muda. */}
+      {/* Editing the text makes it manual: the hint vanishes as soon as the value changes. */}
       {autoFromSchedule && draft.trim() === teacherName && teacherName !== '' && (
         <p className="mt-1 text-xs text-violet-400">{t('areaTeacher.fromSchedule')}</p>
       )}

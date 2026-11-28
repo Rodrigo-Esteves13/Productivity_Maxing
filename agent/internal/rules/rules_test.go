@@ -16,13 +16,13 @@ func TestEvaluate_HasOverdueCheckins(t *testing.T) {
 	snap := Snapshot{OverdueCheckins: []apiclient.Task{{ID: "1"}}}
 	d := Evaluate(rules, snap)
 	if !d.ShouldBlock {
-		t.Fatalf("esperava bloqueio ativo com overdue checkins pendentes, veio: %+v", d)
+		t.Fatalf("expected active block with pending overdue check-ins, got: %+v", d)
 	}
 
 	snap = Snapshot{}
 	d = Evaluate(rules, snap)
 	if d.ShouldBlock {
-		t.Fatalf("não esperava bloqueio sem overdue checkins, veio: %+v", d)
+		t.Fatalf("did not expect a block without overdue check-ins, got: %+v", d)
 	}
 }
 
@@ -31,7 +31,7 @@ func TestEvaluate_MinDifficultyToday(t *testing.T) {
 
 	snap := Snapshot{Today: []apiclient.Task{{Difficulty: apiclient.Medium}}}
 	if d := Evaluate(rules, snap); d.ShouldBlock {
-		t.Fatalf("MEDIUM não devia ativar threshold HARD, veio: %+v", d)
+		t.Fatalf("MEDIUM should not trigger the HARD threshold, got: %+v", d)
 	}
 
 	snap = Snapshot{Today: []apiclient.Task{{Difficulty: apiclient.VeryHard}}}
@@ -49,7 +49,7 @@ func TestEvaluate_ModeAll(t *testing.T) {
 
 	snap := Snapshot{OverdueCheckins: []apiclient.Task{{ID: "1"}}}
 	if d := Evaluate(rules, snap); d.ShouldBlock {
-		t.Fatalf("modo 'all' não devia bloquear com só uma condição verdadeira, veio: %+v", d)
+		t.Fatalf("mode 'all' should not block with only one condition true, got: %+v", d)
 	}
 
 	snap = Snapshot{
@@ -57,7 +57,7 @@ func TestEvaluate_ModeAll(t *testing.T) {
 		Today:           []apiclient.Task{{ID: "2"}},
 	}
 	if d := Evaluate(rules, snap); !d.ShouldBlock {
-		t.Fatalf("modo 'all' devia bloquear com ambas as condições verdadeiras, veio: %+v", d)
+		t.Fatalf("mode 'all' should block with both conditions true, got: %+v", d)
 	}
 }
 
@@ -67,15 +67,15 @@ func TestEvaluate_NoActiveRules(t *testing.T) {
 
 	d := Evaluate(rules, snap)
 	if d.ShouldBlock {
-		t.Fatalf("sem regras ativas na config, nunca deve bloquear (fail-safe), veio: %+v", d)
+		t.Fatalf("with no active rules in the config, it must never block (fail-safe), got: %+v", d)
 	}
 }
 
-func TestEvaluate_HasOverdueTasks_IgnoraCheckinJaConfirmadoHoje(t *testing.T) {
+func TestEvaluate_HasOverdueTasks_IgnoresCheckinAlreadyConfirmedToday(t *testing.T) {
 	rules := apiclient.TriggerRules{Mode: apiclient.TriggerAny, HasOverdueTasks: true}
 	now := time.Now()
 	yesterday := now.AddDate(0, 0, -1)
-	checkedInToday := now // lastOverdueCheckAt de hoje já não interessa para esta regra
+	checkedInToday := now // lastOverdueCheckAt from today no longer matters for this rule
 
 	snap := Snapshot{
 		All: []apiclient.Task{
@@ -93,13 +93,13 @@ func TestEvaluate_HasOverdueTasks_IgnoraCheckinJaConfirmadoHoje(t *testing.T) {
 	}
 }
 
-func TestEvaluate_HasOverdueTasks_PrazoJaPassadoHojeConta(t *testing.T) {
+func TestEvaluate_HasOverdueTasks_DeadlinePassedEarlierTodayCounts(t *testing.T) {
 	rules := apiclient.TriggerRules{Mode: apiclient.TriggerAny, HasOverdueTasks: true}
 
-	// prazo há 1h atrás, mesmo que caia "hoje" no calendário - conta.
-	// Este é o caso real que causava o bug: uma task com deadline
-	// perto da meia-noite UTC podia ficar no mesmo dia de calendário
-	// local e nunca disparar a regra.
+	// deadline 1h ago, even if it falls "today" on the calendar, counts.
+	// This is the real case that caused the bug: a task with a deadline
+	// near midnight UTC could stay on the same local calendar
+	// day and never fire the rule.
 	pastDeadline := time.Now().Add(-1 * time.Hour)
 
 	snap := Snapshot{
@@ -110,11 +110,11 @@ func TestEvaluate_HasOverdueTasks_PrazoJaPassadoHojeConta(t *testing.T) {
 
 	d := Evaluate(rules, snap)
 	if !d.ShouldBlock {
-		t.Fatalf("prazo já passado devia ativar o bloqueio independentemente do dia de calendário, veio: %+v", d)
+		t.Fatalf("a past deadline should activate the block regardless of the calendar day, got: %+v", d)
 	}
 }
 
-func TestEvaluate_HasOverdueTasks_CompletedNaoConta(t *testing.T) {
+func TestEvaluate_HasOverdueTasks_CompletedDoesNotCount(t *testing.T) {
 	rules := apiclient.TriggerRules{Mode: apiclient.TriggerAny, HasOverdueTasks: true}
 	yesterday := time.Now().AddDate(0, 0, -1)
 
@@ -126,7 +126,7 @@ func TestEvaluate_HasOverdueTasks_CompletedNaoConta(t *testing.T) {
 
 	d := Evaluate(rules, snap)
 	if d.ShouldBlock {
-		t.Fatalf("task já COMPLETED não devia ativar o bloqueio, veio: %+v", d)
+		t.Fatalf("an already COMPLETED task should not activate the block, got: %+v", d)
 	}
 }
 
@@ -135,7 +135,7 @@ func TestEvaluate_MinProgressStatus(t *testing.T) {
 
 	snap := Snapshot{All: []apiclient.Task{{ProgressStatus: apiclient.OnTrack}}}
 	if d := Evaluate(rules, snap); d.ShouldBlock {
-		t.Fatalf("ON_TRACK não devia ativar threshold BEHIND, veio: %+v", d)
+		t.Fatalf("ON_TRACK should not trigger the BEHIND threshold, got: %+v", d)
 	}
 
 	snap = Snapshot{All: []apiclient.Task{{ProgressStatus: apiclient.VeryBehind}}}
@@ -145,23 +145,23 @@ func TestEvaluate_MinProgressStatus(t *testing.T) {
 
 	snap = Snapshot{All: []apiclient.Task{{ProgressStatus: apiclient.Completed}}}
 	if d := Evaluate(rules, snap); d.ShouldBlock {
-		t.Fatalf("COMPLETED nunca devia ativar minProgressStatus, veio: %+v", d)
+		t.Fatalf("COMPLETED should never trigger minProgressStatus, got: %+v", d)
 	}
 }
 
 func TestNeedsAllTasks(t *testing.T) {
 	if NeedsAllTasks(apiclient.TriggerRules{}) {
-		t.Fatal("sem HasOverdueTasks nem MinProgressStatus, não devia precisar de GET /tasks")
+		t.Fatal("without HasOverdueTasks or MinProgressStatus, GET /tasks should not be needed")
 	}
 	if !NeedsAllTasks(apiclient.TriggerRules{HasOverdueTasks: true}) {
-		t.Fatal("com HasOverdueTasks, devia precisar de GET /tasks")
+		t.Fatal("with HasOverdueTasks, GET /tasks should be needed")
 	}
 	if !NeedsAllTasks(apiclient.TriggerRules{MinProgressStatus: progressPtr(apiclient.Behind)}) {
-		t.Fatal("com MinProgressStatus, devia precisar de GET /tasks")
+		t.Fatal("with MinProgressStatus, GET /tasks should be needed")
 	}
 }
 
-func TestEvaluate_HasOverdueTasks_SemPrazoRealOuBloqueadaNaoConta(t *testing.T) {
+func TestEvaluate_HasOverdueTasks_WithoutRealDeadlineOrBlockedDoesNotCount(t *testing.T) {
 	rules := apiclient.TriggerRules{Mode: apiclient.TriggerAny, HasOverdueTasks: true}
 	yesterday := time.Now().AddDate(0, 0, -1)
 
@@ -175,12 +175,12 @@ func TestEvaluate_HasOverdueTasks_SemPrazoRealOuBloqueadaNaoConta(t *testing.T) 
 
 	d := Evaluate(rules, snap)
 	if d.ShouldBlock {
-		t.Fatalf("tasks sem prazo real ou bloqueadas nao deviam ativar o bloqueio, veio: %+v", d)
+		t.Fatalf("tasks with no real deadline or blocked tasks should not activate the block, got: %+v", d)
 	}
 
 	snap.All = append(snap.All, apiclient.Task{Date: yesterday, ProgressStatus: apiclient.OnTrack, DateCertainty: apiclient.DateApproximate})
 	if d := Evaluate(rules, snap); !d.ShouldBlock {
-		t.Fatalf("uma data aproximada ja passada devia contar como atraso, veio: %+v", d)
+		t.Fatalf("a past approximate date should count as overdue, got: %+v", d)
 	}
 }
 
@@ -188,12 +188,12 @@ func TestEvaluate_BlockDuringFocus(t *testing.T) {
 	rules := apiclient.TriggerRules{Mode: apiclient.TriggerAny, BlockDuringFocus: true}
 
 	if d := Evaluate(rules, Snapshot{FocusActive: false}); d.ShouldBlock {
-		t.Fatalf("sem sessao de Focus nao devia bloquear, veio: %+v", d)
+		t.Fatalf("without a Focus session it should not block, got: %+v", d)
 	}
 	if d := Evaluate(rules, Snapshot{FocusActive: true}); !d.ShouldBlock {
-		t.Fatalf("com sessao de Focus devia bloquear, veio: %+v", d)
+		t.Fatalf("with a Focus session it should block, got: %+v", d)
 	}
 	if !NeedsFocusState(rules) {
-		t.Fatal("NeedsFocusState devia ser true com BlockDuringFocus ligado")
+		t.Fatal("NeedsFocusState should be true with BlockDuringFocus enabled")
 	}
 }

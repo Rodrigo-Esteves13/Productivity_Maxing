@@ -1,6 +1,6 @@
-// Ultimo aviso de cada classGroup que a pessoa ja viu (por browser). Quem nao tem
-// push ligado nao sabia que havia avisos novos: a lista de classGroups compara
-// isto com latestAnnouncementAt e mostra "novo aviso".
+// Last announcement of each class group the person already saw (per browser).
+// Without push enabled they did not know there were new announcements: the class
+// group list compares this with latestAnnouncementAt and shows "new announcement".
 export const STORAGE_KEY = 'class-announcements-seen';
 // Key used before the rename: moved to STORAGE_KEY on the first read.
 export const LEGACY_STORAGE_KEY = 'turma-announcements-seen';

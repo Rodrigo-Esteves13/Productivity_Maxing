@@ -1,6 +1,6 @@
-// Teste de pratica a partir das cartas (tipo Quizlet Test): escolha
-// multipla com distratores tirados das respostas de outras cartas,
-// resposta escrita e verdadeiro/falso. Nao mexe no agendamento SM-2.
+// Practice test from the cards (Quizlet Test style): multiple
+// choice with distractors taken from the answers of other cards,
+// typed answer and true/false. Does not touch SM-2 scheduling.
 import type { Flashcard } from '../types/models';
 import { foldText } from './textSearch';
 
@@ -9,7 +9,7 @@ export type QuestionKind = 'choice' | 'typed' | 'trueFalse';
 export const TEST_KINDS: QuestionKind[] = ['choice', 'typed', 'trueFalse'];
 export const TEST_SIZES = [5, 10, 20] as const;
 export const TEST_MIN_CARDS = 2;
-// Opcoes totais numa pergunta de escolha multipla (1 certa + distratores).
+// Total options in a multiple choice question (1 correct + distractors).
 export const CHOICE_OPTIONS = 4;
 
 export interface TestQuestion {
@@ -17,7 +17,7 @@ export interface TestQuestion {
   kind: QuestionKind;
   // Escolha multipla: respostas baralhadas, a certa incluida.
   options: string[];
-  // Verdadeiro/falso: resposta mostrada e se e a certa.
+  // True/false: shown answer and whether it is the correct one.
   shown: string;
   shownIsCorrect: boolean;
 }
@@ -35,7 +35,7 @@ function shuffle<T>(items: T[], rand: Rand): T[] {
   return out;
 }
 
-// Respostas de outras cartas, distintas da certa. Mesma cadeira primeiro.
+// Answers of other cards, distinct from the correct one. Same course first.
 function distractorsFor(card: Flashcard, pool: Flashcard[], rand: Rand): string[] {
   const own = foldText(card.back.trim());
   const seen = new Set([own]);
@@ -64,7 +64,7 @@ export function buildTest(
   return picked.map((card, i) => {
     const wanted = allowed[i % allowed.length];
     const distractors = distractorsFor(card, cards, rand);
-    // Sem outras respostas distintas so da para resposta escrita.
+    // Without other distinct answers only a typed answer is possible.
     const kind: QuestionKind = wanted !== 'typed' && distractors.length === 0 ? 'typed' : wanted;
     const options =
       kind === 'choice' ? shuffle([card.back, ...distractors.slice(0, CHOICE_OPTIONS - 1)], rand) : [];
@@ -74,7 +74,7 @@ export function buildTest(
   });
 }
 
-// Compara sem acentos, maiusculas, espacos a mais nem pontuacao no fim.
+// Compares ignoring accents, case, extra spaces and trailing punctuation.
 function normalize(text: string): string {
   return foldText(text).replace(/\s+/g, ' ').trim().replace(/[.!?;:,]+$/, '').trim();
 }

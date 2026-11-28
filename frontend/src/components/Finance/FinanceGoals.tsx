@@ -31,13 +31,13 @@ const PERCENT_FULL = 100;
 
 interface GoalFormProps {
   initial?: FinanceGoal;
-  /** `key` e a Idempotency-Key da tentativa (ignorada ao editar). */
+  /** `key` is the Idempotency-Key of the attempt (ignored when editing). */
   onSubmit: (input: FinanceGoalInput, key: string) => Promise<SubmitOutcome>;
   onDone?: () => void;
 }
 
-// Formulario unico para criar e editar um objetivo (tipo, nome, alvo, poupado,
-// prazo e quanto se planeia poupar por mes).
+// Single form to create and edit a goal (type, name, target, saved,
+// deadline and how much is planned to be saved per month).
 function GoalForm({ initial, onSubmit, onDone }: GoalFormProps) {
   const { t } = useI18n();
   const { submit, isSubmitting } = useIdempotentSubmit();
@@ -113,8 +113,8 @@ interface GoalRowProps {
   onRemove: (goal: FinanceGoal) => void;
 }
 
-// Campo de valor editavel na linha: com o modo privacidade ligado nao mostra o
-// valor guardado (so o que a pessoa escrever).
+// Inline editable amount field: with privacy mode on it does not show the
+// saved value (only what the person types).
 function useInlineMoney(cents: number | null) {
   const { enabled } = usePrivacyMode();
   const [typed, setTyped] = useState<string | null>(null);
@@ -128,7 +128,7 @@ function GoalRow({ goal, plan, currency, onUpdate, onEdit, onRemove }: GoalRowPr
   const planField = useInlineMoney(goal.monthlyPlanCents);
   const done = goal.savedCents >= goal.targetCents;
   const percent = (goal.savedCents / goal.targetCents) * PERCENT_FULL;
-  // Pedido em curso por campo: spinner no botao e sem duplo envio.
+  // Request in progress per field: spinner on the button and no double submit.
   const [savingField, setSavingField] = useState<'saved' | 'plan' | null>(null);
   const saveField = async (field: 'saved' | 'plan', changes: Partial<FinanceGoalInput>) => {
     if (savingField) return;
@@ -239,8 +239,8 @@ interface FinanceGoalsProps {
   onRemove: (goal: FinanceGoal) => void;
 }
 
-// Poupancas, investimentos, lista de desejos e planos a longo prazo, com o
-// plano mensal de cada um (aritmetica sobre os dados, sem conselhos).
+// Savings, investments, wish list and long term plans, with the
+// monthly plan of each one (arithmetic on the data, no advice).
 export default function FinanceGoals({ goals, plans, planSummary, currency, onAdd, onUpdate, onRemove }: FinanceGoalsProps) {
   const { t } = useI18n();
   const [editing, setEditing] = useState<FinanceGoal | null>(null);

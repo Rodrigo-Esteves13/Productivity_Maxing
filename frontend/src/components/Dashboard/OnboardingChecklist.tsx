@@ -21,12 +21,12 @@ function readDismissed(): boolean {
 }
 
 function dateKey(offsetDays: number): string {
-  // Dia local (regra 1 em lib/dateKey.ts), nao o dia UTC.
+  // Local day (rule 1 in lib/dateKey.ts), not the UTC day.
   return todayKey(new Date(Date.now() + offsetDays * MS_PER_DAY));
 }
 
 interface OnboardingChecklistProps {
-  // Total de tasks do utilizador (sem filtros) ja carregadas pelo Dashboard.
+  // Total of the user's tasks (without filters) already loaded by the Dashboard.
   taskCount: number;
 }
 
@@ -38,16 +38,16 @@ interface Step {
   done: boolean;
 }
 
-// Primeiros passos, deduzidos dos dados que ja existem (sem schema novo).
-// Desaparece sozinho quando tudo esta feito, ou ao ser dispensado.
+// First steps, derived from data that already exists (no new schema).
+// Disappears on its own when everything is done, or when dismissed.
 export default function OnboardingChecklist({ taskCount }: OnboardingChecklistProps) {
   const { t } = useI18n();
   const [dismissed, setDismissed] = useState(readDismissed);
   const calendarConnected = useCalendarStatus();
-  // null = ainda a carregar (nao mostra nada para nao piscar passos "por fazer").
+  // null = still loading (shows nothing so "to do" steps do not flash).
   const [hasSchedule, setHasSchedule] = useState<boolean | null>(null);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
-  // Uma sessao nova (ou apagada) volta a ler em silencio.
+  // A new (or deleted) session reloads silently.
   const dataKey = useStudyDataKey();
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function OnboardingChecklist({ taskCount }: OnboardingChecklistPr
     const controller = new AbortController();
     getSchedule(dateKey(-60), dateKey(180), controller.signal)
       .then((rows) => setHasSchedule(rows.length > 0))
-      // Falha: fica o que ja se sabia (null na primeira vez).
+      // Failure: keep what was already known (null the first time).
       .catch(() => undefined);
     getSessionHistory(90, controller.signal)
       .then((rows) => setHasSession(rows.length > 0))
@@ -105,7 +105,7 @@ export default function OnboardingChecklist({ taskCount }: OnboardingChecklistPr
     try {
       localStorage.setItem(DISMISSED_KEY, '1');
     } catch {
-      // sem storage: dispensa so nesta sessao
+      // no storage: dismissal lasts only for this session
     }
     setDismissed(true);
   };

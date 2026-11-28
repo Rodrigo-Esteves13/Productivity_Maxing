@@ -12,7 +12,7 @@ describe('PlanScenarioService (posse)', () => {
   const projection = { project: jest.fn().mockResolvedValue({ tasks: [] }) };
   const service = new PlanScenarioService(prisma as never, projection as never);
 
-  it('so le tasks e componentes do proprio user no periodo ativo dele', async () => {
+  it('only reads tasks and components of the user in their active period', async () => {
     prisma.user.findUniqueOrThrow.mockResolvedValue({
       activePeriod: {
         id: 'p1',
@@ -33,7 +33,7 @@ describe('PlanScenarioService (posse)', () => {
     );
   });
 
-  it('arredonda a nota agregada do componente uma vez: [14.4, 14.6] da 15', async () => {
+  it('rounds the aggregated component grade once: [14.4, 14.6] gives 15', async () => {
     prisma.user.findUniqueOrThrow.mockResolvedValue({
       activePeriod: {
         id: 'p1',
@@ -59,7 +59,7 @@ describe('PlanScenarioService (posse)', () => {
     expect(result.courses[0].planFinal).toBe(15);
   });
 
-  it('periodo arquivado ou sem periodo devolve vazio sem consultar tasks', async () => {
+  it('archived period or no period returns empty without querying tasks', async () => {
     prisma.task.findMany.mockClear();
     prisma.user.findUniqueOrThrow.mockResolvedValue({ activePeriod: null });
     const result = await service.build('u1');

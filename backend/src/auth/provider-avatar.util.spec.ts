@@ -11,7 +11,7 @@ const UPLOADED =
   'https://x.supabase.co/storage/v1/object/public/avatars/user/a.png';
 
 describe('providerAvatarOrigin', () => {
-  it('reconhece os hosts de cada provider', () => {
+  it('recognizes the hosts of each provider', () => {
     expect(providerAvatarOrigin(GOOGLE_OLD)).toBe('google');
     expect(providerAvatarOrigin(GITHUB)).toBe('github');
     expect(
@@ -34,7 +34,7 @@ describe('providerAvatarOrigin', () => {
 });
 
 describe('trustedProviderAvatar', () => {
-  it('devolve o URL só quando é de confiança', () => {
+  it('returns the URL only when it is trusted', () => {
     expect(trustedProviderAvatar(GITHUB)).toBe(GITHUB);
     expect(trustedProviderAvatar('https://evil.test/a.png')).toBeNull();
     expect(trustedProviderAvatar(undefined)).toBeNull();
@@ -42,27 +42,27 @@ describe('trustedProviderAvatar', () => {
 });
 
 describe('shouldSyncProviderAvatar', () => {
-  it('preenche quando não há avatar', () => {
+  it('fills it when there is no avatar', () => {
     expect(shouldSyncProviderAvatar(null, GOOGLE_NEW)).toBe(true);
   });
 
-  it('acompanha a mudança de foto no mesmo provider', () => {
+  it('follows a photo change on the same provider', () => {
     expect(shouldSyncProviderAvatar(GOOGLE_OLD, GOOGLE_NEW)).toBe(true);
   });
 
-  it('não escreve se a foto é igual', () => {
+  it('does not write if the photo is the same', () => {
     expect(shouldSyncProviderAvatar(GOOGLE_OLD, GOOGLE_OLD)).toBe(false);
   });
 
-  it('nunca sobrescreve foto carregada pelo utilizador', () => {
+  it('never overwrites a photo uploaded by the user', () => {
     expect(shouldSyncProviderAvatar(UPLOADED, GOOGLE_NEW)).toBe(false);
   });
 
-  it('nunca sobrescreve a foto de outro provider', () => {
+  it('never overwrites the photo of another provider', () => {
     expect(shouldSyncProviderAvatar(GITHUB, GOOGLE_NEW)).toBe(false);
   });
 
-  it('ignora fotos novas que não são de confiança', () => {
+  it('ignores new photos that are not trusted', () => {
     expect(shouldSyncProviderAvatar(GOOGLE_OLD, 'https://evil.test/a')).toBe(
       false,
     );

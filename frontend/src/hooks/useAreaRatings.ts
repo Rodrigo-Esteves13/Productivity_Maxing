@@ -9,14 +9,15 @@ import type { AreaRatingField } from '../types/models';
 type Values = Record<AreaRatingField, number | null>;
 const EMPTY: Values = { teacherRating: null, courseLiking: null };
 
-// Escritas em fila por areaId+campo: so o ultimo valor chega ao servidor.
+// Queued writes per areaId+field: only the last value reaches the server.
 const enqueueWrite = createLatestWinsQueue();
 
 type RatingRows = Awaited<ReturnType<typeof getAreaRatings>>;
 
-// Um aviso de mudanca chega a todos os cartoes montados ao mesmo tempo: um
-// so GET partilhado por aviso em vez de um por cartao. Um aviso novo pede
-// sempre um GET novo (o anterior pode ja nao ter a ultima copia).
+// A change notice reaches all mounted cards at the same time: a single
+// shared GET per notice instead of one per card. A new notice always
+// requests a new GET (the previous one may no longer have the latest
+// copy).
 let changedRefetch: { change: object; rows: Promise<RatingRows> } | null = null;
 function refetchAfterChange(change: object): Promise<RatingRows> {
   if (changedRefetch?.change === change) return changedRefetch.rows;
@@ -30,17 +31,17 @@ function refetchAfterChange(change: object): Promise<RatingRows> {
   return rows;
 }
 
-// Avaliacoes privadas (1 a 5) do docente e da cadeira. Atualiza logo no
-// ecra e volta atras se o servidor recusar.
+// Private ratings (1 to 5) of the teacher and of the course. Updates on
+// screen immediately and rolls back if the server refuses.
 export function useAreaRatings(areaId: string) {
   const [values, setValues] = useState<Values>(EMPTY);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const valuesRef = useRef<Values>(EMPTY);
-  // Ultimo valor confirmado pelo servidor, para onde se volta se a escrita falhar.
+  // Last value confirmed by the server, to roll back to if the write fails.
   const confirmedRef = useRef<Values>(EMPTY);
-  // Escritas deste cartao ainda por confirmar.
+  // Writes of this card still to be confirmed.
   const pendingWritesRef = useRef(0);
 
   useEffect(() => {
@@ -68,14 +69,14 @@ export function useAreaRatings(areaId: string) {
     };
   }, [areaId]);
 
-  // Outra cadeira mudou a nota do docente: o servidor pode te-la copiado para
-  // esta, por isso volta a ler.
+  // Another course changed the teacher rating: the server may have copied it
+  // to this one, so it reads again.
   useEffect(() => {
     let active = true;
     const unsubscribe = bus.on('areaRatings:teacherChanged', (change) => {
       if (change.areaId === areaId) return;
-      // Escrita deste cartao ainda a caminho: a leitura podia trazer o valor
-      // antigo e pisar o que a pessoa acabou de escolher.
+      // Write of this card still on the way: the read could bring the old value
+      // and overwrite what the person has just chosen.
       if (pendingWritesRef.current > 0) return;
       refetchAfterChange(change)
         .then((rows) => {
@@ -109,7 +110,7 @@ export function useAreaRatings(areaId: string) {
           }
         });
       } catch {
-        // So volta atras se nenhuma alteracao mais recente tocou neste campo.
+        // Only rolls back if no more recent change touched this field.
         if (valuesRef.current[field] === next) {
           valuesRef.current = { ...valuesRef.current, [field]: confirmedRef.current[field] };
           setValues(valuesRef.current);
@@ -125,11 +126,11 @@ export function useAreaRatings(areaId: string) {
   return { ...values, isLoading, error, loadError, change };
 }
 
-// Verificacao barata (GET /area-ratings) de que existe pelo menos uma
-// avaliacao, para o Dashboard so pedir as estatisticas quando fazem sentido.
+// Cheap check (GET /area-ratings) that at least one rating exists, so the
+// Dashboard only requests the statistics when they make sense.
 export function useHasAnyRating() {
   const [state, setState] = useState<{ isLoading: boolean; hasAny: boolean }>({ isLoading: true, hasAny: false });
-  // A primeira avaliacao dada noutro cartao faz o resumo aparecer sem F5.
+  // The first rating given on another card makes the summary appear without F5.
   const ratingsKey = useDomainKey(RATING_DOMAINS);
   useEffect(() => {
     let cancelled = false;

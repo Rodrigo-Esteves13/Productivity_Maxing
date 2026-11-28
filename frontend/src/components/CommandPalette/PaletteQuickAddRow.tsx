@@ -8,13 +8,13 @@ interface PaletteQuickAddRowProps {
   item: QuickAddItem;
   rowClass: string;
   isCreating: boolean;
-  // Areas ja carregadas (so entao faz sentido avisar que falta uma).
+  // Areas already loaded (only then does it make sense to warn that one is missing).
   areasLoaded: boolean;
   onSelect: () => void;
   onHover: () => void;
 }
 
-// Linha "criar task" do quick-add.
+// Quick-add "create task" row.
 export default function PaletteQuickAddRow({ item, rowClass, isCreating, areasLoaded, onSelect, onHover }: PaletteQuickAddRowProps) {
   const { t } = useI18n();
   const { catalogLabel } = useCatalogLabel();
@@ -41,8 +41,8 @@ export default function PaletteQuickAddRow({ item, rowClass, isCreating, areasLo
           : t('palette.meta', {
               area: item.area?.name ?? '...',
               date: dateLabel,
-              // Rotulos traduzidos (antes mostrava as chaves cruas,
-              // ex: "academico, medium").
+              // Translated labels (before it showed the raw keys,
+              // e.g. "academico, medium").
               details: `${catalogLabel('taskType', QUICK_ADD_TASK_TYPE, null)}, ${enumLabel(QUICK_ADD_DIFFICULTY)}${
                 item.priority ? `, ${t('palette.priorityTag', { level: catalogLabel('priority', item.priority, null) })}` : ''
               }`,

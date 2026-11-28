@@ -3,7 +3,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { PasswordAuthService } from './services/password-auth.service';
 import type { SessionTokenService } from './services/session-token.service';
 
-// file-type e ESM puro (usado pelo AvatarService), o Jest nao o transforma.
+// file-type is pure ESM (used by AvatarService), Jest does not transform it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 function build(overrides: {

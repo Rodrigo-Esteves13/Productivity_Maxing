@@ -18,9 +18,9 @@ const SECTION_ICONS: Record<string, typeof TableIcon> = {
   programming: CodeIcon,
 };
 
-// Um único toggle global (Insert vs Copy) em vez de um por botão - o
-// utilizador escolhe o modo uma vez e depois clica à vontade em vários
-// símbolos seguidos sem ter de repetir a escolha a cada clique.
+// A single global toggle (Insert vs Copy) instead of one per button. The
+// user picks the mode once and then clicks freely on several
+// symbols in a row without repeating the choice on each click.
 export default function NotebookToolsPanel({ onInsert, onAddTable, onClose }: NotebookToolsPanelProps) {
   const { t } = useI18n();
   const [mode, setMode] = useState<InsertMode>('insert');

@@ -1,6 +1,6 @@
 import { IsUUID } from 'class-validator';
 
-// Amigo a quem o dono manda o quiz (tem de ser amizade aceite).
+// Friend to whom the owner sends the quiz (must be an accepted friendship).
 export class ShareQuizFriendDto {
   @IsUUID()
   userId!: string;

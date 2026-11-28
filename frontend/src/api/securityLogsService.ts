@@ -14,7 +14,7 @@ export interface SecurityLogsQuery {
   sortDir?: SortDirection;
 }
 
-// ADMIN endpoints (todos exigem role ADMIN no backend, ver
+// ADMIN endpoints (all require the ADMIN role in the backend, see
 // security-logs.controller.ts).
 
 export const getSecurityLogs = async (
@@ -31,8 +31,8 @@ export const getSecurityLogsStats = async (): Promise<SecurityLogsStats> => {
   return response.data;
 };
 
-// olderThanDays omitido -> apaga TODOS os logs. Usado pelo botão "Clear
-// all" / "Clear old logs" na página de admin.
+// olderThanDays omitted -> deletes ALL logs. Used by the "Clear
+// all" / "Clear old logs" button on the admin page.
 export const purgeSecurityLogs = async (
   olderThanDays?: number,
 ): Promise<{ deleted: number }> => {

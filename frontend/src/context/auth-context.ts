@@ -3,10 +3,10 @@ import type { User } from '../types/models';
 
 export interface AuthContextType {
   isAuthenticated: boolean;
-  // true enquanto ainda não sabemos se há uma sessão válida (a verificar o
-  // cookie via /auth/csrf no arranque da app). As rotas protegidas usam
-  // isto para não expulsar o utilizador para /login por engano durante essa
-  // fração de segundo.
+  // true while we do not yet know whether there is a valid session
+  // (checking the cookie via /auth/csrf at app startup). Protected routes
+  // use this so as not to kick the user to /login by mistake during that
+  // fraction of a second.
   isAuthLoading: boolean;
   user: User | null;
   isLoadingUser: boolean;

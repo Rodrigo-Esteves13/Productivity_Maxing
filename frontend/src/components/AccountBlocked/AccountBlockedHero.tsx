@@ -30,10 +30,10 @@ const HERO_STYLES = {
   },
 } as const;
 
-// Faixa a toda a largura, cor por severidade - a intenção é dar logo, de
-// relance, o mesmo peso visual de um ecrã de suspensão de uma app grande
-// (Discord/Xbox/Steam), em vez de um cartão pequeno perdido no meio de um
-// ecrã preto vazio.
+// Full-width banner, color by severity: the intent is to give right away, at a
+// glance, the same visual weight as a suspension screen of a big app
+// (Discord/Xbox/Steam), instead of a small card lost in the middle of an
+// empty black screen.
 export default function AccountBlockedHero({ load }: { load: LoadState }) {
   const { t } = useI18n();
   const severity = blockedSeverity(load.status === 'loaded' ? load.data.status : null);

@@ -16,15 +16,15 @@ const HEADING_CLASS: Record<CardTone, string> = {
 
 interface DashboardCardProps {
   tone?: CardTone;
-  // Cartao em coluna flex para o <CardBody> poder ocupar (e centrar o
-  // conteudo no) espaco que sobra quando o MasonryGrid estica o cartao.
+  // Flex column card so that <CardBody> can take up (and center the
+  // content in) the space left over when MasonryGrid stretches the card.
   fillBody?: boolean;
-  // Margens e extras de layout (ex: 'mb-6'); o resto vem do componente.
+  // Margins and layout extras (e.g. 'mb-6'); the rest comes from the component.
   className?: string;
   children: ReactNode;
 }
 
-// Casca unica dos cartoes do Dashboard: fundo, borda, cantos e sombra.
+// Single shell of the Dashboard cards: background, border, corners and shadow.
 export default function DashboardCard({ tone = 'neutral', fillBody = false, className = '', children }: DashboardCardProps) {
   return (
     <div
@@ -41,9 +41,9 @@ interface CardHeadingProps {
   children: ReactNode;
 }
 
-// Titulo pequeno em maiusculas no topo de um cartao (aceita um icone).
-// h2 e nao <p>: o titulo de cada cartao aparece na lista de titulos do
-// leitor de ecra, por baixo do h1 da pagina.
+// Small uppercase title at the top of a card (accepts an icon).
+// h2 and not <p>: the title of each card appears in the screen reader
+// heading list, below the page h1.
 export function CardHeading({ tone = 'neutral', className = '', children }: CardHeadingProps) {
   return (
     <h2 className={`text-xs uppercase tracking-wide ${HEADING_CLASS[tone]} flex items-center gap-1.5 ${className}`}>
@@ -52,9 +52,9 @@ export function CardHeading({ tone = 'neutral', className = '', children }: Card
   );
 }
 
-// Corpo de um cartao com graficos: ocupa o que sobra do cartao e centra o
-// conteudo na vertical, em vez de o deixar colado ao topo com um vazio por
-// baixo. So faz efeito em cartoes com fillBody.
+// Body of a card with charts: takes up what is left of the card and
+// centers the content vertically, instead of leaving it stuck to the top
+// with a gap below. Only has effect on cards with fillBody.
 export function CardBody({ className = '', children }: { className?: string; children: ReactNode }) {
   return <div className={`flex flex-1 flex-col justify-center ${className}`}>{children}</div>;
 }

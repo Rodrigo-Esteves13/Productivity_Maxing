@@ -33,14 +33,14 @@ function prismaWith(rows: unknown[]) {
 
 describe('loadAggregatedTaskSessions', () => {
   it('gives the same clock and focused minutes as the per-session sums', async () => {
-    // Sessoes reais da task: duas com nota 1, uma com 5, uma sem nota.
+    // Real sessions of the task: two rated 1, one rated 5, one unrated.
     const real = [
       session(0, 25, 1),
       session(30, 20.5, 1),
       session(60, 50, 5),
       session(120, 33, null),
     ];
-    // O que o GROUP BY taskId, focusRating devolveria para elas.
+    // What GROUP BY taskId, focusRating would return for them.
     const { prisma, queryRaw } = prismaWith([
       { taskId: 't1', focusRating: 1, seconds: 45.5 * SECONDS_PER_MINUTE },
       { taskId: 't1', focusRating: 5, seconds: 50 * SECONDS_PER_MINUTE },
@@ -58,7 +58,7 @@ describe('loadAggregatedTaskSessions', () => {
     expect(sumFocusedSessionMinutes(aggregated)).toBe(
       sumFocusedSessionMinutes(real),
     );
-    // Sem sessoes (t2): cai no tempo recordado, como antes.
+    // No sessions (t2): falls back to the recalled time, as before.
     expect(resolveStudyMinutes(byTask.get('t2') ?? [], 40)).toBe(40);
     expect(resolveFocusedStudyMinutes(byTask.get('t2') ?? [], 40)).toBe(40);
 

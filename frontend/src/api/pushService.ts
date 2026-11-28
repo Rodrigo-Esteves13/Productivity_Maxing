@@ -32,7 +32,7 @@ export async function sendTestPush(): Promise<PushTestResult> {
 
 export interface PushStatus {
   configured: boolean;
-  /** Dispositivos desta conta com push registado (todos, nao so este). */
+  /** Devices of this account with push registered (all of them, not only this one). */
   devices: number;
 }
 

@@ -5,26 +5,26 @@ interface CanvasShapeIconProps {
   stroke: string;
 }
 
-// Cada ícone é desenhado num espaço normalizado 0-100 x 0-100 e depois
-// escalado/posicionado pelo <g transform> do chamador (NotebookShapeNode)
-// para caber exatamente dentro da caixa da forma - esse mesmo <g> aplica
-// um clip-path ao contorno da forma (círculo ou retângulo arredondado),
-// por isso um ícone pode "sangrar" ligeiramente para fora do espaço
-// 0-100 (caso do firewall abaixo) sem nunca vazar visualmente para fora
-// da caixa. Não são réplicas pixel-a-pixel dos ícones oficiais Cisco
-// (isso é propriedade da Cisco), só a mesma ideia visual simplificada:
-// duas setas opostas para router/switch (troca de pacotes/frames),
-// parede de tijolo para firewall, "rack" com LEDs para server,
-// monitor+suporte para PC, nuvem para cloud, ondas de sinal para AP. A
-// nuvem usa o traçado do ícone "Cloud" da lucide (MIT), já usada no
-// resto da app via lucide-react, só reescalada para este espaço 0-100.
+// Each icon is drawn in a normalized 0-100 x 0-100 space and then
+// scaled/positioned by the caller's <g transform> (NotebookShapeNode)
+// to fit exactly inside the shape box. That same <g> applies
+// a clip-path to the shape outline (circle or rounded rectangle),
+// so an icon can "bleed" slightly outside the 0-100 space
+// (the firewall case below) without ever leaking visually outside
+// the box. They are not pixel-for-pixel replicas of the official Cisco icons
+// (that is Cisco property), only the same simplified visual idea:
+// two opposing arrows for router/switch (packet/frame switching),
+// brick wall for firewall, "rack" with LEDs for server,
+// monitor+stand for PC, cloud for cloud, signal waves for AP. The
+// cloud uses the path of the lucide "Cloud" icon (MIT), already used in the
+// rest of the app via lucide-react, only rescaled to this 0-100 space.
 export default function NotebookShapeIcon({ type, stroke }: CanvasShapeIconProps) {
   switch (type) {
     case 'router':
-      // Cisco desenha isto como 4 setas curvas a irradiar do centro, não
-      // como um loop - aqui simplificado para duas setas retas na
-      // diagonal, cruzadas no meio, com ponta em cada um dos 4 cantos
-      // (o pedido explícito: "setas que se intersectam na diagonal").
+      // Cisco draws this as 4 curved arrows radiating from the center, not
+      // as a loop. Simplified here to two straight diagonal arrows,
+      // crossed in the middle, with a tip at each of the 4 corners
+      // (the explicit request: "arrows that intersect diagonally").
       return (
         <g stroke={stroke} strokeWidth={5.5} fill="none" strokeLinecap="round" strokeLinejoin="round">
           <path d="M 22 22 L 78 78" />
@@ -47,10 +47,10 @@ export default function NotebookShapeIcon({ type, stroke }: CanvasShapeIconProps
     case 'firewall':
       return (
         <g fill={stroke}>
-          {/* 4 filas alternadas, meio-tijolo desfasado - as filas B
-              saem propositadamente fora de 0-100 (clipadas pela forma,
-              ver NotebookShapeNode) em vez de encolher os tijolos das
-              pontas, o que ficaria com larguras inconsistentes. */}
+          {/* 4 alternating rows, half-brick offset. The B rows
+              deliberately go outside 0-100 (clipped by the shape,
+              see NotebookShapeNode) instead of shrinking the end
+              bricks, which would leave inconsistent widths. */}
           <rect x={4} y={4} width={30} height={19} rx={1.5} />
           <rect x={37} y={4} width={30} height={19} rx={1.5} />
           <rect x={70} y={4} width={30} height={19} rx={1.5} />

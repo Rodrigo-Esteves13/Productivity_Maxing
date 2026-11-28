@@ -1,19 +1,19 @@
 import api from './client';
 import type { AgentConfig } from '../types/models';
 
-// AGENT CONFIG (página /agent)
-// Mesmos endpoints que o pmaxing-agent local usa para ir buscar as regras
-// a cada ciclo de polling, autenticado com x-api-key - aqui usamos a
-// sessão JWT normal, mas é o mesmo JwtOrApiKeyAuthGuard do lado do
-// backend.
+// AGENT CONFIG (/agent page)
+// Same endpoints the local pmaxing-agent uses to fetch the rules
+// on each polling cycle, authenticated with x-api-key. Here we use the
+// normal JWT session, but it is the same JwtOrApiKeyAuthGuard on the
+// backend side.
 export const getAgentConfig = async (): Promise<AgentConfig> => {
   const response = await api.get<AgentConfig>('/agent/config');
   return response.data;
 };
 
-// PUT em vez de PATCH: a página envia sempre o objeto completo (o
-// formulário controla todos os campos), por isso um replace total é mais
-// simples de raciocinar do que um merge parcial.
+// PUT instead of PATCH: the page always sends the complete object (the
+// form controls all fields), so a total replace is simpler
+// to reason about than a partial merge.
 export const updateAgentConfig = async (
   config: Omit<AgentConfig, 'isConfigured'>,
 ): Promise<AgentConfig> => {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Task } from '../types/models';
 import { getDateStatus, getDeadlineMs, getRemainingTimeLabel } from './taskDateStatus';
 
-// Os dicionarios carregam a pedido; aqui so interessam os numeros.
+// Dictionaries load on demand; only the numbers matter here.
 const EN_TIME: Record<string, string> = {
   'time.left': '{amount} left',
   'time.overdue': '{amount} overdue',

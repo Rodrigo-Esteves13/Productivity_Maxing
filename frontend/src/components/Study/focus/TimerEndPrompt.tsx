@@ -6,8 +6,8 @@ import { notify, playChime } from '../../../lib/focusAlerts';
 import Button from '../../UI/Button';
 import { useI18n } from '../../../i18n/useI18n';
 
-// O bloco de foco acabou: aviso (som e notificacao) uma vez por sessao e
-// escolha entre pausa, continuar ou parar.
+// The focus block ended: warning (sound and notification) once per session and
+// choice between break, continue or stop.
 export default function TimerEndPrompt() {
   const { t } = useI18n();
   const { activeSession, timerPlan, isSubmitting, startBreak } = useActiveStudySession();

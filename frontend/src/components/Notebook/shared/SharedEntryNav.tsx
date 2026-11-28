@@ -5,9 +5,9 @@ import Breadcrumbs from '../../UI/Breadcrumbs';
 import PersonAvatar from '../../Social/PersonAvatar';
 import type { SharedEntryContext } from '../../../types/models';
 
-// Onde estas e para onde ir a seguir (so com sessao): o dono volta ao seu
-// caderno; quem recebeu volta a "Partilhado comigo" e, se for amigo do dono,
-// ve quem partilhou e vai a pagina dessa pessoa.
+// Where you are and where to go next (only with a session): the owner goes back to their
+// notebook; whoever received it goes back to "Shared with me" and, if a friend of the owner,
+// sees who shared it and goes to that person's page.
 export default function SharedEntryNav({ title, context }: { title: string; context: SharedEntryContext | null }) {
   const { t } = useI18n();
   const ownEntryId = context?.ownEntryId ?? null;

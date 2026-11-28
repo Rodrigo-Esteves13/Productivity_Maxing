@@ -22,9 +22,9 @@ function connectLabel(links: UseCanvasLinksResult): string {
   return translateNow(links.pendingSourceId ? 'ui.clickSecondShape' : 'ui.clickFirstShape');
 }
 
-// Segunda barra, à parte da de traço/apagador - são dois modelos
-// diferentes (forma posicionável vs. pincelada), por isso os controlos
-// ficam separados em vez de misturados na mesma linha.
+// Second bar, separate from the stroke/eraser one. They are two different
+// models (positionable shape vs. brush stroke), so the controls
+// are kept apart instead of mixed on the same line.
 export default function CanvasShapesToolbar({
   shapes,
   links,

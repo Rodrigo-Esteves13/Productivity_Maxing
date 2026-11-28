@@ -1,10 +1,10 @@
-// Aleatorio deterministico dos geradores.
+// Deterministic randomness of the generators.
 
 import type { Rand } from './quizGeneratorIds';
 
-// ---------------------------------------------------------------------------
-// Aleatorio com seed (mulberry32, igual ao `rng` do quiz de exemplo).
-// Constantes do proprio algoritmo.
+// -------------------------------------------------------------------------
+// Seeded random (mulberry32, same as the `rng` of the example quiz).
+// Constants of the algorithm itself.
 const MULBERRY_INCREMENT = 0x6d2b79f5;
 const MULBERRY_SHIFT_A = 15;
 const MULBERRY_SHIFT_B = 7;

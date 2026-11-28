@@ -16,7 +16,7 @@ export default function TagInput({ value, onChange, suggestions = [] }: TagInput
   const listId = useId();
   const [draft, setDraft] = useState('');
 
-  // Aceita varias etiquetas de uma vez (colar "a,b,c"): cada parte vira chip.
+  // Accepts several tags at once (pasting "a,b,c"): each part becomes a chip.
   const add = (parts: string[]) => {
     const next = [...value];
     for (const part of parts) {

@@ -33,32 +33,32 @@ interface AttendanceRow {
 }
 
 const SCHEDULE_PATH = '/schedule';
-// Nao acorda ninguem de madrugada mesmo sem horas de silencio configuradas.
+// Wakes nobody up in the small hours, even without quiet hours configured.
 const EARLIEST_SEND_MINUTES = 9 * MINUTES_PER_HOUR;
-// Janela de envio deterministica (hora de Lisboa): so segunda-feira, das 09:00
-// as 21:00. O dedupe semanal e o marcador duravel em SentNotification; a
-// janela continua a garantir que fora dela nunca se envia. O cron externo
-// pode correr com 4-6h de intervalo (docs/adr/0006-external-cron-for-reminders.md),
-// por isso 12h garante pelo menos uma execucao dentro da janela, e o fim as
-// 21:00 evita pushes noturnos (uma janela ate terca 09:00 ficaria inutil a
-// noite por causa de EARLIEST_SEND_MINUTES).
-const SEND_WEEKDAY_UTC_INDEX = 1; // segunda (today e meia-noite UTC do dia de Lisboa)
+// Deterministic send window (Lisbon time): Mondays only, from 09:00
+// to 21:00. The weekly dedupe is the durable marker in SentNotification; the
+// window still guarantees that nothing is ever sent outside it. The external cron
+// may run 4-6h apart (docs/adr/0006-external-cron-for-reminders.md),
+// so 12h guarantees at least one run inside the window, and ending at
+// 21:00 avoids night pushes (a window until Tuesday 09:00 would be useless at
+// night because of EARLIEST_SEND_MINUTES).
+const SEND_WEEKDAY_UTC_INDEX = 1; // Monday (today is UTC midnight of the Lisbon day)
 const SEND_WINDOW_END_MINUTES = 21 * MINUTES_PER_HOUR;
-// Utilizadores processados por pagina (cursor por id, ordem estavel).
+// Users processed per page (cursor by id, stable order).
 export const USER_BATCH_SIZE = 500;
-// Sem periodo ativo: olha para as aulas dos ultimos 6 meses.
+// No active period: looks at the classes of the last 6 months.
 const FALLBACK_WINDOW_DAYS = 180;
-// O texto do push lista no maximo estas disciplinas, o resto vira "+N".
+// The push text lists at most this many subjects, the rest becomes "+N".
 const MAX_SUBJECTS_IN_PUSH = 3;
 const SUBJECT_SEPARATOR = ', ';
 const THURSDAY_INDEX = 4;
 const DAYS_PER_WEEK = 7;
 
-/** Chave da semana ISO ("2026-W44") de um dia UTC-midnight. */
+/** ISO week key ("2026-W44") of a UTC-midnight day. */
 export function isoWeekKey(day: Date): string {
   const d = new Date(day);
   const weekday = d.getUTCDay() || DAYS_PER_WEEK;
-  // A semana ISO pertence ao ano da sua quinta-feira.
+  // The ISO week belongs to the year of its Thursday.
   d.setUTCDate(d.getUTCDate() + THURSDAY_INDEX - weekday);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   const dayOfYear = diffUtcDays(yearStart, d) + 1;
@@ -66,7 +66,7 @@ export function isoWeekKey(day: Date): string {
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-/** Segunda-feira, 09:00-21:00 em Lisboa (`today` = meia-noite UTC do dia). */
+/** Monday, 09:00-21:00 in Lisbon (`today` = UTC midnight of the day). */
 export function isInSendWindow(today: Date, nowMinutes: number): boolean {
   return (
     today.getUTCDay() === SEND_WEEKDAY_UTC_INDEX &&
@@ -76,23 +76,23 @@ export function isInSendWindow(today: Date, nowMinutes: number): boolean {
 }
 
 /**
- * Aviso semanal "estas perto do limite de faltas". Um unico push por user e
- * por semana ISO, com todas as disciplinas perto/acima do limite.
+ * Weekly "you are close to the absence limit" notification. A single push per user and
+ * per ISO week, with all subjects close to/above the limit.
  *
- * Limitacoes conhecidas:
- * - O limite de faltas e uma preferencia so do cliente (localStorage), por
- *   isso aqui vale sempre o valor por omissao (25%).
- * - Dedupe semanal duravel em SentNotification (periodo = semana ISO),
- *   sobrevive a restarts/redeploys dentro da janela. So fica marcado quando
- *   algum dispositivo recebeu.
- * - Utilizadores sem risco hoje sao memorizados por dia (memo em memoria, so
- *   uma otimizacao) e saltados ate ao dia seguinte, para nao refazer a query
- *   de 15 em 15 min.
+ * Known limitations:
+ * - The absence limit is a client only preference (localStorage), so
+ *   here the default value (25%) always applies.
+ * - Durable weekly dedupe in SentNotification (period = ISO week),
+ *   survives restarts/redeploys within the window. Only marked when
+ *   some device received it.
+ * - Users with no risk today are memoized per day (in-memory memo, only
+ *   an optimization) and skipped until the next day, to avoid redoing the query
+ *   every 15 min.
  */
 @Injectable()
 export class AbsenceLimitRemindersService {
   private readonly logger = new Logger(AbsenceLimitRemindersService.name);
-  // userId -> dia (YYYY-MM-DD, Lisboa) em que foi avaliado sem risco.
+  // userId -> day (YYYY-MM-DD, Lisbon) on which they were evaluated with no risk.
   private readonly evaluatedNoRisk = new Map<string, string>();
 
   constructor(
@@ -101,13 +101,13 @@ export class AbsenceLimitRemindersService {
     private readonly sentNotifications: SentNotificationService,
   ) {}
 
-  // O relogio vem de getLisbonNow() (hora de Lisboa).
+  // The clock comes from getLisbonNow() (Lisbon time).
   async sendWeeklyReminders(): Promise<number> {
     const { today, nowMinutes } = getLisbonNow();
     if (!isInSendWindow(today, nowMinutes)) return 0;
     const week = isoWeekKey(today);
     const dayKey = toDateKey(today);
-    // Dia novo: esquece os anteriores (o mapa nao cresce sem fim).
+    // New day: forgets the previous ones (the map does not grow forever).
     for (const [userId, day] of this.evaluatedNoRisk) {
       if (day !== dayKey) this.evaluatedNoRisk.delete(userId);
     }
@@ -115,11 +115,11 @@ export class AbsenceLimitRemindersService {
     let sent = 0;
     let cursor: string | undefined;
     for (;;) {
-      // Pagina por `id > ultimo id` e nao por cursor+skip do Prisma: esse
-      // salta sempre 1 linha a partir do cursor, e se o ultimo user da pagina
-      // deixou de cumprir o filtro entretanto (ex: o notifyUser acabou de
-      // apagar a sua subscricao morta, 404/410) o salto comia o user seguinte;
-      // se o user foi apagado, o cursor nao existia e o resto ficava por ver.
+      // Pages by `id > last id` and not by Prisma cursor+skip: that one
+      // always skips 1 row from the cursor, and if the last user of the page
+      // stopped matching the filter meanwhile (e.g. notifyUser just
+      // deleted their dead subscription, 404/410) the skip would eat the next user;
+      // if the user was deleted, the cursor did not exist and the rest went unseen.
       const users = await this.prisma.user.findMany({
         where: {
           status: { not: UserStatus.BANNED },
@@ -135,7 +135,7 @@ export class AbsenceLimitRemindersService {
         orderBy: { id: 'asc' },
         take: USER_BATCH_SIZE,
       });
-      // 1 query por pagina: quem ja foi avisado nesta semana.
+      // 1 query per page: who was already notified this week.
       const notified = await this.sentNotifications.claimedUserIds(
         users.map((u) => u.id),
         KIND,
@@ -147,15 +147,15 @@ export class AbsenceLimitRemindersService {
           this.evaluatedNoRisk.get(user.id) !== dayKey &&
           !this.isQuietHour(user, nowMinutes),
       );
-      // Falha da query da pagina: log so com o nome do erro e segue para a
-      // proxima pagina (nao aborta a corrida).
+      // Page query failure: log only the error name and move on to the
+      // next page (does not abort the run).
       let attendance: Map<string, AttendanceRow[]>;
       try {
         attendance = await this.loadAttendance(candidates, today);
       } catch (err) {
         this.logger.error(
-          `Limite de faltas: falhou a leitura de uma pagina (${
-            err instanceof Error ? err.name : 'erro'
+          `Absence limit: failed to read a page (${
+            err instanceof Error ? err.name : 'error'
           })`,
         );
         attendance = new Map();
@@ -163,16 +163,16 @@ export class AbsenceLimitRemindersService {
       for (const user of candidates) {
         const userRows = attendance.get(user.id);
         if (!userRows) continue;
-        // Um user que falha nao pode abortar a corrida dos seguintes (a ordem
-        // e deterministica, os mesmos ficariam sempre sem aviso). Log so com o id.
+        // A failing user must not abort the run for the following ones (the order
+        // is deterministic, the same ones would always go without notification). Log only the id.
         try {
           if (await this.processUser(user.id, userRows, { week, dayKey })) {
             sent += 1;
           }
         } catch (err) {
           this.logger.error(
-            `Limite de faltas: falhou o utilizador ${user.id} (${
-              err instanceof Error ? err.name : 'erro'
+            `Absence limit: failed for user ${user.id} (${
+              err instanceof Error ? err.name : 'error'
             })`,
           );
         }
@@ -181,16 +181,16 @@ export class AbsenceLimitRemindersService {
       cursor = users[users.length - 1].id;
     }
     if (sent > 0) {
-      this.logger.log(`Limite de faltas: ${sent} utilizadores avisados`);
+      this.logger.log(`Absence limit: ${sent} users notified`);
     }
     return sent;
   }
 
   /**
-   * Faltas dos users da pagina. Cada user tem a sua janela (inicio do periodo
-   * ate hoje ou ao fim do periodo): os users com a mesma janela partilham um
-   * unico groupBy (userId in [...]), por isso o custo e uma query por janela
-   * distinta e nao uma por user. Users sem aulas ficam com lista vazia.
+   * Absences of the users of the page. Each user has their own window (period start
+   * to today or to the period end): users with the same window share a
+   * single groupBy (userId in [...]), so the cost is one query per distinct
+   * window and not one per user. Users without classes get an empty list.
    */
   private async loadAttendance(
     users: PageUser[],
@@ -206,7 +206,7 @@ export class AbsenceLimitRemindersService {
         addUtcDays(today, -FALLBACK_WINDOW_DAYS);
       const periodEnd = user.activePeriod?.endDate;
       const to = periodEnd && periodEnd < today ? periodEnd : today;
-      // O fim do periodo inclui o dia todo (mesma regra do /attendance).
+      // The period end includes the whole day (same rule as /attendance).
       const endOfTo = new Date(to);
       endOfTo.setUTCHours(23, 59, 59, 999);
       const key = `${from.getTime()}|${endOfTo.getTime()}`;
@@ -253,7 +253,7 @@ export class AbsenceLimitRemindersService {
       .map((row) => row.subject)
       .join(SUBJECT_SEPARATOR);
     const extra = risky.length - MAX_SUBJECTS_IN_PUSH;
-    // Marcado ANTES do envio: uma execucao sobreposta ja o salta.
+    // Marked BEFORE sending: an overlapping run already skips it.
     if (!(await this.sentNotifications.claim(userId, KIND, week))) {
       return false;
     }
@@ -268,7 +268,7 @@ export class AbsenceLimitRemindersService {
         },
       );
     } finally {
-      // Sem dispositivo que tenha recebido: desmarca, tenta na proxima.
+      // No device received it: unmark, try in the next one.
       if (delivered === 0) {
         await this.sentNotifications.release(userId, KIND, week);
       }

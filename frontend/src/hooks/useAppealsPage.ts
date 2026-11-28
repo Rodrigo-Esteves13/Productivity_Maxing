@@ -10,7 +10,7 @@ export type AppealsView = 'pending' | 'history';
 const PAGE_SIZE = 10;
 const FEEDBACK_MS = 4000;
 
-// Chaves (nao textos): traduz-se no momento de mostrar, na lingua atual.
+// Keys (not texts): translated at display time, in the current language.
 const RESOLVED_MESSAGE_KEY: Record<AppealResolution, string> = {
   APPROVED: 'hook.appealApproved',
   DENIED: 'hook.appealDenied',
@@ -29,33 +29,35 @@ export function useAppealsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  // 'history' pede status=all: pendentes e ja decididos, so para consulta.
+  // 'history' requests status=all: pending and already decided, for reference only.
   const [view, setView] = useState<AppealsView>('pending');
   const viewRef = useRef<AppealsView>('pending');
 
-  // Espelhos do estado para ler o valor atual dentro de callbacks async
-  // sem os recriar (e sem usar valores antigos de um render anterior).
+  // Mirrors of the state to read the current value inside async callbacks
+  // without recreating them (and without using stale values from a previous
+  // render).
   const appealsRef = useRef(appeals);
   const skipRef = useRef(skip);
   appealsRef.current = appeals;
   skipRef.current = skip;
 
-  // Ids que a pessoa ja resolveu (pedido em curso ou concluido). TODA a
-  // resposta do servidor passa por este filtro. Antes, um refetch que
-  // chegava a meio de outra resolucao trazia de volta uma linha ja
-  // removida, e os botoes Approve/Deny reapareciam ate ao refetch seguinte
-  // (~1s depois). Em caso de falha o id sai daqui e a linha volta.
+  // Ids the person has already resolved (request in progress or done).
+  // EVERY server response goes through this filter. Before, a refetch
+  // arriving in the middle of another resolution brought back an already
+  // removed row, and the Approve/Deny buttons reappeared until the next
+  // refetch (~1s later). On failure the id leaves this set and the row
+  // comes back.
   const hiddenIdsRef = useRef(new Set<string>());
   const inFlightIdsRef = useRef(new Set<string>());
-  // So a resposta do pedido MAIS RECENTE pode escrever no estado.
+  // Only the response of the MOST RECENT request can write to state.
   const requestSeqRef = useRef(0);
 
   const applyPage = useCallback((data: PaginatedAppeals) => {
-    // O historico mostra tudo, tambem o que acabaste de resolver.
+    // The history shows everything, including what you have just resolved.
     const hidden = viewRef.current === 'history' ? new Set<string>() : hiddenIdsRef.current;
     const visible = data.appeals.filter((appeal) => !hidden.has(appeal.id));
     setAppeals(visible);
-    // O servidor ainda conta os que estao em curso; ja nao os mostramos.
+    // The server still counts the ones in progress; we no longer show them.
     setTotal(Math.max(0, data.total - (data.appeals.length - visible.length)));
     setSkip(data.skip);
   }, []);
@@ -71,7 +73,7 @@ export function useAppealsPage() {
         const data = await getAppeals({ status: viewRef.current === 'history' ? 'all' : 'pending', skip: skipTo, take: PAGE_SIZE });
         if (seq === requestSeqRef.current) applyPage(data);
       } catch {
-        // Um refetch silencioso que falha deixa o que ja esta no ecra.
+        // A silent refetch that fails keeps what is already on screen.
         if (!silent && seq === requestSeqRef.current) setError(translateNow('hook.errorLoadingAppeals'));
       } finally {
         if (!silent) setIsLoading(false);
@@ -84,7 +86,7 @@ export function useAppealsPage() {
     void load(0, false);
   }, [load]);
 
-  // Limpa-se sozinho para um "Appeal approved." nao ficar para sempre.
+  // Clears itself so an "Appeal approved." does not stay forever.
   useEffect(() => {
     if (!feedback) return;
     const timeout = setTimeout(() => setFeedback(null), FEEDBACK_MS);
@@ -116,7 +118,7 @@ export function useAppealsPage() {
   const handleResolve = useCallback(
     async (id: string, resolution: AppealResolution, resolutionNote?: string) => {
       const index = appealsRef.current.findIndex((appeal) => appeal.id === id);
-      // Ja removido ou ja em curso (duplo clique): nada a fazer.
+      // Already removed or already in progress (double click): nothing to do.
       if (index === -1 || inFlightIdsRef.current.has(id)) return;
 
       const removed = appealsRef.current[index];
@@ -124,8 +126,8 @@ export function useAppealsPage() {
       inFlightIdsRef.current.add(id);
       hiddenIdsRef.current.add(id);
 
-      // Remocao otimista: a linha sai no mesmo render do clique, sem
-      // esperar pelo servidor.
+      // Optimistic removal: the row leaves in the same render as the click,
+      // without waiting for the server.
       setFeedback(null);
       setAppeals((prev) => prev.filter((appeal) => appeal.id !== id));
       setTotal((prev) => Math.max(0, prev - 1));
@@ -135,7 +137,7 @@ export function useAppealsPage() {
         setFeedback({ type: 'success', message: translateNow(RESOLVED_MESSAGE_KEY[resolution]) });
       } catch (caught) {
         if (getHttpStatus(caught) !== HTTP_CONFLICT) {
-          // Falhou mesmo: a linha volta ao sitio onde estava, so ela.
+          // Really failed: the row goes back to where it was, only that row.
           hiddenIdsRef.current.delete(id);
           setAppeals((prev) =>
             prev.some((appeal) => appeal.id === id) ? prev : insertAt(prev, removed, index),
@@ -144,15 +146,15 @@ export function useAppealsPage() {
           setFeedback({ type: 'error', message: translateNow('hook.couldNotResolveThisAppealPlease') });
           return;
         }
-        // 409: outra pessoa ja a resolveu. Continua escondida.
+        // 409: someone else already resolved it. Stays hidden.
         setFeedback({ type: 'error', message: translateNow('hook.thisAppealWasAlreadyResolvedBy') });
       } finally {
         inFlightIdsRef.current.delete(id);
       }
 
-      // A pagina pode ter ficado com menos de PAGE_SIZE itens enquanto ha
-      // mais na seguinte (ou vazia, se era o ultimo): reconcilia em
-      // background, sem piscar a pagina.
+      // The page may have ended up with fewer than PAGE_SIZE items while there
+      // are more on the next one (or empty, if it was the last): reconciles in
+      // the background, without flashing the page.
       const currentSkip = skipRef.current;
       const skipTo =
         remainingOnPage === 0 && currentSkip > 0 ? Math.max(0, currentSkip - PAGE_SIZE) : currentSkip;

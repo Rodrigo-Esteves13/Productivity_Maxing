@@ -16,17 +16,17 @@ import type { ScheduleExceptionKind, WorkShiftOccurrence } from '../../types/mod
 interface ShiftChangeModalProps {
   occurrence: WorkShiftOccurrence;
   onClose: () => void;
-  /** Depois de gravar ou desfazer: a grelha e o plano refazem o fetch. */
+  /** After saving or undoing: the grid and the plan refetch. */
   onChanged: () => void;
 }
 
 type Scope = 'shift' | 'place';
 const MAX_NOTE = 120;
 
-// Mexer num dia de um turno semanal sem mudar o turno para sempre: folga
-// nesse dia, outra hora nesse dia ou numa semana, e (no local todo) ferias.
-// Um turno que ja nao acontece (folga, feriado) ou que mudou de hora mostra
-// so como desfazer.
+// Change one day of a weekly shift without changing the shift forever: day off
+// that day, another time that day or for a week, and (for the whole place) vacation.
+// A shift that no longer happens (day off, holiday) or that changed time only
+// shows how to undo.
 export default function ShiftChangeModal({ occurrence, onClose, onChanged }: ShiftChangeModalProps) {
   const { t, lang } = useI18n();
   const { notify } = useFeedback();
@@ -98,8 +98,8 @@ export default function ShiftChangeModal({ occurrence, onClose, onChanged }: Shi
 
   const title = t('shiftChange.title', { label, day: dayLabel });
 
-  // Ja nao acontece ou ja mudou de hora: so desfazer (ou, no feriado,
-  // trabalhar na mesma, que e uma "nova hora" igual a de sempre).
+  // No longer happens or already changed time: only undo (or, on a holiday,
+  // work anyway, which is a "new time" equal to the usual one).
   if (occurrence.skipped || occurrence.retimed) {
     return (
       <Modal isOpen onClose={onClose} title={title}>

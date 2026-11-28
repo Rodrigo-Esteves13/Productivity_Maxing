@@ -15,10 +15,10 @@ import { detectLanguage } from '../../i18n/storage';
 
 const MAX_TASKS_SHOWN = 4;
 const GRADE_FRACTION_DIGITS = 1;
-// A partir daqui mais dados ja mexem pouco no resultado: deixa de se insistir.
+// Beyond this point more data barely moves the result: stop insisting.
 const ENOUGH_SAMPLES_TO_STOP_ASKING = 20;
 
-// Mensagem honesta quando nao ha projecao: nao se mostra um numero inventado.
+// Honest message when there is no projection: no made-up number is shown.
 function noProjectionMessage(projection: GradeProjection): string {
   if (projection.status === 'no_clear_link') {
     return translateNow('ui.projectionNoClearLink');
@@ -30,7 +30,7 @@ function basisText(task: GradeProjectionTask): string {
   return translateNow(task.basis === 'course' ? 'ui.projectionBasisCourse' : 'ui.projectionBasisAll', { count: task.sampleSize });
 }
 
-// So fala do alvo quando a projecao fica abaixo dele: diz quanto estudo falta.
+// Only mentions the target when the projection is below it: says how much study is missing.
 function targetAdvice(task: GradeProjectionTask): string | null {
   if (task.targetGrade === null || task.projectedGrade === null) return null;
   if (task.projectedGrade >= task.targetGrade) return null;
@@ -87,14 +87,14 @@ function TaskLine({ task }: { task: GradeProjectionTask }) {
   );
 }
 
-// Nota prevista das proximas avaliacoes a partir de como o tempo de estudo
-// se relacionou com as notas nas que ja fizeste. So mostra um numero
-// quando essa relacao existe nos teus dados.
+// Predicted grade for the next assessments based on how study time
+// related to the grades in the ones you already did. Only shows a number
+// when that relationship exists in your data.
 export default function GradeProjectionCard() {
   const { t } = useI18n();
   const { projection, isLoading, error, reload } = useGradeProjection();
 
-  // Erro de rede: o cartao nao desaparece em silencio, mostra "Tentar de novo".
+  // Network error: the card does not disappear silently, it shows "Try again".
   if (error && !projection) {
     return (
       <DashboardCard>
@@ -137,8 +137,8 @@ export default function GradeProjectionCard() {
       ) : (
         <>
           <p className="text-sm text-neutral-400">{noProjectionMessage(projection)}</p>
-          {/* Quanto falta, em vez de so "ainda nao": cada task avaliada com
-              estudo registado aproxima a primeira previsao. */}
+          {/* How much is missing, instead of just "not yet": each assessed task with
+              logged study brings the first forecast closer. */}
           {projection.status === 'not_enough_data' && (
             <div className="mt-3 space-y-1.5">
               <ProgressBar

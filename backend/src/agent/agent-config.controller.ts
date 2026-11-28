@@ -12,9 +12,9 @@ import {
   AGENT_CONFIG_WRITES_PER_MINUTE,
 } from './agent-config.constants';
 
-// Mesmo guard do TasksController: esta rota é chamada tanto pela página
-// Agent na app (sessão JWT normal) como pelo pmaxing-agent local a correr
-// na tua máquina (header x-api-key) - ver JwtOrApiKeyAuthGuard.
+// Same guard as TasksController: this route is called both by the Agent
+// page in the app (normal JWT session) and by the local pmaxing-agent running
+// on your machine (x-api-key header), see JwtOrApiKeyAuthGuard.
 @ApiTags('Agent')
 @ApiBearerAuth()
 @UseGuards(JwtOrApiKeyAuthGuard)
@@ -22,19 +22,19 @@ import {
 export class AgentConfigController {
   constructor(private readonly agentConfigService: AgentConfigService) {}
 
-  // O agente Go faz poll deste endpoint periodicamente (mínimo 60s, ver
-  // BootstrapPollIntervalSeconds em config.go) - um limite explícito mais
-  // apertado do que o default global (100/min, ver ThrottlerModule em
-  // app.module.ts) documenta esse contrato e evita que uma key comprometida
-  // consiga fazer polling agressivo sem ser abrandada.
+  // The Go agent polls this endpoint periodically (minimum 60s, see
+  // BootstrapPollIntervalSeconds in config.go). An explicit limit tighter
+  // than the global default (100/min, see ThrottlerModule in
+  // app.module.ts) documents that contract and prevents a compromised key
+  // from polling aggressively without being slowed down.
   @Get()
   @Throttle(perMinute(AGENT_CONFIG_READS_PER_MINUTE))
   find(@CurrentUser() user: AuthenticatedUser) {
     return this.agentConfigService.find(user.id);
   }
 
-  // Literal antes de qualquer rota com parametro. Mesmo limite do GET da
-  // config: o agente faz poll dos dois no mesmo ciclo.
+  // Literal before any route with a parameter. Same limit as the config
+  // GET: the agent polls both in the same cycle.
   @Get('focus')
   @Throttle(perMinute(AGENT_CONFIG_READS_PER_MINUTE))
   focus(@CurrentUser() user: AuthenticatedUser) {

@@ -22,8 +22,8 @@ import type { OAuthProfileData } from './oauth-profile.interface';
 import { SupabaseClientsService } from './supabase-clients.service';
 import { isUniqueViolation } from '../../common/prisma-errors';
 
-// Login/registo e "ligar conta" via OAuth (Google, GitHub, Discord), e a
-// gestao dos tokens OAuth guardados (cifrados) em Identity.
+// Login/signup and "link account" via OAuth (Google, GitHub, Discord), and the
+// management of the OAuth tokens stored (encrypted) in Identity.
 @Injectable()
 export class OAuthIdentityService {
   private readonly logger = new Logger(OAuthIdentityService.name);
@@ -36,23 +36,22 @@ export class OAuthIdentityService {
   ) {}
 
   /**
-   * Fluxo normal de login/registo via OAuth.
-   * Ordem de resolução: Identity existente -> User por email (SÓ se
-   * emailVerified) -> criar User novo.
+   * Normal login/signup flow via OAuth.
+   * Resolution order: existing Identity -> User by email (ONLY if
+   * emailVerified) -> create a new User.
    *
-   * CORREÇÃO DE SEGURANÇA: antes, qualquer email vindo do provider fazia
-   * merge automático com um User existente, mesmo sem confirmação de que o
-   * provider validou a posse desse email. Um atacante com uma conta OAuth
-   * cujo email (não verificado) coincidisse com o de uma vítima conseguia
-   * assim tornar-se "dono" da conta dela. Agora só fazemos o merge se o
-   * provider confirmar explicitamente `emailVerified === true` (nunca
-   * acontece para Discord, que não expõe esse campo) - caso contrário
-   * criamos sempre um User novo, e a pessoa pode ligar as contas mais tarde
-   * através do fluxo explícito de "Ligar conta" (linkIdentity), que exige
-   * já estar autenticada.
+   * SECURITY FIX: before, any email coming from the provider triggered an
+   * automatic merge with an existing User, even without confirmation that the
+   * provider validated ownership of that email. An attacker with an OAuth
+   * account whose (unverified) email matched a victim's could thereby become
+   * the "owner" of their account. Now we only merge if the provider explicitly
+   * confirms `emailVerified === true` (never happens for Discord, which does
+   * not expose that field) - otherwise we always create a new User, and the
+   * person can link the accounts later through the explicit "Link account" flow
+   * (linkIdentity), which requires already being authenticated.
    */
   async resolveIdentity(profile: OAuthProfileData): Promise<User> {
-    // E-01: o mesmo email com outras maiusculas nao cria uma segunda conta.
+    // E-01: the same email in a different case does not create a second account.
     const data = { ...profile, email: normalizeEmail(profile.email) };
     const existingIdentity = await this.prisma.identity.findUnique({
       where: {
@@ -68,32 +67,30 @@ export class OAuthIdentityService {
       await this.prisma.identity.update({
         where: { id: existingIdentity.id },
         data: {
-          // CORREÇÃO DE SEGURANÇA: accessToken/refreshToken passam sempre
-          // por encryptToken() antes de tocar na BD - um dump direto do
-          // Postgres do Supabase (backup, RLS mal configurada, etc.) já não
-          // expõe os tokens OAuth em texto plano, só o valor cifrado.
-          // Mantém o mesmo comportamento de antes quando o provider não
-          // manda um accessToken novo (undefined -> não mexe no valor
-          // guardado, em vez de o apagar).
+          // SECURITY FIX: accessToken/refreshToken always go through encryptToken() before
+          // touching the DB - a direct dump of the Supabase Postgres (backup, misconfigured
+          // RLS, etc.) no longer exposes the OAuth tokens in plain text, only the encrypted
+          // value. Keeps the same behaviour as before when the provider does not send a new
+          // accessToken (undefined -> leaves the stored value untouched, instead of deleting
+          // it).
           accessToken: data.accessToken
             ? encryptToken(data.accessToken)
             : existingIdentity.accessToken,
-          // o Google só manda refresh_token no primeiro consent; não sobrescrever com undefined
+          // Google only sends refresh_token on the first consent; do not overwrite with undefined
           refreshToken: data.refreshToken
             ? encryptToken(data.refreshToken)
             : existingIdentity.refreshToken,
-          // Nunca sobrescrever com undefined - se este consent não trouxe
-          // scope novo (ou o provider não expõe scope), mantém o que já
-          // estava guardado.
+          // Never overwrite with undefined - if this consent did not bring a new scope (or
+          // the provider does not expose scope), keep what was already stored.
           scope: data.scope ?? existingIdentity.scope,
         },
       });
 
-      // Avatar: preenche se o utilizador ainda não tem nenhum, e acompanha a
-      // mudança de foto no MESMO provider (mudaste a foto do Google -> muda
-      // aqui no próximo login). Nunca sobrescreve uma foto carregada
-      // manualmente (uploadAvatar em auth.service.ts) nem a de outro
-      // provider; só aceita URLs https de hosts de providers conhecidos.
+      // Avatar: fills it if the user has none yet, and follows a photo change on the
+      // SAME provider (you changed your Google photo -> it changes here on the next
+      // login). Never overwrites a manually uploaded photo (uploadAvatar in
+      // auth.service.ts) or that of another provider; only accepts https URLs from
+      // known provider hosts.
       this.accountGuard.assertAccountIsUsable(existingIdentity.user);
 
       if (
@@ -114,22 +111,21 @@ export class OAuthIdentityService {
           orderBy: { createdAt: 'asc' },
         })
       : null;
-    // Funde-se numa conta que ja existia (em vez de criar uma nova).
+    // Merges into an account that already existed (instead of creating a new one).
     const mergedIntoExisting = user !== null;
 
     if (!user) {
-      // BUG CORRIGIDO: quando o email não é verificado (Discord nunca é;
-      // GitHub às vezes), o código anterior tentava sempre criar um User
-      // novo, sem verificar se já existia um com esse email - se existisse
-      // (ex: conta feita com Google, ou por password), o Prisma rebentava
-      // com P2002 (unique constraint) e o pedido falhava com um 500 feio.
+      // BUG FIXED: when the email is not verified (Discord never is; GitHub sometimes),
+      // the previous code always tried to create a new User, without checking whether one
+      // with that email already existed - if it did (e.g. an account made with Google, or
+      // by password), Prisma blew up with P2002 (unique constraint) and the request
+      // failed with an ugly 500.
       //
-      // A correção NÃO é voltar a fazer auto-merge (era a vulnerabilidade
-      // de account takeover que já corrigimos) - é só detetar a colisão e
-      // devolver um erro claro, a dizer ao utilizador para entrar pelo
-      // método original e ligar esta conta manualmente depois, a partir
-      // das definições do perfil (fluxo linkIdentity(), que exige sessão
-      // válida antes de associar o provider).
+      // The fix is NOT to go back to auto-merging (that was the account takeover
+      // vulnerability we already fixed) - it is just to detect the collision and return a
+      // clear error telling the user to sign in through the original method and link this
+      // account manually afterwards, from the profile settings (linkIdentity() flow,
+      // which requires a valid session before attaching the provider).
       const emailTaken = await this.prisma.user.findFirst({
         where: { email: emailEquals(data.email) },
         select: { id: true },
@@ -146,15 +142,15 @@ export class OAuthIdentityService {
             email: data.email,
             name: data.name,
             avatarUrl: trustedProviderAvatar(data.photo),
-            // Explícito (mesmo igual ao default do schema): o provider OAuth
-            // já tratou do email, ver User.emailVerifiedAt.
+            // Explicit (even though equal to the schema default): the OAuth provider has
+            // already handled the email, see User.emailVerifiedAt.
             emailVerifiedAt: new Date(),
           },
         });
       } catch (err: unknown) {
-        // Corrida rara: dois logins simultâneos passam ambos o check acima
-        // antes de qualquer um dos dois criar o User. Apanhamos o P2002
-        // aqui também, em vez de deixar subir como erro genérico não tratado.
+        // Rare race: two simultaneous logins both pass the check above before either of
+        // them creates the User. We catch the P2002 here too, instead of letting it bubble
+        // up as a generic unhandled error.
         if (isUniqueViolation(err)) {
           throw new OAuthAccountConflictException(data.email);
         }
@@ -162,16 +158,15 @@ export class OAuthIdentityService {
       }
     }
 
-    // `user` já existia (email verificado a bater com uma conta anterior)
-    // ou acabou de ser criado agora mesmo - só faz sentido verificar no
-    // primeiro caso, mas chamar sempre é inofensivo (uma conta recém-criada
-    // nunca é BANNED/SUSPENDED).
+    // `user` already existed (verified email matching a previous account) or has just
+    // been created - checking only makes sense in the first case, but always calling it
+    // is harmless (a freshly created account is never BANNED/SUSPENDED).
     this.accountGuard.assertAccountIsUsable(user);
 
     if (mergedIntoExisting) {
-      // SCR-001: ver oauth-merge.policy.ts. O registo por password nao
-      // exige confirmacao de email, por isso o email verificado pelo
-      // provider e que prova quem e o dono da conta.
+      // SCR-001: see oauth-merge.policy.ts. Password signup does not require email
+      // confirmation, so the email verified by the provider is what proves who owns the
+      // account.
       user = await neutralizePreexistingCredential(
         {
           replacePassword: async (supabaseAuthId, newPassword) => {
@@ -196,10 +191,10 @@ export class OAuthIdentityService {
         await this.prisma.identity.count({ where: { userId: user.id } }),
       );
 
-      // O provider confirmou que o email é desta pessoa (só chegamos aqui
-      // com emailVerified === true): uma conta por password ainda por
-      // verificar passa a verificada. A credencial antiga (possivelmente
-      // criada por um terceiro) acabou de ser neutralizada acima.
+      // The provider confirmed that the email belongs to this person (we only get here
+      // with emailVerified === true): a password account still unverified becomes
+      // verified. The old credential (possibly created by a third party) has just been
+      // neutralized above.
       if (user.emailVerifiedAt === null) {
         user = await this.prisma.user.update({
           where: { id: user.id },
@@ -223,9 +218,9 @@ export class OAuthIdentityService {
   }
 
   /**
-   * Fluxo de "ligar conta": utilizador já autenticado (identificado pelo state
-   * assinado, ver createLinkState/consumeLinkState) associa um novo provider
-   * ao seu User existente, em vez de criar/procurar por email.
+   * "Link account" flow: an already authenticated user (identified by the signed
+   * state, see createLinkState/consumeLinkState) attaches a new provider to
+   * their existing User, instead of creating/looking up by email.
    */
   async linkIdentity(userId: string, data: OAuthProfileData): Promise<User> {
     const existingIdentity = await this.prisma.identity.findUnique({
@@ -247,11 +242,11 @@ export class OAuthIdentityService {
       await this.prisma.identity.update({
         where: { id: existingIdentity.id },
         data: {
-          // Mesma cifragem aplicada em resolveIdentity() - ver comentário lá.
-          // E o mesmo cuidado: se o provider não reenviar um token novo
-          // (undefined), preserva o valor cifrado já existente em vez de o
-          // apagar - não usar encryptTokenNullable() diretamente aqui, pois
-          // devolveria `null` explícito e sobrescreveria o token guardado.
+          // Same encryption applied in resolveIdentity() - see the comment there. And the
+          // same care: if the provider does not resend a new token (undefined), preserve the
+          // existing encrypted value instead of deleting it - do not use
+          // encryptTokenNullable() directly here, as it would return an explicit `null` and
+          // overwrite the stored token.
           accessToken: data.accessToken
             ? encryptToken(data.accessToken)
             : existingIdentity.accessToken,
@@ -278,11 +273,11 @@ export class OAuthIdentityService {
   }
 
   /**
-   * Decifra os tokens OAuth de uma Identity para uso interno do próprio
-   * backend (ex: chamar a Google Calendar API na sincronização da Fase 4).
-   * NUNCA deve ser chamado a partir de um controller que devolve o
-   * resultado diretamente ao cliente - accessToken/refreshToken em claro
-   * não podem sair do processo do servidor.
+   * Decrypts the OAuth tokens of an Identity for internal use of the backend
+   * itself (e.g. calling the Google Calendar API in the Phase 4 sync).
+   * Must NEVER be called from a controller that returns the result directly to
+   * the client - plaintext accessToken/refreshToken cannot leave the server
+   * process.
    */
   async getDecryptedProviderTokens(
     userId: string,
@@ -304,15 +299,15 @@ export class OAuthIdentityService {
   }
 
   /**
-   * Issue #38: "Disconnect Google Calendar". Revoga o refresh token junto da
-   * Google (para ele deixar de ser válido do lado deles também, não só
-   * deixarmos de o usar) e limpa refreshToken/scope na nossa Identity - a
-   * Identity em si fica (login com Google continua a funcionar, só o
-   * acesso ao Calendar é que é removido).
+   * Issue #38: "Disconnect Google Calendar". Revokes the refresh token with
+   * Google (so that it also stops being valid on their side, not just us
+   * ceasing to use it) and clears refreshToken/scope on our Identity - the
+   * Identity itself stays (Google login keeps working, only Calendar access is
+   * removed).
    *
-   * Não apaga accessToken: continua válido por ~1h e não dá acesso a nada
-   * que o login normal já não desse; só o refreshToken é sensível a longo
-   * prazo.
+   * Does not delete accessToken: it stays valid for ~1h and gives access to
+   * nothing that normal login did not already give; only the refreshToken is
+   * sensitive in the long term.
    */
   async disconnectGoogleCalendar(userId: string): Promise<void> {
     const identity = await this.prisma.identity.findFirst({
@@ -331,17 +326,17 @@ export class OAuthIdentityService {
           body: new URLSearchParams({ token: refreshToken }),
           signal: AbortSignal.timeout(OAUTH_HTTP_TIMEOUT_MS),
         });
-        // Best-effort: se a Google já não reconhece o token (ex: pessoa
-        // revogou manualmente em myaccount.google.com/permissions antes),
-        // não bloqueamos a limpeza local por causa disso.
+        // Best-effort: if Google no longer recognizes the token (e.g. the person revoked it
+        // manually at myaccount.google.com/permissions earlier), we do not block the local
+        // cleanup because of that.
         if (!res.ok) {
           this.logger.warn(
-            `Revoke do refresh token Google devolveu ${res.status} a continuar com a limpeza local.`,
+            `Revoke of the Google refresh token returned ${res.status}, continuing with the local cleanup.`,
           );
         }
       } catch (err: unknown) {
         this.logger.warn(
-          `Falha ao contactar o endpoint revoke da Google: ${err instanceof Error ? err.message : String(err)}`,
+          `Failed to reach the Google revoke endpoint: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     }

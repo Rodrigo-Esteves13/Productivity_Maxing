@@ -2,9 +2,9 @@
 
 package blocker
 
-// ProcessBlocker em sistemas não-Windows é um stub que não faz nada -
-// existe só para o projeto compilar durante desenvolvimento fora de
-// Windows. A distribuição final é sempre o binário Windows.
+// ProcessBlocker on non-Windows systems is a stub that does nothing.
+// It exists only so the project compiles during development outside
+// Windows. The final distribution is always the Windows binary.
 type ProcessBlocker struct{}
 
 func NewProcessBlocker() *ProcessBlocker { return &ProcessBlocker{} }

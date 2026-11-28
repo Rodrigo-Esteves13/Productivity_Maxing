@@ -1,8 +1,8 @@
 import type { FriendLink, FriendLinkParams } from '../api/socialService';
 
-// Link de amizade: /social/add/<codigo>?e=<expira>&t=<assinatura>. Com a
-// assinatura valida quem o abre fica logo amigo; sem ela (ou expirada) e um
-// pedido normal.
+// Friend link: /social/add/<code>?e=<expiry>&t=<signature>. With a valid
+// signature whoever opens it becomes a friend right away; without it (or expired)
+// it is a normal request.
 export const FRIEND_LINK_BASE = '/social/add';
 
 export function friendLinkPath(link: FriendLink): string {
@@ -17,8 +17,8 @@ export function friendLinkUrl(link: FriendLink, origin: string = window.location
 const CODE_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 
 /**
- * Le um link colado (ou so o codigo) no campo "adicionar amigo". Devolve
- * null para texto que nao e nem um codigo nem um link de amizade.
+ * Reads a pasted link (or just the code) in the "add friend" field. Returns
+ * null for text that is neither a code nor a friend link.
  */
 export function parseFriendInput(input: string): FriendLinkParams | null {
   const value = input.trim();

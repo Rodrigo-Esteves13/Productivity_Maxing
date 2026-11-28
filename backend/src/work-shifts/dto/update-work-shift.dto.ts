@@ -19,8 +19,8 @@ import {
   MAX_LABEL_LENGTH,
 } from '../work-shifts.constants';
 
-// Todos opcionais: só os campos enviados mudam. Enviar dayOfWeek OU date
-// troca a recorrência (o outro fica a null); enviar os dois é um 400.
+// All optional: only the fields sent change. Sending dayOfWeek OR date
+// switches the recurrence (the other becomes null); sending both is a 400.
 export class UpdateWorkShiftDto {
   @ApiPropertyOptional({ example: 2 })
   @IsOptional()
@@ -34,7 +34,7 @@ export class UpdateWorkShiftDto {
   @Matches(DATE_KEY_PATTERN, { message: 'date must be formatted YYYY-MM-DD.' })
   date?: string;
 
-  // null limpa (o turno semanal passa a contar desde sempre).
+  // null clears it (the weekly shift then counts since forever).
   @ApiPropertyOptional({ example: '2026-11-02', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -70,16 +70,16 @@ export class UpdateWorkShiftDto {
   @MaxLength(MAX_LABEL_LENGTH)
   label?: string;
 
-  // null desliga o turno do local (volta a usar label/bufferMinutes).
+  // null detaches the shift from the location (goes back to using label/bufferMinutes).
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   commitmentId?: string | null;
 
-  // Evento pontual: morada e meio de transporte para o itinerario do dia
-  // (turnos de um local usam a morada do local).
-  // Vazio apaga a morada.
+  // One-off event: address and means of transport for the day itinerary
+  // (shifts of a location use the location's address).
+  // Empty clears the address.
   @ApiPropertyOptional({ example: 'Rua Exemplo 5, Porto' })
   @IsOptional()
   @IsString()

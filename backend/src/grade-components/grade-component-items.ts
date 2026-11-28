@@ -6,10 +6,10 @@ import {
 } from './grade-component.util';
 
 /**
- * Carrega os componentes de nota que cumprem `where` e devolve-os como
- * itens avaliados (realGrade + weightPercentage + areaId), para juntar as
- * tasks avaliadas nas medias (periodo, programa, creditos). So precisa do
- * PrismaService - sem modulo, para nao criar dependencias circulares com
+ * Loads the grade components that match `where` and returns them as
+ * assessed items (realGrade + weightPercentage + areaId), to join the
+ * graded tasks in the averages (period, program, credits). Only needs
+ * PrismaService, no module, to avoid circular dependencies with
  * AcademicProgramsModule.
  */
 export async function loadComponentGradedItems(

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MailModule } from '../mail/mail.module';
+import { SoftDeleteModule } from '../soft-delete/soft-delete.module';
 import { PushModule } from '../push/push.module';
 import { WellbeingModule } from '../wellbeing/wellbeing.module';
 import { PadsModule } from '../pads/pads.module';
@@ -26,6 +27,7 @@ import { SentNotificationService } from './sent-notification.service';
     PadsModule,
     PersonalNotesModule,
     CourseRiskModule,
+    SoftDeleteModule,
   ],
   controllers: [RemindersController],
   providers: [

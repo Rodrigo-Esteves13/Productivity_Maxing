@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { translateNow } from '../i18n/translate';
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB, mesmo limite do backend
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB, same limit as the backend
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 export interface UseAvatarUploadResult {
@@ -16,16 +16,15 @@ export interface UseAvatarUploadResult {
 }
 
 /**
- * Encapsula a escolha de ficheiro, validação (tipo/tamanho) e geração do
- * preview para o upload de avatar.
+ * Encapsulates file selection, validation (type/size) and preview
+ * generation for the avatar upload.
  *
- * A geração do preview passa a imagem por um <canvas> em vez de usar
- * URL.createObjectURL diretamente sobre os bytes do ficheiro. Isto obriga o
- * browser a descodificar o ficheiro como pixels de imagem reais antes de o
- * mostrarmos: um ficheiro "polyglot" (bytes de imagem válidos + payload
- * escondido a seguir) não sobrevive a este round-trip, e ficheiros que não
- * sejam mesmo imagens (apesar da extensão/mimetype) são rejeitados aqui,
- * antes de irem para o backend.
+ * Preview generation passes the image through a <canvas> instead of using
+ * URL.createObjectURL directly on the file bytes. This forces the browser
+ * to decode the file as real image pixels before we show it: a "polyglot"
+ * file (valid image bytes + hidden payload after them) does not survive
+ * this round-trip, and files that are not really images (despite the
+ * extension/mimetype) are rejected here, before they go to the backend.
  */
 export function useAvatarUpload(): UseAvatarUploadResult {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);

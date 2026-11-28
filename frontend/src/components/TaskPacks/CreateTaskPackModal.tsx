@@ -21,7 +21,7 @@ interface Props {
   areas: Area[];
   isSaving: boolean;
   onClose: () => void;
-  // null = criado; texto = erro a mostrar.
+  // null = created; text = error to show.
   onCreate: (name: string, taskIds: string[]) => Promise<string | null>;
 }
 
@@ -39,7 +39,7 @@ export default function CreateTaskPackModal({ isOpen, tasks, areas, isSaving, on
     [tasks],
   );
 
-  // A lista mostrada respeita pesquisa e Area; a selecao continua a ser por id.
+  // The shown list respects search and Area; selection is still by id.
   const visible = useMemo(
     () => filterPackTasks(sorted, query, areaFilter, (task) => areaName.get(task.areaId)),
     [sorted, query, areaFilter, areaName],
@@ -57,7 +57,7 @@ export default function CreateTaskPackModal({ isOpen, tasks, areas, isSaving, on
       return next;
     });
 
-  // "Todas" respeita o limite do pacote: as primeiras por data.
+  // "All" respects the pack limit: the first ones by date.
   const selectAll = () => setSelected(new Set(visible.slice(0, MAX_PACK_ITEMS).map((task) => task.id)));
   const selectNone = () => setSelected(new Set());
 

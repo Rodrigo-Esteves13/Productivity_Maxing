@@ -6,7 +6,7 @@ interface CapacityTotals {
   shortfallMinutes: number;
 }
 
-// Primeira regra que casar ganha; a última apanha tudo.
+// The first matching rule wins; the last one catches everything.
 const STATUS_RULES: {
   status: CapacityStatus;
   matches: (totals: CapacityTotals) => boolean;

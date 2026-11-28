@@ -28,14 +28,14 @@ const KIND_LABEL: Record<StopKind, string> = {
   presentation: 'testGaps.kind.presentation',
 };
 
-// A barra mais curta continua visivel (um dia de folga nao pode desaparecer).
+// The shortest bar stays visible (a one day gap cannot disappear).
 const MIN_BAR_PCT = 6;
-// Fechado mostra so os proximos; "Show all" abre a fila toda.
+// Closed shows only the next ones; "Show all" opens the whole queue.
 const COLLAPSED_STOPS = 5;
 const MODE_STORAGE_KEY = 'pmaxing:test-gaps-mode';
 
-// Vista escolhida, lembrada neste browser (so conveniencia: sem storage
-// volta a hibrida).
+// Chosen view, remembered in this browser (convenience only: without storage
+// it goes back to hybrid).
 function readStoredMode(): GapMode {
   try {
     const stored = localStorage.getItem(MODE_STORAGE_KEY);
@@ -45,10 +45,10 @@ function readStoredMode(): GapMode {
   }
 }
 
-// Quanto tempo ha entre cada avaliacao e a seguinte, em fila desde hoje: a
-// linha do lado mostra a folga de cada uma (comprimento = dias, cor = quao
-// apertado), e o dia ao lado e a contagem a partir de hoje. Por omissao
-// junta testes e trabalhos; da para ver so uns ou so outros.
+// How much time there is between each assessment and the next, in a queue from today:
+// the line on the side shows the gap of each one (length = days, color = how
+// tight), and the day next to it is the count from today. By default
+// it combines tests and assignments; you can see only one kind or the other.
 export default function TestGapsCard() {
   const { academicTasks: tasks, academicAreas: areas } = useDashboardCardData();
   const { t, lang } = useI18n();
@@ -67,7 +67,7 @@ export default function TestGapsCard() {
     try {
       localStorage.setItem(MODE_STORAGE_KEY, next);
     } catch {
-      // Sem storage a escolha so dura ate recarregar.
+      // Without storage the choice only lasts until reload.
     }
   };
 
@@ -125,12 +125,12 @@ export default function TestGapsCard() {
             </li>
             {visible.map((stop) => {
               const area = areaById.get(stop.task.areaId);
-              // Entrega -> apresentacao da mesma task: troco neutro, nao e aperto.
+              // Submission -> presentation of the same task: neutral segment, not a crunch.
               const tone = stop.followsOwnHandIn ? { bar: 'bg-neutral-600', text: 'text-neutral-400' } : TONE[stop.tone];
               const width = Math.max(MIN_BAR_PCT, Math.round((stop.gap / maxGap) * 100));
               return (
                 <li key={stop.id}>
-                  {/* Troco entre o ponto anterior e este: a folga. */}
+                  {/* Segment between the previous point and this one: the gap. */}
                   <div className="grid grid-cols-[1rem_1fr] gap-x-3">
                     <span aria-hidden="true" className="mx-auto w-px bg-neutral-700" />
                     <div className="flex items-center gap-2 py-2">

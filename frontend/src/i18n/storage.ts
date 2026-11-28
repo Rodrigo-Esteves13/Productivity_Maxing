@@ -6,13 +6,13 @@ function isLanguage(value: unknown): value is LanguageCode {
   return LANGUAGES.some((l) => l.code === value);
 }
 
-// Idioma guardado; senao o do browser (pt/es/en); senao ingles.
+// Saved language; otherwise the browser one (pt/es/en); otherwise English.
 export function detectLanguage(): LanguageCode {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (isLanguage(stored)) return stored;
   } catch {
-    // sem storage: segue para o browser
+    // no storage: move on to the browser
   }
   const browser = (typeof navigator !== 'undefined' ? navigator.language : '').slice(0, 2).toLowerCase();
   return isLanguage(browser) ? browser : DEFAULT_LANGUAGE;
@@ -26,8 +26,8 @@ export function saveLanguage(code: LanguageCode): void {
   }
 }
 
-// <html lang dir>: leitores de ecra pronunciam bem, e o layout fica pronto
-// para RTL (o Tailwind tem as variantes rtl:/ltr:).
+// <html lang dir>: screen readers pronounce well, and the layout is ready
+// for RTL (Tailwind has the rtl:/ltr: variants).
 export function applyLanguage(code: LanguageCode): void {
   const option = LANGUAGES.find((l) => l.code === code);
   document.documentElement.lang = code;

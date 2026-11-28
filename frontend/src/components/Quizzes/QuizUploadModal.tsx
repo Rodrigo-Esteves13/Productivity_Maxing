@@ -10,7 +10,7 @@ import type { Quiz } from '../../lib/quizFormat';
 
 const PASTE_ROWS = 6;
 const SKIP_PREVIEW = 5;
-// Espera que o aluno pare de escrever/colar antes de verificar (a verificacao e pesada).
+// Waits for the student to stop typing/pasting before checking (the check is heavy).
 const CHECK_DEBOUNCE_MS = 300;
 const ACCEPT = '.json,application/json';
 
@@ -25,14 +25,14 @@ interface QuizUploadModalProps {
   onClose: () => void;
 }
 
-// Carrega o JSON (ficheiro ou colado), mostra a verificacao de seguranca
-// e so grava depois de confirmares. O ficheiro em si nunca e guardado.
+// Loads the JSON (file or pasted), shows the safety check
+// and only saves after you confirm. The file itself is never stored.
 export default function QuizUploadModal({ onSave, onClose }: QuizUploadModalProps) {
   const { t } = useI18n();
   const [text, setText] = useState('');
   const [fileError, setFileError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  // Texto ja verificado: segue o `text` com atraso (ficheiro escolhido verifica logo).
+  // Text already checked: follows `text` with a delay (a chosen file is checked immediately).
   const [checkedText, setCheckedText] = useState('');
   const report = useMemo(() => (text.trim() && checkedText.trim() ? checkQuizText(checkedText) : null), [text, checkedText]);
   const isChecking = text !== checkedText;

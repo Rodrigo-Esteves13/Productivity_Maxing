@@ -133,7 +133,7 @@ describe('teacherStatsForUser', () => {
       },
     });
     const stats = await service.teacherStatsForUser(USER);
-    // Leave-one-out: a compara com b (0.6), b compara com a (0.4).
+    // Leave-one-out: a compares with b (0.6), b compares with a (0.4).
     expect(stats.get('a')).toEqual({
       name: 'Maria Silva',
       avgWithTeacher: 0.6,
@@ -171,7 +171,7 @@ describe('teacherStatsForUser', () => {
       },
     });
     const stats = await service.teacherStatsForUser(USER);
-    // a: so b e c (0.6 e 0.8); as 2 notas de a ficam de fora.
+    // a: only b and c (0.6 and 0.8); the 2 grades of a are left out.
     expect(stats.get('a')).toMatchObject({
       avgWithTeacher: 0.7,
       avgOthers: 1,

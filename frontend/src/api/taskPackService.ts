@@ -17,16 +17,16 @@ export interface TaskPackPreviewItem {
   date: string;
   weightPercentage: number | null;
   areaName: string;
-  /** Cadeira oficial fixa (igual para todos); null = escolhes a tua. */
+  /** Fixed official course (same for everyone); null = you pick yours. */
   fixedAreaId: string | null;
   suggestedAreaId: string | null;
   taskType: string;
   effort: Effort | null;
   dateCertainty: DateCertainty;
-  /** Dia em que a task abre (ainda nao da para comecar); null = ja aberta. */
+  /** Day the task opens (cannot be started yet); null = already open. */
   availableFrom: string | null;
   isBlocked: boolean;
-  /** Entrega antes da apresentacao (`date`); null = uma so fase. */
+  /** Submission before the presentation (`date`); null = a single phase. */
   submissionDate: string | null;
   alreadyHave: boolean;
 }
@@ -46,9 +46,9 @@ export interface ImportItemResult {
 export interface ImportTaskPackResult {
   created: number;
   failed: number;
-  /** Modo substituir: tasks tuas apagadas antes do import. */
+  /** Replace mode: your tasks deleted before the import. */
   replaced: number;
-  /** Modo substituir: tasks com nota/concluidas que ficaram (ligadas ao pacote). */
+  /** Replace mode: tasks with a grade/completed that stayed (linked to the package). */
   kept: number;
   results: ImportItemResult[];
 }
@@ -68,7 +68,7 @@ export interface TaskPackItem {
   date: string;
   weightPercentage: number | null;
   areaName: string;
-  /** Task tua de onde o item veio; null = ja nao existe. */
+  /** Your task the item came from; null = no longer exists. */
   sourceTaskId: string | null;
 }
 
@@ -80,7 +80,7 @@ export const listTaskPackItems = async (packId: string): Promise<TaskPackItem[]>
 export const addTaskPackItems = async (packId: string, taskIds: string[]): Promise<TaskPackItem[]> =>
   (await api.post<TaskPackItem[]>(`/task-packs/${packId}/items`, { taskIds })).data;
 
-// Muda tambem a task de origem (se existir), por isso avisa o dominio das tasks.
+// Also changes the source task (if it exists), so notifies the tasks domain.
 export const updateTaskPackItem = async (
   packId: string,
   itemId: string,
@@ -116,7 +116,7 @@ export const importTaskPack = async (
 
 export const packShareUrl = (code: string): string => `${window.location.origin}/packs/${code}`;
 
-/** Campos de um item que o dono pode atualizar (iguais para toda a classGroup). */
+/** Fields of an item the owner can update (same for the whole classGroup). */
 export interface PackSharedFields {
   title: string;
   date: string;

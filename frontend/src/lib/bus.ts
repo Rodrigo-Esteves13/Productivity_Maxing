@@ -1,22 +1,22 @@
-// Barramento unico de avisos entre partes da app que nao partilham contexto
-// nem props (cartoes do Social, avaliacoes, modais globais). Tipado: cada
-// nome tem o seu payload em BusEvents. So em memoria, cada separador tem o
-// seu. Os dados com versao por dominio ficam em lib/domainEvents.ts.
+// Single notice bus between parts of the app that share neither context
+// nor props (Social cards, assessments, global modals). Typed: each
+// name has its payload in BusEvents. In memory only, each tab has its
+// own. Per domain versioned data lives in lib/domainEvents.ts.
 import type { Task } from '../types/models';
 
 export interface BusEvents {
-  // Algo pendente no Social mudou (aceitou/recusou um pedido ou convite):
-  // contadores e listas voltam a ler sem esperar pelo polling.
+  // Something pending in Social changed (accepted/refused a request or invite):
+  // counters and lists read again without waiting for polling.
   'social:changed': void;
-  // A nota do docente mudou nesta cadeira: o servidor copia-a para as outras
-  // cadeiras do mesmo docente, que voltam a ler.
+  // The teacher note changed in this course: the server copies it to the other
+  // courses of the same teacher, which read again.
   'areaRatings:teacherChanged': { areaId: string };
-  // Tasks concluidas fora do prazo: abrir a pergunta "acabaste a tempo?".
+  // Tasks completed past the deadline: open the "did you finish on time?" question.
   'tasks:askOnTime': Task[];
-  // A resposta foi gravada: as listas abertas trocam a task pela nova.
+  // The answer was saved: open lists swap the task for the new one.
   'tasks:onTimeSaved': Task;
-  // Algo que o Google Calendar devia refletir mudou. force = abrir o modal
-  // mesmo sem alteracoes (botao manual).
+  // Something Google Calendar should reflect changed. force = open the modal
+  // even without changes (manual button).
   'calendar:syncReview': { force: boolean };
 }
 
@@ -32,11 +32,11 @@ function listenersFor<K extends BusEventName>(name: K): Set<BusListener<K>> {
     set = new Set();
     listeners.set(name, set);
   }
-  // O Map guarda todos os nomes juntos; cada Set so recebe ouvintes do seu.
+  // The Map keeps all names together; each Set only gets listeners of its own name.
   return set as unknown as Set<BusListener<K>>;
 }
 
-// Subscreve um aviso. Devolve o cancelamento.
+// Subscribes to a notice. Returns the unsubscribe.
 export function on<K extends BusEventName>(name: K, listener: BusListener<K>): () => void {
   const set = listenersFor(name);
   set.add(listener);
@@ -45,9 +45,9 @@ export function on<K extends BusEventName>(name: K, listener: BusListener<K>): (
   };
 }
 
-// Entrega sincrona, como os eventos de janela que substitui: quem subscreve
-// durante a entrega so recebe o proximo, quem cancela durante a entrega ja
-// nao recebe este, e um erro num ouvinte nao impede os outros.
+// Synchronous delivery, like the window events it replaces: whoever subscribes
+// during delivery only gets the next one, whoever unsubscribes during delivery no
+// longer gets this one, and an error in one listener does not stop the others.
 export function emit<K extends BusEventName>(name: K, ...args: EmitArgs<K>): void {
   const set = listenersFor(name);
   const payload = args[0] as BusEvents[K];
@@ -56,7 +56,7 @@ export function emit<K extends BusEventName>(name: K, ...args: EmitArgs<K>): voi
     try {
       listener(payload);
     } catch (error) {
-      // Continua visivel na consola e na telemetria de erros globais.
+      // Remains visible in the console and in global error telemetry.
       queueMicrotask(() => {
         throw error;
       });

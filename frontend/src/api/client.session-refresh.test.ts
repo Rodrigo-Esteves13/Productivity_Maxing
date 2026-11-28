@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 
-// Sessao por dispositivo: com o JWT de acesso expirado (401) o cliente pede
-// um novo em POST /auth/refresh UMA vez (partilhado entre pedidos em
-// paralelo), repete o pedido e, se nao der, volta ao logout de sempre.
+// Per-device session: with the access JWT expired (401) the client requests
+// a new one at POST /auth/refresh ONCE (shared between parallel
+// requests), retries the request and, if it cannot, goes back to the usual logout.
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown) {
   if (status < 400) {
@@ -39,7 +39,7 @@ describe('api client session refresh', () => {
     location.href = 'https://app.test/tasks';
     location.reload.mockReset();
     vi.stubGlobal('window', { location, dispatchEvent: vi.fn() });
-    // Sem Web Locks (como num browser antigo): cai no single-flight da tab.
+    // Without Web Locks (as in an old browser): falls back to the tab's single-flight.
     vi.stubGlobal('navigator', {});
   });
 
@@ -95,8 +95,8 @@ describe('api client session refresh', () => {
     expect(location.href).toBe('/login?redirect=%2Ftasks');
   });
 
-  // Falha passageira do refresh (rede, 429, 5xx): a sessao pode estar valida,
-  // por isso nao ha redirect nem limpeza de estado; o chamador ve o 401 original.
+  // Temporary refresh failure (network, 429, 5xx): the session may be valid,
+  // so there is no redirect or state cleanup; the caller sees the original 401.
   function setupFlakyRefresh(refreshFailure: 'network' | 429 | 500 | 403) {
     return import('./client').then(async ({ default: api }) => {
       const { setSessionUserId, setCsrfToken, getCsrfToken } = await import('./csrfStore');
@@ -224,9 +224,9 @@ describe('api client session refresh', () => {
     expect(calls.refresh).toBe(1);
   });
 
-  // Regressao: ensureFreshSession corre antes de sair para o Google (ligar
-  // o Calendar). Com /auth/me so renovava um token JA expirado; um token a
-  // segundos de expirar morria no ecra de consentimento e o callback falhava.
+  // Regression: ensureFreshSession runs before leaving for Google (connect
+  // Calendar). With /auth/me it only renewed an ALREADY expired token; a token
+  // seconds from expiring died on the consent screen and the callback failed.
   it('ensureFreshSession always mints a fresh access token before leaving the app', async () => {
     const { calls } = await setup({ refreshOk: true });
     const { ensureFreshSession } = await import('./authService');
@@ -238,7 +238,7 @@ describe('api client session refresh', () => {
   it('ensureFreshSession falls back to an authenticated ping without a refresh token', async () => {
     const { calls } = await setup({ refreshOk: false });
     const { ensureFreshSession } = await import('./authService');
-    // /auth/me e um pedido de verificacao: o 401 nao manda para o login aqui.
+    // /auth/me is a check request: the 401 does not send to login here.
     await expect(ensureFreshSession()).rejects.toBeInstanceOf(AxiosError);
     expect(calls.data).toBe(1);
     expect(location.href).toBe('https://app.test/tasks');

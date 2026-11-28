@@ -18,13 +18,13 @@ function typicalText(course: CourseForecast): string {
   return translateNow('ui.noFinishedTasksYet');
 }
 
-// Dados reais (do teu histórico de sessões) sobre quanto tempo cada
-// cadeira costuma pedir e quanto ainda falta, em vez de um palpite.
+// Real data (from your session history) about how much time each
+// course usually needs and how much is still missing, instead of a guess.
 export default function CourseForecastCard() {
   const { t } = useI18n();
   const { courses, isLoading, error } = useCourseForecast();
 
-  // Sem dados o cartão não ocupa espaço (um buraco no layout é pior).
+  // With no data the card takes no space (a gap in the layout is worse).
   if (isLoading || error || courses.length === 0) return null;
 
   return (

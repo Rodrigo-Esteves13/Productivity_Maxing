@@ -50,7 +50,7 @@ describe('FinancePricesService', () => {
       updated: ['VWCE.DE'],
       failed: ['BTC-EUR', 'BAD.X'],
     });
-    // Falhas nao apagam o ultimo preco: so ha escrita para quem teve quote.
+    // Failures do not erase the last price: there is only a write for those with a quote.
     expect(prisma.financeHolding.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.financeHolding.updateMany).toHaveBeenCalledWith({
       where: { symbol: 'VWCE.DE' },
@@ -101,7 +101,7 @@ describe('quote parsing and symbol rules', () => {
   });
 
   it('drops a price that does not fit the Int column', () => {
-    // BTC-KRW ronda 1.4e8 KRW: em centimos passa o teto do int4.
+    // BTC-KRW is around 1.4e8 KRW: in cents it exceeds the int4 ceiling.
     expect(
       parseChartQuote('BTC-KRW', body(140_000_000, 'KRW'), now),
     ).toBeNull();

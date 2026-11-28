@@ -32,7 +32,7 @@ import { PushModule } from '../push/push.module';
     NotebookInviteService,
     NotebookSocialHubService,
   ],
-  // ClassGroupsModule mostra entradas de cadeiras publicadas (buildSharedEntryView).
+  // ClassGroupsModule shows entries of published courses (buildSharedEntryView).
   exports: [NotebookService],
 })
 export class NotebookModule {}

@@ -24,7 +24,7 @@ import { SENT_NOTIFICATION_KIND } from './sent-notification.constants';
 const MONTH_FIRST_DAY = '-01';
 const KIND = SENT_NOTIFICATION_KIND.MONTHLY_DIGEST;
 
-/** Dia 1 do mes, entre a hora de inicio e a de fim (Lisboa). */
+/** Day 1 of the month, between the start and end hours (Lisbon). */
 export function isInMonthlyDigestWindow(
   today: Date,
   nowMinutes: number,
@@ -36,7 +36,7 @@ export function isInMonthlyDigestWindow(
   );
 }
 
-/** Chave "YYYY-MM" do mes anterior ao do dia dado (meia-noite UTC). */
+/** "YYYY-MM" key of the month before that of the given day (UTC midnight). */
 export function previousMonthKey(today: Date): string {
   const first = new Date(
     Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1),
@@ -61,22 +61,22 @@ interface UserDigest {
 }
 
 /**
- * Resumo mensal por email: um email por user e por mes, no dia 1 (Lisboa) a
- * partir de MONTHLY_DIGEST_START_HOUR, com o mes de calendario anterior
- * (tasks concluidas, minutos de estudo, nota media das tasks concluidas com
- * nota, tasks em atraso no fim do mes e a area mais estudada).
+ * Monthly email digest: one email per user and per month, on day 1 (Lisbon) from
+ * MONTHLY_DIGEST_START_HOUR, with the previous calendar month
+ * (completed tasks, study minutes, average grade of completed tasks with
+ * a grade, overdue tasks at the end of the month and the most studied area).
  *
- * - Preferencia: nao ha coluna de "resumo"/"revisao semanal" (a revisao
- *   semanal e so um endpoint, sem email), por isso reutiliza o unico opt-in
- *   de email que existe, deadlineEmailReminders. Sem coluna nova.
- * - So entra quem tem o email verificado (emailVerifiedAt) e nao esta banido;
- *   as horas de silencio sao respeitadas (tenta na execucao seguinte).
- * - Mes sem atividade (0 concluidas e 0 minutos de estudo) nao gera email.
- * - Queries em lote por pagina de users, sempre filtradas por userId.
- * - Dedupe duravel em SentNotification (periodo = mes resumido), sobrevive a
- *   restarts. O user e marcado ANTES do envio (execucoes sobrepostas nunca
- *   enviam duas vezes) e desmarcado se o SMTP falhar. Mes vazio tambem fica
- *   marcado (o mes passado ja nao muda).
+ * - Preference: there is no "digest"/"weekly review" column (the weekly
+ *   review is only an endpoint, no email), so it reuses the only email
+ *   opt-in that exists, deadlineEmailReminders. No new column.
+ * - Only includes users with a verified email (emailVerifiedAt) who are not banned;
+ *   quiet hours are respected (tries in the following run).
+ * - A month without activity (0 completed and 0 study minutes) generates no email.
+ * - Batched queries per page of users, always filtered by userId.
+ * - Durable dedupe in SentNotification (period = summarized month), survives
+ *   restarts. The user is marked BEFORE sending (overlapping runs never
+ *   send twice) and unmarked if SMTP fails. An empty month is also
+ *   marked (the past month no longer changes).
  */
 @Injectable()
 export class MonthlyDigestService {
@@ -88,7 +88,7 @@ export class MonthlyDigestService {
     private readonly sentNotifications: SentNotificationService,
   ) {}
 
-  /** Utilizadores a quem o resumo foi enviado nesta execucao. */
+  /** Users to whom the digest was sent in this run. */
   async sendDigests(): Promise<number> {
     const { today, nowMinutes } = getLisbonNow();
     if (!isInMonthlyDigestWindow(today, nowMinutes)) return 0;
@@ -97,7 +97,7 @@ export class MonthlyDigestService {
     let sent = 0;
     let cursor: string | undefined;
     for (;;) {
-      // Pagina por `id > ultimo id` (ver DueTodayRemindersService).
+      // Pages by `id > last id` (see DueTodayRemindersService).
       const users = await this.prisma.user.findMany({
         where: {
           status: { not: UserStatus.BANNED },
@@ -110,7 +110,7 @@ export class MonthlyDigestService {
           email: true,
           quietHoursStart: true,
           quietHoursEnd: true,
-          // Lingua da app (a das subscricoes push), para o email.
+          // App language (that of the push subscriptions), for the email.
           pushSubscriptions: {
             select: { lang: true },
             orderBy: { createdAt: 'desc' },
@@ -123,9 +123,9 @@ export class MonthlyDigestService {
       try {
         sent += await this.processPage(users, month, nowMinutes);
       } catch (err) {
-        // Uma pagina que falha nao pode abortar as seguintes. Log so com o nome.
+        // A failing page must not abort the following ones. Log only the name.
         this.logger.error(
-          `Resumo mensal: falhou uma pagina (${
+          `Monthly digest: a page failed (${
             err instanceof Error ? err.name : 'erro'
           })`,
         );
@@ -134,7 +134,7 @@ export class MonthlyDigestService {
       cursor = users[users.length - 1].id;
     }
     if (sent > 0) {
-      this.logger.log(`Resumo mensal: ${sent} utilizadores`);
+      this.logger.log(`Monthly digest: ${sent} users`);
     }
     return sent;
   }
@@ -146,7 +146,7 @@ export class MonthlyDigestService {
   ): Promise<number> {
     const awake = users.filter((u) => !this.isQuietHour(u, nowMinutes));
     if (awake.length === 0) return 0;
-    // 1 query: quem ja foi tratado neste mes (marcador duravel).
+    // 1 query: who was already handled this month (durable marker).
     const handled = await this.sentNotifications.claimedUserIds(
       awake.map((u) => u.id),
       KIND,
@@ -161,8 +161,8 @@ export class MonthlyDigestService {
     );
     const reviewLink = `${getFrontendUrl()}${MONTHLY_DIGEST_PATH}`;
 
-    // Mes vazio: nada a contar, fica tratado (o mes passado ja nao muda).
-    // 1 query para todos os vazios da pagina.
+    // Empty month: nothing to report, stays handled (the past month no longer changes).
+    // 1 query for all the empty ones of the page.
     const isEmpty = (digest: UserDigest | undefined) =>
       !digest || (digest.completedCount === 0 && digest.studyMinutes === 0);
     await this.sentNotifications.markMany(
@@ -175,7 +175,7 @@ export class MonthlyDigestService {
     for (const user of pending) {
       const digest = digests.get(user.id);
       if (!digest || isEmpty(digest)) continue;
-      // Marcado ANTES do envio: uma execucao sobreposta ja o salta.
+      // Marked BEFORE sending: an overlapping run already skips it.
       if (!(await this.sentNotifications.claim(user.id, KIND, month))) {
         continue;
       }
@@ -188,7 +188,7 @@ export class MonthlyDigestService {
           resolveMailLanguage(user.pushSubscriptions[0]?.lang),
         );
       } finally {
-        // SMTP falhou: desmarca, tenta na execucao seguinte.
+        // SMTP failed: unmark, retry on the next run.
         if (!delivered) {
           await this.sentNotifications.release(user.id, KIND, month);
         }
@@ -198,7 +198,7 @@ export class MonthlyDigestService {
     return sent;
   }
 
-  /** Numeros do mes para os users dados (o userId vai sempre no filtro). */
+  /** Monthly numbers for the given users (userId always goes in the filter). */
   private async buildDigests(
     userIds: string[],
     month: string,
@@ -217,8 +217,8 @@ export class MonthlyDigestService {
         _count: { _all: true },
         _avg: { realGrade: true },
       }),
-      // Em atraso no fim do mes: prazo real antes do fim e ainda nao
-      // concluida nesse instante (concluida depois tambem conta).
+      // Overdue at the end of the month: real deadline before the end and still not
+      // completed at that instant (completed afterwards also counts).
       this.prisma.task.groupBy({
         by: ['userId'],
         where: {

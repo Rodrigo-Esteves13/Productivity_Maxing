@@ -10,7 +10,7 @@ interface PersonAvatarProps {
   size?: keyof typeof SIZE_CLASS;
 }
 
-// Foto da pessoa, ou a inicial do nome quando nao ha foto.
+// Person's photo, or the name initial when there is no photo.
 export default function PersonAvatar({ name, avatarUrl, size = 'md' }: PersonAvatarProps) {
   if (avatarUrl) {
     return (

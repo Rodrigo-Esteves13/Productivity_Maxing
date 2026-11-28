@@ -46,7 +46,7 @@ export interface FriendNotesPage {
   ownerName: string | null;
   entries: FriendNoteListItem[];
   nextCursor: string | null;
-  // Todas as paginas: total de notas legiveis e cadeiras que as tem.
+  // All pages: total readable notes and the courses that have them.
   total: number;
   areas: { areaId: string; areaName: string }[];
 }

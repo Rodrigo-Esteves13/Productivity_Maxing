@@ -18,19 +18,19 @@ const MAX_NOTE_LENGTH = 300;
 
 interface SharedEntryEditFormProps {
   token: string;
-  // CO_OWNER grava direto; EDITOR envia uma sugestao para o dono aprovar.
+  // CO_OWNER saves directly; EDITOR sends a suggestion for the owner to approve.
   isProposal: boolean;
   initialTitle: string;
   initialText: string;
-  // Versao lida: um co-owner nao grava por cima de alteracoes feitas depois.
+  // Version read: a co-owner does not overwrite changes made afterwards.
   baseUpdatedAt?: string;
-  // `applied` = true quando a alteracao ja foi aplicada (co-owner).
+  // `applied` = true when the change was already applied (co-owner).
   onDone: (applied: boolean) => void;
   onCancel: () => void;
 }
 
-// Edicao de uma entrada partilhada: so titulo e notas (quadro branco,
-// tabelas, fotos e anexos continuam so do dono).
+// Editing a shared entry: only title and notes (whiteboard,
+// tables, photos and attachments remain owner only).
 export default function SharedEntryEditForm({
   token,
   isProposal,
@@ -44,8 +44,8 @@ export default function SharedEntryEditForm({
   const [title, setTitle] = useState(initialTitle);
   const [text, setText] = useState(initialText);
   const [note, setNote] = useState('');
-  // Versao de quando o formulario abriu: um refresh da pagina em segundo
-  // plano nao a pode avancar (senao gravava por cima sem 409).
+  // Version from when the form opened: a background page refresh
+  // cannot advance it (otherwise it would overwrite without a 409).
   const [openedAt] = useState(baseUpdatedAt);
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -67,8 +67,8 @@ export default function SharedEntryEditForm({
       });
       onDone(result.applied);
     } catch (err) {
-      // 409: o dono (ou outro co-owner) mudou a licao entretanto. O texto
-      // escrito fica no formulario para o copiar antes de recarregar.
+      // 409: the owner (or another co-owner) changed the lesson meanwhile. The typed
+      // text stays in the form to copy before reloading.
       setError(parseEntryConflict(err) ? t('sharedEdit.conflict') : getApiMessage(err, t('sharedEdit.error')));
       setIsSaving(false);
     }

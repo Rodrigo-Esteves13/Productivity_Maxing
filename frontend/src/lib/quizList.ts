@@ -1,6 +1,6 @@
 import type { QuizSummary } from '../api/quizzesService';
 
-// Ordenacao da lista de quizzes. Puro e sem rede.
+// Sorting of the quiz list. Pure and offline.
 
 export const QUIZ_SORTS = ['used', 'recent', 'score', 'title'] as const;
 export type QuizSort = (typeof QUIZ_SORTS)[number];
@@ -9,10 +9,10 @@ export const DEFAULT_QUIZ_SORT: QuizSort = 'used';
 
 type SortableQuiz = Pick<QuizSummary, 'title' | 'createdAt' | 'lastScorePct' | 'lastUsedAt'>;
 
-// Sem nota (nunca feito) vai sempre para o fim; empates ficam por data.
+// No score (never taken) always goes last; ties are ordered by date.
 const byRecent = (a: SortableQuiz, b: SortableQuiz) => b.createdAt.localeCompare(a.createdAt);
 
-// Nunca feito: conta a data de criacao (um import novo aparece em cima).
+// Never taken: the creation date counts (a new import shows at the top).
 const activity = (q: SortableQuiz) => q.lastUsedAt ?? q.createdAt;
 
 const COMPARATORS: Record<QuizSort, (a: SortableQuiz, b: SortableQuiz) => number> = {
@@ -27,7 +27,7 @@ const COMPARATORS: Record<QuizSort, (a: SortableQuiz, b: SortableQuiz) => number
   title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true }),
 };
 
-/** Copia ordenada; nunca altera a lista original. */
+/** Sorted copy; never changes the original list. */
 export function sortQuizzes<T extends SortableQuiz>(quizzes: readonly T[], sort: QuizSort): T[] {
   return [...quizzes].sort(COMPARATORS[sort]);
 }

@@ -11,8 +11,8 @@ interface GreetingBannerProps {
   tasks: Task[];
 }
 
-// "Good morning, <name>" (ou o texto da pessoa) + uma frase do dia escolhida
-// pelo progresso real das tasks que o Dashboard ja carregou. Sem pedidos novos.
+// "Good morning, <name>" (or the person's own text) + a phrase of the day chosen
+// by the real progress of the tasks the Dashboard already loaded. No new requests.
 export default function GreetingBanner({ tasks }: GreetingBannerProps) {
   const { t } = useI18n();
   const { user } = useAuth();

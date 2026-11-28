@@ -7,10 +7,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { getAvatarBucket } from '../../config/app.config';
 import { SupabaseClientsService } from './supabase-clients.service';
 
-// Bucket do Supabase Storage onde ficam as fotos de perfil.
-// Tem de existir no projeto Supabase e estar marcado como público
-// (Storage -> Buckets -> "avatars" -> Public bucket = ON), para que o
-// avatarUrl gerado seja diretamente acessível pelo <img src>.
+// Supabase Storage bucket where profile photos are kept. It must exist in the
+// Supabase project and be marked as public (Storage -> Buckets -> "avatars" ->
+// Public bucket = ON), so that the generated avatarUrl is directly accessible by
+// <img src>.
 const AVATAR_BUCKET = getAvatarBucket();
 
 const ALLOWED_MIME_TO_EXT: Record<string, string> = {
@@ -21,7 +21,7 @@ const ALLOWED_MIME_TO_EXT: Record<string, string> = {
   'image/gif': 'gif',
 };
 
-// Fotos de perfil no Supabase Storage.
+// Profile photos in Supabase Storage.
 @Injectable()
 export class AvatarService {
   private readonly logger = new Logger(AvatarService.name);
@@ -32,17 +32,16 @@ export class AvatarService {
   ) {}
 
   /**
-   * Faz upload da imagem para o bucket do Supabase Storage e devolve o User
-   * já com o novo avatarUrl gravado. Se o user já tinha um avatar antigo
-   * (gerido por nós, i.e. dentro do nosso bucket), tenta apagá-lo a seguir
-   * para não acumular lixo no bucket.
+   * Uploads the image to the Supabase Storage bucket and returns the User with
+   * the new avatarUrl already saved. If the user already had an old avatar
+   * (managed by us, i.e. inside our bucket), tries to delete it afterwards so as
+   * not to accumulate junk in the bucket.
    */
   async uploadAvatar(userId: string, file: Express.Multer.File): Promise<User> {
-    // Nunca confiar no `file.mimetype`, é o Content-Type que o próprio
-    // pedido multipart declara, controlado inteiramente por quem envia o
-    // pedido. Detetamos o tipo real a partir dos primeiros bytes do
-    // ficheiro (magic bytes), para não guardarmos/servirmos como "imagem"
-    // um ficheiro que na realidade é outra coisa qualquer.
+    // Never trust `file.mimetype`, it is the Content-Type the multipart request itself
+    // declares, fully controlled by whoever sends the request. We detect the real type
+    // from the first bytes of the file (magic bytes), so as not to store/serve as
+    // "image" a file that is actually something else.
     const detected = await fileTypeFromBuffer(file.buffer);
     const detectedMime = detected?.mime;
     const ext = detectedMime ? ALLOWED_MIME_TO_EXT[detectedMime] : undefined;
@@ -67,10 +66,7 @@ export class AvatarService {
       });
 
     if (uploadError) {
-      this.logger.error(
-        'Erro ao fazer upload do avatar para o Supabase',
-        uploadError,
-      );
+      this.logger.error('Error uploading the avatar to Supabase', uploadError);
       throw new BadRequestException(
         'Could not upload the image. Please try again.',
       );
@@ -85,8 +81,8 @@ export class AvatarService {
       data: { avatarUrl: publicUrl },
     });
 
-    // Best-effort: limpar o avatar anterior guardado no nosso bucket.
-    // Não bloqueia a resposta nem falha o pedido se der erro.
+    // Best-effort: clean up the previous avatar stored in our bucket.
+    // Does not block the response or fail the request if it errors.
     this.deleteAvatarFileIfOwned(previousUser.avatarUrl).catch((err: unknown) =>
       this.logger.warn(
         `Could not delete the old avatar: ${err instanceof Error ? err.message : String(err)}`,
@@ -96,7 +92,7 @@ export class AvatarService {
     return updatedUser;
   }
 
-  /** Remove a foto de perfil atual (volta às iniciais no frontend). */
+  /** Removes the current profile photo (back to initials in the frontend). */
   async removeAvatar(userId: string): Promise<User> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -113,8 +109,8 @@ export class AvatarService {
   async deleteAvatarFileIfOwned(avatarUrl: string | null) {
     if (!avatarUrl) return;
 
-    // Só apagamos ficheiros que vivem no NOSSO bucket (evita tentar apagar
-    // avatars vindos do Google/Discord/GitHub, que são URLs externas).
+    // We only delete files that live in OUR bucket (avoids trying to delete avatars
+    // coming from Google/Discord/GitHub, which are external URLs).
     const marker = `/storage/v1/object/public/${AVATAR_BUCKET}/`;
     const markerIndex = avatarUrl.indexOf(marker);
     if (markerIndex === -1) return;

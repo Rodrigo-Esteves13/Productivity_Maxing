@@ -19,12 +19,12 @@ function newId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-// Modelos de task, so neste browser e separados por conta (mesmo padrao dos
-// outros prefs em localStorage). Guardar com um nome que ja existe substitui esse modelo.
+// Task templates, only in this browser and separated per account (same pattern as the
+// other prefs in localStorage). Saving with an existing name replaces that template.
 export function useTaskTemplates() {
   const [templates, setTemplates] = usePersistedState(accountStorageKey(ACCOUNT_SCOPED_KEYS.taskTemplates), CODEC);
 
-  // Devolve false quando nao gravou (nome vazio ou ja ha MAX_TASK_TEMPLATES).
+  // Returns false when it did not save (empty name or already MAX_TASK_TEMPLATES).
   const saveTemplate = useCallback(
     (draft: Omit<TaskTemplate, 'id'>): boolean => {
       const name = draft.name.trim().slice(0, MAX_TEMPLATE_NAME_LENGTH);
@@ -45,7 +45,7 @@ export function useTaskTemplates() {
     setTemplates((prev) => prev.filter((t) => t.id !== id));
   }, [setTemplates]);
 
-  // Modelo com este nome (sem maiusculas), para pedir confirmacao antes de o substituir.
+  // Template with this name (case-insensitive), to ask for confirmation before replacing it.
   const findByName = useCallback(
     (name: string): TaskTemplate | undefined => {
       const wanted = name.trim().toLowerCase();
@@ -54,7 +54,7 @@ export function useTaskTemplates() {
     [templates],
   );
 
-  // Repoe um modelo apagado (Anular), com o mesmo id.
+  // Restores a deleted template (Undo), with the same id.
   const restoreTemplate = useCallback((template: TaskTemplate) => {
     setTemplates((prev) =>
       prev.some((t) => t.id === template.id) || prev.length >= MAX_TASK_TEMPLATES
@@ -63,7 +63,7 @@ export function useTaskTemplates() {
     );
   }, [setTemplates]);
 
-  // Devolve false se o nome ficar vazio ou ja for de outro modelo.
+  // Returns false if the name ends up empty or already belongs to another template.
   const renameTemplate = useCallback(
     (id: string, rawName: string): boolean => {
       const name = rawName.trim().slice(0, MAX_TEMPLATE_NAME_LENGTH);

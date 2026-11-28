@@ -50,10 +50,10 @@ export class GradeProjectionService {
   ) {}
 
   /**
-   * Projeta a nota das tasks com peso que ainda estão por fazer, a partir
-   * da relação entre tempo de estudo e nota nas que já concluíste. Só
-   * projeta quando essa relação existe nos teus dados (ver
-   * grade-projection.util.ts); caso contrário diz porquê.
+   * Projects the grade of weighted tasks still to be done, from
+   * the relationship between study time and grade in those you already completed.
+   * Only projects when that relationship exists in your data (see
+   * grade-projection.util.ts); otherwise it says why.
    */
   async project(userId: string): Promise<GradeProjectionResult> {
     const [history, pending] = await Promise.all([
@@ -78,8 +78,8 @@ export class GradeProjectionService {
 
     const roundedIds = await this.interimRoundedTaskIds(userId, history);
 
-    // Estudo de cada task avaliada: sessoes dela + sessoes da cadeira antes
-    // do prazo (ver session-attribution.util.ts), ou o tempo lembrado.
+    // Study of each graded task: its own sessions + course sessions before
+    // the deadline (see session-attribution.util.ts), or the remembered time.
     const overallSamples: GradeSample[] = [];
     const samplesByArea = new Map<string, GradeSample[]>();
     const withoutStudy: GradedTaskHistory[] = [];
@@ -108,8 +108,8 @@ export class GradeProjectionService {
     }
 
     const overallOutcome = fitGradeModel(overallSamples, MIN_SAMPLES_OVERALL);
-    // So as que o modelo usa de facto: "tens 7" com 2 descartadas (menos de
-    // 10 minutos, sessao esquecida ligada) dizia que ja chegava sem chegar.
+    // Only the ones the model actually uses: "you have 7" with 2 discarded (under
+    // 10 minutes, forgotten running session) said it was enough when it was not.
     const trainingSamples = cleanSamples(overallSamples).length;
 
     const backfillCandidates = this.toBackfillCandidates(
@@ -151,9 +151,9 @@ export class GradeProjectionService {
   }
 
   /**
-   * Tasks avaliadas cujo programa arredonda as notas intercalares
-   * (roundInterimGrades): o modelo aprende com a nota que conta (15.5 -> 16).
-   * As notas-alvo e as projecoes nunca sao arredondadas.
+   * Graded tasks whose program rounds interim grades
+   * (roundInterimGrades): the model learns from the grade that counts (15.5 -> 16).
+   * Target grades and projections are never rounded.
    */
   private async interimRoundedTaskIds(
     userId: string,

@@ -34,7 +34,7 @@ import type {
 } from './study-plan.types';
 
 const DEFAULT_SCALE_TEXT = '0-20';
-// Casas decimais dos pontos de nota devolvidos (0,1 chega para a pessoa).
+// Decimal places of the grade points returned (0.1 is enough for the person).
 const GRADE_POINT_DECIMALS = 2;
 
 @Injectable()
@@ -42,9 +42,9 @@ export class FocusEffectService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Mede se, nas tasks ja avaliadas, mais foco nas sessoes foi acompanhado
-   * de melhor nota (a tempo de estudo igual). So devolve um efeito quando
-   * os dados o sustentam; senao diz porque nao.
+   * Measures whether, in already graded tasks, more focus in the sessions came
+   * with a better grade (at equal study time). Only returns an effect when
+   * the data supports it; otherwise it says why not.
    */
   async compute(userId: string): Promise<FocusEffectResult> {
     const interestRows = await this.prisma.areaInterest.findMany({
@@ -80,10 +80,10 @@ export class FocusEffectService {
           ratedFocusMinutes += minutes * session.focusRating;
         }
       }
-      // Sem sessoes nenhumas (so tempo lembrado, ou nada): nao ha foco para
-      // medir, mas tambem nao e "faltou classificar".
+      // No sessions at all (only remembered time, or nothing): there is no focus to
+      // measure, but it is not "missing rating" either.
       if (totalMinutes <= 0) continue;
-      // Ordenadas da mais recente: a primeira com sessoes dita a escala.
+      // Sorted from the most recent: the first one with sessions dictates the scale.
       latestScale ??= scale;
 
       if (ratedMinutes / totalMinutes < MIN_RATED_SHARE) {
@@ -136,7 +136,7 @@ export class FocusEffectService {
     };
   }
 
-  /** Foco medio e nota media por semana (ultimas semanas), para o grafico. */
+  /** Average focus and average grade per week (last weeks), for the chart. */
   async trend(userId: string): Promise<FocusTrendResult> {
     const today = getLisbonNow().today;
     const from = trendWindowStart(today);
@@ -189,8 +189,8 @@ export class FocusEffectService {
   }
 
   /**
-   * Uma bolinha por task avaliada: foco medio das sessoes que lhe pertencem
-   * (as mesmas que o modelo usa) contra a nota.
+   * One dot per graded task: average focus of the sessions belonging to it
+   * (the same ones the model uses) against the grade.
    */
   async scatter(userId: string): Promise<FocusScatterResult> {
     const history = await loadGradedHistory(this.prisma, userId, {

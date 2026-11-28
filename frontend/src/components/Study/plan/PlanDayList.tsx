@@ -21,14 +21,14 @@ function groupByDay(suggestions: StudyPlanSuggestion[]): Map<string, StudyPlanSu
   return byDay;
 }
 
-// Um dia de cada vez, escolhido nos separadores: com os 7 dias todos
-// abertos a coluna do plano nunca mais acabava.
+// One day at a time, chosen in the tabs: with all 7 days
+// open the plan column never ended.
 export default function PlanDayList({ suggestions, days, dailyLimitMinutes }: PlanDayListProps) {
   const { t } = useI18n();
   const byDay = groupByDay(suggestions);
   const visibleDays = days.filter((d) => byDay.has(d.date));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  // Sem escolha (ou o dia escolhido saiu do plano ao recalcular): o primeiro.
+  // No choice (or the chosen day left the plan on recalculation): the first.
   const day = visibleDays.find((d) => d.date === selectedDate) ?? visibleDays[0];
   if (!day) return null;
 
@@ -49,7 +49,7 @@ export default function PlanDayList({ suggestions, days, dailyLimitMinutes }: Pl
       </h3>
       <TabBar items={tabs} value={day.date} onChange={setSelectedDate} label={t('ui.dayByDay')} className="mb-3" />
       <div role="tabpanel" aria-label={formatDayLabel(day.date)}>
-        {/* A data ja esta no separador ativo: aqui so os totais do dia. */}
+        {/* The date is already in the active tab: here only the day totals. */}
         <div className="mb-1.5">
           <p className="text-xs text-neutral-500">
             {t('ui.planStudyDuration', { duration: formatDuration(day.studyMinutes) })}

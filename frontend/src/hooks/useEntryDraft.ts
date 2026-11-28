@@ -3,9 +3,9 @@ import type { NotebookEntry, NotebookEntryType, NotebookTable, UsefulLink } from
 import { DEFAULT_VIEW_HEIGHT, GROW_STEP, MAX_VIEW_HEIGHT } from '../components/Notebook/canvas/canvasConstants';
 import { createEmptyTable, toDateInputValue } from '../components/Notebook/entry/notebookEntryConfig';
 
-// Rascunho editavel de uma entrada do Notebook: os campos simples (titulo,
-// tipo, data, texto, tabelas, links, altura do canvas). O canvas em si
-// (tracos, formas...) tem os seus proprios hooks.
+// Editable draft of a Notebook entry: the simple fields (title, type, date,
+// text, tables, links, canvas height). The canvas itself (strokes,
+// shapes...) has its own hooks.
 export function useEntryDraft(entry: NotebookEntry) {
   const [title, setTitle] = useState(entry.title);
   const [entryType, setEntryType] = useState<NotebookEntryType>(entry.entryType);
@@ -17,11 +17,11 @@ export function useEntryDraft(entry: NotebookEntry) {
   const [canvasHeight, setCanvasHeight] = useState<number>(entry.canvasHeight ?? DEFAULT_VIEW_HEIGHT);
   const [privateFromFriends, setPrivateFromFriends] = useState(entry.privateFromFriends ?? false);
 
-  // Trocar de entrada (outro item da lista) tem de repor o editor inteiro -
-  // sem isto os campos da entrada anterior "vazavam" para a seguinte.
-  // Depende SO do id: com auto save o servidor devolve a entrada gravada, e
-  // repor o rascunho a partir dela apagaria o que o utilizador escreveu
-  // entretanto.
+  // Switching entry (another list item) must reset the whole editor - without
+  // this the fields of the previous entry "leaked" into the next one.
+  // Depends ONLY on the id: with auto save the server returns the saved entry,
+  // and resetting the draft from it would erase what the user typed in the
+  // meantime.
   useEffect(() => {
     setTitle(entry.title);
     setEntryType(entry.entryType);

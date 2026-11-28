@@ -9,17 +9,17 @@ import { hasFirmDate } from '../../lib/taskReadiness';
 import { suggestLighterDay } from '../../lib/lighterDay';
 
 interface DayLoadHintProps {
-  // "YYYY-MM-DD" escolhido no formulario.
+  // "YYYY-MM-DD" chosen in the form.
   date: string;
   tasks: Task[];
-  // A propria task em edicao nao conta para a carga.
+  // The task being edited does not count toward the load.
   excludeTaskId?: string;
-  // Se vier, oferece mover a data para um dia mais livre.
+  // If provided, offers to move the date to a freer day.
   onPickDate?: (date: string) => void;
 }
 
-// Tasks sem hora ficam a meia-noite UTC (o dia e o do ISO); com hora usa-se o
-// dia local, igual ao TaskEditForm.
+// Tasks without a time sit at UTC midnight (the day is the ISO one); with a time the
+// local day is used, same as TaskEditForm.
 function dayKeyOf(task: Task): string {
   const d = new Date(task.date);
   const isDateOnly = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
@@ -37,15 +37,15 @@ function formatHours(minutes: number): string {
   return `${hours}h`;
 }
 
-// Aviso ao escolher a data: esse dia, ou os 7 dias a partir dele, ja estao
-// carregados? Mesmo criterio do OverloadAlertCard (contagem de tasks por
-// fazer), so frontend, sobre as tasks que a pagina ja tem.
+// Warning when picking the date: is that day, or the 7 days from it, already
+// loaded? Same criterion as OverloadAlertCard (count of pending
+// tasks), frontend only, over the tasks the page already has.
 export default function DayLoadHint({ date, tasks, excludeTaskId, onPickDate }: DayLoadHintProps) {
   const { t, lang } = useI18n();
   const load = useMemo(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
     const start = dayIndex(date);
-    // So prazos reais pesam no dia (um palpite nao enche a semana).
+    // Only real deadlines weigh on the day (a guess does not fill the week).
     const pending = tasks.filter(
       (t) => t.progressStatus !== 'COMPLETED' && t.id !== excludeTaskId && hasFirmDate(t),
     );
@@ -63,7 +63,7 @@ export default function DayLoadHint({ date, tasks, excludeTaskId, onPickDate }: 
 
   if (!load) return null;
 
-  // +1 porque a task que se esta a criar tambem entra na janela.
+  // +1 because the task being created also enters the window.
   const heavyWeek = load.inWindow.length + 1 >= OVERLOAD_THRESHOLD;
   const busyDay = load.sameDay.length >= 2;
   if (!heavyWeek && !busyDay) return null;

@@ -30,7 +30,7 @@ export class UpdateBloodDonationDto {
   @IsEnum(BloodDonationType)
   type?: BloodDonationType;
 
-  // Texto vazio apaga o campo (null); omitido deixa como esta.
+  // Empty text clears the field (null); omitted leaves it as is.
   @ApiPropertyOptional({ example: 'IPST Porto' })
   @IsOptional()
   @IsString()

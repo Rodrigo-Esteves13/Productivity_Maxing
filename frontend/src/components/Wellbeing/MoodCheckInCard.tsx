@@ -13,10 +13,10 @@ import MoodMiniCalendar from './MoodMiniCalendar';
 import { useI18n } from '../../i18n/useI18n';
 
 const MAX_NOTE_LENGTH = 500;
-// Meio-dia UTC do dia (AAAA-MM-DD), para o rotulo mostrar sempre esse dia.
+// UTC noon of the day (AAAA-MM-DD), so the label always shows that day.
 const NOON_UTC_SUFFIX = 'T12:00:00Z';
 
-// Campos do formulario de um dia; o rascunho guarda-se por dia (U-B13).
+// Form fields of a day; the draft is saved per day (U-B13).
 interface MoodForm {
   value: number | null;
   energy: number | null;
@@ -28,12 +28,13 @@ interface MoodCheckInCardProps {
   mood: ReturnType<typeof useMoodToday>;
 }
 
-// Check-in diario: humor (obrigatorio), energia e stress (opcionais), nota.
+// Daily check-in: mood (required), energy and stress (optional), note.
 export default function MoodCheckInCard({ mood }: MoodCheckInCardProps) {
   const { t, lang } = useI18n();
   const { notify, confirm } = useFeedback();
-  // Rascunhos por dia: trocar de dia com as setas nao descarta o que foi
-  // escrito. Sem rascunho, o formulario mostra o registo gravado desse dia.
+  // Drafts per day: switching days with the arrows does not discard what
+  // was written. Without a draft, the form shows the saved record of that
+  // day.
   const [drafts, setDrafts] = useState<Record<string, MoodForm>>({});
   const saved: MoodForm = {
     value: mood.log?.mood ?? null,
@@ -80,7 +81,7 @@ export default function MoodCheckInCard({ mood }: MoodCheckInCardProps) {
       <CardHeading className="mb-1">
         {t(mood.dayOffset === 0 ? 'wellbeing.mood.title' : 'wellbeing.mood.titlePast')}
       </CardHeading>
-      {/* Setas para ir a um dia que passou e registar o humor em falta. */}
+      {/* Arrows to go to a past day and record the missing mood. */}
       <div className="mb-2 flex items-center gap-1">
         <IconButton
           label={t('wellbeing.meds.prevDay')}

@@ -16,11 +16,10 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { CommuteMode } from '@prisma/client';
 import { MUTABLE_PUSH_KEYS } from '../../push/push-messages';
 
-// Usado por PATCH /auth/me. De propósito só tem campos de texto/número
-// simples: o avatar tem o seu próprio endpoint (POST /auth/me/avatar)
-// porque é um upload de ficheiro, não um campo de texto, assim nunca se
-// aceita um avatarUrl arbitrário vindo do cliente, só o que o próprio
-// Supabase Storage devolve.
+// Used by PATCH /auth/me. It deliberately only has simple text/number fields: the
+// avatar has its own endpoint (POST /auth/me/avatar) because it is a file upload,
+// not a text field, so an arbitrary avatarUrl coming from the client is never
+// accepted, only what Supabase Storage itself returns.
 export class UpdateProfileDto {
   @ApiPropertyOptional({ example: 'Rodrigo Esteves' })
   @IsOptional()
@@ -29,11 +28,10 @@ export class UpdateProfileDto {
   @MaxLength(80)
   name?: string;
 
-  // Horário/plano de estudo (Fase 6) - ver comentário completo em
-  // User.commuteMinutes no schema.prisma. homeAddress/campusAddress
-  // também podem ser gravados diretamente aqui (edição manual), embora o
-  // caminho normal para os três juntos seja POST /schedule/commute/
-  // estimate.
+  // Schedule/study plan (Phase 6) - see the full comment on User.commuteMinutes in
+  // schema.prisma. homeAddress/campusAddress can also be saved directly here (manual
+  // edit), although the normal path for all three together is
+  // POST /schedule/commute/estimate.
   @ApiPropertyOptional({
     example: 25,
     description:
@@ -45,9 +43,9 @@ export class UpdateProfileDto {
   @Max(300)
   commuteMinutes?: number | null;
 
-  // Nem todo o estudante tem carro - guardado separadamente para o
-  // CommuteSettingsCard lembrar a escolha mesmo quando o commute é
-  // editado à mão (sem passar pelo botão "Calculate automatically").
+  // Not every student has a car - stored separately so that CommuteSettingsCard
+  // remembers the choice even when the commute is edited by hand (without going
+  // through the "Calculate automatically" button).
   @ApiPropertyOptional({ enum: CommuteMode, example: CommuteMode.TRANSIT })
   @IsOptional()
   @IsEnum(CommuteMode)
@@ -65,11 +63,10 @@ export class UpdateProfileDto {
   @MaxLength(300)
   campusAddress?: string | null;
 
-  // Minutos desde a meia-noite (hora de Lisboa). Só fazem efeito quando
-  // os dois são enviados juntos - ver comentário em
-  // User.quietHoursStart/quietHoursEnd no schema.prisma. Nestes cinco
-  // campos opcionais (deslocação, moradas, quiet hours), `null` limpa o
-  // valor guardado (@IsOptional deixa passar null e undefined).
+  // Minutes since midnight (Lisbon time). They only take effect when both are sent
+  // together - see the comment on User.quietHoursStart/quietHoursEnd in
+  // schema.prisma. In these five optional fields (commute, addresses, quiet hours),
+  // `null` clears the stored value (@IsOptional lets null and undefined through).
   @ApiPropertyOptional({
     example: 1380,
     description:

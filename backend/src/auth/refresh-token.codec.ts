@@ -1,19 +1,19 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
-// Formato do refresh token: "<sessionId>.<nonce>.<mac>"
-// - sessionId: id da UserSession (a "familia" de tokens do dispositivo).
-// - nonce: 32 bytes aleatorios (a entropia que torna o token imprevisivel).
-// - mac: HMAC-SHA256 de "<sessionId>.<nonce>" com uma chave do servidor.
+// Refresh token format: "<sessionId>.<nonce>.<mac>"
+// - sessionId: id of the UserSession (the device token "family").
+// - nonce: 32 random bytes (the entropy that makes the token unpredictable).
+// - mac: HMAC-SHA256 of "<sessionId>.<nonce>" with a server key.
 //
-// A BD guarda so o SHA-256 do token atual. O mac serve para a deteccao de
-// reutilizacao: um token com mac valido para uma sessao, mas que ja nao e o
-// atual, so pode ser um token que o servidor emitiu antes para essa sessao
-// (ja rodado). Sem o mac, qualquer pessoa que soubesse o id de uma sessao
-// conseguia forjar "um token antigo" e revoga-la.
+// The DB stores only the SHA-256 of the current token. The mac serves reuse
+// detection: a token with a valid mac for a session, but which is no longer the
+// current one, can only be a token the server issued earlier for that session
+// (already rotated). Without the mac, anyone who knew a session id could forge "an
+// old token" and revoke it.
 const SEPARATOR = '.';
 const NONCE_BYTES = 32;
-// Separacao de dominio: a chave do mac deriva do JWT_SECRET mas nunca e igual
-// a ele (um mac nunca vale como assinatura de JWT, nem o contrario).
+// Domain separation: the mac key derives from JWT_SECRET but is never equal to it
+// (a mac never counts as a JWT signature, nor the other way round).
 const MAC_KEY_LABEL = 'pmaxing/refresh-token-mac/v1';
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,7 +34,7 @@ export class RefreshTokenCodec {
     this.macKey = createHmac('sha256', secret).update(MAC_KEY_LABEL).digest();
   }
 
-  /** SHA-256 (hex) do token, o unico valor que vai para a BD. */
+  /** SHA-256 (hex) of the token, the only value that goes to the DB. */
   static hash(token: string): string {
     return createHash('sha256').update(token).digest('hex');
   }
@@ -47,9 +47,8 @@ export class RefreshTokenCodec {
   }
 
   /**
-   * Id da sessao a que o token pertence, so se o mac bater certo (o token foi
-   * mesmo emitido por este servidor). null para qualquer valor mal formado
-   * ou forjado.
+   * Id of the session the token belongs to, only if the mac matches (the token
+   * was really issued by this server). null for any malformed or forged value.
    */
   parse(token: string | undefined | null): string | null {
     if (!token || typeof token !== 'string') return null;

@@ -6,8 +6,8 @@ import { useCalendarStatus } from './useCalendarStatus';
 
 type ReviewPhase = 'closed' | 'review' | 'syncing' | 'done' | 'error';
 
-// Várias alterações seguidas (ex: criar um local e logo a seguir 3 turnos)
-// pedem um único modal, calculado sobre o estado final.
+// Several changes in a row (e.g. creating a location and right after 3
+// shifts) request a single modal, computed over the final state.
 const DEBOUNCE_MS = 700;
 
 export function useCalendarSyncReview() {
@@ -16,9 +16,9 @@ export function useCalendarSyncReview() {
   const [preview, setPreview] = useState<SchedulePreview | null>(null);
   const [result, setResult] = useState<ScheduleSyncResult | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Se o modal já está aberto, novos pedidos não o devem fechar nem trocar
-  // o que a pessoa está a ler. Sincronizado num efeito (não no render) para o
-  // React Compiler poder otimizar o hook.
+  // If the modal is already open, new requests must not close it or swap
+  // what the person is reading. Synced in an effect (not during render) so
+  // React Compiler can optimize the hook.
   const phaseRef = useRef<ReviewPhase>('closed');
   useEffect(() => {
     phaseRef.current = phase;
@@ -34,14 +34,14 @@ export function useCalendarSyncReview() {
       setResult(null);
       setPhase('review');
     } catch {
-      // Falhar em silêncio quando foi automático (não há nada de útil a
-      // dizer a quem só mudou um turno); só o botão manual mostra erro.
+      // Fail silently when it was automatic (there is nothing useful to say to
+      // someone who only changed a shift); only the manual button shows an error.
       if (force) setPhase('error');
     }
   }, []);
 
   useEffect(() => {
-    // Sem Google Calendar ligado não há nada a rever.
+    // Without Google Calendar connected there is nothing to review.
     if (!connected) return;
 
     const unsubscribe = bus.on('calendar:syncReview', ({ force }) => {
@@ -64,7 +64,7 @@ export function useCalendarSyncReview() {
     }
   }, []);
 
-  // "Deny": fecha sem escrever nada no calendário.
+  // "Deny": closes without writing anything to the calendar.
   const deny = useCallback(() => {
     setPhase('closed');
     setPreview(null);

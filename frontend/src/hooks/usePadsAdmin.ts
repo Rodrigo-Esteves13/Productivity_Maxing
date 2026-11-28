@@ -5,7 +5,7 @@ import { useFetch } from './useFetch';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Se a pagina pedida ficou para la do fim (apagou-se o ultimo item), recua.
+// If the requested page is past the end (the last item was deleted), goes back.
 function useStepBack(
   data: { total: number; items: unknown[] } | null,
   skip: number,
@@ -18,7 +18,7 @@ function useStepBack(
   }, [data, skip, setSkip]);
 }
 
-// Listas de moderacao de pads: pesquisa e paginas no servidor.
+// Pad moderation lists: search and pages on the server.
 export function usePadsAdmin() {
   const [query, setQuery] = useState('');
   const search = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
@@ -50,7 +50,7 @@ export function usePadsAdmin() {
     pads,
     blocked,
     query,
-    // Pesquisar volta sempre a primeira pagina.
+    // Searching always goes back to the first page.
     setQuery: (value: string) => {
       setQuery(value);
       setSkip(0);

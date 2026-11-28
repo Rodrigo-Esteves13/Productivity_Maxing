@@ -14,22 +14,22 @@ import ShareRequestList from './share/ShareRequestList';
 
 interface NotebookEntryShareProps {
   share: UseEntryShareResult;
-  // Titulo/notas atuais do rascunho, para mostrar o que cada proposta muda.
+  // Current title/notes of the draft, to show what each proposal changes.
   currentTitle: string;
   currentText: string;
 }
 
-// Apresentacional: o estado vive em useEntryShare (chamado no wrapper do
-// editor) para o painel sobreviver a trocar entre leitura e edicao.
-// Partilhar nao depende de estar em modo edicao nem de gravar nada, e uma
-// acao a parte sobre a entrada ja guardada.
+// Presentational: the state lives in useEntryShare (called in the editor
+// wrapper) so the panel survives switching between read and edit.
+// Sharing does not depend on being in edit mode or saving anything, it is a
+// separate action on the already saved entry.
 export default function NotebookEntryShare({ share, currentTitle, currentText }: NotebookEntryShareProps) {
   const { t } = useI18n();
   const {
     isOpen, token, visibility, isLoading, error, pendingCount, proposals, decidingProposalId,
     open, close, changeVisibility, decideProposal,
   } = share;
-  // Papel escolhido para cada pedido pendente, antes de aprovar.
+  // Role chosen for each pending request, before approving.
   const [pendingRoles, setPendingRoles] = useState<Record<string, ShareAccessRole>>({});
 
   const visibilityOptions: SegmentedOption<NotebookShareVisibility>[] = [
@@ -88,9 +88,9 @@ export default function NotebookEntryShare({ share, currentTitle, currentText }:
         </p>
       )}
 
-      {/* Pedidos/propostas que ficaram pendentes antes de passar a Publico
-          continuam aqui para se poderem decidir (senao o badge "waiting"
-          nunca limpava). Convidar continua so em Autorizado. */}
+      {/* Requests/proposals left pending before switching to Public
+          stay here so they can be decided (otherwise the "waiting" badge
+          never cleared). Inviting remains only in Authorized. */}
       {token && (visibility === 'AUTHORIZED' || pendingCount > 0 || proposals.length > 0) && (
         <>
           {proposals.length > 0 && (

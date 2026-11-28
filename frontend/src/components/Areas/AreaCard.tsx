@@ -15,9 +15,9 @@ interface AreaCardProps {
   onSelect: (area: Area) => void;
   onEdit: (area: Area) => void;
   onDelete: (id: string) => void;
-  // Só para oficiais: liga/desliga para o próprio utilizador.
+  // Official ones only: turns on/off for the user themselves.
   onToggleHidden?: (area: Area) => void;
-  // Modo de selecao: mostra a checkbox. Abrir os detalhes continua a funcionar.
+  // Selection mode: shows the checkbox. Opening the details keeps working.
   selectMode?: boolean;
   selected?: boolean;
   onToggleSelect?: (area: Area) => void;
@@ -27,7 +27,7 @@ const CREDITS_FRACTION_DIGITS = 1;
 const AVERAGE_FRACTION_DIGITS = 1;
 const PERCENT = 100;
 
-// Os controlos dentro do cartao nao abrem os detalhes por baixo.
+// The controls inside the card do not open the details underneath.
 const stop = (e: MouseEvent) => e.stopPropagation();
 
 export default function AreaCard({
@@ -42,7 +42,7 @@ export default function AreaCard({
   onToggleSelect,
 }: AreaCardProps) {
   const { t, lang } = useI18n();
-  // Resumo opcional (tarefas, risco, docente). Sem ele o cartao fica so com o basico.
+  // Optional summary (tasks, risk, teacher). Without it the card has only the basics.
   const { byAreaId, isLoading: overviewLoading, failed: overviewFailed, gradeMax } = useAreaOverviewContext();
   const overview = byAreaId.get(area.id);
   const canSelect = selectMode && Boolean(onToggleSelect);
@@ -50,8 +50,8 @@ export default function AreaCard({
   const average = overview?.currentAverage ?? null;
   const showAverage = average !== null && gradeMax !== null && gradeMax > 0;
 
-  // Com o rato o cartao todo responde: no modo de selecao marca-o, fora dele
-  // abre os detalhes. Para o teclado continua a haver o botao do nome.
+  // With the mouse the whole card responds: in selection mode it marks it, outside it
+  // opens the details. For the keyboard there is still the name button.
   const handleCardClick = () => {
     if (canSelect) onToggleSelect?.(area);
     else onSelect(area);
@@ -64,8 +64,8 @@ export default function AreaCard({
         selectMode && selected ? 'border-violet-500' : 'border-neutral-800 hover:border-neutral-700'
       } ${area.isHidden ? 'border-dashed' : ''}`}
     >
-      {/* Cor da cadeira como barra a esquerda (vem dos dados, por isso inline).
-          Desligada: so a barra esmorece, o texto continua legivel. */}
+      {/* Course color as a bar on the left (comes from data, hence inline).
+          Turned off: only the bar fades, the text stays readable. */}
       <span
         aria-hidden="true"
         className={`absolute inset-y-0 left-0 w-1 transition-opacity duration-[var(--duration-quick)] ease-smooth-out ${
@@ -77,7 +77,7 @@ export default function AreaCard({
       <div className="flex h-full flex-col gap-3 py-4 pl-5 pr-3">
         <div className="flex items-start gap-2">
           {canSelect && (
-            // Alvo de toque de 40px (-m-3 p-3), 44px em ecras tacteis.
+            // 40px touch target (-m-3 p-3), 44px on touch screens.
             <label onClick={stop} className="-my-3 -ml-3 -mr-1 flex shrink-0 cursor-pointer items-center p-3 pointer-coarse:p-3.5">
               <input
                 type="checkbox"
@@ -89,8 +89,8 @@ export default function AreaCard({
             </label>
           )}
           <div className="min-w-0 flex-1">
-            {/* button e nao div com onClick: com o teclado os detalhes da area
-                nao abriam de todo. */}
+            {/* button and not a div with onClick: with the keyboard the area details
+                did not open at all. */}
             <h3 className="line-clamp-2 text-base font-medium leading-snug text-white">
               <button
                 type="button"
@@ -124,7 +124,7 @@ export default function AreaCard({
                 stop(e);
                 onToggleHidden(area);
               }}
-              // before: alarga o alvo para 40px de altura (44px em ecras tacteis) sem mudar o desenho.
+              // before: enlarges the target to 40px of height (44px on touch screens) without changing the design.
               className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors duration-[var(--duration-fast)] ease-smooth-out before:absolute before:-inset-x-1.5 before:-inset-y-2.5 pointer-coarse:before:-inset-y-3 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 ${
                 area.isHidden ? 'bg-neutral-600 ring-1 ring-inset ring-neutral-500' : 'bg-violet-600'
               }`}
@@ -164,7 +164,7 @@ export default function AreaCard({
           </div>
 
           {canManage && (
-            // Com rato: aparecem ao passar ou ao focar. Em ecras de toque ficam sempre visiveis.
+            // With a mouse: they appear on hover or focus. On touch screens they are always visible.
             <div
               onClick={stop}
               className="-my-1.5 -mr-1 flex shrink-0 items-center transition-opacity duration-[var(--duration-quick)] ease-smooth-out pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"

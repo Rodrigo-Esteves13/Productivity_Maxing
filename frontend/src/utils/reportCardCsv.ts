@@ -3,13 +3,13 @@ import type { PeriodReportCard } from '../types/models';
 
 type Translate = (key: string) => string;
 
-// Valores em bruto (ponto decimal): um CSV com virgula decimal partia as colunas.
+// Raw values (decimal point): a CSV with decimal comma broke the columns.
 function cell(value: number | null): string {
   return value === null ? '' : String(value);
 }
 
-// Boletim de um periodo em CSV: cabecalho traduzido, uma linha por cadeira e
-// uma linha final com a media e os creditos do periodo.
+// Report card of a period in CSV: translated header, one line per course and
+// a final line with the average and credits of the period.
 export function reportCardToCsv(card: PeriodReportCard, t: Translate): string {
   const header = [
     t('reportCard.course'),

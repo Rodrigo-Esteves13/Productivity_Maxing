@@ -13,28 +13,28 @@ import { useAreasPage } from './useAreasPage';
 const SELECT_PARAM = 'select';
 const SELECT_PARAM_ON = '1';
 
-// Estado da pagina Areas: dados e acoes (useAreasPage) mais a lista que se ve.
+// State of the Areas page: data and actions (useAreasPage) plus the visible list.
 export function useAreasView() {
   const { t, lang } = useI18n();
   useDocumentTitle(t('nav.areas'));
   const page = useAreasPage();
   const { areas, search, filter, sort, selectMode, selectedIds, startSelecting } = page;
 
-  // Atalho da paleta de comandos (/areas?select=1): abre ja em modo de selecao.
+  // Command palette shortcut (/areas?select=1): opens already in selection mode.
   const [searchParams, setSearchParams] = useSearchParams();
   const wantsSelect = searchParams.get(SELECT_PARAM) === SELECT_PARAM_ON;
   useEffect(() => {
     if (!wantsSelect) return;
     startSelecting();
     setSearchParams({}, { replace: true });
-    // startSelecting e estavel o suficiente: so interessa reagir ao parametro.
+    // startSelecting is stable enough: only reacting to the parameter matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsSelect]);
 
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [isOfficialCollapsed, setIsOfficialCollapsed] = useState(false);
 
-  // Resumo opcional (tarefas, risco, docentes): as areas aparecem primeiro.
+  // Optional summary (tasks, risk, teachers): the areas appear first.
   const { byAreaId, isLoading: overviewLoading, failed: overviewFailed } = useAreaOverview();
   const { activeProgram, isViewingAllPrograms } = useAcademic();
   const gradeMax = activeProgram && !isViewingAllPrograms ? scaleMax(activeProgram.gradeScale) : null;
@@ -48,8 +48,8 @@ export function useAreasView() {
   );
   const summary = useMemo(() => summarizeAreas(areas, byAreaId), [areas, byAreaId]);
 
-  // Arrastar so na ordem manual e fora do modo de selecao. A troca usa a
-  // ordem completa, por isso funciona mesmo com a lista filtrada.
+  // Drag only in manual order and outside selection mode. The swap uses the
+  // full order, so it works even with the list filtered.
   const canReorder = sort === 'manual' && !selectMode;
   const reorder = (draggedId: string, targetId: string) =>
     moveArea(ordered.map((a) => a.id), draggedId, targetId);

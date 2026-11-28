@@ -8,8 +8,8 @@ import type {
   RiskReasonCode,
 } from './approval-rules.types';
 
-// Regras estilo ISMAI (0-20, passa com 10 arredondado, min 6, max 1 abaixo
-// de 8) mas sem pistas, para isolar a avaliacao continua.
+// ISMAI-style rules (0-20, passes with 10 rounded, min 6, max 1 below 8)
+// but without hints, to isolate continuous assessment.
 const STRICT_RULES: ApprovalRules = {
   presetKey: null,
   scaleMin: 0,
@@ -23,7 +23,7 @@ const STRICT_RULES: ApprovalRules = {
   hasResitTrack: false,
 };
 
-// Generico: sem regras opcionais, sem pistas.
+// Generic: no optional rules, no hints.
 const GENERIC_RULES: ApprovalRules = {
   presetKey: 'generic',
   scaleMin: 0,
@@ -78,24 +78,24 @@ describe('applyRounding', () => {
     expect(applyRounding(9.4, STRICT_RULES)).toBe(9);
   });
 
-  it('tolera erro de virgula flutuante logo abaixo de .5', () => {
+  it('tolerates floating-point error just below .5', () => {
     expect(applyRounding(9.499999999999998, STRICT_RULES)).toBe(10);
     expect(applyRounding((9.1 + 9.7 + 9.7) / 3, STRICT_RULES)).toBe(10);
   });
 
-  it('NONE devolve o valor tal como esta', () => {
+  it('NONE returns the value as is', () => {
     expect(applyRounding(9.49, { ...STRICT_RULES, rounding: 'NONE' })).toBe(
       9.49,
     );
   });
 });
 
-describe('computeCourseRisk: sem dados', () => {
-  it('sem componentes devolve null', () => {
+describe('computeCourseRisk: no data', () => {
+  it('without components returns null', () => {
     expect(computeCourseRisk(input())).toBeNull();
   });
 
-  it('componentes sem nota devolvem null mesmo com outros sinais', () => {
+  it('components without a grade return null even with other signals', () => {
     expect(
       computeCourseRisk(
         input({
@@ -116,15 +116,15 @@ describe('computeCourseRisk: sem dados', () => {
     ).toBeNull();
   });
 
-  it('nota so em componentes sem peso devolve null', () => {
+  it('a grade only in components without weight returns null', () => {
     expect(
       computeCourseRisk(input({ components: [comp(0, 12), comp(100, null)] })),
     ).toBeNull();
   });
 });
 
-describe('computeCourseRisk: exemplo trabalhado (6 em 70%, falta 30%)', () => {
-  it('sem exame nem recurso: risco extremo com HIGH_NEED', () => {
+describe('computeCourseRisk: worked example (6 on 70%, 30% missing)', () => {
+  it('no exam or resit: extreme risk with HIGH_NEED', () => {
     const r = risk({ components: [comp(70, 6, 'Teste'), comp(30, null)] });
     // (9.5 * 100 - 6 * 70) / 30 = 17.67
     expect(r.neededOnRemaining).toBe(17.7);
@@ -134,7 +134,7 @@ describe('computeCourseRisk: exemplo trabalhado (6 em 70%, falta 30%)', () => {
     expect(r.currentAverage).toBe(6);
     expect(r.gradedWeightPct).toBe(70);
     expect(r.remainingWeightPct).toBe(30);
-    // 6 com minimo 6 nao e violacao.
+    // 6 with a minimum of 6 is not a violation.
     expect(codes(r)).not.toContain('COMPONENT_BELOW_MIN');
     expect(codes(r)[0]).toBe('HIGH_NEED_ON_REMAINING');
     expect(reason(r, 'HIGH_NEED_ON_REMAINING')?.params).toEqual({
@@ -147,10 +147,10 @@ describe('computeCourseRisk: exemplo trabalhado (6 em 70%, falta 30%)', () => {
     });
   });
 
-  it('com exame e recurso (preset ISMAI): continua extreme pelas notas', () => {
-    // Requisito: 6 em 70% com 30% por avaliar e risco extremo mesmo com
-    // exame e recurso. O teto da prova unica nao limita um necessario de
-    // 17.7/20 com media mostrada de 6.
+  it('with exam and resit (ISMAI preset): still extreme because of the grades', () => {
+    // Requirement: 6 on 70% with 30% still to assess is extreme risk even with
+    // exam and resit. The single test ceiling does not limit a needed grade of
+    // 17.7/20 with a shown average of 6.
     const r = risk({
       rules: presetRules('pt-PT-ismai'),
       components: [comp(70, 6), comp(30, null)],
@@ -162,26 +162,26 @@ describe('computeCourseRisk: exemplo trabalhado (6 em 70%, falta 30%)', () => {
     expect(codes(r)[0]).toBe('HIGH_NEED_ON_REMAINING');
   });
 
-  it('usa a nota crua de passagem (9.5) no necessario', () => {
+  it('uses the raw pass mark (9.5) in the needed grade', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(50, 10), comp(50, null)],
     });
     // (9.5 - 5) / 0.5 = 9
     expect(r.neededOnRemaining).toBe(9);
-    // No limiar de medium ha sempre uma razao a explicar.
+    // At the medium threshold there is always a reason that explains it.
     expect(r.level === 'low' || r.reasons.length > 0).toBe(true);
   });
 
-  it('boa media com muito por fazer e risco baixo', () => {
+  it('good average with much left to do is low risk', () => {
     const r = risk({ components: [comp(40, 15), comp(60, null)] });
     expect(r.level).toBe('low');
-    // So o risco residual do que falta avaliar, nunca uma causa concreta.
+    // Only the residual risk of what is left to assess, never a concrete cause.
     expect(codes(r)).toEqual(['REMAINING_UNCERTAINTY']);
   });
 });
 
-describe('computeCourseRisk: fronteira de arredondamento na nota final', () => {
+describe('computeCourseRisk: rounding boundary of the final grade', () => {
   it('9.4 final chumba (arredonda a 9)', () => {
     const r = risk({
       rules: GENERIC_RULES,
@@ -208,7 +208,7 @@ describe('computeCourseRisk: fronteira de arredondamento na nota final', () => {
     expect(r.reasons).toEqual([]);
   });
 
-  it('media 9.4999999 por virgula flutuante passa', () => {
+  it('an average of 9.4999999 due to floating point passes', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(100 / 3, 9.1), comp(100 / 3, 9.7), comp(100 / 3, 9.7)],
@@ -217,7 +217,7 @@ describe('computeCourseRisk: fronteira de arredondamento na nota final', () => {
     expect(r.remainingWeightPct).toBe(0);
   });
 
-  it('cadeira ja aprovada ignora estudo e adiamentos mas nao faltas', () => {
+  it('an already passed course ignores study and postponements but not absences', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(100, 14)],
@@ -233,7 +233,7 @@ describe('computeCourseRisk: fronteira de arredondamento na nota final', () => {
 });
 
 describe('computeCourseRisk: regras duras', () => {
-  it('componente de 5.9 com minimo 6 dispara COMPONENT_BELOW_MIN', () => {
+  it('a 5.9 component with minimum 6 triggers COMPONENT_BELOW_MIN', () => {
     const r = risk({
       components: [comp(30, 5.9, 'Mini-teste'), comp(70, null)],
     });
@@ -243,19 +243,19 @@ describe('computeCourseRisk: regras duras', () => {
       grade: 5.9,
       min: 6,
     });
-    // Sem exame nem recurso a continua decidida e chumbo.
+    // Without exam or resit the decided continuous assessment is a failure.
     expect(r.level).toBe('extreme');
     expect(r.neededOnRemaining).toBeNull();
   });
 
-  it('componente de 6.0 nao dispara COMPONENT_BELOW_MIN', () => {
+  it('a 6.0 component does not trigger COMPONENT_BELOW_MIN', () => {
     const r = risk({ components: [comp(30, 6), comp(70, null)] });
     expect(codes(r)).not.toContain('COMPONENT_BELOW_MIN');
     expect(r.track).toBe('CONTINUOUS');
     expect(r.neededOnRemaining).not.toBeNull();
   });
 
-  it('dois componentes abaixo de 8 disparam TOO_MANY_BELOW_SECOND_THRESHOLD', () => {
+  it('two components below 8 trigger TOO_MANY_BELOW_SECOND_THRESHOLD', () => {
     const r = risk({
       components: [comp(25, 7), comp(25, 7.5), comp(50, null)],
     });
@@ -268,7 +268,7 @@ describe('computeCourseRisk: regras duras', () => {
     expect(r.level).toBe('extreme');
   });
 
-  it('exatamente um abaixo de 8 nao dispara', () => {
+  it('exactly one below 8 does not trigger', () => {
     const r = risk({
       components: [comp(25, 7), comp(25, 12), comp(50, null)],
     });
@@ -276,19 +276,19 @@ describe('computeCourseRisk: regras duras', () => {
     expect(r.track).toBe('CONTINUOUS');
   });
 
-  it('quota abaixo de 8 cheia: o que falta tem de chegar a 8', () => {
+  it('quota below 8 full: what is left must reach 8', () => {
     const r = risk({ components: [comp(50, 7), comp(50, null)] });
-    // (9.5 - 3.5) / 0.5 = 12 > 8, a regra nao muda o necessario
+    // (9.5 - 3.5) / 0.5 = 12 > 8, the rule does not change the needed grade
     expect(r.neededOnRemaining).toBe(12);
     const easy = risk({
       components: [comp(50, 7.9), comp(10, 19), comp(40, null)],
     });
-    // bruto (9.5 - 3.95 - 1.9) / 0.4 = 9.125; o piso 8 nao pesa aqui
+    // raw (9.5 - 3.95 - 1.9) / 0.4 = 9.125; the floor of 8 does not matter here
     expect(easy.neededOnRemaining).toBe(9.1);
     const floored = risk({
       components: [comp(50, 7.9), comp(30, 19), comp(20, null)],
     });
-    // bruto (9.5 - 3.95 - 5.7) / 0.2 < 0, mas o restante tem de ter >= 8
+    // raw (9.5 - 3.95 - 5.7) / 0.2 < 0, but the rest has to be >= 8
     expect(floored.neededOnRemaining).toBe(8);
   });
 });
@@ -296,7 +296,7 @@ describe('computeCourseRisk: regras duras', () => {
 describe('computeCourseRisk: exame e recurso (prova unica a 100%)', () => {
   const failed = [comp(40, 5), comp(60, null)];
 
-  it('continua falhada com exame e recurso: EXAM, high', () => {
+  it('failed continuous assessment with exam and resit: EXAM, high', () => {
     const r = risk({
       rules: { ...STRICT_RULES, hasExamTrack: true, hasResitTrack: true },
       components: failed,
@@ -312,7 +312,7 @@ describe('computeCourseRisk: exame e recurso (prova unica a 100%)', () => {
     });
   });
 
-  it('so exame: EXAM, mais risco do que exame + recurso, ainda high', () => {
+  it('exam only: EXAM, more risk than exam + resit, still high', () => {
     const both = risk({
       rules: { ...STRICT_RULES, hasExamTrack: true, hasResitTrack: true },
       components: failed,
@@ -339,7 +339,7 @@ describe('computeCourseRisk: exame e recurso (prova unica a 100%)', () => {
     });
   });
 
-  it('sem exame nem recurso: extreme, sem ONLY_EXAM_TRACK_LEFT', () => {
+  it('no exam or resit: extreme, without ONLY_EXAM_TRACK_LEFT', () => {
     const r = risk({ components: failed });
     expect(r.track).toBe('CONTINUOUS');
     expect(r.level).toBe('extreme');
@@ -347,13 +347,13 @@ describe('computeCourseRisk: exame e recurso (prova unica a 100%)', () => {
     expect(codes(r)).not.toContain('ONLY_EXAM_TRACK_LEFT');
   });
 
-  it('meta impossivel com exame e media de 2: IMPOSSIBLE + ONLY_EXAM_TRACK_LEFT, extreme', () => {
+  it('impossible target with exam and average of 2: IMPOSSIBLE + ONLY_EXAM_TRACK_LEFT, extreme', () => {
     const r = risk({
       rules: { ...GENERIC_RULES, hasExamTrack: true },
       components: [comp(80, 2), comp(20, null)],
     });
-    // (9.5 - 1.6) / 0.2 = 39.5 > 20; media 2 muito abaixo da passagem:
-    // gravidade pelas notas, o exame nao limita o risco.
+    // (9.5 - 1.6) / 0.2 = 39.5 > 20; average 2 far below the pass mark:
+    // severity from the grades, the exam does not limit the risk.
     expect(r.track).toBe('EXAM');
     expect(r.level).toBe('extreme');
     expect(codes(r).slice(0, 2)).toEqual([
@@ -368,13 +368,13 @@ describe('computeCourseRisk: exame e recurso (prova unica a 100%)', () => {
   });
 });
 
-describe('computeCourseRisk: gravidade pelas notas (preset ISMAI, exame + recurso)', () => {
+describe('computeCourseRisk: severity from grades (ISMAI preset, exam + resit)', () => {
   const ISMAI = presetRules('pt-PT-ismai');
 
-  it('2/20 em 90%: impossivel, EXAM, extreme', () => {
+  it('2/20 on 90%: impossible, EXAM, extreme', () => {
     const r = risk({ rules: ISMAI, components: [comp(90, 2), comp(10, null)] });
-    // (9.5 * 100 - 2 * 90) / 10 = 77 > 20. 2 fica abaixo do minimo 6, por
-    // isso a causa listada e a regra dura; a gravidade vem das notas.
+    // (9.5 * 100 - 2 * 90) / 10 = 77 > 20. 2 is below the minimum of 6, so the
+    // listed cause is the hard rule; the severity comes from the grades.
     expect(r.track).toBe('EXAM');
     expect(r.score).toBeGreaterThanOrEqual(80);
     expect(r.level).toBe('extreme');
@@ -384,14 +384,14 @@ describe('computeCourseRisk: gravidade pelas notas (preset ISMAI, exame + recurs
     });
   });
 
-  it('6/20 em 70%: extreme', () => {
+  it('6/20 on 70%: extreme', () => {
     const r = risk({ rules: ISMAI, components: [comp(70, 6), comp(30, null)] });
     expect(r.score).toBeGreaterThanOrEqual(80);
     expect(r.level).toBe('extreme');
     expect(r.track).toBe('CONTINUOUS');
   });
 
-  it('12/20 em 70%: low (so precisa do minimo por componente)', () => {
+  it('12/20 on 70%: low (only needs the per-component minimum)', () => {
     const r = risk({
       rules: ISMAI,
       components: [comp(70, 12), comp(30, null)],
@@ -402,7 +402,7 @@ describe('computeCourseRisk: gravidade pelas notas (preset ISMAI, exame + recurs
     expect(r.track).toBe('CONTINUOUS');
   });
 
-  it('regra dura com pouco peso avaliado fica high, nao extreme', () => {
+  it('hard rule with little weight assessed stays high, not extreme', () => {
     const r = risk({
       rules: ISMAI,
       components: [comp(30, 5.9, 'Mini-teste'), comp(70, null)],
@@ -414,9 +414,9 @@ describe('computeCourseRisk: gravidade pelas notas (preset ISMAI, exame + recurs
     expect(codes(r)).toContain('ONLY_EXAM_TRACK_LEFT');
   });
 
-  it('media perto da passagem com quase tudo avaliado fica abaixo de extreme', () => {
-    // 9.4 em 99%: o necessario no 1% restante e 19.4, mas a media mostrada
-    // esta a decimas da passagem; o exame e realista.
+  it('average near the pass mark with almost everything assessed stays below extreme', () => {
+    // 9.4 on 99%: the needed grade on the remaining 1% is 19.4, but the shown
+    // average is within decimals of the pass mark; the exam is realistic.
     const r = risk({
       rules: ISMAI,
       components: [comp(99, 9.4), comp(1, null)],
@@ -425,13 +425,13 @@ describe('computeCourseRisk: gravidade pelas notas (preset ISMAI, exame + recurs
     expect(r.level).toBe('high');
   });
 
-  it('nota final fechada a 9.4: EXAM, high (nao extreme)', () => {
+  it('settled final grade of 9.4: EXAM, high (not extreme)', () => {
     const r = risk({ rules: ISMAI, components: [comp(100, 9.4)] });
     expect(r.track).toBe('EXAM');
     expect(r.level).toBe('high');
   });
 
-  it('nota final fechada a 2: extreme mesmo com exame (coerente com 2 em 90%)', () => {
+  it('settled final grade of 2: extreme even with exam (consistent with 2 on 90%)', () => {
     const closed = risk({ rules: ISMAI, components: [comp(100, 2)] });
     const open = risk({
       rules: ISMAI,
@@ -442,7 +442,7 @@ describe('computeCourseRisk: gravidade pelas notas (preset ISMAI, exame + recurs
   });
 });
 
-describe('computeCourseRisk: peso por avaliar residual (33.33 x3)', () => {
+describe('computeCourseRisk: residual weight to assess (33.33 x3)', () => {
   const thirds = (grade: number) => [
     comp(33.33, grade),
     comp(33.33, grade),
@@ -462,7 +462,7 @@ describe('computeCourseRisk: peso por avaliar residual (33.33 x3)', () => {
     expect(r.remainingWeightPct).toBe(0);
   });
 
-  it('9.4 x3 fecha e chumba, sem "precisa de 6009 em 0%"', () => {
+  it('9.4 x3 settles and fails, without "needs 6009 on 0%"', () => {
     const r = risk({ rules: GENERIC_RULES, components: thirds(9.4) });
     expect(r.neededOnRemaining).toBeNull();
     expect(codes(r)).not.toContain('IMPOSSIBLE_ON_REMAINING');
@@ -472,7 +472,7 @@ describe('computeCourseRisk: peso por avaliar residual (33.33 x3)', () => {
     expect(r.remainingWeightPct).toBe(0);
   });
 
-  it('9.4 x3 com exame: continua falhada, pista EXAM', () => {
+  it('9.4 x3 with exam: continuous stays failed, EXAM hint', () => {
     const r = risk({
       rules: presetRules('pt-PT-ismai'),
       components: thirds(9.4),
@@ -481,7 +481,7 @@ describe('computeCourseRisk: peso por avaliar residual (33.33 x3)', () => {
     expect(r.neededOnRemaining).toBeNull();
   });
 
-  it('14 x3 fecha: sem necessario visivel', () => {
+  it('14 x3 settles: no visible needed grade', () => {
     const r = risk({
       rules: presetRules('pt-PT-ismai'),
       components: thirds(14),
@@ -490,15 +490,15 @@ describe('computeCourseRisk: peso por avaliar residual (33.33 x3)', () => {
     expect(r.neededOnRemaining).toBeNull();
   });
 
-  it('acima da tolerancia (99% avaliado) ainda nao fecha', () => {
+  it('above the tolerance (99% assessed) does not settle yet', () => {
     const r = risk({ rules: GENERIC_RULES, components: [comp(99, 12)] });
     expect(r.remainingWeightPct).toBe(1);
     expect(r.neededOnRemaining).not.toBeNull();
   });
 });
 
-describe('computeCourseRisk: media mostrada nunca contradiz a passagem', () => {
-  it('NONE: 9.96 fechado mostra 9.9 abaixo de 10, nao 10 abaixo de 10', () => {
+describe('computeCourseRisk: shown average never contradicts the pass result', () => {
+  it('NONE: settled 9.96 shows 9.9 below 10, not 10 below 10', () => {
     const r = risk({
       rules: { ...GENERIC_RULES, rounding: 'NONE' },
       components: [comp(100, 9.96)],
@@ -509,7 +509,7 @@ describe('computeCourseRisk: media mostrada nunca contradiz a passagem', () => {
     });
   });
 
-  it('a meio sobe: 9.46 em aberto mostra 9.4, nao 9.5', () => {
+  it('half up: open 9.46 shows 9.4, not 9.5', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(50, 9.46), comp(50, null)],
@@ -533,7 +533,7 @@ describe('computeCourseRisk: outras escalas', () => {
     passMark: 5,
   };
 
-  it('0-100, passa com 50: 49.5 passa, 49.4 chumba', () => {
+  it('0-100, passes with 50: 49.5 passes, 49.4 fails', () => {
     expect(risk({ rules: scale100, components: [comp(100, 49.5)] }).score).toBe(
       0,
     );
@@ -545,7 +545,7 @@ describe('computeCourseRisk: outras escalas', () => {
     });
   });
 
-  it('0-10, passa com 5: 4.5 passa, 4.4 chumba', () => {
+  it('0-10, passes with 5: 4.5 passes, 4.4 fails', () => {
     expect(risk({ rules: scale10, components: [comp(100, 4.5)] }).score).toBe(
       0,
     );
@@ -554,7 +554,7 @@ describe('computeCourseRisk: outras escalas', () => {
     );
   });
 
-  it('0-100: necessario no restante na escala certa', () => {
+  it('0-100: needed grade on the rest in the right scale', () => {
     const r = risk({
       rules: scale100,
       components: [comp(50, 40), comp(50, null)],
@@ -563,7 +563,7 @@ describe('computeCourseRisk: outras escalas', () => {
     expect(r.neededOnRemaining).toBe(59);
   });
 
-  it('0-100: o exemplo trabalhado (30 em 70%) da o mesmo nivel', () => {
+  it('0-100: the worked example (30 on 70%) gives the same level', () => {
     const r = risk({
       rules: scale100,
       components: [comp(70, 30), comp(30, null)],
@@ -572,7 +572,7 @@ describe('computeCourseRisk: outras escalas', () => {
     expect(codes(r)).toContain('HIGH_NEED_ON_REMAINING');
   });
 
-  it('arredondamento NONE: passa so com a nota exata', () => {
+  it('NONE rounding: passes only with the exact grade', () => {
     const none: ApprovalRules = { ...GENERIC_RULES, rounding: 'NONE' };
     expect(risk({ rules: none, components: [comp(100, 9.9)] }).level).toBe(
       'extreme',
@@ -582,7 +582,7 @@ describe('computeCourseRisk: outras escalas', () => {
 });
 
 describe('computeCourseRisk: regras genericas (opcionais a null)', () => {
-  it('notas muito baixas nao violam regras que nao existem', () => {
+  it('very low grades do not violate rules that do not exist', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(30, 3), comp(30, 18), comp(40, null)],
@@ -594,7 +594,7 @@ describe('computeCourseRisk: regras genericas (opcionais a null)', () => {
     expect(r.neededOnRemaining).toBe(8);
   });
 
-  it('limiar secundario sem maximo nao e regra', () => {
+  it('secondary threshold without a maximum is not a rule', () => {
     const r = risk({
       rules: { ...GENERIC_RULES, secondThreshold: 8 },
       components: [comp(25, 7), comp(25, 7), comp(50, null)],
@@ -603,8 +603,8 @@ describe('computeCourseRisk: regras genericas (opcionais a null)', () => {
   });
 });
 
-describe('computeCourseRisk: pesos absolutos (o que falta para 100% esta por avaliar)', () => {
-  it('so um componente de 70% com 6, mais nada lancado: falta 30%', () => {
+describe('computeCourseRisk: absolute weights (what is missing to 100% is still to assess)', () => {
+  it('only one 70% component with 6, nothing else entered: 30% missing', () => {
     const r = risk({ components: [comp(70, 6, 'Teste')] });
     expect(r.gradedWeightPct).toBe(70);
     expect(r.remainingWeightPct).toBe(30);
@@ -615,7 +615,7 @@ describe('computeCourseRisk: pesos absolutos (o que falta para 100% esta por ava
     expect(codes(r)[0]).toBe('HIGH_NEED_ON_REMAINING');
   });
 
-  it('30 + 30 com um avaliado: 30% avaliado, 70% por avaliar', () => {
+  it('30 + 30 with one assessed: 30% assessed, 70% to assess', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(30, 12), comp(30, null)],
@@ -626,7 +626,7 @@ describe('computeCourseRisk: pesos absolutos (o que falta para 100% esta por ava
     expect(r.neededOnRemaining).toBe(8.4);
   });
 
-  it('soma 60 toda avaliada nao fecha a nota final', () => {
+  it('sum of 60 fully assessed does not settle the final grade', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(30, 12), comp(30, 14)],
@@ -647,7 +647,7 @@ describe('computeCourseRisk: pesos absolutos (o que falta para 100% esta por ava
     expect(r.neededOnRemaining).toBe(9);
   });
 
-  it('33.3 + 33.3 + 33.4 todos avaliados fecham a nota final', () => {
+  it('33.3 + 33.3 + 33.4 all assessed settle the final grade', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(33.3, 10), comp(33.3, 10), comp(33.4, 10)],
@@ -657,7 +657,7 @@ describe('computeCourseRisk: pesos absolutos (o que falta para 100% esta por ava
     expect(r.score).toBe(0);
   });
 
-  it('soma acima de 100 divide pela soma', () => {
+  it('sum above 100 divides by the sum', () => {
     const r = risk({
       rules: GENERIC_RULES,
       components: [comp(100, 12), comp(50, null)],
@@ -670,7 +670,7 @@ describe('computeCourseRisk: pesos absolutos (o que falta para 100% esta por ava
 describe('computeCourseRisk: sinais secundarios', () => {
   const borderline = [comp(40, 9), comp(60, null)];
 
-  it('params de estudo, faltas e adiamentos', () => {
+  it('study, absence and postponement params', () => {
     const r = risk({
       components: borderline,
       studiedMinutes: 120.4,
@@ -690,7 +690,7 @@ describe('computeCourseRisk: sinais secundarios', () => {
     expect(reason(r, 'POSTPONED_TASKS')?.params).toEqual({ count: 3 });
   });
 
-  it('faltas acima do limite: ABSENCE_OVER_LIMIT', () => {
+  it('absences over the limit: ABSENCE_OVER_LIMIT', () => {
     const r = risk({
       components: borderline,
       absenceSharePct: 30,
@@ -700,7 +700,7 @@ describe('computeCourseRisk: sinais secundarios', () => {
     expect(codes(r)).not.toContain('ABSENCE_NEAR_LIMIT');
   });
 
-  it('faltas longe do limite e estudo suficiente nao geram razoes', () => {
+  it('absences far from the limit and enough study produce no reasons', () => {
     const r = risk({
       components: borderline,
       absenceSharePct: 10,
@@ -714,7 +714,7 @@ describe('computeCourseRisk: sinais secundarios', () => {
     expect(codes(r)).not.toContain('POSTPONED_TASKS');
   });
 
-  it('sinais secundarios aumentam o score mas sozinhos nao chegam a high', () => {
+  it('secondary signals raise the score but alone do not reach high', () => {
     const calm = risk({ components: [comp(40, 15), comp(60, null)] });
     const noisy = risk({
       components: [comp(40, 15), comp(60, null)],
@@ -728,7 +728,7 @@ describe('computeCourseRisk: sinais secundarios', () => {
     expect(['low', 'medium']).toContain(noisy.level);
   });
 
-  it('razoes ordenadas por impacto (causa da nota primeiro)', () => {
+  it('reasons sorted by impact (grade cause first)', () => {
     const r = risk({
       components: [comp(70, 6), comp(30, null)],
       postponedCount: 3,
@@ -742,8 +742,8 @@ describe('computeCourseRisk: sinais secundarios', () => {
   });
 });
 
-describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
-  // avgWithTeacher/avgOthers chegam normalizados 0-1 (fracao da escala).
+describe('computeCourseRisk: history with the teacher (0-1 averages)', () => {
+  // avgWithTeacher/avgOthers arrive normalized 0-1 (fraction of the scale).
   const harshTeacher = {
     name: 'Prof. Silva',
     avgWithTeacher: 0.4,
@@ -751,14 +751,14 @@ describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
     sampleWithTeacher: 6,
   };
 
-  it('sozinho nao e decisivo: sem outro risco nao mexe no score', () => {
+  it('alone it is not decisive: without other risk it does not move the score', () => {
     const base = {
       rules: GENERIC_RULES,
       components: [comp(60, 18), comp(40, null)],
     };
     const without = risk(base);
     const withTeacher = risk({ ...base, teacher: harshTeacher });
-    // Passa mesmo com 0 no resto e sem regras duras: o docente sozinho nao mexe.
+    // Passes even with 0 on the rest and without hard rules: the teacher alone moves nothing.
     expect(without.score).toBe(0);
     expect(withTeacher.score).toBe(without.score);
     expect(withTeacher.level).toBe('low');
@@ -766,7 +766,7 @@ describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
     expect(codes(withTeacher)).toContain('TEACHER_HISTORY_LOWER');
   });
 
-  it('com boas notas o nivel nao muda', () => {
+  it('with good grades the level does not change', () => {
     const base = { components: [comp(50, 16), comp(50, null)] };
     const without = risk(base);
     const withTeacher = risk({ ...base, teacher: harshTeacher });
@@ -775,7 +775,7 @@ describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
     expect(withTeacher.score - without.score).toBeLessThanOrEqual(1);
   });
 
-  it('params convertidos para a escala da cadeira', () => {
+  it('params converted to the course scale', () => {
     const r = risk({
       components: [comp(40, 7), comp(60, null)],
       teacher: harshTeacher,
@@ -787,7 +787,7 @@ describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
     });
   });
 
-  it('com risco existente soma pouco (no maximo 5 pontos)', () => {
+  it('with existing risk it adds little (at most 5 points)', () => {
     const base = { components: [comp(40, 7), comp(60, null)] };
     const without = risk(base);
     const withTeacher = risk({ ...base, teacher: harshTeacher });
@@ -796,7 +796,7 @@ describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
     expect(codes(withTeacher)[0]).not.toBe('TEACHER_HISTORY_LOWER');
   });
 
-  it('amostra pequena ou margem pequena e ignorada', () => {
+  it('small sample or small margin is ignored', () => {
     const base = { components: [comp(40, 7), comp(60, null)] };
     const small = risk({
       ...base,
@@ -810,7 +810,7 @@ describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
     expect(codes(close)).not.toContain('TEACHER_HISTORY_LOWER');
   });
 
-  it('0-100: params na escala 0-100', () => {
+  it('0-100: params on the 0-100 scale', () => {
     const r = risk({
       rules: { ...GENERIC_RULES, scaleMax: 100, passMark: 50 },
       components: [comp(40, 35), comp(60, null)],
@@ -824,14 +824,14 @@ describe('computeCourseRisk: historico com o docente (medias 0-1)', () => {
 });
 
 describe('computeCourseRisk: regras custom', () => {
-  it('[] nao muda nada face a regras sem customRules', () => {
+  it('[] changes nothing compared with rules without customRules', () => {
     const components = [comp(40, 12, 'Teste 1'), comp(30, 7, 'Trabalho')];
     expect(
       risk({ rules: { ...STRICT_RULES, customRules: [] }, components }),
     ).toEqual(risk({ components }));
   });
 
-  it('MAX_BELOW violado decide a continua, uma razao por regra', () => {
+  it('violated MAX_BELOW decides continuous assessment, one reason per rule', () => {
     const r = risk({
       rules: {
         ...GENERIC_RULES,
@@ -866,14 +866,14 @@ describe('computeCourseRisk: regras custom', () => {
     expect(r.track).toBe('EXAM');
     expect(r.level).toBe('high');
     const custom = r.reasons.filter((x) => x.code === 'CUSTOM_RULE_VIOLATED');
-    // Media do grupo = 11 < 12 viola; nada abaixo de 5.
+    // Group average = 11 < 12 violates; nothing below 5.
     expect(custom.map((x) => x.params)).toEqual([
       { rule: 'max 0 < 10 "teste"' },
       { rule: 'avg >= 12 "Téste"' },
     ]);
   });
 
-  it('sem violacao custom a continua continua aberta', () => {
+  it('without a custom violation continuous assessment stays open', () => {
     const r = risk({
       rules: {
         ...GENERIC_RULES,
@@ -892,7 +892,7 @@ describe('computeCourseRisk: regras custom', () => {
     expect(codes(r)).not.toContain('CUSTOM_RULE_VIOLATED');
   });
 
-  it('regras custom tiram a certeza de "nao pode chumbar"', () => {
+  it('custom rules remove the "cannot fail" certainty', () => {
     const components = [comp(80, 20, 'Teste 1')];
     const plain = risk({ rules: GENERIC_RULES, components });
     const custom = risk({
@@ -915,8 +915,8 @@ describe('computeCourseRisk: regras custom', () => {
   });
 });
 
-describe('computeCourseRisk: forma do resultado', () => {
-  it('copia identidade da cadeira e mantem score 0-100', () => {
+describe('computeCourseRisk: result shape', () => {
+  it('copies the course identity and keeps the score 0-100', () => {
     const r = risk({ components: [comp(100, 0)] });
     expect(r).toMatchObject({
       areaId: 'area-1',
@@ -927,7 +927,7 @@ describe('computeCourseRisk: forma do resultado', () => {
     expect(r.score).toBeLessThanOrEqual(100);
   });
 
-  it('escala invalida devolve null', () => {
+  it('invalid scale returns null', () => {
     expect(
       computeCourseRisk(
         input({

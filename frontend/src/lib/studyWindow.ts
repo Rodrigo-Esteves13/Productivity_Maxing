@@ -2,10 +2,10 @@ import { MS_PER_MINUTE } from './timeConstants';
 import type { HeatmapCell } from '../types/models';
 import { APP_TIME_ZONE } from './dateKey';
 
-// "Agora e uma boa hora para estudar?", a partir do heatmap. O heatmap
-// agrupa por dia da semana e blocos de 4h em hora de Lisboa (ver
-// getHeatmap no backend), por isso o bloco de "agora" usa a mesma
-// referencia para bater certo com os dados.
+// "Is now a good time to study?", based on the heatmap. The heatmap
+// groups by weekday and 4h blocks in Lisbon time (see
+// getHeatmap in the backend), so the "now" block uses the same
+// reference to match the data.
 
 const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 const lisbonWeekdayHour = new Intl.DateTimeFormat('en-US', {
@@ -15,7 +15,7 @@ const lisbonWeekdayHour = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 });
 
-/** Dia da semana (0=Domingo) e hora (0-23) de um instante em hora de Lisboa. */
+/** Weekday (0=Sunday) and hour (0-23) of an instant in Lisbon time. */
 export function toLisbonWeekdayHour(at: Date): { dayOfWeek: number; hour: number } {
   const parts = lisbonWeekdayHour.formatToParts(at);
   const weekday = parts.find((p) => p.type === 'weekday')?.value ?? 'Sun';
@@ -23,7 +23,7 @@ export function toLisbonWeekdayHour(at: Date): { dayOfWeek: number; hour: number
 }
 
 export const HOUR_BUCKET_SIZE = 4;
-// Abaixo disto o heatmap e ruido: nao se dizem coisas com 3 sessoes.
+// Below this the heatmap is noise: nothing is claimed with 3 sessions.
 export const MIN_SESSIONS_FOR_HINT = 8;
 const TOP_NOW = 3;
 const TOP_LATER = 5;
@@ -32,7 +32,7 @@ export type StudyHint =
   | { kind: 'now'; sessionCount: number }
   | { kind: 'later'; startHour: number; endHour: number };
 
-/** Celulas com estudo, da que mais estudo teve para a que menos. */
+/** Cells with study, from the most studied to the least. */
 function rank(cells: HeatmapCell[]): HeatmapCell[] {
   return cells.filter((cell) => cell.totalMinutes > 0).sort((a, b) => b.totalMinutes - a.totalMinutes);
 }
@@ -64,7 +64,7 @@ export function suggestStudyWindow(cells: HeatmapCell[], now: Date): StudyHint |
   return null;
 }
 
-// ---- Progresso do dia ----
+// -- Progress of the day ----
 
 export interface SessionSpan {
   startedAt: string;
@@ -72,9 +72,9 @@ export interface SessionSpan {
 }
 
 /**
- * Minutos estudados desde `dayStart` ate `now`, cortando as sessoes ao
- * intervalo (uma sessao que comecou ontem a noite so conta a parte de hoje)
- * e contando a sessao ativa ate agora. `dayStart` e a meia-noite LOCAL.
+ * Minutes studied from `dayStart` to `now`, clipping sessions to the
+ * interval (a session that started last night only counts today's part)
+ * and counting the active session up to now. `dayStart` is LOCAL midnight.
  */
 export function minutesSince(dayStart: Date, now: Date, sessions: SessionSpan[]): number {
   const from = dayStart.getTime();

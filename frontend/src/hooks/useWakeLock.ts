@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { ON_BY_DEFAULT, usePersistedState } from './usePersistedState';
 
-// Ecra sempre ligado durante o Focus (Screen Wake Lock API). O browser larga
-// o lock sozinho quando a tab fica escondida, por isso volta a pedi-lo ao
-// regressar. Sem suporte (browsers antigos) nao faz nada.
+// Screen always on during Focus (Screen Wake Lock API). The browser releases
+// the lock on its own when the tab is hidden, so it requests it again on
+// return. Without support (old browsers) it does nothing.
 
 const STORAGE_KEY = 'pm-focus-keep-screen-on';
 
@@ -11,7 +11,7 @@ export function isWakeLockSupported(): boolean {
   return typeof navigator !== 'undefined' && 'wakeLock' in navigator;
 }
 
-// Por omissao ligado: quem estuda com o telemovel pousado nao quer o ecra a apagar.
+// On by default: someone studying with the phone resting does not want the screen to turn off.
 export function useKeepScreenOnPref() {
   const [keepScreenOn, setKeepScreenOn] = usePersistedState(STORAGE_KEY, ON_BY_DEFAULT);
   return { keepScreenOn, setKeepScreenOn };
@@ -23,7 +23,7 @@ interface WakeLockHost {
   removeEventListener: (type: 'visibilitychange', fn: () => void) => void;
 }
 
-/** Segura o lock do ecra e volta a pedi-lo quando a tab regressa. Devolve a funcao que o larga. */
+/** Holds the screen lock and requests it again when the tab returns. Returns the release function. */
 export function holdWakeLock(wakeLock: WakeLock, host: WakeLockHost): () => void {
   let sentinel: WakeLockSentinel | null = null;
   let cancelled = false;
@@ -35,7 +35,7 @@ export function holdWakeLock(wakeLock: WakeLock, host: WakeLockHost): () => void
       if (cancelled) void lock.release();
       else sentinel = lock;
     } catch {
-      // Recusado (bateria fraca, politica do browser): segue sem lock.
+      // Refused (low battery, browser policy): carries on without a lock.
     }
   };
 

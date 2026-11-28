@@ -1,4 +1,4 @@
-// Resposta certa em texto e envio de perguntas erradas para as flashcards.
+// Correct answer as text and sending wrong questions to the flashcards.
 
 import type { QuizKind, QuizQuestion } from './quizFormat';
 import { stripQuizMarkdown } from './quizMarkdown';
@@ -6,15 +6,15 @@ import { IMPORT_BACK_MAX, IMPORT_FRONT_MAX } from './flashcardImport';
 import type { SessionItem } from './quizSessionTypes';
 import { range } from './quizGrading';
 
-// Perguntas erradas ja enviadas para as flashcards (por quiz, neste dispositivo),
-// para nao oferecer o mesmo cartao duas vezes.
+// Wrong questions already sent to the flashcards (per quiz, on this device),
+// so the same card is not offered twice.
 export const QUIZ_CARDS_SENT_MAX_IDS = 500;
 export const QUIZ_CARDS_SENT_MAX_QUIZZES = 50;
 
 export const mergeSentIds = (prev: readonly string[], added: readonly string[], max: number = QUIZ_CARDS_SENT_MAX_IDS): string[] =>
   [...new Set([...prev, ...added])].slice(-max);
 
-// Texto da resposta certa (para a revisao e para as flashcards).
+// Text of the correct answer (for the review and for the flashcards).
 export function correctAnswerText(q: QuizQuestion): string {
   const ANSWER_TEXT: Record<QuizKind, () => string> = {
     single: () => q.answer.map((i) => q.options[i]).join('\n'),
@@ -27,7 +27,7 @@ export function correctAnswerText(q: QuizQuestion): string {
   return ANSWER_TEXT[q.kind]();
 }
 
-// Item ja com a resposta certa (banco de perguntas: mostrar a chave).
+// Item already with the correct answer (question bank: show the key).
 export function answerKeyItem(q: QuizQuestion): SessionItem {
   return {
     id: q.id,
@@ -42,8 +42,8 @@ export function answerKeyItem(q: QuizQuestion): SessionItem {
 const ELLIPSIS = '...';
 const clip = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - ELLIPSIS.length).replace(/\s+\S*$/, '')}${ELLIPSIS}`);
 
-// Pergunta errada vira cartao: frente = enunciado, verso = resposta certa
-// e explicacao (sem marcas de markdown, cortado nos limites dos cartoes).
+// A wrong question becomes a card: front = statement, back = correct answer
+// and explanation (without markdown marks, cut at the card limits).
 export function quizQuestionsToCards(questions: QuizQuestion[]): { front: string; back: string }[] {
   return questions.map((q) => ({
     front: clip(stripQuizMarkdown([q.prompt, q.code].filter(Boolean).join('\n')), IMPORT_FRONT_MAX),

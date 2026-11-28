@@ -22,7 +22,7 @@ export class CreateSubtaskDto {
   title: string;
 }
 
-// Usado ao duplicar uma task (copia a checklist toda de uma vez).
+// Used when duplicating a task (copies the whole checklist at once).
 export class CreateSubtasksBulkDto {
   @ApiProperty({ example: ['Ler capítulo 1', 'Fazer resumo'] })
   @IsArray()
@@ -50,7 +50,7 @@ export class UpdateSubtaskDto {
 
 export class ReorderSubtasksDto {
   @ApiProperty({
-    description: 'Todos os ids das subtasks da task, na nova ordem.',
+    description: 'All the subtask ids of the task, in the new order.',
   })
   @IsArray()
   @ArrayMinSize(1)

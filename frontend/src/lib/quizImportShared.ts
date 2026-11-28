@@ -1,24 +1,24 @@
-// Base comum da verificacao: leitura de campos, ids reservados e texto limpo.
+// Common base of the check: field reading, reserved ids and clean text.
 
 import { foldText } from './textSearch';
 import type { QuizDiagram } from './quizDiagram';
 import { cleanQuizText } from './quizText';
 
-// Chaves que nunca podem aparecer (poluicao de prototipos), nem como ids.
+// Keys that can never appear (prototype pollution), not even as ids.
 export const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-// Ids de perguntas e figuras servem de chave (estatisticas, figuras): nunca um
-// nome herdado de Object.prototype ("toString", "valueOf", "hasOwnProperty"...).
+// Question and figure ids are used as keys (statistics, figures): never a
+// name inherited from Object.prototype ("toString", "valueOf", "hasOwnProperty"...).
 export const isReservedId = (id: string): boolean =>
   FORBIDDEN_KEYS.has(id) || id in Object.prototype;
 
 export interface Counters {
   dangerous: number;
   badLinks: number;
-  // Figuras recusadas, partes retiradas de figuras e referencias sem figura.
+  // Rejected figures, parts removed from figures and references with no figure.
   badFigures: number;
 }
 
-// Figuras lidas do quiz: id -> diagrama canonico. As usadas passam para o quiz final.
+// Figures read from the quiz: id -> canonical diagram. The used ones go into the final quiz.
 export type Figures = Map<string, QuizDiagram>;
 
 export type Json = Record<string, unknown>;
@@ -26,7 +26,7 @@ export type Json = Record<string, unknown>;
 export const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 export const pick = (obj: Json, ...keys: string[]): unknown => keys.map((k) => obj[k]).find((v) => v !== undefined);
 
-// Texto limpo: HTML conhecido passa a markdown minimo, o resto sai.
+// Cleaned text: known HTML becomes minimal markdown, the rest is dropped.
 export function sanitizeQuizText(raw: unknown, max: number, counters?: Counters, multiline = true): string {
   const { text, dangerous } = cleanQuizText(raw, max, { multiline, markdown: true });
   if (dangerous && counters) counters.dangerous += 1;

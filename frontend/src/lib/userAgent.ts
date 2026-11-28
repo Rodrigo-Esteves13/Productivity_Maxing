@@ -1,6 +1,6 @@
-// Leitura simples do User-Agent para a pagina Devices ("Chrome em Windows").
-// Nao precisa de ser perfeita, so de reconhecer os browsers e sistemas
-// comuns; o que nao reconhece fica null e a pagina mostra "Unknown".
+// Simple reading of the User-Agent for the Devices page ("Chrome on Windows").
+// It does not need to be perfect, only to recognise the common browsers and
+// systems; what it does not recognise stays null and the page shows "Unknown".
 
 export type DeviceKind = 'desktop' | 'mobile' | 'tablet';
 
@@ -10,7 +10,7 @@ export interface ParsedUserAgent {
   kind: DeviceKind;
 }
 
-// Ordem importa: Edge e Opera tambem dizem "Chrome", e o Chrome diz "Safari".
+// Order matters: Edge and Opera also say "Chrome", and Chrome says "Safari".
 const BROWSERS: { name: string; pattern: RegExp }[] = [
   { name: 'Edge', pattern: /Edg(e|A|iOS)?\// },
   { name: 'Opera', pattern: /(OPR|Opera)\// },
@@ -20,7 +20,7 @@ const BROWSERS: { name: string; pattern: RegExp }[] = [
   { name: 'Safari', pattern: /Version\/[\d.]+.*Safari\// },
 ];
 
-// iPadOS 13+ diz "Macintosh"; sem toque nao da para distinguir, fica macOS.
+// iPadOS 13+ says "Macintosh"; without touch it cannot be told apart, stays macOS.
 const SYSTEMS: { name: string; pattern: RegExp }[] = [
   { name: 'iPadOS', pattern: /iPad/ },
   { name: 'iOS', pattern: /iPhone|iPod/ },

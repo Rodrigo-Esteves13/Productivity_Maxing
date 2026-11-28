@@ -6,8 +6,8 @@ export interface TableSortState<K extends string> {
   direction: SortDirection;
 }
 
-// Estado de ordenacao de uma tabela: clicar numa coluna nova ordena por ela
-// (asc); clicar na mesma coluna inverte a direcao. `null` = ordem original.
+// Sort state of a table: clicking a new column sorts by it
+// (asc); clicking the same column flips the direction. `null` = original order.
 export function useTableSort<K extends string>(initial: TableSortState<K> | null = null) {
   const [sort, setSort] = useState<TableSortState<K> | null>(initial);
 

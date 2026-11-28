@@ -1,23 +1,23 @@
 import { isTypingInFormField } from './isTypingInFormField';
 
-// So dialogos modais bloqueiam atalhos (o Modal partilhado, a paleta e o
-// ConfirmDialog usam aria-modal="true"); avisos inline com role="alertdialog"
-// sem aria-modal nao.
+// Only modal dialogs block shortcuts (the shared Modal, the palette and the
+// ConfirmDialog use aria-modal="true"); inline warnings with role="alertdialog"
+// without aria-modal do not.
 export const MODAL_DIALOG_SELECTOR =
   '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
 
-// Ecras com o seu proprio teclado (quiz, revisao de flashcards): a raiz leva
-// este atributo e os atalhos da paleta ficam desligados enquanto existir.
+// Screens with their own keyboard handling (quiz, flashcard review): the root carries
+// this attribute and the palette shortcuts stay off while it exists.
 export const SHORTCUTS_OFF_ATTR = 'data-shortcuts-off';
 export const SHORTCUTS_OFF_SELECTOR = `[${SHORTCUTS_OFF_ATTR}]`;
 export const SHORTCUTS_OFF_PROPS = { [SHORTCUTS_OFF_ATTR]: '' } as const;
 
-// O dialogo de detalhe da Tasks e o unico modal onde n/c/e/Delete fazem sentido.
+// The Tasks detail dialog is the only modal where n/c/e/Delete make sense.
 export const TASK_SHORTCUTS_SCOPE_ATTR = 'data-task-shortcuts-scope';
 export const TASK_SHORTCUTS_SCOPE_SELECTOR = `[${TASK_SHORTCUTS_SCOPE_ATTR}]`;
 export const TASK_SHORTCUTS_SCOPE_PROPS = { [TASK_SHORTCUTS_SCOPE_ATTR]: '' } as const;
 
-// keyCode 229 = tecla processada por um IME (alguns browsers nao marcam isComposing).
+// keyCode 229 = key processed by an IME (some browsers do not set isComposing).
 const IME_KEY_CODE = 229;
 
 export interface ShortcutKeyEvent {
@@ -37,8 +37,8 @@ interface DialogRoot {
   querySelectorAll: (selector: string) => ArrayLike<{ querySelector: (selector: string) => unknown }>;
 }
 
-// Com allowedScope, so conta como bloqueante um modal aberto que NAO contenha
-// esse marcador (ex: a ajuda por cima do detalhe de uma task).
+// With allowedScope, only an open modal that does NOT contain that marker counts
+// as blocking (e.g. the help on top of a task detail).
 export function hasBlockingModalOpen(root: DialogRoot, allowedScope?: string): boolean {
   const dialogs = Array.from(root.querySelectorAll(MODAL_DIALOG_SELECTOR));
   if (!allowedScope) return dialogs.length > 0;
@@ -53,8 +53,8 @@ export function isImeEvent(e: Pick<ShortcutKeyEvent, 'isComposing' | 'keyCode'>)
   return e.isComposing || e.keyCode === IME_KEY_CODE;
 }
 
-// Guardas comuns aos atalhos de uma tecla: modificadores, repeticao, IME,
-// evento ja tratado, a escrever num campo, modal aberto.
+// Common guards for single-key shortcuts: modifiers, repeat, IME,
+// event already handled, typing in a field, open modal.
 export function shouldIgnoreShortcut(e: ShortcutKeyEvent, root: DialogRoot, allowedDialogScope?: string): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return true;
   if (isImeEvent(e) || e.defaultPrevented) return true;

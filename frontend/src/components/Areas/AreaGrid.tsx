@@ -10,16 +10,16 @@ interface AreaGridProps {
   onEdit: (area: Area) => void;
   onDelete: (id: string) => void;
   onToggleHidden?: (area: Area) => void;
-  // Sem isto a grelha nao se reordena. Arrastar um cartao para cima de
-  // outro, ou Alt + seta esquerda/direita com o cartao focado.
+  // Without this the grid does not reorder. Drag a card onto
+  // another, or Alt + left/right arrow with the card focused.
   onReorder?: (draggedId: string, targetId: string) => void;
-  // Modo de selecao: checkbox em cada cartao.
+  // Selection mode: checkbox on each card.
   selectMode?: boolean;
   selectedIds?: ReadonlySet<string>;
   onToggleSelect?: (area: Area) => void;
 }
 
-// Alt + seta: troca com o vizinho (teclado, sem rato).
+// Alt + arrow: swaps with the neighbour (keyboard, no mouse).
 const KEY_STEP: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 
 export default function AreaGrid({
@@ -40,7 +40,7 @@ export default function AreaGrid({
 
   const handleDragStart = (id: string) => (e: DragEvent<HTMLDivElement>) => {
     setDraggedId(id);
-    // Firefox so comeca a arrastar com setData.
+    // Firefox only starts dragging with setData.
     e.dataTransfer.setData('text/plain', id);
     e.dataTransfer.effectAllowed = 'move';
   };

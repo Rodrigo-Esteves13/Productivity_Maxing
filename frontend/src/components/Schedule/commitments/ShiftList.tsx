@@ -7,21 +7,21 @@ import { useI18n } from '../../../i18n/useI18n';
 
 interface ShiftListProps {
   shifts: WorkShift[];
-  // Folgas fixas do local a que estes turnos pertencem (vazio nos eventos soltos).
+  // Fixed days off of the place these shifts belong to (empty on loose events).
   daysOff?: number[];
   isSaving: boolean;
   onEdit: (id: string, changes: UpdateWorkShiftInput) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
   onReplicate?: (shifts: CreateWorkShiftInput[]) => Promise<boolean>;
   moveTargets?: Commitment[];
-  // Mostra o titulo (label) de cada turno; usado nos eventos, onde o titulo e o que importa.
+  // Shows the title (label) of each shift; used in events, where the title is what matters.
   showTitle?: boolean;
   className?: string;
 }
 
-// Lista de turnos por ordem de ocorrencia. Os pontuais que ja passaram
-// ficam escondidos (arquivados) atras de "Show past", para a lista nao
-// encher de coisas que ja aconteceram.
+// List of shifts by order of occurrence. Past one-offs
+// are hidden (archived) behind "Show past", so the list does not
+// fill with things that already happened.
 export default function ShiftList({
   shifts,
   daysOff = [],

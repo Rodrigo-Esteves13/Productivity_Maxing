@@ -8,7 +8,7 @@ import NotebookEntryPane from './NotebookEntryPane';
 import type { NotebookPageState } from '../../../hooks/useNotebookPage';
 import type { Area } from '../../../types/models';
 
-// O caderno de uma cadeira: cabecalho, lista de notas e nota aberta.
+// The notebook of a course: header, note list and open note.
 export default function NotebookWorkspace({ area, page }: { area: Area; page: NotebookPageState }) {
   const {
     entries,
@@ -35,7 +35,7 @@ export default function NotebookWorkspace({ area, page }: { area: Area; page: No
       {entriesError && !entriesLoading ? (
         <ErrorState message={entriesError} onRetry={reloadList} />
       ) : !entriesLoading && entries.length === 0 ? (
-        // Caderno vazio: um so convite a comecar, sem lista vazia ao lado.
+        // Empty notebook: a single invitation to start, no empty list beside it.
         <NotebookAreaOverview
           entries={entries}
           isCreating={isCreating}

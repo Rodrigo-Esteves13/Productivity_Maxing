@@ -9,7 +9,7 @@ import { useI18n } from '../../../i18n/useI18n';
 
 interface ReplicateShiftPanelProps {
   shift: WorkShift;
-  // Folgas fixas do local: nao se pode replicar para esses dias.
+  // Fixed days off of the place: cannot replicate to those days.
   disabledDays?: number[];
   isSaving: boolean;
   onReplicate: (inputs: CreateWorkShiftInput[]) => Promise<boolean>;
@@ -23,9 +23,9 @@ function addDaysKey(dateKey: string, days: number): string {
   return new Date(Date.parse(dateKey) + days * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
-// Copia este turno (mesmas horas, mesmo local/titulo) para outros dias, sem
-// reescrever tudo: semanal -> escolhe os outros dias da semana; pontual ->
-// escolhe entre os 7 dias seguintes.
+// Copies this shift (same times, same place/title) to other days, without
+// rewriting everything: weekly -> pick the other weekdays; one-off ->
+// pick among the following 7 days.
 export default function ReplicateShiftPanel({
   shift,
   disabledDays = NO_DAYS_OFF,
@@ -44,7 +44,7 @@ export default function ReplicateShiftPanel({
       baseDate
         ? Array.from({ length: FOLLOWING_DAYS }, (_, i) => {
             const key = addDaysKey(baseDate, i + 1);
-            // Dia da semana da data (UTC, como o resto das datas-chave).
+            // Weekday of the date (UTC, like the other date keys).
             const isDayOff = disabledDays.includes(new Date(Date.parse(key)).getUTCDay());
             return { offset: i + 1, key, label: formatDayLabel(key), isDayOff };
           })
@@ -58,8 +58,8 @@ export default function ReplicateShiftPanel({
   const count = isWeekly ? weekdays.length : offsets.length;
 
   const handleSubmit = async () => {
-    // Turnos de um local herdam o nome e o trajeto dele; soltos levam o
-    // proprio titulo e margem.
+    // Shifts of a place inherit its name and route; loose ones carry their
+    // own title and margin.
     const base: Omit<CreateWorkShiftInput, 'dayOfWeek' | 'date'> = {
       startMinutes: shift.startMinutes,
       endMinutes: shift.endMinutes,

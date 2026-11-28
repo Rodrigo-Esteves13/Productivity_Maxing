@@ -29,7 +29,7 @@ import {
 } from '../wellbeing.constants';
 import { IsRealDateKey } from '../../common/validators/is-real-date-key.decorator';
 
-// header.payload.signature, cada parte em base64url.
+// header.payload.signature, each part in base64url.
 const JWT_SHAPE_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 export class CreateMedicationDto {
@@ -128,8 +128,8 @@ export class MedicationDoseDto {
   taken: boolean;
 }
 
-// Corpo do botao "Tomei" da notificacao: so o token. Nunca userId nem ids
-// de toma (o ValidationPipe com forbidNonWhitelisted recusa campos extra).
+// Body of the notification's "Tomei" (taken) button: only the token. Never userId or
+// intake ids (the ValidationPipe with forbidNonWhitelisted rejects extra fields).
 export class MedicationDoseActionDto {
   @ApiProperty({
     description:
@@ -171,7 +171,7 @@ export class CreateMedicationIntakeDto {
   note?: string;
 }
 
-// Corrigir hora, dose ou nota de uma toma ja registada. O medicamento nao muda.
+// Fix the time, dose or note of an already logged intake. The medication does not change.
 export class UpdateMedicationIntakeDto {
   @ApiPropertyOptional({ example: '2026-10-24T21:30:00.000Z' })
   @IsOptional()

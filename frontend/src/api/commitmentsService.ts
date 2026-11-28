@@ -12,11 +12,11 @@ export interface CommitmentInput {
   commuteMinutes: number;
   daysOff?: number[];
   contractType?: ContractType | null;
-  /** YYYY-MM-DD do ultimo dia de trabalho. */
+  /** YYYY-MM-DD of the last working day. */
   endsOn?: string | null;
   address?: string;
   commuteMode?: CommuteMode;
-  // false = sem turnos semanais nos feriados nacionais.
+  // false = no weekly shifts on national holidays.
   worksOnHolidays?: boolean;
 }
 
@@ -37,8 +37,8 @@ export const deleteCommitment = async (id: string): Promise<void> => {
   await api.delete(`/commitments/${id}`);
 };
 
-// Pre-visualizacao casa -> morada (nao grava nada; a origem e a morada de casa
-// do perfil, no servidor).
+// Home -> address preview (saves nothing; the origin is the profile home
+// address, on the server).
 export const estimateCommitmentCommute = async (
   address: string,
   mode: CommuteMode,

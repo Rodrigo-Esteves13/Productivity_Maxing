@@ -9,8 +9,8 @@ import { quizPath, sharedQuizPath } from '../../lib/appLinks';
 import { stripQuizMarkdown } from '../../lib/quizMarkdown';
 import * as bus from '../../lib/bus';
 
-// Carrega uma lista de partilhas de quizzes e volta a carregar quando algo
-// muda no Social (adicionar uma copia, partilhar com um amigo).
+// Loads a list of quiz shares and reloads when something
+// changes in Social (adding a copy, sharing with a friend).
 function useQuizShareList<T>(fetcher: () => Promise<T[]>) {
   const [items, setItems] = useState<T[] | null>(null);
   const [hasError, setHasError] = useState(false);
@@ -40,7 +40,7 @@ function SectionTitle({ title, description }: { title: string; description: stri
   );
 }
 
-// Social > Partilhado comigo: quizzes que amigos te mandaram.
+// Social > Shared with me: quizzes friends sent you.
 export function QuizzesSharedWithMe() {
   const { t } = useI18n();
   const { items, hasError, reload } = useQuizShareList<QuizSharedWithMe>(getQuizzesSharedWithMe);
@@ -74,7 +74,7 @@ export function QuizzesSharedWithMe() {
   );
 }
 
-// Social > As minhas partilhas: quizzes teus com link ativo.
+// Social > My shares: your quizzes with an active link.
 export function MyQuizShares() {
   const { t } = useI18n();
   const { items, hasError, reload } = useQuizShareList<MyQuizShare>(getMyQuizShares);

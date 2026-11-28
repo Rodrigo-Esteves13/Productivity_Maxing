@@ -7,9 +7,9 @@ import { useCatalogLabel } from '../../hooks/useCatalogLabel';
 import { useI18n } from '../../i18n/useI18n';
 import { useDashboardCardData } from '../../context/useDashboardCardData';
 
-// Equilibrio entre tipos de task nos ultimos 30 dias.
+// Balance between task types over the last 30 days.
 export default function TypeBalanceCard() {
-  // Todas as tasks (academicas, habitos, projetos...), nao so as academicas.
+  // All tasks (academic, habits, projects...), not only academic ones.
   const { allTasks: tasks } = useDashboardCardData();
   const { t } = useI18n();
   const { catalogLabel } = useCatalogLabel();

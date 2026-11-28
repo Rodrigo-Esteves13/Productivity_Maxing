@@ -19,7 +19,7 @@ const task = (id: string) => ({ id }) as Task;
 const ids = (tasks: Task[]) => tasks.map((t) => t.id);
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
-// Deixa uma copia velha de p1 na cache; o pedido seguinte revalida por tras.
+// Leaves an old copy of p1 in the cache; the next request revalidates behind.
 async function mountOnStaleCopy() {
   net.fetchAllPages.mockResolvedValueOnce([task('old')]);
   await getUserTasks('p1');
@@ -64,7 +64,7 @@ describe('usePeriodTasks with a stale cached copy', () => {
   it('does not overwrite a newer local change made by a write', async () => {
     const { hook, revalidate } = await mountOnStaleCopy();
     hook.current.setTasks([task('local')]);
-    // O que o cliente HTTP faz em cada escrita (mutationInvalidation.ts).
+    // What the HTTP client does on each write (mutationInvalidation.ts).
     invalidateQueries();
     revalidate([task('new')]);
     await settle();

@@ -2,9 +2,9 @@ import { notebookEntryPath, classGroupNotePath } from './appLinks';
 
 export type RecentKind = 'nav' | 'task' | 'notebook' | 'classGroupNote';
 
-// So guarda o que identifica o item: o caminho reconstroi-se de kind + id (o
-// que ficou guardado numa versao antiga nao e usado). parentId = id da classGroup
-// nas notas de classGroup.
+// Only stores what identifies the item: the path is rebuilt from kind + id (what
+// was stored by an old version is not used). parentId = class group id
+// for class group notes.
 export interface RecentEntry {
   kind: RecentKind;
   id: string;
@@ -12,7 +12,7 @@ export interface RecentEntry {
   parentId?: string;
 }
 
-// Chave global antiga (partilhada por todas as contas): apagada ao carregar.
+// Old global key (shared by all accounts): deleted on load.
 export const LEGACY_RECENTS_STORAGE_KEY = 'palette-recents';
 export const RECENTS_STORAGE_KEY_PREFIX = 'palette-recents:';
 export const MAX_RECENTS = 5;
@@ -28,7 +28,7 @@ function upgradeKind(value: unknown): unknown {
   return { ...(value as object), kind: LEGACY_KINDS[kind] };
 }
 
-// Os recentes sao de uma conta: sem userId nao se le nem se escreve nada.
+// Recents belong to an account: without userId nothing is read or written.
 export const recentsStorageKey = (userId: string): string => `${RECENTS_STORAGE_KEY_PREFIX}${userId}`;
 
 function isRecentEntry(value: unknown): value is RecentEntry {
@@ -44,7 +44,7 @@ function isRecentEntry(value: unknown): value is RecentEntry {
   );
 }
 
-// Novo item vai para a frente; repetido (kind+id) nao duplica; maximo MAX_RECENTS.
+// A new item goes to the front; a repeated one (kind+id) does not duplicate; maximum MAX_RECENTS.
 export function addRecent(list: RecentEntry[], entry: RecentEntry, max: number = MAX_RECENTS): RecentEntry[] {
   const rest = list.filter((e) => !(e.kind === entry.kind && e.id === entry.id));
   return [entry, ...rest].slice(0, max);
@@ -54,9 +54,9 @@ export function removeRecentFrom(list: RecentEntry[], kind: RecentKind, id: stri
   return list.filter((e) => !(e.kind === kind && e.id === id));
 }
 
-// Caminho do item, sempre reconstruido (nunca vem do armazenamento). null =
-// nao se consegue reconstruir (nav: resolve-se pela lista de comandos; nota de
-// classGroup sem classGroup).
+// Item path, always rebuilt (never comes from storage). null =
+// cannot be rebuilt (nav: resolved through the command list; class group note
+// without a class group).
 export function recentPath(entry: RecentEntry): string | null {
   if (entry.kind === 'task') return `/tasks?open=${encodeURIComponent(entry.id)}`;
   if (entry.kind === 'notebook') return notebookEntryPath(entry.id);
@@ -135,7 +135,7 @@ export function clearRecents(userId: string | null | undefined): void {
   }
 }
 
-// O item ja nao existe (apagado) ou ja nao se tem acesso a ele.
+// The item no longer exists (deleted) or access to it was lost.
 export function isGoneError(err: unknown): boolean {
   const status = (err as { response?: { status?: number } } | null)?.response?.status;
   return status === 404 || status === 403;

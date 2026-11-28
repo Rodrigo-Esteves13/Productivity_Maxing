@@ -11,7 +11,7 @@ interface NotebookEntryNavProps {
   onPrefetch: (id: string) => void;
 }
 
-// Voltar ao resumo e saltar para a nota anterior/seguinte.
+// Back to the summary and jump to the previous/next note.
 export default function NotebookEntryNav({
   selectedIndex,
   total,

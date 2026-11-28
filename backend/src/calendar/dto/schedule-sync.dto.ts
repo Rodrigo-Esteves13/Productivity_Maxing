@@ -4,8 +4,8 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export const MIN_SYNC_DAYS = 1;
 export const MAX_SYNC_DAYS = 14;
-// Janela fixa de sincronização: o cliente não a escolhe (era uma escolha
-// sem sentido para o utilizador). Duas semanas cobrem o plano de estudo.
+// Fixed sync window: the client does not choose it (it was a choice
+// that made no sense for the user). Two weeks cover the study plan.
 export const DEFAULT_SYNC_DAYS = 14;
 
 export class ScheduleSyncDto {
@@ -20,8 +20,8 @@ export class ScheduleSyncDto {
   days?: number;
 }
 
-// ?days= do preview: fora do intervalo ou nao numerico nao e 400, e
-// ajustado (como no StudyPlanController).
+// ?days= of the preview: out of range or non-numeric is not a 400, it is
+// adjusted (as in StudyPlanController).
 export class ScheduleSyncPreviewQueryDto {
   @ApiPropertyOptional({ example: 7 })
   @IsOptional()

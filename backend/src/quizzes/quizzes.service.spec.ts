@@ -26,10 +26,10 @@ import {
   QUIZ_QUESTION_MAX_TIME_MS,
 } from './quizzes.constants';
 
-// Tempo maximo (folgado) do caminho DTO + servico para ~1 MB de texto hostil.
-// Folga para runners de CI lentos; o caso vulneravel demorava segundos.
+// Maximum (generous) time of the DTO + service path for ~1 MB of hostile text.
+// Slack for slow CI runners; the vulnerable case took seconds.
 const HOSTILE_IMPORT_MAX_MS = 1000;
-// Objeto largo do audit H1 (~110k chaves, ~1 MB): 4.4 s no class-transformer.
+// Wide object from audit H1 (~110k keys, ~1 MB): 4.4 s in class-transformer.
 const WIDE_KEYS = 110_000;
 const DEEP_NESTING = 200_000;
 const PARALLEL_IMPORTS = 6;
@@ -50,11 +50,11 @@ const pipe = new ValidationPipe({
   transform: true,
 });
 
-// Primeiro argumento da primeira chamada de um mock do Prisma.
+// First argument of the first call of a Prisma mock.
 const firstArg = (fn: jest.Mock) =>
   (fn.mock.calls[0] as [{ data?: unknown; where?: unknown }])[0];
 
-// SQL de uma chamada a $queryRaw (template), com os valores a parte.
+// SQL of a $queryRaw call (template), with the values separate.
 const rawCall = (fn: jest.Mock, n = 0) => {
   const [strings, ...values] = fn.mock.calls[n] as [
     TemplateStringsArray,
@@ -90,7 +90,7 @@ function setup(
       create: jest.fn().mockResolvedValue({ id: 'a1' }),
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
-    // Linha trancada: o quiz existe (e e do dono) so quando ha opts.quiz.
+    // Locked row: the quiz exists (and belongs to the owner) only when there is opts.quiz.
     $queryRaw: jest.fn().mockResolvedValue(opts.quiz ? [{ id: 'quiz' }] : []),
     $transaction: jest.fn(),
   };
@@ -101,7 +101,7 @@ function setup(
   return { service, prisma };
 }
 
-// Texto canonico como o cliente o envia (canonicalQuizText de checkQuizText).
+// Canonical text as the client sends it (canonicalQuizText of checkQuizText).
 function canonical(raw: Record<string, unknown>): string {
   const report = checkQuizText(JSON.stringify(raw));
   if (!report.quiz) throw new Error('fixture did not pass the checks');
@@ -118,8 +118,8 @@ const DIAGRAM = {
   links: [{ from: 'r1', to: 'r2' }],
 };
 
-// Entradas sujas que o cliente aceita com avisos (HTML, http, partes de
-// diagrama invalidas, perguntas saltadas): o canonico tem de passar.
+// Dirty inputs that the client accepts with warnings (HTML, http, invalid
+// diagram parts, skipped questions): the canonical form has to pass.
 const MESSY: Record<string, unknown>[] = [
   { title: '<b>OSPF</b>', questions: [QUESTION, { bad: true }] },
   {
@@ -253,7 +253,7 @@ describe('QuizzesService import (strict canonical rule)', () => {
     const seconds = '"secondsPerQuestion":72';
     expect(BASE).toContain(title);
     expect(BASE).toContain(seconds);
-    // Leem como o quiz canonico: so a comparacao byte a byte as recusa.
+    // They read like the canonical quiz: only the byte by byte comparison rejects them.
     const sameValue = [
       BASE.replace(title, `"title":"<script>x</script>",${title}`),
       BASE.replace(seconds, `${seconds}.0`),
@@ -270,10 +270,10 @@ describe('QuizzesService import (strict canonical rule)', () => {
       expect(recheckCanonicalQuiz(JSON.parse(text))).not.toBeNull();
       await expectRefused(text);
     }
-    // Chaves com nome de prototipo, em cima e dentro de uma pergunta.
+    // Keys with a prototype name, at the top and inside a question.
     const protoKeys = ['__proto__', 'constructor', 'toString', 'valueOf'];
     for (const key of protoKeys) {
-      // Insere a chave logo a seguir ao '{' inicial do objeto de topo.
+      // Inserts the key right after the opening '{' of the top level object.
       await expectRefused(`{"${key}":{"x":1},${BASE.slice(1)}`);
       await expectRefused(BASE.replace('{"id"', `{"${key}":1,"id"`));
     }
@@ -309,7 +309,7 @@ describe('QuizzesService import (strict canonical rule)', () => {
     const run = (body: unknown) =>
       pipe.transform(body, { type: 'body', metatype: ImportQuizDto });
     await expect(run({ quizJson: BASE })).resolves.toEqual({ quizJson: BASE });
-    // Um quiz no limite em bytes UTF-8 passa sempre o MaxLength (UTF-16).
+    // A quiz at the limit in UTF-8 bytes always passes MaxLength (UTF-16).
     const multiByte = 'é'.repeat(QUIZ_MAX_FILE_BYTES / 2);
     expect(Buffer.byteLength(multiByte)).toBe(QUIZ_MAX_FILE_BYTES);
     await expect(run({ quizJson: multiByte })).resolves.toBeDefined();
@@ -324,7 +324,7 @@ describe('QuizzesService import (strict canonical rule)', () => {
   });
 
   it('fits any quiz within the size limit in the route body limit', () => {
-    // Piores casos do escape JSON: cada " ou \ do texto ocupa 2 bytes.
+    // Worst cases of JSON escaping: each " or \ of the text takes 2 bytes.
     ['"', '\\', 'é', 'a'].forEach((char) => {
       const text = char.repeat(QUIZ_MAX_FILE_BYTES / Buffer.byteLength(char));
       const body = JSON.stringify({ quizJson: text });
@@ -353,7 +353,7 @@ describe('QuizzesService import (strict canonical rule)', () => {
         return { id: `new-${stored}`, ...data };
       },
     );
-    // Como a BD com a linha do utilizador trancada: uma transacao de cada vez.
+    // Like the DB with the user row locked: one transaction at a time.
     let queue: Promise<unknown> = Promise.resolve();
     prisma.$transaction.mockImplementation(
       (fn: (tx: typeof prisma) => Promise<unknown>) => {
@@ -374,7 +374,7 @@ describe('QuizzesService import (strict canonical rule)', () => {
       .filter((r) => r.status === 'rejected')
       .forEach((r) => expect(r.reason).toBeInstanceOf(BadRequestException));
     expect(stored).toBe(MAX_QUIZZES_PER_USER);
-    // A tranca vem antes da contagem, dentro da mesma transacao.
+    // The lock comes before the count, inside the same transaction.
     const lock = rawCall(prisma.$queryRaw);
     expect(lock.sql).toBe(
       'SELECT "id" FROM "User" WHERE "id" = ? FOR NO KEY UPDATE',
@@ -508,7 +508,7 @@ describe('QuizzesService', () => {
         return {};
       },
     );
-    // Como a BD com a linha do quiz trancada: uma transacao de cada vez.
+    // Like the DB with the quiz row locked: one transaction at a time.
     let queue: Promise<unknown> = Promise.resolve();
     prisma.$transaction.mockImplementation(
       (fn: (tx: typeof prisma) => Promise<unknown>) => {
@@ -633,7 +633,7 @@ const EARLIER = 1_600_000_000_000;
 const THIRTY = 30;
 const STATS_ID = 'q1';
 
-// Estatisticas gravadas pela primeira chamada de quiz.update.
+// Statistics saved by the first quiz.update call.
 const savedStats = (prisma: { quiz: { update: jest.Mock } }) =>
   (firstArg(prisma.quiz.update).data as { stats: Record<string, unknown> })
     .stats;
@@ -1108,7 +1108,9 @@ describe('QuizzesService links (area and task)', () => {
       }
     ).select;
     expect(select.area).toEqual({ select: { id: true, name: true } });
-    expect(select.task).toEqual({ select: { id: true, title: true } });
+    expect(select.task).toEqual({
+      select: { id: true, title: true, deletedAt: true },
+    });
   });
 
   it('get returns nulls for an unlinked quiz', async () => {

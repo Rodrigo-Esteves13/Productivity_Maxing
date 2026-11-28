@@ -10,8 +10,8 @@ import { useI18n } from '../../i18n/useI18n';
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 const FILE_PREFIX = 'pmaxing_security_activity_';
 
-// "Download my security activity": sessoes (incluindo as terminadas ainda
-// guardadas), eventos de seguranca e a data do 2FA, so desta conta.
+// "Download my security activity": sessions (including ended ones still
+// stored), security events and the 2FA date, only from this account.
 export default function SecurityActivityExportButton() {
   const { t } = useI18n();
   const { notify } = useFeedback();
@@ -22,7 +22,7 @@ export default function SecurityActivityExportButton() {
     try {
       const data = await getSecurityActivityExport();
       downloadTextFile(securityActivityToCsv(data, t), `${FILE_PREFIX}${todayKey()}.csv`, CSV_MIME_TYPE);
-      // O servidor tem teto por lista: avisar em vez de entregar um ficheiro parcial em silencio.
+      // The server has a cap per list: warn instead of silently delivering a partial file.
       if (data.sessionsTruncated || data.eventsTruncated) notify(t('securityExport.truncated'), 'info');
     } catch {
       notify(t('securityExport.error'), 'error');

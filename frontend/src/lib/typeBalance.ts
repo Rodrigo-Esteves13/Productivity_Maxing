@@ -1,11 +1,11 @@
 import type { Task } from '../types/models';
 
-// Equilibrio entre tipos de task (academico, habitos, projetos...): quanto do
-// que fizeste ou tinhas para fazer nos ultimos dias vai para cada tipo.
-// Puro e sem rede.
+// Balance between task types (academic, habits, projects...): how much of
+// what you did or had to do in the last days goes to each type.
+// Pure and offline.
 export const BALANCE_WINDOW_DAYS = 30;
 export const MIN_BALANCE_TASKS = 6;
-// So se listam os tipos com pelo menos esta fatia; o resto some-se em "outros".
+// Only types with at least this share are listed; the rest goes into "others".
 const PERCENT = 100;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -20,7 +20,7 @@ export interface TypeBalance {
   shares: BalanceShare[];
 }
 
-/** Tasks com prazo (ou concluidas) na janela; arquivadas e sem tipo ficam de fora. */
+/** Tasks with a deadline (or completed) in the window; archived and untyped ones are left out. */
 export function computeTypeBalance(tasks: readonly Task[], now: Date = new Date()): TypeBalance | null {
   const from = now.getTime() - BALANCE_WINDOW_DAYS * MS_PER_DAY;
   const counts = new Map<string, number>();

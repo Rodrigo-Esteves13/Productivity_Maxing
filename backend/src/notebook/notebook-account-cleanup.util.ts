@@ -10,8 +10,8 @@ type CleanupPrisma = Pick<
   'notebookPhoto' | 'notebookAttachment'
 >;
 
-// Caminhos por pedido de remove() ao Storage (lotes pequenos, como o
-// createSignedUrls do NotebookService).
+// Paths per remove() request to Storage (small batches, like the
+// createSignedUrls of NotebookService).
 const REMOVE_BATCH_SIZE = 500;
 
 async function removeInBatches(
@@ -27,12 +27,12 @@ async function removeInBatches(
   }
 }
 
-// Chamado ao apagar uma conta (AuthService.deleteAccount), ANTES de apagar o
-// utilizador: o cascade apaga as linhas das entradas, fotos e anexos do
-// caderno, mas nunca os ficheiros nos buckets. Lanca se o Storage falhar,
-// para o apagar da conta abortar antes de qualquer passo irreversivel.
-// Funcao solta pela mesma razao de releaseClassGroupsOfDeletedUser (o AuthModule
-// nao importa o NotebookModule).
+// Called when deleting an account (AuthService.deleteAccount), BEFORE deleting the
+// user: the cascade deletes the rows of the notebook entries, photos and
+// attachments, but never the files in the buckets. Throws if Storage fails,
+// so the account deletion aborts before any irreversible step.
+// Standalone function for the same reason as releaseClassGroupsOfDeletedUser (AuthModule
+// does not import NotebookModule).
 export async function removeNotebookFilesOfDeletedUser(
   prisma: CleanupPrisma,
   storage: Pick<SupabaseClient, 'storage'>,

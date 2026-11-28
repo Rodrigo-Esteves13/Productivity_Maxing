@@ -1,6 +1,6 @@
-// Planos dos objetivos: quanto falta, quanto por mes ate ao prazo e se o
-// conjunto cabe no excedente medio. Puro (sem Prisma nem relogio). So
-// aritmetica sobre o que a pessoa escreveu: nao e aconselhamento.
+// Goal plans: how much is left, how much per month until the due date and whether
+// the set fits in the average surplus. Pure (no Prisma or clock). Only
+// arithmetic on what the person wrote: it is not advice.
 
 import { FinanceEntryKind, type FinanceFrequency } from '@prisma/client';
 import { parseDateKey, toDateKey } from '../common/date-key.util';
@@ -20,19 +20,19 @@ import {
 type Flow = { kind: FinanceEntryKind; amountCents: number; category: string };
 
 export interface SurplusEstimate {
-  /** Media mensal de entradas - saidas (sem as que vao para objetivos). */
+  /** Monthly average of income - expenses (excluding those that go to goals). */
   monthlyCents: number;
   source: SurplusSource;
-  /** Meses da janela com pelo menos um movimento. */
+  /** Months of the window with at least one transaction. */
   monthsOfData: number;
-  /** Menos de MIN_SURPLUS_HISTORY_MONTHS meses com dados. */
+  /** Fewer than MIN_SURPLUS_HISTORY_MONTHS months with data. */
   lowConfidence: boolean;
 }
 
 const isContribution = (category: string) =>
   (GOAL_CONTRIBUTION_CATEGORIES as readonly string[]).includes(category);
 
-// Entrada soma, saida subtrai; saidas para objetivos nao contam.
+// Income adds, expense subtracts; expenses toward goals do not count.
 const signed = (f: Flow) =>
   f.kind === FinanceEntryKind.INCOME
     ? f.amountCents
@@ -41,9 +41,9 @@ const signed = (f: Flow) =>
       : -f.amountCents;
 
 /**
- * Excedente mensal medio. Com historico suficiente: media dos meses da
- * janela que tem movimentos (so os que ja aconteceram). Senao: regras que
- * se repetem (custo mensal equivalente), com lowConfidence.
+ * Average monthly surplus. With enough history: average of the window months
+ * that have transactions (only those that already happened). Otherwise: rules
+ * that repeat (equivalent monthly cost), with lowConfidence.
  */
 export function estimateSurplus(
   history: (Flow & { date: string; projected: boolean })[],
@@ -96,17 +96,17 @@ export interface GoalInput {
 export interface GoalPlan {
   goalId: string;
   remainingCents: number;
-  /** null sem prazo; 0 = prazo hoje ou ja passou; senao minimo 1. */
+  /** null without due date; 0 = due today or already past; otherwise at least 1. */
   monthsLeft: number | null;
-  /** ceil(remaining / monthsLeft); prazo passado = tudo o que falta. */
+  /** ceil(remaining / monthsLeft); past due date = everything that is left. */
   requiredMonthlyCents: number | null;
   monthlyPlanCents: number | null;
-  /** Parte do excedente atribuida a este objetivo (por urgencia). */
+  /** Part of the surplus assigned to this goal (by urgency). */
   suggestedMonthlyCents: number;
-  /** monthlyPlanCents se existir, senao suggestedMonthlyCents. */
+  /** monthlyPlanCents if present, otherwise suggestedMonthlyCents. */
   plannedMonthlyCents: number;
   planSource: GoalPlanSource;
-  /** YYYY-MM-DD a este ritmo; null se o ritmo for 0 ou ja estiver feito. */
+  /** YYYY-MM-DD at this pace; null if the pace is 0 or it is already done. */
   projectedCompletionDate: string | null;
   overdue: boolean;
   status: GoalPlanStatus;
@@ -116,15 +116,15 @@ export interface GoalPlanSummary {
   surplus: SurplusEstimate;
   /** max(0, surplus.monthlyCents). */
   availableMonthlyCents: number;
-  /** Soma de requiredMonthlyCents dos objetivos com prazo no futuro. */
+  /** Sum of requiredMonthlyCents of the goals with a due date in the future. */
   totalRequiredMonthlyCents: number;
-  /** Soma dos monthlyPlanCents escritos pela pessoa (objetivos por acabar). */
+  /** Sum of the monthlyPlanCents written by the person (unfinished goals). */
   totalPlannedMonthlyCents: number;
   allocationRealistic: boolean;
   planRealistic: boolean;
   /** max(0, totalRequired - available). */
   shortfallCents: number;
-  /** Prazo mais proximo primeiro; depois os sem prazo, em partes iguais. */
+  /** Nearest due date first; then those without due date, in equal parts. */
   suggestedSplit: { goalId: string; suggestedMonthlyCents: number }[];
   overdueGoalIds: string[];
 }
@@ -132,7 +132,7 @@ export interface GoalPlanSummary {
 const daysInMonth = (y: number, m: number) =>
   new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
 
-/** today + n meses, cortado ao fim de meses curtos. */
+/** today + n months, clipped to the end of short months. */
 export function addUtcMonths(d: Date, n: number): Date {
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth() + n;
@@ -148,8 +148,8 @@ const monthIndex = (d: Date) =>
   d.getUTCFullYear() * MONTHS_PER_YEAR + d.getUTCMonth();
 
 /**
- * Meses de calendario ate ao prazo, arredondado para cima (1 nov a 1 fev =
- * 3; 1 nov a 31 dez = 2). Prazo hoje ou passado = 0; no futuro, minimo 1.
+ * Calendar months until the due date, rounded up (Nov 1 to Feb 1 =
+ * 3; Nov 1 to Dec 31 = 2). Due today or past = 0; in the future, at least 1.
  */
 export function monthsUntil(today: Date, deadline: Date): number {
   if (deadline <= today) return 0;
@@ -163,10 +163,10 @@ const byUrgency = (a: GoalInput, b: GoalInput) =>
   a.createdAt.getTime() - b.createdAt.getTime();
 
 /**
- * Plano de cada objetivo e do conjunto. A sugestao reparte o excedente:
- * primeiro os prazos mais proximos (ate ao necessario), depois o que sobra
- * em partes iguais pelos objetivos sem prazo (ate ao que lhes falta).
- * Objetivos com o prazo passado ficam fora da reparticao (overdue).
+ * Plan of each goal and of the set. The suggestion splits the surplus:
+ * first the nearest due dates (up to what is required), then what is left
+ * in equal parts across goals without a due date (up to what they still need).
+ * Goals past their due date are left out of the split (overdue).
  */
 export function planGoals(
   goals: GoalInput[],
@@ -265,8 +265,8 @@ export function planGoals(
   };
 }
 
-// Ordem: feito, sem prazo, impossivel (prazo passado ou mais do que todo o
-// excedente), em risco (ritmo abaixo do necessario), a caminho.
+// Order: done, no due date, impossible (past due date or more than the whole
+// surplus), at risk (pace below what is required), on track.
 function statusOf(
   remaining: number,
   required: number | null,
@@ -281,7 +281,7 @@ function statusOf(
   return GOAL_PLAN_STATUSES.ON_TRACK;
 }
 
-/** Chaves YYYY-MM dos N meses completos antes do mes de `today`. */
+/** YYYY-MM keys of the N full months before the month of `today`. */
 export function historyMonthKeys(today: Date, months: number): string[] {
   const keys: string[] = [];
   const start = new Date(

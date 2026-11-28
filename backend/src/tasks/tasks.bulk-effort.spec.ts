@@ -1,6 +1,6 @@
 import { TasksService } from './tasks.service';
 
-// file-type e ESM puro e o jest nao o carrega; aqui nao e usado.
+// file-type is pure ESM and jest does not load it; not used here.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 function setup(count = 2) {

@@ -86,7 +86,7 @@ export default function CommitmentsCard({ onChanged }: CommitmentsCardProps) {
         <EmptyState variant="inline" message={t('ui.nothingHereYetCreateA')} />
       )}
 
-      {/* Lado a lado quando o cartao e largo (coluna principal do Schedule). */}
+      {/* Side by side when the card is wide (Schedule main column). */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {commitments.map((commitment) => (
           <CommitmentSection

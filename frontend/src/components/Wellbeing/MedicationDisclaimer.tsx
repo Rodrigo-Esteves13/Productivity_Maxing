@@ -5,8 +5,8 @@ import ErrorState from '../UI/ErrorState';
 import { AlertTriangleIcon } from '../UI/Icons';
 import { useI18n } from '../../i18n/useI18n';
 
-// Pontos do aviso legal, por ordem. Mudar o texto (ou a lista) obriga a
-// subir MEDICATION_DISCLAIMER_VERSION no backend.
+// Points of the legal notice, in order. Changing the text (or the list)
+// requires bumping MEDICATION_DISCLAIMER_VERSION in the backend.
 const DISCLAIMER_POINTS = [
   'notAdvice',
   'intendedPurpose',
@@ -23,7 +23,7 @@ const DISCLAIMER_POINTS = [
   'disagree',
 ] as const;
 
-// Texto completo do aviso, usado no ecra de aceitacao e para reler depois.
+// Full text of the notice, used on the acceptance screen and to reread later.
 export function DisclaimerText() {
   const { t } = useI18n();
   return (
@@ -41,15 +41,15 @@ interface MedicationDisclaimerGateProps {
   onAccept: (version: number, locale: string) => Promise<boolean>;
 }
 
-// Antes de usar a medicacao: ler e aceitar o aviso. O backend recusa
-// adicionar medicamentos ou registar tomas sem esta aceitacao.
+// Before using medication: read and accept the notice. The backend
+// refuses to add medications or record intakes without this acceptance.
 export default function MedicationDisclaimerGate({ version, isSaving, onAccept }: MedicationDisclaimerGateProps) {
   const { t, lang } = useI18n();
   const [checked, setChecked] = useState(false);
   const [adult, setAdult] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // Guarda a lingua em que o aviso foi lido, como prova do texto aceite.
+  // Saves the language in which the notice was read, as proof of the accepted text.
   const accept = async () => {
     setFailed(!(await onAccept(version, lang)));
   };

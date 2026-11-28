@@ -17,11 +17,11 @@ import type { StudySession } from '../../../types/models';
 import { useI18n } from '../../../i18n/useI18n';
 import Card from '../../UI/Card';
 
-// Intervalos que o utilizador pode escolher (o backend limita a 90 dias).
+// Ranges the user can pick (the backend limits to 90 days).
 const HISTORY_RANGE_OPTIONS = [7, 14, 30, 90] as const;
 const DEFAULT_HISTORY_DAYS = 14;
-// Quantos dias aparecem de cada vez; o resto fica atras de "Show more".
-// Hoje e ontem chegam por defeito: com 5 dias o cartao passava os 1000px.
+// How many days appear at a time; the rest stays behind "Show more".
+// Today and yesterday are enough by default: with 5 days the card exceeded 1000px.
 const DAYS_PER_PAGE = 2;
 
 function groupByDay(sessions: StudySession[]): [string, StudySession[]][] {
@@ -33,8 +33,8 @@ function groupByDay(sessions: StudySession[]): [string, StudySession[]][] {
   return [...groups.entries()];
 }
 
-// Ultimos dias de sessoes, com corrigir, apagar e acrescentar uma que te
-// esqueceste de ligar. Dados fiaveis aqui = previsoes melhores.
+// Latest days of sessions, with fix, delete and add one you
+// forgot to start. Reliable data here = better forecasts.
 export default function SessionHistoryCard() {
   const { t } = useI18n();
   const sessionEndKey = useSessionEndKey();
@@ -52,7 +52,7 @@ export default function SessionHistoryCard() {
   );
   const visibleGroups = groups.slice(0, visibleCount);
 
-  // Corre uma mutacao, mostra a mensagem do servidor se falhar e recarrega se correr bem.
+  // Runs a mutation, shows the server message if it fails and reloads if it succeeds.
   const mutate = async (action: () => Promise<unknown>, failure: string): Promise<boolean> => {
     setIsSaving(true);
     setServerError('');

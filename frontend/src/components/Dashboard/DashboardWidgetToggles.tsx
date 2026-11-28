@@ -21,7 +21,7 @@ interface DashboardWidgetTogglesProps {
   orderControls: WidgetOrderControls;
 }
 
-// Widgets com lugar fixo fora do grid (sem botoes de ordem).
+// Widgets with a fixed place outside the grid (no order buttons).
 const FIXED_WIDGET_KEYS = (Object.keys(WIDGET_LABELS) as DashboardWidgetKey[]).filter(
   (key) => !GRID_WIDGET_DEFAULT_ORDER.includes(key),
 );

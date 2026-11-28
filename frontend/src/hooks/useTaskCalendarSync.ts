@@ -4,11 +4,11 @@ import { useFeedback } from '../context/useFeedback';
 import { translateNow } from '../i18n/translate';
 import type { Task } from '../types/models';
 
-// Aplica o resultado da checkbox "Add to Google Calendar" depois de criar
-// ou atualizar uma task. Nunca lança - se a chamada ao Google falhar, a
-// task em si já foi guardada com sucesso; falhar aqui só significa que o
-// evento não foi criado/removido, e o botão de sync no Dashboard
-// (CalendarSyncButton) fica sempre disponível para tentar outra vez.
+// Applies the result of the "Add to Google Calendar" checkbox after creating
+// or updating a task. Never throws: if the Google call fails, the
+// task itself has already been saved successfully; failing here only means the
+// event was not created/removed, and the Dashboard sync button
+// (CalendarSyncButton) is always available to try again.
 export function useTaskCalendarSync() {
   const { notify } = useFeedback();
 
@@ -24,7 +24,7 @@ export function useTaskCalendarSync() {
           return { ...task, googleCalendarEventId: null };
         }
       } catch {
-        // A task ficou gravada; avisa que so o Calendar falhou (U-A07).
+        // The task was saved; warns that only the Calendar failed (U-A07).
         notify(translateNow('ux4tasks.calendarSyncFailed', { title: task.title }), 'info');
       }
       return task;

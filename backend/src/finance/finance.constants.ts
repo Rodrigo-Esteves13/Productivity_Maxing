@@ -4,9 +4,9 @@ import {
   MS_PER_SECOND,
 } from '../common/time.constants';
 
-// Limites do separador Finance. Valores em centimos.
-// Teto de uma coluna Int do Postgres (int4). Valores acima rebentavam a
-// escrita com 500 ("integer out of range").
+// Finance tab limits. Values in cents.
+// Ceiling of a Postgres Int column (int4). Values above broke the
+// write with 500 ("integer out of range").
 export const MAX_DB_INT = 2_147_483_647;
 export const MAX_AMOUNT_CENTS = 2_000_000_000; // 20 milhoes, cabe num Int
 export const MAX_FINANCE_ENTRIES_PER_USER = 5000;
@@ -14,20 +14,20 @@ export const MAX_FINANCE_GOALS_PER_USER = 100;
 export const MAX_FINANCE_ACCOUNTS_PER_USER = 50;
 export const MAX_FINANCE_HOLDINGS_PER_USER = 100;
 export const FINANCE_WRITES_PER_MINUTE = 60;
-// Apagar varios movimentos de uma vez (e o Anular). O corpo do Anular tem de
-// caber no limite de JSON do Express (100 kB).
+// Delete several transactions at once (and Undo). The Undo body has to
+// fit within the Express JSON limit (100 kB).
 export const MAX_FINANCE_BULK_ENTRIES = 100;
 export const MAX_RESTORE_PAYMENT_LINKS = 200;
-// Ids religados por pedido ao anular o apagar de uma conta; o frontend parte
-// listas maiores e repete o pedido com a mesma chave.
+// Ids relinked per request when undoing an account deletion; the frontend splits
+// larger lists and repeats the request with the same key.
 export const MAX_FINANCE_RELINK_IDS = 1000;
-// Anular um lote faz varias escritas por movimento: mais do que os 5 s por
-// omissao das transacoes interativas do Prisma.
+// Undoing a batch does several writes per transaction: more than the default 5 s
+// of Prisma interactive transactions.
 export const FINANCE_RESTORE_TX_TIMEOUT_MS = 30_000;
 export const FINANCE_EXPORT_PER_MINUTE = 10;
-// Importacao CSV (POST /finance/import). O body JSON tem o teto de 100kb do
-// Express, por isso o frontend parte o ficheiro em lotes (por linhas e por
-// bytes); com o teto de entradas por pessoa chegam poucos pedidos.
+// CSV import (POST /finance/import). The JSON body has the Express 100kb
+// cap, so the frontend splits the file into batches (by rows and by
+// bytes); with the per person entry cap few requests are enough.
 export const MAX_FINANCE_IMPORT_ROWS = 1000;
 export const FINANCE_IMPORT_PER_MINUTE = 10;
 export const FINANCE_NOTE_MAX_LENGTH = 120;
@@ -35,10 +35,10 @@ export const FINANCE_GOAL_NAME_MAX_LENGTH = 80;
 export const FINANCE_ACCOUNT_NAME_MAX_LENGTH = 60;
 export const FINANCE_HOLDING_NAME_MAX_LENGTH = 80;
 
-// Mes "YYYY-MM" (01 a 12) do resumo mensal.
+// "YYYY-MM" month (01 to 12) of the monthly summary.
 export const FINANCE_MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
-// Categorias fixas (o frontend traduz). LEISURE conta para o limite de lazer.
+// Fixed categories (the frontend translates). LEISURE counts toward the leisure limit.
 export const FINANCE_CATEGORIES = [
   'SALARY',
   'ALLOWANCE',
@@ -63,12 +63,12 @@ export type FinanceCategory = (typeof FINANCE_CATEGORIES)[number];
 export const LEISURE_CATEGORY: FinanceCategory = 'LEISURE';
 export const SUBSCRIPTIONS_CATEGORY: FinanceCategory = 'SUBSCRIPTIONS';
 
-// Aviso push do orcamento mensal (budget-alert-reminders.service.ts): percentagem
-// do limite gasta no mes (Lisboa) a partir da qual se avisa, uma vez cada.
+// Monthly budget push notification (budget-alert-reminders.service.ts): percentage
+// of the limit spent in the month (Lisbon) from which it warns, once each.
 export const BUDGET_ALERT_WARN_PCT = 80;
 export const BUDGET_ALERT_OVER_PCT = 100;
 
-// Moedas aceites (ISO 4217); so muda a forma como o frontend mostra.
+// Accepted currencies (ISO 4217); only changes how the frontend displays them.
 export const FINANCE_CURRENCIES = [
   'EUR',
   'USD',
@@ -81,20 +81,20 @@ export const FINANCE_CURRENCIES = [
 ] as const;
 export const DEFAULT_FINANCE_CURRENCY = 'EUR';
 
-// Saldo antigo (FinanceSettings.balanceCents) passa para esta conta no
-// primeiro GET /finance de quem ainda nao tem contas.
+// The old balance (FinanceSettings.balanceCents) moves to this account on the
+// first GET /finance of whoever has no accounts yet.
 export const LEGACY_ACCOUNT_NAME = 'Main account';
-// Balde do saldo antigo que ainda nao foi para nenhuma conta.
+// Bucket of the old balance that has not gone to any account yet.
 export const UNASSIGNED_BUCKET = 'UNASSIGNED';
 
-// Regra FIXED_DAY: dia do mes (cortado ao ultimo dia quando o mes e curto).
+// FIXED_DAY rule: day of the month (clipped to the last day when the month is short).
 export const MIN_PAY_DAY = 1;
 export const MAX_PAY_DAY = 31;
 
-// Regras de rendimento (salario). Tetos para nao gerar janelas enormes.
+// Income rules (salary). Caps so as not to generate huge windows.
 export const MAX_SKIP_OCCURRENCES = 60;
 export const MAX_PAID_IN_ARREARS_MONTHS = 3;
-// Porque e que uma ocorrencia tem aquele valor (retencao do empregador).
+// Why an occurrence has that value (employer withholding).
 export const OCCURRENCE_REASONS = {
   REGULAR: 'REGULAR',
   WITHHELD_FIRST: 'WITHHELD_FIRST',
@@ -108,29 +108,29 @@ export const FINANCE_DEBTOR_NAME_MAX_LENGTH = 80;
 export const MAX_LATE_RISK_PCT = 100;
 export const MAX_INTEREST_RATE_PCT = 100;
 export const INTEREST_RATE_DECIMALS = 3;
-// Juros simples: base de 365 dias (sem anos bissextos).
+// Simple interest: 365 day basis (no leap years).
 export const DAYS_PER_YEAR = 365;
-// Cenario "paga tarde": valor se pagar estes dias depois do prazo.
+// "Pays late" scenario: value if paid this many days after the due date.
 export const OWED_LATE_SCENARIO_DAYS = 30;
-// Historico de pagamentos recebidos (GET /finance/owed-payments).
+// History of received payments (GET /finance/owed-payments).
 export const OWED_PAYMENTS_HISTORY_LIMIT = 50;
-// Versao do formato FinanceOwedPayment.settledDebt (finance-owed-undo.util.ts).
-// Outra versao nao e lida: o desfazer nao repoe a divida.
+// Version of the FinanceOwedPayment.settledDebt format (finance-owed-undo.util.ts).
+// Another version is not read: the undo does not restore the debt.
 export const SETTLED_DEBT_SNAPSHOT_VERSION = 1;
 
-// Idempotencia dos POST: mesmo user + mesma chave dentro da janela devolve
-// a linha ja criada. Fora da janela a chave ja usada da 409.
+// POST idempotency: same user + same key within the window returns the
+// already created row. Outside the window the used key gives 409.
 export const IDEMPOTENCY_HEADER = 'idempotency-key';
 export const IDEMPOTENCY_WINDOW_MS = 24 * MS_PER_HOUR;
 
-// Planos dos objetivos (finance-goal-plan.util.ts). So aritmetica.
-// Meses completos (antes do mes atual) usados para a media do excedente.
+// Goal plans (finance-goal-plan.util.ts). Arithmetic only.
+// Full months (before the current month) used for the surplus average.
 export const GOAL_PLAN_HISTORY_MONTHS = 3;
-// Menos meses com dados do que isto: usa as regras que se repetem e marca
+// Fewer months with data than this: uses the repeating rules and sets
 // lowConfidence.
 export const MIN_SURPLUS_HISTORY_MONTHS = 2;
-// Despesas nestas categorias sao dinheiro posto de lado (vai para objetivos),
-// por isso nao reduzem o excedente.
+// Expenses in these categories are money set aside (goes to goals),
+// so they do not reduce the surplus.
 export const GOAL_CONTRIBUTION_CATEGORIES: readonly FinanceCategory[] = [
   'SAVINGS',
   'INVESTING',
@@ -158,7 +158,7 @@ export const GOAL_PLAN_SOURCES = {
 export type GoalPlanSource =
   (typeof GOAL_PLAN_SOURCES)[keyof typeof GOAL_PLAN_SOURCES];
 
-// Custo mensal equivalente de uma subscricao semanal/anual.
+// Equivalent monthly cost of a weekly/yearly subscription.
 export const WEEKS_PER_YEAR = 52;
 export const MONTHS_PER_YEAR = 12;
 
@@ -166,43 +166,43 @@ export const MONTHS_PER_YEAR = 12;
 export const ANALYTICS_GRANULARITIES = ['week', 'month'] as const;
 export type AnalyticsGranularity = (typeof ANALYTICS_GRANULARITIES)[number];
 export const DEFAULT_ANALYTICS_GRANULARITY: AnalyticsGranularity = 'month';
-// Sem from/to: os ultimos N meses ate ao fim do mes atual.
+// Without from/to: the last N months up to the end of the current month.
 export const DEFAULT_ANALYTICS_MONTHS = 6;
 export const MAX_ANALYTICS_RANGE_DAYS = 731;
 export const ANALYTICS_TOP_CATEGORIES = 5;
-// Teto de ocorrencias materializadas por regra num pedido (uma regra semanal
-// em 2 anos da ~105).
+// Cap on occurrences materialized per rule in one request (a weekly rule
+// over 2 years gives ~105).
 export const MAX_OCCURRENCES_PER_RULE = 400;
 
-// Posicoes (holdings)
-// Quantidade como texto decimal (ate 12 inteiros e 6 casas), sem floats.
+// Holdings
+// Quantity as decimal text (up to 12 integer digits and 6 decimals), no floats.
 export const QUANTITY_PATTERN = /^\d{1,12}(\.\d{1,6})?$/;
 export const QUANTITY_DECIMALS = 6;
 export const PERCENT_DECIMALS = 2;
 export const PERCENT_SCALE = 100;
 export const CENTS_PER_UNIT = 100;
-// Simbolo aceite pelo fornecedor de cotacoes. Restrito para nao haver
-// injecao no caminho do URL.
-// Pelo menos uma letra/algarismo: ".." sozinho viraria um segmento de
-// caminho relativo no URL.
+// Symbol accepted by the quote provider. Restricted so there is no
+// injection into the URL path.
+// At least one letter/digit: ".." alone would become a relative path
+// segment in the URL.
 export const QUOTE_SYMBOL_PATTERN = /^(?=.*[A-Z0-9])[A-Z0-9.\-=^]{1,20}$/;
 export const QUOTE_SYMBOL_MAX_LENGTH = 20;
-// Convencao do Yahoo para cripto: BASE-MOEDA (BTC-EUR). Sem conta ligada,
-// estas posicoes contam no balde CRYPTO; as outras no INVESTMENT.
+// Yahoo convention for crypto: BASE-CURRENCY (BTC-EUR). Without a linked
+// account, these holdings count in the CRYPTO bucket; the others in INVESTMENT.
 export const CRYPTO_SYMBOL_PATTERN = /^[A-Z0-9]{2,10}-[A-Z]{3}$/;
 
-// Fornecedor de cotacoes: um unico host fixo (sem SSRF).
+// Quote provider: a single fixed host (no SSRF).
 export const QUOTE_PROVIDER_BASE_URL =
   'https://query1.finance.yahoo.com/v8/finance/chart/';
 export const QUOTE_TIMEOUT_MS = 8 * MS_PER_SECOND;
 export const QUOTE_USER_AGENT = 'Mozilla/5.0 (compatible; PmaxingQuotes/1.0)';
 export const QUOTE_CONCURRENCY = 4;
-// Teto de simbolos distintos por execucao do cron.
+// Cap on distinct symbols per cron run.
 export const MAX_SYMBOLS_PER_PRICE_RUN = 500;
-// Um simbolo nao e pedido de novo ao fornecedor antes disto (refresh manual).
+// A symbol is not requested again from the provider before this (manual refresh).
 export const QUOTE_MIN_REFRESH_MS = 5 * MS_PER_MINUTE;
 export const FINANCE_REFRESH_PER_MINUTE = 5;
-// Moedas em subunidades no Yahoo (GBp = pence): divisor para a moeda base.
+// Subunit currencies on Yahoo (GBp = pence): divisor to the base currency.
 export const QUOTE_MINOR_UNIT_CURRENCIES: Record<
   string,
   { currency: string; divisor: number }

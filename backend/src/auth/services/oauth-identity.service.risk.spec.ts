@@ -73,7 +73,7 @@ function setup(opts: { identityCount?: number; emailUser?: unknown } = {}) {
 describe('OAuthIdentityService.resolveIdentity merge rules', () => {
   it('never merges by email when the provider did not verify it', async () => {
     const { service, prisma, updateUserById } = setup();
-    // So a procura de colisao corre (1 chamada); o dono do email nao e fundido.
+    // Only the collision lookup runs (1 call); the email owner is not merged.
     await expect(
       service.resolveIdentity(profile({ emailVerified: false })),
     ).rejects.toBeInstanceOf(OAuthAccountConflictException);

@@ -4,14 +4,14 @@ import { useSearchParams } from 'react-router-dom';
 import * as bus from '../lib/bus';
 import type { Subtask, Task } from '../types/models';
 
-// A task aberta no modal de detalhe/edicao e o que a mantem igual a da lista.
-// `isStale`: a lista ainda e a do periodo anterior, o ?open= espera pela nova.
+// The task open in the detail/edit modal and what keeps it equal to the list one.
+// `isStale`: the list is still the previous period's, ?open= waits for the new one.
 export function useTaskDetail(tasks: Task[], setTasks: Dispatch<SetStateAction<Task[]>>, isStale: boolean) {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isEditing, setIsEditing] = useState(false);
 
-  // Resposta a "acabaste a tempo?" gravada: o detalhe aberto mostra-a (a
-  // lista trata-se em usePeriodTasks).
+  // Answer to "did you finish on time?" saved: the open detail shows it (the
+  // list is handled in usePeriodTasks).
   useEffect(
     () =>
       bus.on('tasks:onTimeSaved', (saved) => {
@@ -54,8 +54,8 @@ export function useTaskDetail(tasks: Task[], setTasks: Dispatch<SetStateAction<T
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks, searchParams, isStale]);
 
-  // Concluir/desfazer pela lista ou pelo toast: o detalhe aberto mostra o
-  // mesmo estado (so estes dois campos, para nao pisar uma edicao em curso).
+  // Complete/undo from the list or the toast: the open detail shows the same
+  // state (only these two fields, so as not to overwrite an edit in progress).
   useEffect(() => {
     setSelectedTask((prev) => {
       if (!prev) return prev;
@@ -66,8 +66,8 @@ export function useTaskDetail(tasks: Task[], setTasks: Dispatch<SetStateAction<T
     });
   }, [tasks]);
 
-  // Checklist alterada no detalhe: espalha pela lista e pelo detalhe aberto
-  // (o contador "2/5" dos cards atualiza sem recarregar).
+  // Checklist changed in the detail: spreads to the list and the open detail
+  // (the "2/5" counter on the cards updates without reloading).
   const handleSubtasksChange = useCallback(
     (taskId: string, subtasks: Subtask[]) => {
       setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, subtasks } : t)));
@@ -76,8 +76,8 @@ export function useTaskDetail(tasks: Task[], setTasks: Dispatch<SetStateAction<T
     [setTasks],
   );
 
-  // Passo promovido a task: entra na lista (o passo ja saiu da checklist
-  // via onChange do SubtaskChecklist).
+  // Step promoted to task: goes into the list (the step already left the checklist
+  // via the SubtaskChecklist onChange).
   const handleSubtaskConverted = useCallback(
     (created: Task) => {
       setTasks((prev) => (prev.some((t) => t.id === created.id) ? prev : [...prev, created]));

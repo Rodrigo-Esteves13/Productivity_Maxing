@@ -9,9 +9,9 @@ export function usePrivacyMode(): PrivacyModeValue {
 }
 
 /**
- * Formata dinheiro como texto. Com o modo privacidade ligado devolve sempre a
- * mascara (usar para aria-labels, eixos e tooltips de graficos, titulos).
- * Para valores no ecra que se podem revelar com um toque, usar <Money>.
+ * Formats money as text. With privacy mode on it always returns the mask
+ * (use for aria-labels, chart axes and tooltips, titles).
+ * For on-screen values that can be revealed with a tap, use <Money>.
  */
 export function useMoneyText(): (cents: number, currency: string) => string {
   const { enabled } = usePrivacyMode();
@@ -19,8 +19,8 @@ export function useMoneyText(): (cents: number, currency: string) => string {
   return useCallback((cents, currency) => (enabled ? PRIVACY_MASK : formatMoney(cents, currency, lang)), [enabled, lang]);
 }
 
-// Classe para inputs de dinheiro que vem preenchido (edicao): os pontos so
-// desaparecem enquanto o campo esta em foco.
+// Class for money inputs that come prefilled (editing): the dots only
+// disappear while the field is focused.
 const MASKED_INPUT_CLASS = '[-webkit-text-security:disc] focus:[-webkit-text-security:none]';
 
 export function usePrivateInputClass(): string {

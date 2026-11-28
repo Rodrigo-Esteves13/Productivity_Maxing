@@ -1,10 +1,10 @@
-// Instalacao da PWA ("Adicionar ao ecra principal").
+// PWA installation ("Add to home screen").
 //
-// O Chrome/Edge/Android disparam `beforeinstallprompt` uma vez, muitas vezes
-// antes de qualquer componente montar. Por isso o evento e apanhado aqui, ao
-// arrancar (initInstallPrompt em main.tsx), e guardado ate alguem carregar
-// em "Instalar". O Safari (iPhone/iPad) nao tem este evento: ai so da para
-// explicar os passos do botao Partilhar.
+// Chrome/Edge/Android fire `beforeinstallprompt` once, often
+// before any component mounts. So the event is caught here, at
+// startup (initInstallPrompt in main.tsx), and kept until someone clicks
+// "Install". Safari (iPhone/iPad) does not have this event: there one can only
+// explain the steps of the Share button.
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,7 +12,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export interface InstallPromptState {
-  // Ha um pedido de instalacao do browser guardado (Chrome/Edge/Android).
+  // A browser install prompt is stored (Chrome/Edge/Android).
   canPrompt: boolean;
   // A app foi instalada nesta sessao (evento appinstalled).
   installed: boolean;
@@ -30,7 +30,7 @@ function setState(next: InstallPromptState) {
 export function initInstallPrompt(): void {
   if (typeof window === 'undefined') return;
   window.addEventListener('beforeinstallprompt', (event) => {
-    // Sem isto o Chrome mostra a sua propria mini-barra; queremos o nosso cartao.
+    // Without this Chrome shows its own mini bar; we want our card.
     event.preventDefault();
     deferredPrompt = event as BeforeInstallPromptEvent;
     setState({ ...state, canPrompt: true });
@@ -50,11 +50,11 @@ export function getInstallPromptState(): InstallPromptState {
   return state;
 }
 
-/** Abre o dialogo de instalacao do browser. true se a pessoa aceitou. */
+/** Opens the browser install dialog. true if the person accepted. */
 export async function promptInstall(): Promise<boolean> {
   const event = deferredPrompt;
   if (!event) return false;
-  // O mesmo evento so pode ser usado uma vez.
+  // The same event can only be used once.
   deferredPrompt = null;
   setState({ ...state, canPrompt: false });
   await event.prompt();
@@ -62,7 +62,7 @@ export async function promptInstall(): Promise<boolean> {
   return choice.outcome === 'accepted';
 }
 
-/** A app ja esta a correr instalada (janela propria, sem barra do browser). */
+/** The app is already running installed (own window, no browser bar). */
 export function isRunningStandalone(): boolean {
   if (typeof window === 'undefined') return false;
   const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -72,7 +72,7 @@ export function isRunningStandalone(): boolean {
 const IOS_DEVICE = /iphone|ipad|ipod/i;
 const IPADOS_PLATFORM = 'MacIntel';
 
-/** iPhone/iPad (o iPadOS apresenta-se como Mac, mas com ecra tatil). */
+/** iPhone/iPad (iPadOS presents itself as a Mac, but with a touch screen). */
 export function isIosDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
   return IOS_DEVICE.test(navigator.userAgent) || (navigator.platform === IPADOS_PLATFORM && navigator.maxTouchPoints > 1);

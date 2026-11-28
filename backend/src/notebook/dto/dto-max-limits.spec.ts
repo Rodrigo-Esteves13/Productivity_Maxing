@@ -18,7 +18,7 @@ async function errorsOn(cls: new () => object, plain: object, prop: string) {
 }
 
 describe('DTO @Max (S-19)', () => {
-  it('classNumber acima do maximo e rejeitado', async () => {
+  it('classNumber above the maximum is rejected', async () => {
     const base = { areaId: UUID, title: 'x' };
     expect(
       await errorsOn(
@@ -36,7 +36,7 @@ describe('DTO @Max (S-19)', () => {
     ).toHaveLength(0);
   });
 
-  it('order de prioridades e tipos de tarefa tem teto', async () => {
+  it('priority order and task types have a ceiling', async () => {
     expect(
       await errorsOn(
         CreatePriorityDto,

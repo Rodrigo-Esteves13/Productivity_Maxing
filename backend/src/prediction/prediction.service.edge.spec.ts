@@ -1,5 +1,5 @@
-// Casos extra do PredictionService: ownership, erros e limites que o
-// prediction.service.spec.ts nao cobre. Prisma em mock.
+// Extra PredictionService cases: ownership, errors and limits that
+// prediction.service.spec.ts does not cover. Mocked Prisma.
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PredictionService } from './prediction.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -176,7 +176,7 @@ describe('PredictionService.getCalibrationFactor (edge cases)', () => {
 
   it('tasks without known time do not count as samples', async () => {
     const tasks = mk(3, 60);
-    // So 2 com sessoes: abaixo do minimo de 3.
+    // Only 2 with sessions: below the minimum of 3.
     const { service } = setup({ tasks, rows: rowsFor(tasks.slice(0, 2), 60) });
     await expect(service.getCalibrationFactor('u1')).resolves.toBeNull();
   });

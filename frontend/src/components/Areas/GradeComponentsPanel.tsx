@@ -17,8 +17,8 @@ interface GradeComponentsPanelProps {
   area: Area;
 }
 
-// Notas que nao sao tasks (seminarios semanais, participacao...). Vive na
-// cadeira, nao nas Tasks nem no Dashboard: so conta para as medias.
+// Grades that are not tasks (weekly seminars, participation...). Lives in the
+// course, not in Tasks or the Dashboard: only counts for the averages.
 export default function GradeComponentsPanel({ area }: GradeComponentsPanelProps) {
   const { t } = useI18n();
   const { activePeriod, isViewingAllPeriods, isViewingAllPrograms } = useAcademic();
@@ -32,7 +32,7 @@ export default function GradeComponentsPanel({ area }: GradeComponentsPanelProps
   const [deleteError, setDeleteError] = useState('');
 
   const totalWeight = components.reduce((sum, c) => sum + c.weightPercentage, 0);
-  // Refaz o pedido quando os componentes mudam (peso novo, apagado...).
+  // Redoes the request when the components change (new weight, deleted...).
   const budget = useWeightBudget(area.id, periodId, undefined, totalWeight);
 
   const confirmDelete = async () => {

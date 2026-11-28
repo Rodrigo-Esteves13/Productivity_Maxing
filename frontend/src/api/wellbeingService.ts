@@ -62,7 +62,7 @@ export const getMedicationIntakes = async (from: string, to: string): Promise<Me
 export const createMedicationIntake = async (input: MedicationIntakeInput): Promise<MedicationIntake> =>
   (await api.post<MedicationIntake>('/wellbeing/medications/intakes', input)).data;
 
-// Anular o apagar de uma toma (aceita a hora antiga, ao contrario do registo).
+// Undo of an intake delete (accepts the old time, unlike logging).
 export const restoreMedicationIntake = async (input: MedicationIntakeInput): Promise<MedicationIntake> =>
   (await api.post<MedicationIntake>('/wellbeing/medications/intakes/restore', input)).data;
 

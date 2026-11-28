@@ -10,11 +10,11 @@ import type {
   QuizDiagram as QuizDiagramData,
 } from '../../lib/quizDiagram';
 
-// Desenha um QuizDiagram (so dados) com elementos React: nenhum texto da IA vira
-// markup, atributo ou estilo. Cores so por classes Tailwind (inteiras, para o
-// Tailwind as encontrar). Sem verde. O fundo do contentor e neutral-950.
+// Draws a QuizDiagram (data only) with React elements: no AI text becomes
+// markup, attribute or style. Colors only via Tailwind classes (whole, so
+// Tailwind finds them). No green. The container background is neutral-950.
 
-// ---- cores por tom (classes completas) ----
+// -- colors per tone (full classes) ----
 const TONE_STROKE: Record<DiagramTone, string> = {
   default: 'stroke-neutral-500',
   muted: 'stroke-neutral-400',
@@ -33,7 +33,7 @@ const TONE_FILL: Record<DiagramTone, string> = {
   red: 'fill-red-400',
   amber: 'fill-amber-400',
 };
-// Setas: o tom "default" usa o mesmo cinzento das linhas.
+// Arrows: the "default" tone uses the same gray as the lines.
 const ARROW_FILL: Record<DiagramTone, string> = { ...TONE_FILL, default: 'fill-neutral-500' };
 const FILL_BODY = 'fill-neutral-800';
 const FILL_BODY_TOP = 'fill-neutral-700';
@@ -45,7 +45,7 @@ const FILL_TEXT = 'fill-neutral-200';
 const FILL_SUB = 'fill-neutral-400';
 const STROKE_HIGHLIGHT = 'stroke-violet-400';
 
-// Um dispositivo com tom "default" ganha a cor tipica do seu tipo (como no quiz de referencia).
+// A device with "default" tone gets the typical color of its type (as in the reference quiz).
 const KIND_DEFAULT_TONE: Record<DiagramNodeKind, DiagramTone> = {
   router: 'blue',
   switch: 'amber',
@@ -124,7 +124,7 @@ const FIREWALL_BRICK_WIDTH = 1.2;
 const PACKET_FLAP = 'M-13,-8 l13,9 l13,-9';
 const PACKET_FLAP_WIDTH = 1.3;
 
-// Meia largura e meia altura de cada dispositivo (para ligacoes, setas e destaque).
+// Half width and half height of each device (for links, arrows and highlight).
 const DEVICE_HALF: Partial<Record<DiagramNodeKind, { hw: number; hh: number }>> = {
   router: { hw: 26, hh: 15 },
   switch: { hw: 28, hh: 12 },
@@ -167,7 +167,7 @@ function nodeGeom(n: DiagramNode): Geom {
   return { ...half, labelY: half.hh + LABEL_GAP, subY: half.hh + LABEL_GAP + SUB_GAP };
 }
 
-// Distancia do centro ate a borda do retangulo na direcao (ux, uy).
+// Distance from the center to the rectangle edge in the direction (ux, uy).
 function edgeDistance(g: Geom, ux: number, uy: number): number {
   const tx = Math.abs(ux) > 1e-6 ? g.hw / Math.abs(ux) : Infinity;
   const ty = Math.abs(uy) > 1e-6 ? g.hh / Math.abs(uy) : Infinity;
@@ -183,10 +183,10 @@ function linkGeom(a: DiagramNode, b: DiagramNode, ga: Geom, gb: Geom, bend: numb
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
-  // Normal a esquerda do sentido a -> b (no ecra, y cresce para baixo).
+  // Normal to the left of direction a -> b (on screen, y grows downward).
   const cx = (a.x + b.x) / 2 + (dy / len) * bend;
   const cy = (a.y + b.y) / 2 - (dx / len) * bend;
-  // A ponta da seta fica na borda do no; sem seta a linha vai ate ao centro (por baixo do corpo).
+  // The arrow tip stays at the node edge; without an arrow the line goes to the center (under the body).
   const trim = (from: DiagramNode, g: Geom, on: boolean) => {
     const vx = cx - from.x;
     const vy = cy - from.y;
@@ -277,7 +277,7 @@ function NodeView({ node }: { node: DiagramNode }) {
   const tone = node.tone === 'default' ? KIND_DEFAULT_TONE[node.kind] : node.tone;
   const g = nodeGeom(node);
   const round = node.kind === 'circle' || node.kind === 'dot' || node.kind === 'pill';
-  // Pill: o texto toma a cor do tom; nos outros o texto e neutro e o tom e o contorno.
+  // Pill: the text takes the tone color; in the others the text is neutral and the tone is the outline.
   const labelFill = node.kind === 'pill' ? TONE_FILL[tone] : FILL_TEXT;
   const labelFont = node.kind === 'pill' ? LINK_LABEL_FONT : DEVICE_LABEL_FONT;
   const labelMono = node.kind === 'pill';
@@ -313,7 +313,7 @@ function NodeView({ node }: { node: DiagramNode }) {
 const ARROW_TONES: DiagramTone[] = ['default', 'muted', 'accent', 'blue', 'purple', 'red', 'amber'];
 
 function QuizDiagramView({ diagram, title }: { diagram: QuizDiagramData; title: string }) {
-  // useId pode trazer ":" (invalido em url(#...)): fica so com letras, digitos e _.
+  // useId may include ":" (invalid in url(#...)): keeps only letters, digits and _.
   const uid = useId().replace(/[^A-Za-z0-9_]/g, '_');
   const markerId = (tone: DiagramTone) => `${uid}-arrow-${tone}`;
 

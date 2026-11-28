@@ -9,18 +9,18 @@ import { pagesInSection } from '../../lib/siteMap';
 import { useAuth } from '../../context/useAuth';
 import { useI18n } from '../../i18n/useI18n';
 
-// Lazy: so carrega quando alguem carrega em "Enviar feedback".
+// Lazy: only loads when someone clicks "Send feedback".
 const FeedbackModal = lazy(() => import('../Feedback/FeedbackModal'));
 
-// Mesmas secoes do trilho no topo das paginas (lib/siteMap.ts), para o
-// rodape e o trilho contarem a mesma arrumacao da app.
+// Same sections as the trail at the top of pages (lib/siteMap.ts), so that the
+// footer and the trail tell the same app organization.
 const fromMap = (section: 'study' | 'life'): FooterLinkItem[] =>
   pagesInSection(section, false).map((page) => ({ label: page.labelKey, to: page.path }));
 
 const STUDY_LINKS = fromMap('study');
 const LIFE_LINKS = fromMap('life');
 
-// Social aparece pelos separadores: cada um e um sitio a que se volta.
+// Social appears via the tabs: each one is a place you go back to.
 const TOGETHER_LINKS: FooterLinkItem[] = [
   { label: 'nav.classGroups', to: '/classes' },
   { label: 'social.tab.friends', to: socialTabPath('friends') },
@@ -31,7 +31,7 @@ const TOGETHER_LINKS: FooterLinkItem[] = [
   { label: 'nav.pads', to: '/pad' },
 ];
 
-// Sem sessao os links da app so levavam ao login: mostra-se logo o comeco.
+// Without a session the app links only led to login: show the start right away.
 const GET_STARTED_LINKS: FooterLinkItem[] = [
   { label: 'auth.login', to: '/login' },
   { label: 'auth.createAccount', to: '/register' },
@@ -72,12 +72,12 @@ export default function Footer() {
 
   return (
     <footer className="print-hide relative border-t border-neutral-800 bg-neutral-950">
-      {/* Linha de brilho subtil no topo do footer, para separar bem do conteúdo */}
+      {/* Subtle glow line at the top of the footer, to separate it clearly from the content */}
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-500/40 to-transparent" />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        {/* No telemovel as colunas de links ficam duas a duas em vez de uma
-            lista enorme; a marca ocupa a linha toda. */}
+        {/* On phones the link columns go two by two instead of one
+            huge list; the brand takes the whole row. */}
         <div
           className={`grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 ${
             isAuthenticated ? 'lg:grid-cols-[2fr_repeat(5,1fr)]' : 'lg:grid-cols-[2fr_1fr_1fr_1fr]'

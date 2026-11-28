@@ -9,12 +9,12 @@ import {
 import { FakeSentNotificationService } from './sent-notification.fake';
 import { SENT_NOTIFICATION_KIND } from './sent-notification.constants';
 
-// Novembro: Lisboa = UTC. Dia 1 as 09:15 -> resume outubro de 2026.
+// November: Lisbon = UTC. Day 1 at 09:15 -> summarizes October 2026.
 const FIRST_MORNING = new Date('2026-11-01T09:15:00.000Z');
 const LATER_SAME_DAY = new Date('2026-11-01T10:00:00.000Z');
 const SECOND_DAY = new Date('2026-11-02T09:15:00.000Z');
 const NEXT_MONTH = new Date('2026-12-01T09:15:00.000Z');
-// 1 de outubro 00:00 em Lisboa (verao) = 30 set 23:00 UTC.
+// 1 October 00:00 in Lisbon (summer) = 30 Sep 23:00 UTC.
 const OCT_START = new Date('2026-09-30T23:00:00.000Z');
 const OCT_END = new Date('2026-11-01T00:00:00.000Z');
 
@@ -59,8 +59,8 @@ function setup(
   const prisma = {
     user: { findMany: jest.fn().mockResolvedValue(users) },
     task: {
-      // Imita o groupBy: so devolve os users pedidos no filtro userId. A
-      // primeira chamada (com completedAt) e a das concluidas.
+      // Mimics groupBy: only returns the users requested in the userId filter. The
+      // first call (with completedAt) is the completed ones.
       groupBy: jest.fn((args: GroupByArgs) => {
         const ids = args.where.userId.in;
         if ('completedAt' in args.where && !('OR' in args.where)) {
@@ -205,7 +205,7 @@ describe('MonthlyDigestService', () => {
     expect(mail.sendMonthlyDigestEmail).not.toHaveBeenCalled();
     jest.setSystemTime(LATER_SAME_DAY);
     expect(await service.sendDigests()).toBe(0);
-    // Ja tratado: nem volta a pedir os numeros.
+    // Already handled: does not even request the numbers again.
     expect(prisma.task.groupBy).toHaveBeenCalledTimes(2);
   });
 

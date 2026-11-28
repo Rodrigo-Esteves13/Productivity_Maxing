@@ -1,18 +1,18 @@
-// Contrato partilhado do resumo de risco (N49). Formas fixas: backend e
-// frontend dependem delas.
+// Shared contract of the risk summary (N49). Fixed shapes: backend and
+// frontend depend on them.
 //
-// Rota (JWT, tudo filtrado por userId, mesmo throttle de GET /course-risk):
+// Route (JWT, all filtered by userId, same throttle as GET /course-risk):
 //   GET /course-risk/overview?absenceLimitPct=&periodId=  -> CourseRiskOverview
-//   (literal: declarar ANTES de qualquer rota com parametro; hoje so ha GET /)
+//   (literal: declare BEFORE any route with a parameter; today there is only GET /)
 //
-// Ao contrario de GET /course-risk, o overview devolve TODAS as cadeiras com
-// pelo menos uma task ou componente no ambito (periodId, ou todos os periodos
-// nao arquivados), mesmo as sem dados suficientes. Assim o widget e a pagina
-// podem sempre mostrar um resumo.
+// Unlike GET /course-risk, the overview returns ALL courses with
+// at least one task or component in scope (periodId, or all non-archived
+// periods), even those without enough data. That way the widget and the page
+// can always show a summary.
 
 import type { CourseRisk } from '../approval-rules/approval-rules.types';
 
-/** assessed = ha veredicto (risk preenchido); not_enough_data = falta peso avaliado. */
+/** assessed = there is a verdict (risk filled in); not_enough_data = not enough assessed weight. */
 export type CourseRiskOverviewStatus = 'assessed' | 'not_enough_data';
 
 export type CourseRiskConfidence = 'low' | 'medium' | 'high';
@@ -22,44 +22,44 @@ export interface CourseRiskOverviewRow {
   areaName: string;
   colorHex: string;
   status: CourseRiskOverviewStatus;
-  /** null quando not_enough_data. */
+  /** null when not_enough_data. */
   risk: CourseRisk | null;
   /**
-   * Estimativa heuristica, nao uma previsao estatistica: 100 - risk.score
-   * (o score inclui o risco residual do peso por avaliar),
-   * arredondada a inteiro em [0, 100]. null quando not_enough_data.
+   * Heuristic estimate, not a statistical prediction: 100 - risk.score
+   * (the score includes the residual risk of the ungraded weight),
+   * rounded to an integer in [0, 100]. null when not_enough_data.
    */
   passChancePct: number | null;
-  /** 100 - passChancePct. null quando not_enough_data. */
+  /** 100 - passChancePct. null when not_enough_data. */
   failChancePct: number | null;
   /**
-   * Quanta evidencia sustenta a estimativa, pelo peso ja avaliado: low <
-   * CONFIDENCE_MEDIUM_FROM_PCT, medium < CONFIDENCE_HIGH_FROM_PCT, senao high.
-   * Com peso restante > 0 a chance fica limitada a [1, 99] (nunca certeza).
-   * null quando not_enough_data.
+   * How much evidence supports the estimate, by the already graded weight: low <
+   * CONFIDENCE_MEDIUM_FROM_PCT, medium < CONFIDENCE_HIGH_FROM_PCT, else high.
+   * With remaining weight > 0 the chance is limited to [1, 99] (never certainty).
+   * null when not_enough_data.
    */
   confidence: CourseRiskConfidence | null;
-  /** Peso ja avaliado em %, 0 se o motor nao devolveu nada. */
+  /** Already graded weight in %, 0 if the engine returned nothing. */
   gradedWeightPct: number;
 }
 
 export interface CourseRiskSummary {
   totalCourses: number;
   assessedCourses: number;
-  /** level high ou extreme. */
+  /** level high or extreme. */
   highRiskCourses: number;
   mediumRiskCourses: number;
   lowRiskCourses: number;
-  /** Media das passChancePct das cadeiras assessed ponderada por gradedWeightPct, null se nenhuma. */
+  /** Average of passChancePct of assessed courses weighted by gradedWeightPct, null if none. */
   avgPassChancePct: number | null;
-  /** Cadeira assessed com menor passChancePct (empate: maior score), null se nenhuma. */
+  /** Assessed course with the lowest passChancePct (tie: highest score), null if none. */
   worst: { areaId: string; areaName: string; passChancePct: number } | null;
-  /** MIN_GRADED_WEIGHT_PCT, para a UI nao o repetir. */
+  /** MIN_GRADED_WEIGHT_PCT, so the UI does not repeat it. */
   minGradedWeightPct: number;
 }
 
 export interface CourseRiskOverview {
-  /** assessed primeiro por score desc, depois not_enough_data por nome. */
+  /** assessed first by score desc, then not_enough_data by name. */
   courses: CourseRiskOverviewRow[];
   summary: CourseRiskSummary;
 }

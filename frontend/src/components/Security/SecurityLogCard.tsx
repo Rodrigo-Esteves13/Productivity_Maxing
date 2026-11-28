@@ -8,7 +8,7 @@ interface SecurityLogCardProps {
   isBanned: boolean;
 }
 
-// Versao em cartao de SecurityLogRow para ecras estreitos (sem scroll lateral).
+// Card version of SecurityLogRow for narrow screens (no horizontal scroll).
 export default function SecurityLogCard({ log, onBanIp, isBanned }: SecurityLogCardProps) {
   const { t, lang } = useI18n();
   const typeLabelKey = SECURITY_LOG_TYPE_LABEL_KEYS[log.type];

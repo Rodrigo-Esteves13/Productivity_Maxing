@@ -85,7 +85,7 @@ interface Db {
 }
 
 function build(db: Db) {
-  // Filtra por userId (e periodId, quando e uma string) como o Prisma real faria.
+  // Filters by userId (and periodId, when it is a string) as real Prisma would.
   const matchesPeriod = (rowPeriodId: unknown, wanted: unknown) =>
     typeof wanted !== 'string' || rowPeriodId === wanted;
   const prisma = {
@@ -114,7 +114,7 @@ function build(db: Db) {
       ),
     },
     academicPeriod: {
-      // A posse vem de program.userId, como no Prisma real.
+      // Ownership comes from program.userId, as in real Prisma.
       findFirst: jest.fn(
         ({ where }: { where: { id: string; program: { userId: string } } }) =>
           Promise.resolve(
@@ -491,7 +491,7 @@ describe('CourseRiskService', () => {
     db.occurrences = [
       { subject: 'MAT', attended: false, date: CLASS_DAY, _count: { _all: 1 } },
       { subject: 'MAT', attended: true, date: CLASS_DAY, _count: { _all: 3 } },
-      // antes do inicio do periodo da FIS: tem de ser ignorada
+      // before the start of the FIS period: must be ignored
       { subject: 'FIS', attended: false, date: CLASS_DAY, _count: { _all: 9 } },
       {
         subject: 'FIS',
@@ -648,7 +648,7 @@ describe('CourseRiskService', () => {
       const db = emptyDb();
       db.areas = areas3();
       db.tasks = [task({ areaId: 'area-1' }), task({ areaId: 'area-2' })];
-      // 70.4 e 69.6 arredondam ambos para passChance 30.
+      // 70.4 and 69.6 both round to passChance 30.
       mockByName({
         Low: { score: 69.6 },
         High: { score: 70.4 },
@@ -695,7 +695,7 @@ describe('CourseRiskService', () => {
       const db = emptyDb();
       db.areas = areas3();
       db.tasks = [task({ areaId: 'area-1' }), task({ areaId: 'area-2' })];
-      // Peso 0 so e avaliado com regra dura (senao seria not_enough_data).
+      // Weight 0 is only assessed with a hard rule (otherwise it would be not_enough_data).
       const hard = [{ code: 'COMPONENT_BELOW_MIN' as const, params: {} }];
       mockByName({
         Low: { score: 20, gradedWeightPct: 0, reasons: hard },
@@ -768,7 +768,7 @@ describe('CourseRiskService', () => {
       const db = emptyDb();
       db.areas = areas3();
       db.tasks = areas3().map((a) => task({ areaId: a.id }));
-      // Low e High empatam no score; Zeta e Alpha sem dados suficientes.
+      // Low and High tie on score; Zeta and Alpha without enough data.
       mockByName({
         Low: { score: 50 },
         High: { score: 50 },

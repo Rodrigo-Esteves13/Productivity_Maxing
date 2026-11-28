@@ -11,7 +11,7 @@ interface ApiKeysTableProps {
   onRename: (id: string, name: string) => Promise<void>;
 }
 
-// Igual a API_KEY_NAME_MAX_LENGTH no backend.
+// Same as API_KEY_NAME_MAX_LENGTH in the backend.
 const NAME_MAX_LENGTH = 100;
 
 const SCOPE_LABEL_KEY: Record<ApiKeyScope, string> = {

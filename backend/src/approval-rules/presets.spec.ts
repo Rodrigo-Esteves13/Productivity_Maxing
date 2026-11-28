@@ -9,7 +9,7 @@ import {
 } from './presets';
 
 describe('approval presets', () => {
-  it('pt-PT-ismai: 0-20, passa com 10 arredondado, regras extra e pistas', () => {
+  it('pt-PT-ismai: 0-20, passes with 10 rounded, extra rules and hints', () => {
     expect(APPROVAL_PRESETS[PRESET_PT_PT_ISMAI]).toEqual({
       presetKey: 'pt-PT-ismai',
       scaleMin: 0,
@@ -24,7 +24,7 @@ describe('approval presets', () => {
     });
   });
 
-  it('generic: meio da escala, sem regras extra nem pistas', () => {
+  it('generic: middle of the scale, no extra rules or hints', () => {
     expect(APPROVAL_PRESETS[PRESET_GENERIC]).toEqual({
       presetKey: 'generic',
       scaleMin: 0,
@@ -44,7 +44,7 @@ describe('approval presets', () => {
     expect(genericRulesForScale(1, 5).passMark).toBe(3);
   });
 
-  it('generic arredonda a nota final se roundFinalGrade for true', () => {
+  it('generic rounds the final grade if roundFinalGrade is true', () => {
     expect(genericRulesForScale(0, 20).rounding).toBe('NONE');
     expect(genericRulesForScale(0, 20, false).rounding).toBe('NONE');
     expect(genericRulesForScale(0, 20, true).rounding).toBe(
@@ -52,14 +52,14 @@ describe('approval presets', () => {
     );
   });
 
-  it('lista de chaves e guarda de tipo', () => {
+  it('key list and type guard', () => {
     expect([...APPROVAL_PRESET_KEYS]).toEqual(['pt-PT-ismai', 'generic']);
     expect(isApprovalPresetKey('generic')).toBe(true);
     expect(isApprovalPresetKey('harvard')).toBe(false);
     expect(isApprovalPresetKey(3)).toBe(false);
   });
 
-  it('presets sao imutaveis e presetRules devolve copia', () => {
+  it('presets are immutable and presetRules returns a copy', () => {
     expect(Object.isFrozen(APPROVAL_PRESETS[PRESET_PT_PT_ISMAI])).toBe(true);
     const copy = presetRules(PRESET_PT_PT_ISMAI);
     copy.passMark = 12;

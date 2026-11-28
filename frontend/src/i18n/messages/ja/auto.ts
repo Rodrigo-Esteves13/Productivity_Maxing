@@ -1,5 +1,5 @@
-// Gerado a partir dos textos antes fixos nos componentes (chave = ui.<texto em ingles>).
-// Textos novos: acrescenta a chave nas 8 linguas e usa t('chave').
+// Generated from the texts previously hardcoded in components (key = ui.<English text>).
+// New texts: add the key in all 8 languages and use t('key').
 export const auto: Record<string, string> = {
   "ui.tryAgain": "再試行",
   "ui.logOut": "ログアウト",

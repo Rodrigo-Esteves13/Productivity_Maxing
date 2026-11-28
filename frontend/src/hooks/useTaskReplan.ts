@@ -5,10 +5,10 @@ import { translateNow } from '../i18n/translate';
 import { applyBulkReschedule } from '../lib/taskReschedule';
 import type { Task } from '../types/models';
 
-// Aplica um plano de "replanear atrasadas": uma chamada por dia de destino.
-// Cada dia gravado aparece logo na lista; so se volta a pedir tudo quando
-// algo ficou a meio (um pedido falhou ou o servidor moveu menos do que o
-// pedido), porque ai nao se sabe o que mudou.
+// Applies a "replan overdue" plan: one call per destination day.
+// Each saved day shows up in the list right away; everything is only requested
+// again when something was left halfway (a request failed or the server moved
+// less than requested), because then there is no knowing what changed.
 export function useTaskReplan(
   setTasks: Dispatch<SetStateAction<Task[]>>,
   refreshTasks: () => Promise<void>,

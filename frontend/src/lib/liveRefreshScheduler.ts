@@ -1,18 +1,18 @@
-// Coordenador dos refrescos "ao vivo" (F-23): todos os pedidos de refresco
-// passam por uma fila unica e saem um de cada vez, com LIVE_STAGGER_MS de
-// intervalo, em vez de uma rajada quando o separador volta a ter foco. Sem
-// React nem DOM, para se poder testar (ver useLiveRefresh).
+// Coordinator of the "live" refreshes (F-23): all refresh requests go through
+// a single queue and leave one at a time, LIVE_STAGGER_MS apart, instead of
+// in a burst when the tab regains focus. No React or DOM, so it can be
+// tested (see useLiveRefresh).
 
-// Dois disparos (foco, visibilidade, tick) do mesmo ecra mais perto do que
-// isto contam como um.
+// Two triggers (focus, visibility, tick) of the same screen closer than
+// this count as one.
 export const LIVE_MIN_GAP_MS = 2000;
-// Espaco entre pedidos de ecras/cartoes diferentes.
+// Gap between requests of different screens/cards.
 export const LIVE_STAGGER_MS = 150;
 
 export interface LiveRefreshHandle {
-  /** Foco, visibilidade ou tick: so corre visivel e respeita LIVE_MIN_GAP_MS. */
+  /** Focus, visibility or tick: only runs when visible and respects LIVE_MIN_GAP_MS. */
   request: () => void;
-  /** Push do service worker: corre sempre (tambem escondido, sem intervalo minimo). */
+  /** Service worker push: always runs (even hidden, no minimum interval). */
   push: () => void;
   unregister: () => void;
 }
@@ -38,8 +38,8 @@ export function createLiveRefreshScheduler(isVisible: () => boolean) {
       next.forced = false;
       if (forced || isVisible()) {
         if (!forced) next.lastRunAt = Date.now();
-        // O temporizador fica marcado antes de correr: um erro num refresco
-        // nao para a fila.
+        // The timer is marked before running: an error in one refresh does not
+        // stop the queue.
         timer = setTimeout(drain, LIVE_STAGGER_MS);
         next.run();
         return;
@@ -62,8 +62,8 @@ export function createLiveRefreshScheduler(isVisible: () => boolean) {
   };
 
   const dispatch = (targets: Subscriber[], forced: boolean): void => {
-    // Entram todos na fila antes de correr o primeiro: um erro nele nao
-    // deixa os outros de fora.
+    // All join the queue before the first one runs: an error in it does not
+    // leave the others out.
     for (const subscriber of targets) enqueue(subscriber, forced);
     start();
   };
@@ -82,7 +82,7 @@ export function createLiveRefreshScheduler(isVisible: () => boolean) {
         },
       };
     },
-    /** Aplica um disparo a todos os registados, por ordem de registo. */
+    /** Applies a trigger to all registered ones, in registration order. */
     requestAll: (): void => dispatch([...subscribers], false),
     pushAll: (): void => dispatch([...subscribers], true),
     size: (): number => subscribers.size,

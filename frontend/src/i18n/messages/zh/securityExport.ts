@@ -1,4 +1,4 @@
-// Export "Download my security activity" (pagina Devices).
+// "Download my security activity" export (Devices page).
 export const securityExport: Record<string, string> = {
   'securityExport.title': "安全活动",
   'securityExport.description': "下载包含你的登录、已结束会话和安全事件的电子表格。仅包含你自己的账户，绝不包含密码或令牌。",

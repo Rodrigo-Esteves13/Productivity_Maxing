@@ -2,15 +2,15 @@ import { createContext } from 'react';
 import type { AcademicTaskTypeOption, Area, Task } from '../types/models';
 
 export interface DashboardData {
-  // Tasks academicas do periodo (no modo plano, com as notas planeadas).
+  // Academic tasks of the period (in plan mode, with the planned grades).
   academicTasks: Task[];
-  // Todas as tasks do periodo (qualquer tipo), para o cartao de equilibrio.
+  // All tasks of the period (any type), for the balance card.
   allTasks: Task[];
-  // So as Areas com tasks academicas.
+  // Only the Areas with academic tasks.
   academicAreas: Area[];
   academicTaskTypes: AcademicTaskTypeOption[];
-  // Escala do programa ativo; '' sem programa (os cartoes que a usam nao
-  // sao desenhados nesse caso).
+  // Scale of the active program; '' without a program (the cards that use
+  // it are not rendered in that case).
   gradeScale: string;
 }
 

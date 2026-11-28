@@ -2,25 +2,25 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 
 export default function AdminRoute() {
-  // O JWT já não é legível por JS (cookie HttpOnly), por isso a role vem do
-  // user carregado no AuthContext via /auth/me, e não de descodificar o
-  // token à mão.
+  // The JWT is no longer readable by JS (HttpOnly cookie), so the role comes from the
+  // user loaded in AuthContext through /auth/me, and not from decoding the
+  // token by hand.
   const { isAuthenticated, isAuthLoading, user, isLoadingUser } = useAuth();
 
   if (isAuthLoading || isLoadingUser) {
     return null;
   }
 
-  // Se não tiver login feito, expulsa para a página de Login
+  // If not logged in, kicks out to the Login page
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  // Se tiver login mas NÃO for ADMIN, expulsa para a Dashboard
+  // If logged in but NOT ADMIN, kicks out to the Dashboard
   if (user?.role !== 'ADMIN') {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // Se passou nas duas validações (É autenticado e é ADMIN), deixa passar
+  // If both checks passed (authenticated and ADMIN), lets through
   return <Outlet />;
 }

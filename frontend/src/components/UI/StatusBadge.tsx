@@ -3,8 +3,8 @@ import { useEnumLabel } from '../../hooks/useEnumLabel';
 
 interface StatusBadgeProps {
   status: ProgressStatus;
-  // 'sm': para linhas de badges pequenos (Dashboard), onde a pilula grande
-  // ficava desproporcionada ao lado de DifficultyBadge/PriorityBadge.
+  // 'sm': for rows of small badges (Dashboard), where the large pill looked
+  // disproportionate next to DifficultyBadge/PriorityBadge.
   size?: 'md' | 'sm';
 }
 

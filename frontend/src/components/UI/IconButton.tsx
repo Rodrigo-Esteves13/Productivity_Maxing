@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 type IconButtonTone = 'neutral' | 'danger';
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
-  // Obrigatorio: um botao so com icone nao tem nome para leitores de ecra.
+  // Required: an icon-only button has no name for screen readers.
   label: string;
   tone?: IconButtonTone;
   children: ReactNode;
@@ -22,8 +22,8 @@ export default function IconButton({
   children,
   ...rest
 }: IconButtonProps) {
-  // Cor base so quando quem chama nao traz a sua (duas cores de texto no
-  // mesmo elemento ficariam a depender da ordem do CSS gerado).
+  // Base color only when the caller does not bring its own (two text colors
+  // on the same element would depend on the order of the generated CSS).
   const baseColor = /(^|\s)text-(neutral|violet|red|amber|white)/.test(className) ? '' : 'text-neutral-500';
   return (
     <button

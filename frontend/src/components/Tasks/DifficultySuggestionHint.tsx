@@ -13,7 +13,7 @@ interface DifficultySuggestionHintProps {
   onApply: (difficulty: string) => void;
 }
 
-// Sugestao discreta: a dificuldade e sempre escolhida pelo user.
+// Discreet suggestion: the difficulty is always chosen by the user.
 export default function DifficultySuggestionHint({
   tasks,
   areaId,

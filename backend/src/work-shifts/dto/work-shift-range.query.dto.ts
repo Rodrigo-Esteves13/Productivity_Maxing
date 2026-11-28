@@ -12,8 +12,8 @@ export class WorkShiftRangeQueryDto {
   @Matches(DATE_KEY_PATTERN, { message: 'to must be formatted YYYY-MM-DD.' })
   to: string;
 
-  // Grelha semanal: inclui os turnos que nao acontecem (folga, ferias,
-  // feriado), marcados em `skipped`, para os poder repor.
+  // Weekly grid: includes the shifts that do not happen (day off, vacation,
+  // holiday), marked in `skipped`, so they can be restored.
   @ApiProperty({ required: false, example: true })
   @IsOptional()
   @Transform(

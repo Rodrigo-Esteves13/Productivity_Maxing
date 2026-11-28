@@ -6,8 +6,8 @@ interface Props {
   onTurnOff: () => void;
 }
 
-// Aviso fixo enquanto o modo plano esta ligado: os numeros do Dashboard nao
-// sao as notas reais, e isso tem de ser impossivel de nao ver.
+// Fixed warning while plan mode is on: the Dashboard numbers are
+// not the real grades, and that has to be impossible to miss.
 export default function PlanModeBanner({ onTurnOff }: Props) {
   const { t } = useI18n();
   return (

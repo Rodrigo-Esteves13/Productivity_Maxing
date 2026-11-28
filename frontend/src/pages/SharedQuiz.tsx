@@ -19,8 +19,8 @@ import * as bus from '../lib/bus';
 const HTTP_NOT_FOUND = 404;
 const MAX_TOPICS_SHOWN = 12;
 
-// Quiz partilhado: so com sessao iniciada. Mostra o resumo (nunca as
-// perguntas) e da uma copia na tua conta, para fazer aqui na app.
+// Shared quiz: signed in only. Shows the summary (never the
+// questions) and gives a copy to your account, to take it here in the app.
 export default function SharedQuiz() {
   const { t } = useI18n();
   useDocumentTitle(t('quizzes.shared.title'));
@@ -39,7 +39,7 @@ export default function SharedQuiz() {
   }, [token]);
   useEffect(load, [load]);
 
-  // O autor recebe o proprio quiz de volta (sem copia nem aviso).
+  // The author gets their own quiz back (no copy and no notice).
   const add = async () => {
     setIsAdding(true);
     try {

@@ -28,7 +28,7 @@ function makeService(requests: unknown[], visits: unknown[]) {
 }
 
 describe('NotebookSharedWithMeService', () => {
-  it('nao revela titulo/cadeira/dono de pedidos pendentes ou recusados', async () => {
+  it('does not reveal title/course/owner of pending or declined requests', async () => {
     const { service } = makeService(
       [
         {
@@ -57,7 +57,7 @@ describe('NotebookSharedWithMeService', () => {
     }
   });
 
-  it('mostra metadados quando aprovado e junta partilhas publicas visitadas sem duplicar', async () => {
+  it('shows metadata when approved and merges visited public shares without duplicates', async () => {
     const { service } = makeService(
       [
         {
@@ -88,7 +88,7 @@ describe('NotebookSharedWithMeService', () => {
     expect(items.find((i) => i.token === 't3')!.status).toBe('PUBLIC');
   });
 
-  it('exclui as proprias partilhas na query', async () => {
+  it('excludes own shares in the query', async () => {
     const { service, prisma } = makeService([], []);
     await service.list('me');
     const args = (
@@ -98,6 +98,7 @@ describe('NotebookSharedWithMeService', () => {
     )[0][0];
     expect(args.where.notebookShare).toEqual({
       createdByUserId: { not: 'me' },
+      notebookEntry: { deletedAt: null },
     });
   });
 });

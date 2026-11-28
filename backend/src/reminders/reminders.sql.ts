@@ -1,15 +1,15 @@
 import { Prisma, ProgressStatus } from '@prisma/client';
 
-// B-39: as tasks ja avisadas saem no Postgres. O marcador SentReminder e por
-// [task, prazo] e o Prisma nao compara uma coluna da task com uma da relacao,
-// por isso o filtro "ainda sem lembrete para ESTE prazo" vive aqui, com um
-// NOT EXISTS por prazo (`date` e `submissionDate`). Os restantes filtros
-// (preferencias do user, ban, certeza da data) continuam no where do Prisma.
+// B-39: already notified tasks are excluded in Postgres. The SentReminder marker is per
+// [task, deadline] and Prisma cannot compare a task column with a relation column,
+// so the "still no reminder for THIS deadline" filter lives here, with one
+// NOT EXISTS per deadline (`date` and `submissionDate`). The remaining filters
+// (user preferences, ban, date certainty) stay in the Prisma where.
 //
-// Sempre parametrizado (Prisma.sql). O Prisma guarda DateTime como
-// timestamp(3) sem fuso, em UTC: o instante vai como texto ISO e o cast para
-// timestamp ignora o "Z", por isso a comparacao e em UTC seja qual for o fuso
-// da sessao do Postgres.
+// Always parameterized (Prisma.sql). Prisma stores DateTime as
+// timestamp(3) without time zone, in UTC: the instant goes as ISO text and the cast to
+// timestamp ignores the "Z", so the comparison is in UTC whatever the time zone
+// of the Postgres session.
 
 export interface ReminderWindow {
   gt: Date;
@@ -35,8 +35,8 @@ function pendingDeadline(
 }
 
 /**
- * Ids das tasks por concluir com pelo menos um prazo na janela ainda sem
- * lembrete, pela ordem do envio (prazo mais proximo primeiro).
+ * Ids of unfinished tasks with at least one deadline in the window still without
+ * a reminder, in sending order (nearest deadline first).
  */
 export function pendingReminderTaskIdsSql(
   window: ReminderWindow,
@@ -46,6 +46,7 @@ export function pendingReminderTaskIdsSql(
     SELECT t."id"
     FROM "Task" t
     WHERE t."progressStatus"::text <> ${ProgressStatus.COMPLETED}
+      AND t."deletedAt" IS NULL
       AND (
         ${pendingDeadline(Prisma.sql`t."date"`, window)}
         OR ${pendingDeadline(Prisma.sql`t."submissionDate"`, window)}

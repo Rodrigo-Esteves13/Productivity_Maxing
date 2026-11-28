@@ -24,10 +24,10 @@ import {
   QUIZ_SHARE_PREVIEWS_PER_MINUTE,
 } from './quizzes.constants';
 
-// Lado de quem recebe um quiz partilhado. Sempre com sessao: a copia nasce
-// no perfil de quem pede. Registado antes de QuizzesController no modulo.
-// O token (UUID do servidor) e a credencial do link; o throttle apertado
-// limita quem tente adivinhar tokens.
+// Recipient side of a shared quiz. Always with a session: the copy is created
+// in the profile of the requester. Registered before QuizzesController in the module.
+// The token (server UUID) is the link credential; the tight throttle
+// limits anyone trying to guess tokens.
 @ApiTags('Quizzes')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -35,7 +35,7 @@ import {
 export class QuizShareController {
   constructor(private readonly shares: QuizShareService) {}
 
-  // Rotas literais antes de ':token'.
+  // Literal routes before ':token'.
   @Get('with-me')
   @Throttle(perMinute(QUIZ_SHARE_LISTS_PER_MINUTE))
   @ApiOperation({ summary: 'Quizzes friends sent to you, newest first.' })

@@ -26,10 +26,10 @@ import { useFeedback } from '../../context/useFeedback';
 import { useI18n } from '../../i18n/useI18n';
 import { getApiMessage } from '../../lib/httpError';
 
-// Igual a ATTACHMENT_NAME_MAX_LENGTH no backend.
+// Same as ATTACHMENT_NAME_MAX_LENGTH in the backend.
 const NAME_MAX_LENGTH = 200;
 
-// Nome sem a extensao, que o backend volta a por.
+// Name without the extension, which the backend adds back.
 const baseName = (name: string, extension: string) =>
   name.toLowerCase().endsWith(`.${extension}`) ? name.slice(0, -(extension.length + 1)) : name;
 
@@ -37,8 +37,8 @@ interface TaskAttachmentsSectionProps {
   taskId: string;
 }
 
-// Ficheiros da task (ex: enunciado em PDF). Mesmos tipos, limite (10) e
-// preview dos anexos do caderno; o backend valida tudo de novo.
+// Task files (e.g. assignment brief in PDF). Same types, limit (10) and
+// preview as notebook attachments; the backend validates everything again.
 export default function TaskAttachmentsSection({ taskId }: TaskAttachmentsSectionProps) {
   const { t } = useI18n();
   const { notify } = useFeedback();

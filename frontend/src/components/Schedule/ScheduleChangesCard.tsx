@@ -30,14 +30,14 @@ import type {
 
 interface ScheduleChangesCardProps {
   refreshKey: number;
-  /** Depois de gravar ou apagar: grelha, plano e Google Calendar. */
+  /** After saving or deleting: grid, plan and Google Calendar. */
   onChanged: () => void;
 }
 
 const ALL_WORK = '';
 const MAX_NOTE = 120;
 
-// O pedido que recria (ou altera) uma mudanca ja gravada.
+// The request that recreates (or changes) an already saved change.
 const toInput = (e: ScheduleException): CreateScheduleExceptionInput => ({
   kind: e.kind,
   ...(e.shiftId && { shiftId: e.shiftId }),
@@ -49,9 +49,9 @@ const toInput = (e: ScheduleException): CreateScheduleExceptionInput => ({
   ...(e.note && { note: e.note }),
 });
 
-// Folgas, ferias e mudancas de hora do horario semanal, num so sitio: a
-// lista do que esta marcado (para editar ou apagar) e um atalho para ferias. Mudar
-// um so dia faz-se a partir do turno na grelha semanal.
+// Days off, vacations and time changes of the weekly schedule, in one place: the
+// list of what is marked (to edit or delete) and a vacation shortcut. Changing
+// a single day is done from the shift in the weekly grid.
 export default function ScheduleChangesCard({ refreshKey, onChanged }: ScheduleChangesCardProps) {
   const { t, lang } = useI18n();
   const [exceptions, setExceptions] = useState<ScheduleException[]>([]);
@@ -60,18 +60,18 @@ export default function ScheduleChangesCard({ refreshKey, onChanged }: ScheduleC
   const [error, setError] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [target, setTarget] = useState(ALL_WORK);
-  // Preenchidos ao abrir o formulario (nao na montagem): depois da meia-noite
-  // a pagina aberta ainda ia propor o dia anterior.
+  // Filled when the form opens (not on mount): after midnight
+  // the open page would still propose the previous day.
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
-  // A mudanca em edicao (null = formulario de uma nova).
+  // The change being edited (null = form for a new one).
   const [editing, setEditing] = useState<ScheduleException | null>(null);
-  // Horas "HH:MM", so usadas ao editar uma nova hora (RETIME).
+  // "HH:MM" times, only used when editing a new time (RETIME).
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const isRetime = editing?.kind === 'RETIME';
-  // Um turno concreto ou uma nova hora mantem o alvo; so a folga o escolhe.
+  // A concrete shift or a new time keeps the target; only a day off chooses it.
   const canPickTarget = !editing || (!editing.shiftId && !isRetime);
   const [isSaving, setIsSaving] = useState(false);
   const { notify } = useFeedback();
@@ -145,13 +145,13 @@ export default function ScheduleChangesCard({ refreshKey, onChanged }: ScheduleC
     setNote('');
   };
 
-  // `to` acompanha `from`: o intervalo nunca fica ao contrario.
+  // `to` follows `from`: the range is never reversed.
   const changeFrom = (value: string) => {
     setFrom(value);
     if (to < value) setTo(value);
   };
 
-  // Apagar e logo, com toast "Anular" que recria a mudanca.
+  // Delete is immediate, with an "Undo" toast that recreates the change.
   const remove = async (exception: ScheduleException) => {
     try {
       await deleteScheduleException(exception.id);

@@ -1,8 +1,8 @@
-// Ordem dos cartoes do Dashboard: funcoes puras (sem React, sem storage).
+// Order of the Dashboard cards: pure functions (no React, no storage).
 
-/** Normaliza uma ordem guardada contra a ordem por omissao:
- *  descarta ids desconhecidos e duplicados e mete os ids novos (que a lista
- *  guardada nao conhece) logo a seguir ao id que os precede por omissao. */
+/** Normalizes a saved order against the default order:
+ *  drops unknown and duplicate ids and inserts the new ids (which the saved
+ *  list does not know) right after the id that precedes them by default. */
 export function normalizeOrder<T extends string>(stored: unknown, defaults: readonly T[]): T[] {
   const known = new Set<string>(defaults);
   const result: T[] = [];
@@ -31,8 +31,8 @@ export function normalizeOrder<T extends string>(stored: unknown, defaults: read
   return result;
 }
 
-/** Troca o id com o vizinho na direcao dada (-1 sobe, 1 desce). Nos extremos
- *  ou com id desconhecido devolve a mesma ordem (copia). */
+/** Swaps the id with its neighbour in the given direction (-1 up, 1 down). At the
+ *  ends or with an unknown id returns the same order (copy). */
 export function moveItem<T>(order: readonly T[], id: T, direction: -1 | 1): T[] {
   const from = order.indexOf(id);
   const to = from + direction;
@@ -42,7 +42,7 @@ export function moveItem<T>(order: readonly T[], id: T, direction: -1 | 1): T[] 
   return next;
 }
 
-/** Ordem por omissao (copia, para nunca expor o array constante). */
+/** Default order (copy, so the constant array is never exposed). */
 export function resetOrder<T>(defaults: readonly T[]): T[] {
   return [...defaults];
 }

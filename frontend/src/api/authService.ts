@@ -4,10 +4,10 @@ import type { SecurityActivityExport } from '../utils/securityActivityCsv';
 import type { DeviceSession } from '../types/models';
 
 // AUTH ENDPOINTS
-// Login/registo já não devolvem o JWT no corpo - o backend define-o num
-// cookie HttpOnly diretamente. O que volta aqui é só o csrfToken, que o
-// AuthContext guarda em memória (ver api/csrfStore.ts) para o reenviar no
-// header X-CSRF-Token dos pedidos seguintes.
+// Login/register no longer return the JWT in the body: the backend sets it in an
+// HttpOnly cookie directly. What comes back here is only the csrfToken, which
+// AuthContext keeps in memory (see api/csrfStore.ts) to resend it in the
+// X-CSRF-Token header of the following requests.
 export type LoginResult =
   | { csrfToken: string; requiresTwoFactor?: undefined }
   | { requiresTwoFactor: true; twoFactorToken: string; csrfToken?: undefined };
@@ -23,7 +23,7 @@ export const loginRequest = async (
   return response.data;
 };
 
-// 2FA (so existe com TWO_FACTOR_ENABLED no backend).
+// 2FA (only exists with TWO_FACTOR_ENABLED in the backend).
 export const twoFactorLoginRequest = async (
   token: string,
   code: string,
@@ -55,29 +55,29 @@ export const registerRequest = async (data: {
   return response.data;
 };
 
-// Com a verificacao de email LIGADA no backend (REQUIRE_EMAIL_VERIFICATION)
-// o registo nao abre sessao: devolve este shape em vez de um csrfToken.
-// Email de uma conta que ainda nao tem password (Google/GitHub/Discord): o
-// backend manda um link para o dono a juntar a mesma conta, sem sessao.
+// With email verification ON in the backend (REQUIRE_EMAIL_VERIFICATION)
+// registration does not open a session: it returns this shape instead of a csrfToken.
+// Email of an account that does not have a password yet (Google/GitHub/Discord): the
+// backend sends a link for the owner to join the same account, without a session.
 export type RegisterResult =
   | { csrfToken: string; requiresEmailVerification?: undefined; passwordLinkSent?: undefined }
   | { requiresEmailVerification: true; email: string; csrfToken?: undefined; passwordLinkSent?: undefined }
   | { passwordLinkSent: true; email: string; csrfToken?: undefined; requiresEmailVerification?: undefined };
 
-// Pagina /set-password: escolhe a password da conta do link do email. Nao
-// abre sessao, o login a seguir e o normal.
+// /set-password page: sets the password of the account from the email link. Does not
+// open a session, the login afterwards is the normal one.
 export const completePasswordLinkRequest = async (token: string, password: string): Promise<{ email: string }> => {
   const response = await api.post<{ linked: true; email: string }>('/auth/password-link', { token, password });
   return { email: response.data.email };
 };
 
-// Link do email de verificacao (pagina /verify-email).
+// Verification email link (/verify-email page).
 export const verifyEmailRequest = async (token: string): Promise<{ email: string }> => {
   const response = await api.post<{ verified: true; email: string }>('/auth/verify-email', { token });
   return { email: response.data.email };
 };
 
-// Resposta sempre generica (nunca diz se o email tem conta).
+// Always a generic response (never says whether the email has an account).
 export const resendVerificationRequest = async (email: string): Promise<void> => {
   await api.post('/auth/resend-verification', { email });
 };
@@ -86,34 +86,34 @@ export const logoutRequest = async (): Promise<void> => {
   await api.post('/auth/logout');
 };
 
-// Pede ao backend para disparar o email de recuperação de password
-// (Supabase). A resposta é sempre a mesma mensagem genérica, quer o email
-// exista ou não - não dá para saber se a conta existe a partir disto.
+// Asks the backend to trigger the password recovery email
+// (Supabase). The response is always the same generic message, whether the email
+// exists or not: there is no way to tell from this if the account exists.
 export const forgotPasswordRequest = async (email: string): Promise<void> => {
   await api.post('/auth/forgot-password', { email });
 };
 
-// Fim do "esqueci-me da password": o backend valida o token da sessao de
-// recovery do Supabase, muda a password e termina todas as sessoes da conta.
+// End of "I forgot my password": the backend validates the token of the Supabase
+// recovery session, changes the password and ends all sessions of the account.
 export const RESET_LINK_INVALID_CODE = 'RESET_LINK_INVALID';
 export const completePasswordResetRequest = async (accessToken: string, password: string): Promise<void> => {
   await api.post('/auth/reset-password', { accessToken, password });
 };
 
-// Define ou muda a password da conta autenticada (funciona tanto para
-// contas só-OAuth a adicionar a primeira password, como para contas que já
-// tinham uma). Se a conta ja tem password, a atual e obrigatoria (o backend
-// devolve 400 sem ela e 401 se estiver errada).
+// Sets or changes the password of the authenticated account (works both for
+// OAuth-only accounts adding their first password and for accounts that already
+// had one). If the account already has a password, the current one is mandatory (the backend
+// returns 400 without it and 401 if it is wrong).
 export const setPasswordRequest = async (password: string, currentPassword?: string): Promise<void> => {
   await api.patch('/auth/me/password', currentPassword ? { password, currentPassword } : { password });
 };
 
-// Chamado depois de um redirect de OAuth (o cookie de sessão já lá está,
-// mas o csrfToken não veio no redirect) e também no arranque da app, para
-// verificar se ainda existe uma sessão válida e obter um csrf token novo.
-// Com o JWT de acesso (15 min) ja expirado, o backend responde
-// refreshable: true e a sessao e renovada aqui com o refresh token, sem
-// voltar a pedir login.
+// Called after an OAuth redirect (the session cookie is already there,
+// but the csrfToken did not come in the redirect) and also at app startup, to
+// check whether a valid session still exists and get a new csrf token.
+// With the access JWT (15 min) already expired, the backend responds
+// refreshable: true and the session is renewed here with the refresh token, without
+// asking to log in again.
 export const fetchCsrfToken = async (): Promise<string> => {
   const response = await api.get<{ authenticated: boolean; csrfToken?: string; refreshable?: boolean }>(
     '/auth/csrf',
@@ -128,19 +128,19 @@ export const fetchCsrfToken = async (): Promise<string> => {
   throw new Error('Not authenticated');
 };
 
-// Garante uma sessao com JWT de acesso valido antes de sair da app para um
-// fluxo do backend por navegacao (ex: ligar o Google Calendar), onde o
-// cliente HTTP nao consegue renovar o token sozinho. Renova SEMPRE (JWT novo
-// com os 15 minutos todos): o callback do Google so aceita o "ligar conta"
-// com o JWT ainda valido, e um token prestes a expirar (ex: 30 s) morria
-// durante o ecra de consentimento. Sem refresh token (sessao antiga), cai
-// num pedido autenticado barato, como antes.
+// Ensures a session with a valid access JWT before leaving the app for a
+// backend flow by navigation (e.g. connecting Google Calendar), where the
+// HTTP client cannot renew the token on its own. ALWAYS renews (new JWT
+// with the full 15 minutes): the Google callback only accepts "link account"
+// with the JWT still valid, and a token about to expire (e.g. 30 s) died
+// during the consent screen. Without a refresh token (old session), falls back
+// to a cheap authenticated request, as before.
 export const ensureFreshSession = async (): Promise<void> => {
   if (await refreshSession()) return;
   await api.get('/auth/me');
 };
 
-// SESSOES POR DISPOSITIVO (pagina Devices)
+// PER-DEVICE SESSIONS (Devices page)
 export const getDeviceSessions = async (): Promise<DeviceSession[]> => {
   const response = await api.get<DeviceSession[]>('/auth/sessions');
   return response.data;
@@ -154,8 +154,8 @@ export const revokeOtherDeviceSessions = async (): Promise<void> => {
   await api.post('/auth/sessions/revoke-others');
 };
 
-// Export "Download my security activity" (pagina Devices): so a propria
-// conta, sem hashes nem tokens. O CSV e montado em utils/securityActivityCsv.
+// "Download my security activity" export (Devices page): only the own
+// account, without hashes or tokens. The CSV is built in utils/securityActivityCsv.
 export const getSecurityActivityExport = async (): Promise<SecurityActivityExport> => {
   const response = await api.get<SecurityActivityExport>('/auth/security-activity/export');
   return response.data;

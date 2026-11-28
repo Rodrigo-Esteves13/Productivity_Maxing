@@ -14,7 +14,7 @@ import {
 } from '../academic-programs/academic-programs.constants';
 import { LONG_TRANSACTION_TIMEOUT_MS } from '../common/time.constants';
 
-// Limites de uma licenciatura partilhada (uma licenciatura real fica longe).
+// Limits of a shared degree (a real degree stays far below).
 export const MAX_CLASS_GROUP_PROGRAMS = 10;
 export const MAX_SNAPSHOT_PERIODS = 20;
 export const MAX_SNAPSHOT_COURSES = 200;
@@ -46,7 +46,7 @@ export interface ProgramSnapshot {
   }[];
 }
 
-/** Agrupa as componentes de avaliacao por semestre e cadeira (sem notas). */
+/** Groups the assessment components by semester and course (no grades). */
 export function buildSnapshot(
   program: { gradeScale: string; roundFinalGrade: boolean },
   periods: {
@@ -60,7 +60,7 @@ export function buildSnapshot(
     periodId: string;
     area: { name: string; colorHex: string; credits: number | null };
   })[],
-  // Cadeiras do semestre sem componentes (so com tarefas): entram vazias.
+  // Semester courses without components (tasks only): included empty.
   extraCourses: {
     periodId: string | null;
     area: { name: string; colorHex: string; credits: number | null };
@@ -111,10 +111,10 @@ export function buildSnapshot(
 }
 
 /**
- * Licenciatura partilhada na classGroup: quem ja montou o Grades com todos os
- * semestres partilha a estrutura e os colegas importam-na com um clique.
- * E uma copia: nada do que se faz depois (notas, mudancas) passa de um
- * lado para o outro.
+ * Degree shared in the class group: whoever already set up Grades with all the
+ * semesters shares the structure and classmates import it with one click.
+ * It is a copy: nothing done afterwards (grades, changes) passes from one
+ * side to the other.
  */
 @Injectable()
 export class ClassGroupProgramsService {
@@ -171,7 +171,9 @@ export class ClassGroupProgramsService {
     if (program.periods.length > MAX_SNAPSHOT_PERIODS) {
       throw new BadRequestException('This program has too many periods.');
     }
-    const count = await this.prisma.classGroupProgram.count({ where: { classGroupId } });
+    const count = await this.prisma.classGroupProgram.count({
+      where: { classGroupId },
+    });
     if (count >= MAX_CLASS_GROUP_PROGRAMS) {
       throw new BadRequestException(
         `A class can have at most ${MAX_CLASS_GROUP_PROGRAMS} shared programs.`,
@@ -226,16 +228,19 @@ export class ClassGroupProgramsService {
       select: { sharedById: true },
     });
     if (!row) throw new NotFoundException('Shared program not found.');
-    if (row.sharedById !== userId && membership.role !== ClassGroupRole.REPRESENTATIVE) {
+    if (
+      row.sharedById !== userId &&
+      membership.role !== ClassGroupRole.REPRESENTATIVE
+    ) {
       throw new ForbiddenException('Only who shared it or the class rep.');
     }
     await this.prisma.classGroupProgram.delete({ where: { id: linkId } });
   }
 
   /**
-   * Cria no Grades de quem pede um programa novo com os semestres, as
-   * cadeiras (reaproveita uma cadeira propria com o mesmo nome) e as
-   * componentes. Tudo numa transacao: ou fica tudo ou nada.
+   * Creates in the requester's Grades a new program with the semesters, the
+   * courses (reuses an own course with the same name) and the components.
+   * All in one transaction: either everything stays or nothing does.
    */
   async import(userId: string, classGroupId: string, linkId: string) {
     await this.access.requireMember(userId, classGroupId);
@@ -327,9 +332,9 @@ export class ClassGroupProgramsService {
   }
 
   /**
-   * O import salta os tetos normais (areas, programas, periodos), por isso
-   * confirma-os antes de abrir a transacao: Areas privadas existentes mais
-   * as novas, um programa novo e os periodos do snapshot.
+   * The import skips the normal caps (areas, programs, periods), so it
+   * checks them before opening the transaction: existing private Areas plus
+   * the new ones, one new program and the periods of the snapshot.
    */
   private async assertImportFitsLimits(
     userId: string,

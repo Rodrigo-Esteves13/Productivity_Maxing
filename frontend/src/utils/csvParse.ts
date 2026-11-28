@@ -1,5 +1,5 @@
-// Leitor CSV pequeno (RFC 4180): aspas, aspas duplicadas, virgulas e
-// quebras de linha dentro de aspas, CRLF/LF/CR e BOM no inicio.
+// Small CSV reader (RFC 4180): quotes, doubled quotes, commas and
+// line breaks inside quotes, CRLF/LF/CR and a leading BOM.
 
 const BOM = '\uFEFF';
 const QUOTE = '"';
@@ -7,7 +7,7 @@ const COMMA = ',';
 const CR = '\r';
 const LF = '\n';
 
-/** Linhas de celulas. Linhas totalmente vazias saem fora. */
+/** Rows of cells. Completely empty rows are dropped. */
 export function parseCsv(text: string): string[][] {
   const src = text.startsWith(BOM) ? text.slice(BOM.length) : text;
   const rows: string[][] = [];
@@ -45,8 +45,8 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-// Inverso do neutralizeFormulaPrefix de escapeCsvField (taskExportFormats.ts):
-// tira o apostrofo posto antes de = + - @ TAB CR no inicio de cada linha.
+// Inverse of neutralizeFormulaPrefix of escapeCsvField (taskExportFormats.ts):
+// removes the apostrophe put before = + - @ TAB CR at the start of each line.
 const NEUTRALIZED_FORMULA_PREFIX = /(^|[\r\n])'(?=[=+\-@\t\r])/g;
 
 export function unneutralizeFormulaPrefix(value: string): string {

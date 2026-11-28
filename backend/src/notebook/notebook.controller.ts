@@ -66,15 +66,15 @@ export class NotebookController {
     private readonly collabService: NotebookCollabService,
   ) {}
 
-  // Conteudo completo de todas as entradas: o frontend so o pede para
-  // exportar a cadeira (a lista usa entry-summaries). Separadores com o
-  // frontend antigo ainda o usam para a lista.
+  // Full content of all entries: the frontend only requests it to
+  // export the course (the list uses entry-summaries). Tabs with the old
+  // frontend still use it for the list.
   @Get('entries')
   @ApiOperation({
     summary: 'Lists notebook entries for an area, newest first.',
   })
   @ApiQuery({ name: 'areaId', required: true })
-  // limit/cursor/paginated opcionais (ver common/pagination.util.ts).
+  // limit/cursor/paginated optional (see common/pagination.util.ts).
   async findAllForArea(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListAreaEntriesQueryDto,
@@ -91,8 +91,8 @@ export class NotebookController {
     return result;
   }
 
-  // Caminho proprio (e nao entries/summary) para nunca colidir com
-  // entries/:id, que so aceita UUIDs.
+  // Own path (and not entries/summary) so it never collides with
+  // entries/:id, which only accepts UUIDs.
   @Get('entry-summaries')
   @ApiOperation({
     summary:
@@ -115,9 +115,9 @@ export class NotebookController {
     return result;
   }
 
-  // Barato (sem URLs assinados): o editor aberto noutro dispositivo/tab
-  // pergunta isto de tempos a tempos e so busca a entrada inteira quando
-  // apareceu ou desapareceu uma foto ou anexo.
+  // Cheap (no signed URLs): the editor open on another device/tab
+  // asks this from time to time and only fetches the full entry when
+  // a photo or attachment appeared or disappeared.
   @Get('entries/:id/media-ids')
   mediaIds(
     @CurrentUser() user: AuthenticatedUser,
@@ -164,6 +164,15 @@ export class NotebookController {
     return this.notebookService.move(user.id, id, dto.areaId);
   }
 
+  @Post('entries/:id/restore')
+  @ApiOperation({ summary: 'Undo of delete.' })
+  restore(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.notebookService.restore(user.id, id);
+  }
+
   @Delete('entries/:id')
   remove(
     @CurrentUser() user: AuthenticatedUser,
@@ -172,11 +181,11 @@ export class NotebookController {
     return this.notebookService.remove(user.id, id);
   }
 
-  // --- Partilha (link público só de leitura) ----------------------------
-  // O endpoint que consome o token (GET /notebook/shared/:token) NÃO vive
-  // aqui - fica no NotebookShareController à parte, porque esta classe
-  // toda tem @UseGuards(JwtAuthGuard) e um link de partilha é, por
-  // definição, para quem não tem sessão nenhuma.
+  // - Sharing (public read-only link) ----------------------------------
+  // The endpoint that consumes the token (GET /notebook/shared/:token) does NOT live
+  // here: it is in the separate NotebookShareController, because this whole
+  // class has @UseGuards(JwtAuthGuard) and a share link is, by
+  // definition, for someone with no session at all.
   @Get('entries/:id/share')
   @ApiOperation({
     summary: 'Whether this entry currently has an active share link.',
@@ -240,9 +249,9 @@ export class NotebookController {
     return this.notebookService.getShareVisits(user.id, id);
   }
 
-  // Só faz sentido quando visibility = AUTHORIZED, mas devolve lista vazia
-  // (não 400) noutros casos - o painel em NotebookEntryShare.tsx pode
-  // pedir isto despreocupadamente sempre que está aberto.
+  // Only makes sense when visibility = AUTHORIZED, but returns an empty list
+  // (not 400) in other cases: the panel in NotebookEntryShare.tsx can
+  // request this freely whenever it is open.
   @Get('entries/:id/share/requests')
   @ApiOperation({
     summary: "Pending/decided access requests for this entry's share link.",
@@ -301,13 +310,13 @@ export class NotebookController {
     );
   }
 
-  // Mesmos limites/mitigação multer que o upload de avatar (ver
-  // AuthController.uploadAvatar): 1 ficheiro, 0 campos extra, profundidade
-  // de aninhamento zero.
-  // @Throttle dedicado (achado do security audit): sem isto, um upload
-  // de ficheiro só tinha o limite global do ThrottlerModule, ao contrário
-  // dos endpoints de auth - um endpoint caro em I/O de storage merece o
-  // mesmo tratamento.
+  // Same multer limits/mitigation as the avatar upload (see
+  // AuthController.uploadAvatar): 1 file, 0 extra fields, nesting depth
+  // zero.
+  // Dedicated @Throttle (security audit finding): without it, a file
+  // upload only had the global ThrottlerModule limit, unlike
+  // the auth endpoints. An endpoint expensive in storage I/O deserves the
+  // same treatment.
   @Throttle(perMinute(UPLOADS_PER_MINUTE))
   @Post('entries/:id/photos')
   @UseInterceptors(singleFileUpload('photo', NOTEBOOK_PHOTO_MAX_SIZE_BYTES))
@@ -333,12 +342,12 @@ export class NotebookController {
     return this.notebookService.removePhoto(user.id, id, photoId);
   }
 
-  // Mesma mitigação multer que addPhoto acima; limite maior (documentos/
-  // código pesam mais que uma foto comprimida) e o próprio
-  // notebookService valida o tipo real do ficheiro pelos magic bytes
-  // (ou, para texto puro, pela ausência de bytes binários) antes de
-  // aceitar - ver ATTACHMENT_BINARY_MIME_TO_EXT/ATTACHMENT_TEXT_EXTENSIONS
-  // em attachment-validation.util.ts.
+  // Same multer mitigation as addPhoto above; larger limit (documents/
+  // code weigh more than a compressed photo) and notebookService
+  // itself validates the real file type by magic bytes
+  // (or, for plain text, by the absence of binary bytes) before
+  // accepting, see ATTACHMENT_BINARY_MIME_TO_EXT/ATTACHMENT_TEXT_EXTENSIONS
+  // in attachment-validation.util.ts.
   @Throttle(perMinute(UPLOADS_PER_MINUTE))
   @Post('entries/:id/attachments')
   @UseInterceptors(singleFileUpload('file', ATTACHMENT_MAX_SIZE_BYTES))

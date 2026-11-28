@@ -1,19 +1,19 @@
-// Dias de descanso da streak de estudo (StreakFreeze) pedidos pelo user.
+// Study streak rest days (StreakFreeze) requested by the user.
 
-// Maximo de dias de descanso por semana ISO (segunda a domingo).
+// Maximum rest days per ISO week (Monday to Sunday).
 export const FREEZE_MAX_PER_WEEK = 1;
 
-// So se pode pedir para hoje ou para ontem (0 = hoje, 1 = ontem).
+// Can only be requested for today or yesterday (0 = today, 1 = yesterday).
 export const FREEZE_MAX_DAYS_BACK = 1;
 
-// GET /streak-freezes devolve os dias de descanso desta janela (dias).
+// GET /streak-freezes returns the rest days in this window (days).
 export const FREEZE_LIST_WINDOW_DAYS = 28;
 
-// Dias de uma semana ISO e offset para a segunda-feira a partir de getUTCDay
-// (0 = domingo): (dia + 6) % 7 dias depois da segunda.
+// Days of an ISO week and offset to Monday from getUTCDay
+// (0 = Sunday): (day + 6) % 7 days after Monday.
 export const DAYS_PER_WEEK = 7;
 export const ISO_WEEK_MONDAY_SHIFT = 6;
 
-// Limites de pedidos por minuto.
+// Per-minute request limits.
 export const STREAK_FREEZE_WRITES_PER_MINUTE = 20;
 export const STREAK_FREEZE_READS_PER_MINUTE = 60;

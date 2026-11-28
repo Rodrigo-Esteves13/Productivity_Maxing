@@ -1,5 +1,5 @@
-// PushService e TasksService puxam dependencias ESM que o jest nao transforma;
-// aqui so interessa que exista.
+// PushService and TasksService pull in ESM dependencies that jest does not transform;
+// here it only matters that it exists.
 jest.mock('../push/push.service', () => ({ PushService: class {} }));
 jest.mock('../tasks/tasks.service', () => ({ TasksService: class {} }));
 
@@ -19,7 +19,7 @@ const base: PackSharedFields = {
 };
 
 describe('diffShared', () => {
-  it('so devolve os campos que mudaram, com o valor novo', () => {
+  it('only returns the fields that changed, with the new value', () => {
     expect(
       diffShared(base, {
         ...base,
@@ -29,13 +29,13 @@ describe('diffShared', () => {
     ).toEqual({ date: '2026-11-27T00:00:00.000Z', dateCertainty: 'EXACT' });
   });
 
-  it('a entrega de um trabalho em duas fases tambem vai na atualizacao', () => {
+  it('the submission of a two-phase assignment also goes in the update', () => {
     expect(
       diffShared(base, { ...base, submissionDate: '2026-11-18T00:00:00.000Z' }),
     ).toEqual({ submissionDate: '2026-11-18T00:00:00.000Z' });
   });
 
-  it('sem alteracoes devolve vazio', () => {
+  it('without changes returns empty', () => {
     expect(diffShared(base, { ...base })).toEqual({});
   });
 });
@@ -56,18 +56,19 @@ describe('TaskPackSyncService (posse)', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('publish procura o pacote pelo id E pelo dono', async () => {
+  it('publish looks up the pack by id AND by owner', async () => {
     prisma.taskPack.findFirst.mockResolvedValue(null);
     await expect(service.publish('intruso', 'pack-1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    // A ligacao dos pacotes antigos so mexe em itens de pacotes do proprio dono.
+    // Linking old packs only touches pack items of the owner.
     expect(prisma.taskPackItem.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           packId: 'pack-1',
           pack: { ownerId: 'intruso' },
           sourceTaskId: null,
+          legacyLinkCheckedAt: null,
         },
       }),
     );
@@ -78,21 +79,26 @@ describe('TaskPackSyncService (posse)', () => {
     );
   });
 
-  it('accept so encontra pedidos PENDING do proprio user e nunca mexe na task de outro', async () => {
+  it('accept only finds PENDING requests of the user and never touches the task of another', async () => {
     prisma.taskPackUpdate.findFirst.mockResolvedValue(null);
     await expect(service.accept('intruso', 'upd-1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(prisma.taskPackUpdate.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'upd-1', userId: 'intruso', status: 'PENDING' },
+        where: {
+          id: 'upd-1',
+          userId: 'intruso',
+          status: 'PENDING',
+          task: { deletedAt: null },
+        },
       }),
     );
     expect(tasks.update).not.toHaveBeenCalled();
   });
 });
 
-describe('TaskPackSyncService (queries em lote)', () => {
+describe('TaskPackSyncService (batch queries)', () => {
   const DUE = new Date('2026-11-20T00:00:00.000Z');
   const LATER = new Date('2026-11-27T00:00:00.000Z');
   const OWNER = 'owner';
@@ -100,7 +106,11 @@ describe('TaskPackSyncService (queries em lote)', () => {
   function build() {
     const prisma = {
       taskPack: { findFirst: jest.fn() },
-      taskPackItem: { findMany: jest.fn(), update: jest.fn((a: unknown) => a) },
+      taskPackItem: {
+        findMany: jest.fn(),
+        update: jest.fn((a: unknown) => a),
+        updateMany: jest.fn((a: unknown) => a),
+      },
       task: { findMany: jest.fn(), updateMany: jest.fn((a: unknown) => a) },
       taskPackUpdate: {
         create: jest.fn((a: unknown) => a),
@@ -116,7 +126,7 @@ describe('TaskPackSyncService (queries em lote)', () => {
     return { prisma, service };
   }
 
-  it('publish carrega as tasks importadas de todos os itens com um so findMany', async () => {
+  it('publish loads the imported tasks of all items with a single findMany', async () => {
     const { prisma, service } = build();
     prisma.taskPackItem.findMany.mockResolvedValue([]);
     const item = (id: string) => ({
@@ -159,7 +169,7 @@ describe('TaskPackSyncService (queries em lote)', () => {
     );
   });
 
-  it('linkLegacyItems usa dois findMany e um updateMany por item com correspondencias', async () => {
+  it('linkLegacyItems uses two findMany and one updateMany per item with matches', async () => {
     const { prisma, service } = build();
     const items = [
       { id: 'i1', title: 'A', dueDate: DUE, areaId: null, version: 1 },
@@ -181,6 +191,11 @@ describe('TaskPackSyncService (queries em lote)', () => {
     );
 
     expect(prisma.task.findMany).toHaveBeenCalledTimes(2);
+    // Every searched item is marked, matched or not (B-35).
+    expect(prisma.taskPackItem.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['i1', 'i2'] }, pack: { ownerId: OWNER } },
+      data: { legacyLinkCheckedAt: expect.any(Date) as Date },
+    });
     expect(prisma.task.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.task.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['o1'] }, userId: { not: OWNER }, packItemId: null },

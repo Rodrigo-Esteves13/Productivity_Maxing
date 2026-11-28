@@ -1,43 +1,43 @@
-// Quanto o foco (1 a 5) das sessoes e o interesse na cadeira (1 a 5) mexem
-// na nota, a minutos de estudo iguais, nos DADOS DA PROPRIA PESSOA. Funcoes
-// puras (sem BD).
+// How much the focus (1 to 5) of sessions and the interest in the course (1 to 5)
+// affect the grade, at equal study minutes, in the PERSON'S OWN DATA. Pure
+// functions (no DB).
 //
-// Preditores (indices): 0 constante, 1 tempo, 2 foco, 3 interesse.
-// Regressao linear: nota = a + b1 * log(1 + horas) + b2 * foco [+ b3 * interesse].
-// Honestidade acima de tudo: com poucos dados, sem variacao, ou com um
-// efeito que o acaso explica, o resultado diz isso em vez de inventar um
-// numero.
+// Predictors (indices): 0 constant, 1 time, 2 focus, 3 interest.
+// Linear regression: grade = a + b1 * log(1 + hours) + b2 * focus [+ b3 * interest].
+// Honesty above all: with little data, no variation, or an
+// effect that chance explains, the result says so instead of making up a
+// number.
 import { RATING_MAX, RATING_MIN } from '../common/rating.constants';
 import {
   MAX_SAMPLE_MINUTES,
   MIN_SAMPLE_MINUTES,
 } from './grade-projection.util';
 
-// Tasks avaliadas com sessoes classificadas: com menos, tres parametros
-// (base, tempo, foco) ajustam-se a qualquer coisa.
+// Graded tasks with rated sessions: with fewer, three parameters
+// (base, time, focus) fit anything.
 export const MIN_FOCUS_SAMPLES = 8;
 
-// Interesse tem mais um parametro e, sobretudo, so varia entre cadeiras:
-// pede mais tasks e cadeiras distintas com interesse diferente, senao o
-// "efeito" e so a dificuldade de cada cadeira disfarcada.
+// Interest has one more parameter and, above all, only varies between courses:
+// requires more tasks and distinct courses with different interest, otherwise the
+// "effect" is just the difficulty of each course in disguise.
 export const MIN_INTEREST_SAMPLES = 12;
 export const MIN_INTEREST_AREAS = 4;
 
-// Desvio-padrao minimo (em pontos de 1 a 5). Se quase sempre dai o mesmo
-// valor, nao ha como medir o seu efeito.
+// Minimum standard deviation (in points from 1 to 5). If the same value is almost
+// always given, there is no way to measure its effect.
 export const MIN_RATING_STD = 0.4;
 
-// Minimo da parte do tempo da task que tem de estar classificada para o
-// foco medio da task valer alguma coisa.
+// Minimum share of the task time that must be rated for the
+// average focus of the task to be worth anything.
 export const MIN_RATED_SHARE = 0.5;
 
 const MINUTES_PER_HOUR = 60;
-// Determinante abaixo disto: os fatores andam colados (colinearidade).
+// Determinant below this: the factors move together (collinearity).
 const SINGULAR_PIVOT = 1e-9;
 const FOCUS_INDEX = 2;
 const INTEREST_INDEX = 3;
 
-// t critico bilateral a 80% (mesmo intervalo dos outros modelos), df 1..30.
+// Two-sided critical t at 80% (same interval as the other models), df 1..30.
 const T_CRITICAL_80 = [
   3.078, 1.886, 1.638, 1.533, 1.476, 1.44, 1.415, 1.397, 1.383, 1.372, 1.363,
   1.356, 1.35, 1.345, 1.341, 1.337, 1.333, 1.33, 1.328, 1.325, 1.323, 1.321,
@@ -47,13 +47,13 @@ const T_CRITICAL_80_LARGE_DF = 1.282;
 
 export interface FocusSample {
   minutes: number;
-  // Foco medio da task (1..5), ponderado pelos minutos de cada sessao.
+  // Average focus of the task (1..5), weighted by the minutes of each session.
   focus: number;
-  // Nota normalizada para 0..1 na escala do curso.
+  // Grade normalized to 0..1 on the program scale.
   fraction: number;
-  // Interesse do user na cadeira (1..5), se o classificou.
+  // The user interest in the course (1..5), if rated.
   interest?: number;
-  // Cadeira da task: o interesse so varia entre cadeiras.
+  // Course of the task: interest only varies between courses.
   areaId?: string;
 }
 
@@ -64,7 +64,7 @@ export type EffectOutcome =
   | {
       kind: 'clear';
       sampleSize: number;
-      // Fracao da escala por cada ponto a mais (pode ser negativo).
+      // Fraction of the scale per additional point (may be negative).
       effect: number;
       low: number;
       high: number;
@@ -93,7 +93,7 @@ export function cleanFocusSamples(samples: FocusSample[]): FocusSample[] {
   );
 }
 
-// Inversa por Gauss-Jordan com pivot parcial; null se a matriz e singular.
+// Gauss-Jordan inverse with partial pivoting; null if the matrix is singular.
 function invert(matrix: number[][]): number[][] | null {
   const size = matrix.length;
   const work = matrix.map((row, r) => [
@@ -125,8 +125,8 @@ function standardDeviation(values: number[]): number {
   return Math.sqrt(variance);
 }
 
-// Minimos quadrados; devolve o efeito (coeficiente) e a margem a 80% do
-// preditor `index`, ou null se os fatores forem colineares.
+// Least squares; returns the effect (coefficient) and the 80% margin of the
+// predictor `index`, or null if the factors are collinear.
 function fitOls(
   rows: number[][],
   ys: number[],
@@ -186,7 +186,7 @@ function toOutcome(
 const timeFeature = (minutes: number) =>
   Math.log(1 + minutes / MINUTES_PER_HOUR);
 
-/** Efeito do foco na nota, a tempo de estudo igual. */
+/** Effect of focus on the grade, at equal study time. */
 export function fitFocusEffect(rawSamples: FocusSample[]): EffectOutcome {
   const samples = cleanFocusSamples(rawSamples);
   const n = samples.length;
@@ -206,9 +206,9 @@ export function fitFocusEffect(rawSamples: FocusSample[]): EffectOutcome {
 }
 
 /**
- * Efeito do interesse na cadeira na nota, a tempo e foco iguais. So usa
- * tasks de cadeiras em que classificaste o interesse, e exige varias
- * cadeiras com interesse diferente (ver MIN_INTEREST_AREAS).
+ * Effect of interest in the course on the grade, at equal time and focus. Only uses
+ * tasks from courses where you rated interest, and requires several
+ * courses with different interest (see MIN_INTEREST_AREAS).
  */
 export function fitInterestEffect(rawSamples: FocusSample[]): EffectOutcome {
   const samples = cleanFocusSamples(rawSamples).filter(

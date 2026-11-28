@@ -1,4 +1,4 @@
-// Medicacao "se necessario", aviso legal e numeros de apoio (Fase 7).
+// "As needed" medication, legal notice and helpline numbers (Phase 7).
 export const meds: Record<string, string> = {
   'wellbeing.meds.legal': "Productivity Maxing n'est pas un dispositif médical et ne donne pas de conseil médical. Cette fonction te rappelle seulement tes prises et garde un journal. Elle ne te dit jamais si un médicament, une dose ou une association est sans danger. Suis toujours ton médecin ou ton pharmacien. Dans toute la mesure permise par la loi, nous ne sommes pas responsables de tout effet indésirable ou problème de santé lié aux médicaments, à l'alcool ou à cette fonction.",
   'wellbeing.meds.schedule': "Comment tu le prends",

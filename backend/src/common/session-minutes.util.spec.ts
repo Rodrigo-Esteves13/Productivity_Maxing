@@ -15,27 +15,27 @@ const session = (start: string, end: string | null) => ({
 describe('resolveStudyMinutes', () => {
   const oneHour = [session('2026-10-01T10:00:00Z', '2026-10-01T11:00:00Z')];
 
-  it('sessões reais ganham sempre ao tempo recordado', () => {
+  it('real sessions always win over recalled time', () => {
     expect(resolveStudyMinutes(oneHour, 600)).toBe(60);
   });
 
-  it('sem sessões usa o tempo recordado', () => {
+  it('without sessions uses the recalled time', () => {
     expect(resolveStudyMinutes([], 480)).toBe(480);
   });
 
-  it('sessão ainda aberta não conta e cai no recordado', () => {
+  it('a still open session does not count and falls back to recalled', () => {
     expect(
       resolveStudyMinutes([session('2026-10-01T10:00:00Z', null)], 90),
     ).toBe(90);
   });
 
-  it('sem nada devolve 0 (null, undefined e 0 não contam)', () => {
+  it('with nothing returns 0 (null, undefined and 0 do not count)', () => {
     expect(resolveStudyMinutes([], null)).toBe(0);
     expect(resolveStudyMinutes([], undefined)).toBe(0);
     expect(resolveStudyMinutes([], 0)).toBe(0);
   });
 
-  it('sumSessionMinutes continua a somar só sessões terminadas', () => {
+  it('sumSessionMinutes still adds up only finished sessions', () => {
     expect(
       sumSessionMinutes([
         ...oneHour,
@@ -47,12 +47,12 @@ describe('resolveStudyMinutes', () => {
 });
 
 describe('focusWeight', () => {
-  it('sem nota (null/undefined) pesa por inteiro', () => {
+  it('without a rating (null/undefined) weighs in full', () => {
     expect(focusWeight(null)).toBe(1);
     expect(focusWeight(undefined)).toBe(1);
   });
 
-  it('notas baixas descontam, 4 e 5 contam por inteiro', () => {
+  it('low ratings discount, 4 and 5 count in full', () => {
     expect(focusWeight(1)).toBe(0.5);
     expect(focusWeight(2)).toBe(0.7);
     expect(focusWeight(3)).toBe(0.85);
@@ -60,7 +60,7 @@ describe('focusWeight', () => {
     expect(focusWeight(5)).toBe(1);
   });
 
-  it('nota fora do intervalo não rebenta nem inventa peso', () => {
+  it('out of range rating does not break or invent a weight', () => {
     expect(focusWeight(0)).toBe(1);
     expect(focusWeight(9)).toBe(1);
   });
@@ -77,7 +77,7 @@ describe('sumFocusedSessionMinutes / resolveFocusedStudyMinutes', () => {
     focusRating,
   });
 
-  it('uma hora com concentração 1 conta 30 minutos', () => {
+  it('one hour with focus 1 counts 30 minutes', () => {
     expect(
       sumFocusedSessionMinutes([
         rated('2026-10-01T10:00:00Z', '2026-10-01T11:00:00Z', 1),
@@ -85,7 +85,7 @@ describe('sumFocusedSessionMinutes / resolveFocusedStudyMinutes', () => {
     ).toBe(30);
   });
 
-  it('mistura sessões com e sem nota', () => {
+  it('mixes sessions with and without a rating', () => {
     expect(
       sumFocusedSessionMinutes([
         rated('2026-10-01T10:00:00Z', '2026-10-01T11:00:00Z', 5), // 60
@@ -95,13 +95,13 @@ describe('sumFocusedSessionMinutes / resolveFocusedStudyMinutes', () => {
     ).toBe(162);
   });
 
-  it('sessão aberta não conta', () => {
+  it('an open session does not count', () => {
     expect(
       sumFocusedSessionMinutes([rated('2026-10-01T10:00:00Z', null, 5)]),
     ).toBe(0);
   });
 
-  it('sessões reais ganham ao tempo recordado, mesmo ponderadas', () => {
+  it('real sessions win over recalled time, even when weighted', () => {
     expect(
       resolveFocusedStudyMinutes(
         [rated('2026-10-01T10:00:00Z', '2026-10-01T11:00:00Z', 1)],
@@ -110,12 +110,12 @@ describe('sumFocusedSessionMinutes / resolveFocusedStudyMinutes', () => {
     ).toBe(30);
   });
 
-  it('sem sessões usa o tempo recordado sem ponderar', () => {
+  it('without sessions uses the recalled time unweighted', () => {
     expect(resolveFocusedStudyMinutes([], 480)).toBe(480);
     expect(resolveFocusedStudyMinutes([], null)).toBe(0);
   });
 
-  it('sem nota em nenhuma sessão dá o mesmo que o tempo de relógio', () => {
+  it('with no rating on any session gives the same as clock time', () => {
     const sessions = [
       rated('2026-10-01T10:00:00Z', '2026-10-01T11:30:00Z', null),
     ];

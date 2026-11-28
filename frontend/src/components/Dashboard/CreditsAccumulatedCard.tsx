@@ -21,8 +21,8 @@ export default function CreditsAccumulatedCard() {
   const { scenario } = usePlanMode();
   const [summary, setSummary] = useState<CreditsSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  // Tasks ou notas gravadas noutro sitio refazem as medias em silencio; "a
-  // carregar" so quando muda o que se esta a ver.
+  // Tasks or grades saved elsewhere recompute the averages silently; "loading"
+  // only when what is being viewed changes.
   const version = useDomainVersion(GRADE_DOMAINS);
   const loadedForRef = useRef<string | null>(null);
 

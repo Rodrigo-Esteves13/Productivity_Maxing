@@ -15,8 +15,8 @@ const errorsOf = async (extra: Record<string, unknown>) =>
     (e) => e.property,
   );
 
-describe('CreateTaskDto (esforco, certeza da data, bloqueio)', () => {
-  it('aceita os campos novos validos', async () => {
+describe('CreateTaskDto (effort, date certainty, locking)', () => {
+  it('accepts the new valid fields', async () => {
     expect(
       await errorsOf({
         effort: 'EXHAUSTIVE',
@@ -27,11 +27,11 @@ describe('CreateTaskDto (esforco, certeza da data, bloqueio)', () => {
     ).toEqual([]);
   });
 
-  it('aceita null para limpar esforco e abertura', async () => {
+  it('accepts null to clear effort and opening', async () => {
     expect(await errorsOf({ effort: null, availableFrom: null })).toEqual([]);
   });
 
-  it('rejeita valores fora dos enums e datas invalidas', async () => {
+  it('rejects values outside the enums and invalid dates', async () => {
     const errors = await errorsOf({
       effort: 'INSANE',
       dateCertainty: 'MAYBE',

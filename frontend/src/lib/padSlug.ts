@@ -1,10 +1,10 @@
-// Mesmas regras do PAD_SLUG_PATTERN do backend (pads.constants.ts):
-// minusculas, digitos, - e _, ate 100 caracteres, a comecar por letra/digito.
+// Same rules as the backend PAD_SLUG_PATTERN (pads.constants.ts):
+// lowercase letters, digits, - and _, up to 100 characters, starting with a letter/digit.
 export const PAD_SLUG_MAX_LENGTH = 100;
 export const PAD_MAX_CONTENT_LENGTH = 100_000;
 const PAD_SLUG_PATTERN = /^[a-z0-9][a-z0-9_-]{0,99}$/;
 
-/** "Física 1A" vira "fisica-1a". Vazio quando nao sobra nada valido. */
+/** "Física 1A" becomes "fisica-1a". Empty when nothing valid is left. */
 export function toPadSlug(raw: string): string {
   return raw
     .normalize('NFD')

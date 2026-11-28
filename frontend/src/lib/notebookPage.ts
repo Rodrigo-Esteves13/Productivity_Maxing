@@ -1,8 +1,8 @@
 import type { EntryShareBadge } from '../components/Notebook/NotebookEntryList';
 import type { Area, NotebookEntrySummary } from '../types/models';
 
-// Título nunca pode ficar vazio (o backend exige @IsNotEmpty) - sem aula
-// detetada, usa a data por extenso em vez de deixar em branco.
+// The title can never be empty (the backend requires @IsNotEmpty). Without a
+// detected class, uses the date written out instead of leaving it blank.
 export function buildFallbackTitle(locale: string, date: Date = new Date()): string {
   const label = date.toLocaleDateString(locale, {
     weekday: 'long',
@@ -12,11 +12,11 @@ export function buildFallbackTitle(locale: string, date: Date = new Date()): str
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-// Maior classNumber já usado nesta Area (entre entradas CLASS) + 1 - só
-// uma sugestão, nunca bloqueia o utilizador de repetir ou saltar um
-// número (ver pedido original: uma aula física pode dar para duas
-// cadeiras e ele quer duas entradas separadas, cada uma como se fosse
-// "mudar de página").
+// Highest classNumber already used in this Area (among CLASS entries) + 1, only
+// a suggestion, it never stops the user from repeating or skipping a
+// number (see the original request: one physical class may cover two
+// courses and he wants two separate entries, each as if it were
+// "turning the page").
 export function nextClassNumber(entries: Pick<NotebookEntrySummary, 'entryType' | 'classNumber'>[]): number {
   const usedNumbers = entries
     .filter((e) => e.entryType === 'CLASS' && e.classNumber != null)
@@ -24,13 +24,13 @@ export function nextClassNumber(entries: Pick<NotebookEntrySummary, 'entryType' 
   return usedNumbers.length > 0 ? Math.max(...usedNumbers) + 1 : 1;
 }
 
-// A cadeira a abrir quando nenhuma esta escolhida: as do periodo primeiro.
+// The course to open when none is chosen: those of the period first.
 export function fallbackArea(areas: Area[]): Area | null {
   return areas.find((a) => a.usedInPeriod) ?? areas[0] ?? null;
 }
 
-// Anterior/seguinte na ordem da lista (mais recente primeiro): "anterior"
-// e a entrada mais antiga a seguir, "seguinte" a mais recente.
+// Previous/next in list order (most recent first): "previous" is the older
+// entry that follows, "next" the more recent one.
 export function adjacentEntries<T extends { id: string }>(
   entries: T[],
   selectedId: string | null,
@@ -43,7 +43,7 @@ export function adjacentEntries<T extends { id: string }>(
   };
 }
 
-// Estado de partilha de cada nota (icone e pendentes na lista).
+// Sharing state of each note (icon and pending items in the list).
 export function shareBadges(
   items: { entryId: string; pendingRequests: number; pendingProposals: number }[],
 ): Map<string, EntryShareBadge> {

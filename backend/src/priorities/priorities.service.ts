@@ -24,10 +24,10 @@ export class PrioritiesService {
     const created = await this.prisma.priority.create({
       data: { ...dto, key },
     });
-    // Só invalida DEPOIS do write ter sucesso - mesmo raciocínio que
-    // TaskTypesService: se o create falhar, a cache existente continua
-    // válida, não há razão para a deitar fora por uma escrita que nunca
-    // aconteceu.
+    // Only invalidates AFTER the write succeeds, same reasoning as
+    // TaskTypesService: if the create fails, the existing cache remains
+    // valid, there is no reason to throw it away for a write that never
+    // happened.
     this.taskMetaCache.invalidate();
     return created;
   }
@@ -42,9 +42,9 @@ export class PrioritiesService {
     return updated;
   }
 
-  // Soft delete: nunca apagamos a sério - partiria todas as Tasks que já
-  // apontam para esta Priority (FK), por isso só desativamos, mesmo
-  // padrão do TaskType.
+  // Soft delete: we never really delete, it would break all Tasks that already
+  // point to this Priority (FK), so we only deactivate, same
+  // pattern as TaskType.
   async remove(id: string) {
     await this.getOrThrow(id);
     const removed = await this.prisma.priority.update({

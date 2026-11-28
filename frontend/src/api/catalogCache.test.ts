@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 
-// Cache de tasks, areas e metadados atraves do cliente HTTP real: so a rede
-// e falsa. Cobre frescura, invalidacao por escrita, corridas, copias, o
-// "ultimo conhecido" das conquistas (F-18) e a limpeza num 401.
+// Cache of tasks, areas and metadata through the real HTTP client: only the network
+// is fake. Covers freshness, invalidation on write, races, copies, the
+// "last known" of achievements (F-18) and cleanup on a 401.
 
 type Handler = (config: InternalAxiosRequestConfig) => Promise<AxiosResponse>;
 

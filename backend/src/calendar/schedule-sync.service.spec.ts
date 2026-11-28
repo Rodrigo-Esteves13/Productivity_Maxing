@@ -1,6 +1,6 @@
-// ScheduleSyncService: preview sem escritas, sync (create/update/delete,
-// upsert da linha por evento), lock por utilizador, limite de operacoes,
-// 404/410 do Google e removeAll. Dependencias e fetch mockados.
+// ScheduleSyncService: preview without writes, sync (create/update/delete,
+// row upsert per event), per user lock, operation limit,
+// Google 404/410 and removeAll. Dependencies and fetch mocked.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),
@@ -81,7 +81,7 @@ function existingRow(row: ClassRow, over: Record<string, unknown> = {}) {
   };
 }
 
-// 204 nao admite corpo no construtor de Response.
+// 204 does not allow a body in the Response constructor.
 const res = (status: number, body: unknown = {}) =>
   new Response(
     status === 204
@@ -166,7 +166,7 @@ describe('ScheduleSyncService', () => {
         existing: [
           existingRow(kept),
           existingRow(changed, { contentHash: 'stale' }),
-          // futuro e ja nao desejado: remover
+          // future and no longer wanted: remove
           existingRow(classRow({ id: 'gone' })),
         ],
       });
@@ -370,7 +370,7 @@ describe('ScheduleSyncService', () => {
         const result = await service.sync('u1', 3);
 
         expect(methods()).toEqual(['PATCH', 'POST']);
-        // Recriar conta como atualizacao (o evento passou a existir de novo).
+        // Recreating counts as an update (the event exists again).
         expect(result).toMatchObject({ updated: 1, failed: 0 });
         expect(prisma.calendarSyncedEvent.upsert).toHaveBeenCalledTimes(1);
       },
@@ -461,7 +461,7 @@ describe('ScheduleSyncService', () => {
         id: 'past',
         date: new Date('2026-06-01T00:00:00.000Z'),
         startMinutes: 480,
-        endMinutes: 540, // antes das 12:00 de "agora"
+        endMinutes: 540, // before 12:00 of "now"
       });
       const { service } = setup({ existing: [existingRow(past)] });
       const result = await service.sync('u1', 3);

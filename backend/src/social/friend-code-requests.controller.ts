@@ -25,8 +25,8 @@ import { DecideFriendCodeRequestDto } from './dto/social.dto';
 import { perMinute } from '../common/throttle.util';
 import { FRIEND_CODE_DECISIONS_PER_MINUTE } from './social.constants';
 
-// Admin: decidir pedidos de troca de codigo de amigo. Sessao normal (nao API key):
-// aprovar muda dados de outra conta.
+// Admin: decide friend code change requests. Normal session (not an API key):
+// approving changes data of another account.
 @ApiTags('Social')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)

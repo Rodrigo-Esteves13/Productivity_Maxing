@@ -7,8 +7,8 @@ import { SecurityActivityService } from './services/security-activity.service';
 import { SECURITY_ACTIVITY_EXPORT_REQUESTS_PER_MINUTE } from './dto/auth-limits';
 import { perMinute } from '../common/throttle.util';
 
-// Export pessoal da atividade de seguranca (pagina Devices). Controller a
-// parte para nao mexer no construtor do AuthController. So rotas literais.
+// Personal export of security activity (Devices page). Separate controller so as
+// not to touch the AuthController constructor. Literal routes only.
 @Controller('auth/security-activity')
 export class SecurityActivityController {
   constructor(private readonly securityActivity: SecurityActivityService) {}

@@ -4,13 +4,13 @@ interface Shared {
   promise: Promise<AxiosResponse>;
   controller: AbortController;
   waiters: number;
-  // Alguem espera sem signal: o pedido nunca e cancelado por abort.
+  // Someone waits without a signal: the request is never cancelled by abort.
   pinned: boolean;
   settled: boolean;
 }
 
-// Cancela so a espera de quem pediu. Quando o ultimo que espera cancela (e
-// todos tinham signal), cancela tambem o pedido de rede (F-47).
+// Cancels only the wait of whoever asked. When the last waiter cancels (and
+// all had a signal), also cancels the network request (F-47).
 function abortable(
   shared: Shared,
   key: string,
@@ -56,21 +56,21 @@ function abortable(
   });
 }
 
-// Pedidos em voo de cada adapter criado.
+// In-flight requests of each created adapter.
 const registries = new Set<Map<string, Shared>>();
 
-// Depois de uma escrita ou do fim da sessao, um GET que ja estava em voo pode
-// trazer dados velhos ou de outra conta: quem ja esperava recebe-o, mas as
-// leituras seguintes fazem um pedido novo.
+// After a write or the end of the session, a GET already in flight may
+// bring old data or another account's: those already waiting receive it, but
+// subsequent reads make a new request.
 export function forgetInFlightGets(): void {
   for (const inFlight of registries) inFlight.clear();
 }
 
-// GETs iguais ao mesmo tempo (ex: o heatmap pedido pela dica e pelo cartao
-// do Focus, o contador do Social pedido pela Navbar e pela pagina) partilham
-// UM pedido de rede. So enquanto esta em voo: a cache com TTL vive em
-// queryCache.ts. Cada chamador recebe a sua copia da resposta (o JSON e
-// interpretado por chamador) e o seu proprio cancelamento.
+// Identical GETs at the same time (e.g. the heatmap requested by the tip and by the
+// Focus card, the Social counter requested by the Navbar and by the page) share
+// ONE network request. Only while in flight: the TTL cache lives in
+// queryCache.ts. Each caller receives its own copy of the response (the JSON is
+// parsed per caller) and its own cancellation.
 export function dedupeGets(
   network: AxiosAdapter,
   keyOf: (config: InternalAxiosRequestConfig) => string,
@@ -82,8 +82,8 @@ export function dedupeGets(
     const key = `${keyOf(config)}|${config.responseType ?? ''}`;
     let shared = inFlight.get(key);
     if (!shared) {
-      // Signal proprio, nao o de quem pediu primeiro: se esse cancelar, os
-      // outros continuam a receber a resposta.
+      // Own signal, not that of whoever asked first: if that one cancels, the
+      // others still receive the response.
       const controller = new AbortController();
       const created: Shared = {
         promise: Promise.resolve() as unknown as Promise<AxiosResponse>,
@@ -96,7 +96,7 @@ export function dedupeGets(
         created.settled = true;
         if (inFlight.get(key) === created) inFlight.delete(key);
       });
-      // Sem ninguem a esperar (todos cancelaram) a rejeicao nao fica solta.
+      // With nobody waiting (all cancelled) the rejection is not left unhandled.
       created.promise.catch(() => undefined);
       inFlight.set(key, created);
       shared = created;

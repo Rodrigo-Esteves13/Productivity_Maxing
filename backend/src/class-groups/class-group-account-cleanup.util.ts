@@ -3,16 +3,19 @@ import { ClassGroupRole } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { getNotebookAttachmentsBucket } from '../config/app.config';
 
-type CleanupPrisma = Pick<PrismaService, 'classGroupMember' | 'classGroupFile' | 'classGroup'>;
+type CleanupPrisma = Pick<
+  PrismaService,
+  'classGroupMember' | 'classGroupFile' | 'classGroup'
+>;
 
-// Chamado ao apagar uma conta (AuthService.deleteAccount), ANTES de apagar o
-// utilizador. O cascade so tira a linha de ClassGroupMember; sem isto:
-// - uma classGroup em que a pessoa era o unico membro ficava orfa, com os
-//   ficheiros para sempre no storage;
-// - uma classGroup cujo representative apagou a conta ficava sem representative ate alguem a
-//   abrir (ClassGroupsService.ensureRepresentative).
-// Funcao solta, nao servico: o AuthModule nao pode importar o ClassGroupsModule
-// (que ja importa o AuthModule).
+// Called when deleting an account (AuthService.deleteAccount), BEFORE deleting
+// the user. The cascade only removes the ClassGroupMember row; without this:
+// - a class group where the person was the only member would be orphaned, with
+//   the files in storage forever;
+// - a class group whose representative deleted the account would have no
+//   representative until someone opened it (ClassGroupsService.ensureRepresentative).
+// Standalone function, not a service: AuthModule cannot import ClassGroupsModule
+// (which already imports AuthModule).
 export async function releaseClassGroupsOfDeletedUser(
   prisma: CleanupPrisma,
   storage: Pick<SupabaseClient, 'storage'>,
@@ -54,8 +57,8 @@ async function deleteClassGroupWithFiles(
     const { error } = await storage.storage
       .from(getNotebookAttachmentsBucket())
       .remove(files.map((file) => file.storagePath));
-    // Falhar aqui aborta o apagar da conta antes de qualquer passo
-    // irreversivel (ver a ordem em AuthService.deleteAccount).
+    // Failing here aborts the account deletion before any irreversible
+    // step (see the order in AuthService.deleteAccount).
     if (error) throw error;
   }
   await prisma.classGroup.delete({ where: { id: classGroupId } });

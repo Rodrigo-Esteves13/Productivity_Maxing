@@ -20,8 +20,8 @@ type Step =
   | { kind: 'codes'; recoveryCodes: string[] }
   | { kind: 'disable' };
 
-// 2FA por app autenticadora. So aparece quando o backend tem o 2FA ligado
-// (user.twoFactorAvailable); enquanto estiver desligado nao se renderiza nada.
+// 2FA via authenticator app. Only appears when the backend has 2FA enabled
+// (user.twoFactorAvailable); while disabled nothing is rendered.
 export default function TwoFactorCard({ user, onUserUpdate }: TwoFactorCardProps) {
   const { t } = useI18n();
   const { notify } = useFeedback();

@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { notifyPermission, requestNotifyPermission, type NotifyPermission } from '../../../lib/focusAlerts';
 import { useI18n } from '../../../i18n/useI18n';
 
-// Sem permissao, o fim do bloco e da pausa so se ve na propria tab. Diz isso
-// a pessoa antes de comecar, com o botao para ativar (ou como desbloquear).
+// Without permission, the end of block and break only show in the tab itself. Tells
+// the person before starting, with the button to enable (or how to unblock).
 export default function NotifyPermissionHint() {
   const { t } = useI18n();
   const [permission, setPermission] = useState<NotifyPermission>(notifyPermission);
 
   if (permission === 'unsupported') return null;
 
-  // Os avisos dependem de JS a correr na pagina (nao ha push do servidor no
-  // fim do bloco): com o ecra do telemovel bloqueado so chegam ao voltar.
+  // The warnings depend on JS running in the page (no server push at the
+  // end of the block): with the phone screen locked they only arrive on return.
   if (permission === 'granted') {
     return <p className="mt-1.5 text-[11px] text-neutral-500">{t('focus.notify.needsAppOpen')}</p>;
   }

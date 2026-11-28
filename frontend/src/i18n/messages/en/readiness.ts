@@ -1,6 +1,6 @@
-// Esforco, certeza da data e tasks que ainda nao dao para comecar (ver
-// lib/taskReadiness.ts). So ingles por agora: as outras linguas entram na
-// passagem final de traducao.
+// Effort, date certainty and tasks that cannot be started yet (see
+// lib/taskReadiness.ts). English only for now: the other languages come in the
+// final translation pass.
 export const readiness: Record<string, string> = {
   'enum.LIGHT': "Light",
   'enum.MODERATE': "Moderate",

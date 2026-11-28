@@ -8,7 +8,7 @@ export interface ToastItem {
   kind: ToastKind;
   message: string;
   action?: ToastAction;
-  // A animar para fora; sai da lista no fim da animacao.
+  // Animating out; leaves the list at the end of the animation.
   leaving?: boolean;
 }
 
@@ -23,8 +23,8 @@ const TONE_CLASS: Record<ToastKind, string> = {
   info: 'border-neutral-700 bg-neutral-900 text-neutral-200',
 };
 
-// Pilha de mensagens no canto inferior direito. Erros usam role=alert
-// (anunciados de imediato), o resto role=status.
+// Message stack in the bottom right corner. Errors use role=alert
+// (announced immediately), the rest role=status.
 export default function ToastStack({ toasts, onDismiss }: ToastStackProps) {
   const { t } = useI18n();
   return (

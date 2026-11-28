@@ -9,12 +9,12 @@ function centerOf(shape: CanvasShape): Point {
   return { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 };
 }
 
-// Ponto onde a reta do centro de `shape` até `target` cruza o contorno
-// do retângulo de `shape` - é o que dá o "efeito draw.io" de a linha
-// nascer/acabar na borda da caixa em vez de atravessar visualmente por
-// cima dela. Álgebra standard de clipping ponto-retângulo: escala o
-// vetor centro->target pelo menor fator que o traz para cima de uma das
-// 4 arestas.
+// Point where the line from the center of `shape` to `target` crosses the outline
+// of the `shape` rectangle. It gives the "draw.io effect" of the line
+// starting/ending at the box edge instead of visually crossing over
+// it. Standard point-rectangle clipping algebra: scales the
+// center->target vector by the smallest factor that brings it onto one of the
+// 4 edges.
 function clipPointToRectEdge(shape: CanvasShape, target: Point): Point {
   const center = centerOf(shape);
   const dx = target.x - center.x;
@@ -32,10 +32,10 @@ function clipPointToRectEdge(shape: CanvasShape, target: Point): Point {
 }
 
 /**
- * Os dois pontos (borda de `from`, borda de `to`) que definem a linha de
- * uma ligação entre duas formas, recalculados a partir da posição atual
- * de ambas - é isto que faz a ligação "seguir" a forma ao ser arrastada
- * (NotebookCanvas re-renderiza os links a cada mudança de shapes.shapes).
+ * The two points (edge of `from`, edge of `to`) that define the line of
+ * a link between two shapes, recomputed from the current position
+ * of both. This is what makes the link "follow" the shape when dragged
+ * (NotebookCanvas re-renders the links on every change of shapes.shapes).
  */
 export function computeLinkEndpoints(from: CanvasShape, to: CanvasShape): { start: Point; end: Point } {
   return {

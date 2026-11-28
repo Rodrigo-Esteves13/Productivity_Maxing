@@ -8,12 +8,12 @@ export interface NavCommand {
   labelKey: string;
   path: string;
   adminOnly?: boolean;
-  // Palavras extra que tambem encontram este comando (funcionalidades que
-  // vivem dentro da pagina, em EN e PT). Minusculas.
+  // Extra words that also find this command (features that
+  // live inside the page, in EN and PT). Lowercase.
   keywords?: string[];
 }
 
-// Entrada sem rota: abre a ajuda de atalhos (ShortcutsHelpModal, no Host).
+// Entry without a route: opens the shortcuts help (ShortcutsHelpModal, in the Host).
 export const SHORTCUTS_COMMAND_ID = 'nav-shortcuts';
 
 export const NAV_COMMANDS: NavCommand[] = [

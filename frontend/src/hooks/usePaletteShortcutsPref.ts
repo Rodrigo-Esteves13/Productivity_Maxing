@@ -11,9 +11,9 @@ export function readPaletteShortcutsEnabled(): boolean {
   return readPersisted(PALETTE_SHORTCUTS_KEY, CODEC);
 }
 
-// "?", "g" + letra e recentes da paleta ligados/desligados (por dispositivo).
-// Varias instancias (Host, paleta, Perfil) ficam em sincronia.
-// Ctrl/Cmd+K nunca depende disto.
+// "?", "g" + letter and palette recents on/off (per device). Several
+// instances (Host, palette, Profile) stay in sync.
+// Ctrl/Cmd+K never depends on this.
 export function usePaletteShortcutsPref() {
   const [enabled, setEnabled] = usePersistedState(PALETTE_SHORTCUTS_KEY, CODEC);
   return { enabled, setEnabled, isDefault: enabled === DEFAULT_ENABLED };

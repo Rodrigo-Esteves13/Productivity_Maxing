@@ -1,12 +1,12 @@
 import type { Task } from '../types/models';
 
-// Sugere a cadeira (Area) de uma task nova pelo titulo: 1) o nome da cadeira
-// aparece no titulo; 2) tasks anteriores comecam pela mesma palavra e quase
-// todas estao na mesma cadeira. Puro e sem rede.
+// Suggests the course (Area) of a new task from the title: 1) the course name
+// appears in the title; 2) earlier tasks start with the same word and almost
+// all are in the same course. Pure and without network.
 export const MIN_AREA_NAME_LENGTH = 4;
 export const MIN_MATCHING_TASKS = 2;
-// Minimo de caracteres da primeira palavra para contar como padrao
-// (evita "a", "de", "of").
+// Minimum characters of the first word to count as a pattern
+// (avoids "a", "de", "of").
 export const MIN_LEADING_WORD_LENGTH = 4;
 
 export interface AreaCandidate {
@@ -51,6 +51,6 @@ export function suggestAreaId(
   }
   if (total < MIN_MATCHING_TASKS) return null;
   const [topId, topCount] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  // Todas (ou quase) na mesma cadeira: senao nao se adivinha.
+  // All (or almost all) in the same course: otherwise no guessing.
   return topCount === total && areas.some((a) => a.id === topId) ? topId : null;
 }

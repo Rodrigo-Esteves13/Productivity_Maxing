@@ -22,12 +22,12 @@ import { formatDateTime } from "../lib/timeFormat";
 import { adminUserPath, padPath } from "../lib/appLinks";
 import { PAD_SLUG_MAX_LENGTH } from "../lib/padSlug";
 
-// Primeiros caracteres do hash do IP: chegam para ver a mesma origem em
-// varios pads (o hash inteiro fica no title).
+// First characters of the IP hash: enough to see the same origin across
+// several pads (the full hash is in the title).
 const ANON_HASH_SHOWN = 8;
 
-// Moderacao de pads (admin): todos os pads (mais recentes primeiro), quem
-// gravou por ultimo, origens bloqueadas e apagar. Cada apagar fica no
+// Pad moderation (admin): all pads (most recent first), who
+// saved last, blocked origins and delete. Each deletion goes to the
 // security log.
 export default function PadsAdmin() {
   const { t, lang } = useI18n();

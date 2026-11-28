@@ -29,22 +29,22 @@ const DOT_LABEL_KEY: Record<NoLeisureDayStatus, string> = {
 };
 const STEP_BUTTON_CLASS =
   'h-11 w-11 pointer-fine:sm:h-8 pointer-fine:sm:w-8 rounded-lg bg-neutral-800 text-sm text-neutral-200 hover:bg-neutral-700 disabled:opacity-40 disabled:hover:bg-neutral-800';
-// Marca o lugar do numero numa frase traduzida, para so o numero ficar em PrivateText.
+// Marks the place of the number in a translated phrase, so only the number goes in PrivateText.
 const NUMBER_SLOT = '';
 
 interface NoLeisureDaysCardProps {
   summary: FinanceSummary;
 }
 
-// Mini desafio do mes: dias sem nenhum gasto de lazer. Sem culpa: dias com
-// lazer sao so dias com lazer, nao falhas.
+// Mini monthly challenge: days with no leisure spending. No guilt: days with
+// leisure are just days with leisure, not failures.
 export default function NoLeisureDaysCard({ summary }: NoLeisureDaysCardProps) {
   const { t } = useI18n();
   const { enabled: privacyOn } = usePrivacyMode();
   const { goal, setGoal } = useNoLeisureGoalPref();
   const { month, occurrences, entries } = summary;
   const [today, setToday] = useState(() => todayKey());
-  // O dia local pode mudar com o separador aberto: refresca ao voltar a ele.
+  // The local day may change with the tab open: refresh on returning to it.
   useEffect(() => {
     const refresh = () => setToday(todayKey());
     window.addEventListener('focus', refresh);
@@ -71,7 +71,7 @@ export default function NoLeisureDaysCard({ summary }: NoLeisureDaysCardProps) {
     spent: String(days.filter((d) => d.status === 'spent').length),
     future: String(days.filter((d) => d.status === 'future').length),
   });
-  // Frase traduzida com so o numero mascarado em privacidade (o resto continua legivel).
+  // Translated phrase with only the number masked in privacy mode (the rest stays readable).
   const withNumber = (value: number, template: (slot: string) => string) => {
     const [before, after = ''] = template(NUMBER_SLOT).split(NUMBER_SLOT);
     return (

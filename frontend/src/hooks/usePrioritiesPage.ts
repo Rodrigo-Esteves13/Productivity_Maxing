@@ -64,10 +64,11 @@ export function usePrioritiesPage() {
     }
   };
 
-  // isActive toggle é só um PATCH normal - mesma rota que a edição usa,
-  // não a DELETE (essa também desativa, mas é pensada para o botão
-  // "delete" da tabela; isto é para reativar algo já inativo sem abrir o
-  // form todo). Mesmo padrão que handleToggleTaskTypeActive.
+  // The isActive toggle is just a normal PATCH - same route editing uses, not
+  // the DELETE (that one also deactivates, but is meant for the "delete"
+  // button of the table; this is to reactivate something already inactive
+  // without opening the whole form). Same pattern as
+  // handleToggleTaskTypeActive.
   const handleToggleActive = async (priority: AdminPriority) => {
     try {
       const updated = priority.isActive

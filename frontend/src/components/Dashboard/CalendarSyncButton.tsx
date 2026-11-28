@@ -16,8 +16,8 @@ export default function CalendarSyncButton({ task }: CalendarSyncButtonProps) {
   const [eventId, setEventId] = useState<string | null>(task.googleCalendarEventId);
   const [isLoading, setIsLoading] = useState(false);
 
-  // A verificar se a conta Google está ligada - não mostra nada enquanto
-  // não sabe, para o botão não "piscar" entre estados.
+  // Checking whether the Google account is connected. Shows nothing while
+  // it does not know, so the button does not "flicker" between states.
   if (connected === null) return null;
 
   if (!connected) {
@@ -46,8 +46,8 @@ export default function CalendarSyncButton({ task }: CalendarSyncButtonProps) {
         setEventId(res.googleCalendarEventId);
       }
     } catch {
-      // Falha silenciosa no botão - o erro fica no terminal do backend;
-      // o utilizador só vê o botão a não mudar de estado.
+      // Silent failure on the button. The error stays in the backend terminal;
+      // the user only sees the button not changing state.
     } finally {
       setIsLoading(false);
     }

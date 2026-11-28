@@ -8,11 +8,11 @@ import PrefetchLink from '../UI/PrefetchLink';
 import QuadrantGrid from '../Ratings/QuadrantGrid';
 import { useI18n } from '../../i18n/useI18n';
 
-// Resumo das avaliacoes privadas de docente e cadeira. Sem nenhuma
-// avaliacao o cartao nao aparece; se o pedido falha mostra so uma linha
-// pequena com "tentar de novo".
+// Summary of the private ratings of teacher and course. With no
+// rating the card does not appear; if the request fails it shows only a small
+// line with "try again".
 
-// Porta barata: so pede as estatisticas (varias queries) com pelo menos uma avaliacao.
+// Cheap gate: only requests the statistics (several queries) with at least one rating.
 export default function RatingsSummaryCard() {
   const { isLoading, hasAny } = useHasAnyRating();
   if (isLoading || !hasAny) return null;

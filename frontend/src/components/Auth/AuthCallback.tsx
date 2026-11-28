@@ -9,9 +9,9 @@ import { fillNodes } from '../../i18n/fillNodes';
 
 const AccountBlockedPage = lazy(() => import('../AccountBlocked/AccountBlockedPage'));
 
-// Valores sensiveis que o OAuthConflictRedirectFilter poe no fragmento
-// (#appeal=... numa conta banida/suspensa, #email=... num conflito de conta).
-// Lidos uma vez e tirados da barra de endereco, para nao ficarem no historico.
+// Sensitive values that OAuthConflictRedirectFilter puts in the fragment
+// (#appeal=... on a banned/suspended account, #email=... on an account conflict).
+// Read once and removed from the address bar, so they do not stay in history.
 function takeFromHash(key: string): string | null {
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   const value = params.get(key);
@@ -26,7 +26,7 @@ export default function AuthCallback() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
-  // Evita disparar o pedido duas vezes no StrictMode (dev) / re-renders.
+  // Avoids firing the request twice in StrictMode (dev) / re-renders.
   const hasRun = useRef(false);
   const [conflictEmail, setConflictEmail] = useState<string | null>(null);
   const [appealToken, setAppealToken] = useState<string | null>(null);
@@ -38,17 +38,17 @@ export default function AuthCallback() {
     if (hasRun.current) return;
     hasRun.current = true;
 
-    // O OAuthConflictRedirectFilter no backend redireciona para aqui com
-    // ?error=account_conflict#email=... quando o mesmo email já tem conta
-    // por outro método - mostramos uma mensagem clara em vez de tentar
-    // continuar o login (que ia falhar de qualquer forma, sem sessão).
+    // OAuthConflictRedirectFilter in the backend redirects here with
+    // ?error=account_conflict#email=... when the same email already has an account
+    // by another method: we show a clear message instead of trying to
+    // continue the login (which would fail anyway, without a session).
     const error = searchParams.get('error');
     if (error === 'account_conflict') {
       setConflictEmail(takeFromHash('email'));
       return;
     }
-    // Conta banida/suspensa: mesmo ecra de bloqueio + recurso do login por
-    // password (Login.tsx). Sem token cai no erro generico abaixo.
+    // Banned/suspended account: same block screen + appeal as the password
+    // login (Login.tsx). Without a token falls into the generic error below.
     if (error === 'account_blocked') {
       const token = takeFromHash('appeal');
       if (token) {
@@ -60,12 +60,12 @@ export default function AuthCallback() {
     }
 
     (async () => {
-      // ?error=oauth_failed - qualquer outro erro do fluxo OAuth (ex: falha
-      // a ligar o Google Calendar). Se o pedido partiu de um fluxo "link"
-      // (login/link-calendar exigem sessão prévia via JwtAuthGuard), o
-      // cookie de sessão original nunca chegou a ser tocado - por isso
-      // tentamos sempre buscar um csrf token para saber se ainda há sessão
-      // válida, em vez de assumir logout.
+      // ?error=oauth_failed: any other OAuth flow error (e.g. failure
+      // connecting Google Calendar). If the request came from a "link" flow
+      // (login/link-calendar require a prior session via JwtAuthGuard), the
+      // original session cookie was never touched, so we
+      // always try to fetch a csrf token to know if there is still a valid
+      // session, instead of assuming logout.
       if (error === 'oauth_failed') {
         try {
           const csrfToken = await fetchCsrfToken();
@@ -78,14 +78,14 @@ export default function AuthCallback() {
       }
 
       try {
-        // O backend já definiu o cookie de sessão HttpOnly antes deste
-        // redirect - só falta ir buscar um csrf token para o resto da app
-        // poder fazer pedidos que alteram estado.
+        // The backend already set the HttpOnly session cookie before this
+        // redirect: all that is left is to fetch a csrf token so the rest of the app
+        // can make state-changing requests.
         const csrfToken = await fetchCsrfToken();
         login(csrfToken);
-        // Invalida a cache do useCalendarStatus - cobre tanto o login normal
-        // (nada muda) como o regresso do fluxo /auth/google/link-calendar
-        // (aqui sim, o estado real mudou de "not connected" para "connected").
+        // Invalidates the useCalendarStatus cache: covers both the normal login
+        // (nothing changes) and the return from the /auth/google/link-calendar flow
+        // (here the real state did change from "not connected" to "connected").
         refreshCalendarStatus();
         navigate(takePostAuthRedirect() ?? '/dashboard', { replace: true });
       } catch {

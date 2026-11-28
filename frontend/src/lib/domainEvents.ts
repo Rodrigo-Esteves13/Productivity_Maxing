@@ -1,19 +1,19 @@
-// Versao por dominio de dados, para cartoes que buscam por conta propria
-// saberem que outro sitio da app mudou esses dados (o bug do Wellbeing:
-// apagar uma sessao ou concluir uma task deixava anel, streak e previsoes
-// desatualizados ate F5). Quem escreve chama notifyDomainChanged depois de
-// a escrita correr bem (os servicos em api/ ja o fazem); quem le usa
-// useDomainKey (hooks/useDomainVersion.ts) como refreshKey do seu fetch.
+// Version per data domain, so cards that fetch on their own know that
+// another part of the app changed that data (the Wellbeing bug:
+// deleting a session or completing a task left ring, streak and forecasts
+// stale until F5). Whoever writes calls notifyDomainChanged after the write
+// succeeds (the services in api/ already do it); whoever reads uses
+// useDomainKey (hooks/useDomainVersion.ts) as the refreshKey of its fetch.
 //
-// Varias escritas seguidas (ex: concluir 20 tasks uma a uma) juntam-se num
-// so aviso depois de DOMAIN_CHANGE_SETTLE_MS, para os cartoes nao pedirem
-// os dados 20 vezes. Estado so em memoria: cada separador tem o seu.
+// Several writes in a row (e.g. completing 20 tasks one by one) merge into a
+// single notice after DOMAIN_CHANGE_SETTLE_MS, so the cards do not request
+// the data 20 times. In memory state only: each tab has its own.
 
 export type DataDomain = 'tasks' | 'studySessions' | 'grades' | 'areaTeachers' | 'ratings';
 
 export const DATA_DOMAINS: readonly DataDomain[] = ['tasks', 'studySessions', 'grades', 'areaTeachers', 'ratings'];
 
-// Janela para juntar escritas seguidas num so aviso.
+// Window to merge consecutive writes into a single notice.
 export const DOMAIN_CHANGE_SETTLE_MS = 250;
 
 type Listener = () => void;
@@ -31,7 +31,7 @@ function flush(): void {
   for (const listener of [...listeners]) listener();
 }
 
-// Marca os dominios como mudados. O aviso sai uma vez, no fim da janela.
+// Marks the domains as changed. The notice goes out once, at the end of the window.
 export function notifyDomainChanged(...domains: DataDomain[]): void {
   if (domains.length === 0) return;
   for (const domain of domains) pending.add(domain);
@@ -39,20 +39,20 @@ export function notifyDomainChanged(...domains: DataDomain[]): void {
   flushTimer = setTimeout(flush, DOMAIN_CHANGE_SETTLE_MS);
 }
 
-// Versao atual de um dominio (sobe 1 por cada aviso).
+// Current version of a domain (goes up 1 per notice).
 export function getDomainVersion(domain: DataDomain): number {
   return published[domain];
 }
 
-// Soma das versoes de varios dominios. So cresce, por isso serve de chave:
-// muda sempre que algum deles muda.
+// Sum of the versions of several domains. It only grows, so it serves as a key:
+// it changes whenever any of them changes.
 export function getDomainsVersion(domains: readonly DataDomain[]): number {
   let total = 0;
   for (const domain of domains) total += published[domain];
   return total;
 }
 
-// Chamado depois de cada aviso (qualquer dominio). Devolve o cancelamento.
+// Called after each notice (any domain). Returns the unsubscribe.
 export function subscribeToDomainChanges(listener: Listener): () => void {
   listeners.add(listener);
   return () => {
@@ -60,7 +60,7 @@ export function subscribeToDomainChanges(listener: Listener): () => void {
   };
 }
 
-// So para testes: volta ao estado inicial.
+// Tests only: back to the initial state.
 export function resetDomainEventsForTests(): void {
   if (flushTimer !== null) clearTimeout(flushTimer);
   flushTimer = null;
@@ -69,7 +69,7 @@ export function resetDomainEventsForTests(): void {
   for (const domain of DATA_DOMAINS) published[domain] = 0;
 }
 
-// Combinacoes usadas por varios cartoes (constantes: o hook nao recria arrays).
+// Combinations used by several cards (constants: the hook does not recreate arrays).
 export const TASK_DOMAINS: readonly DataDomain[] = ['tasks'];
 export const GRADE_DOMAINS: readonly DataDomain[] = ['tasks', 'grades'];
 export const PLAN_DOMAINS: readonly DataDomain[] = ['tasks', 'studySessions'];

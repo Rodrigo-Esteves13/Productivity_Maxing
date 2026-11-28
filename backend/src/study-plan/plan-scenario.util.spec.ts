@@ -32,7 +32,7 @@ describe('median', () => {
 });
 
 describe('buildCourseScenario', () => {
-  it('plano usa o alvo; projecao usa o estudo; delta e a diferenca', () => {
+  it('plan uses the target; projection uses study; delta is the difference', () => {
     const result = buildCourseScenario(
       'a1',
       [
@@ -49,7 +49,7 @@ describe('buildCourseScenario', () => {
     expect(result.missingWeight).toBe(0);
   });
 
-  it('componente sem notas vale a mediana das notas da cadeira (nao a media)', () => {
+  it('component without grades takes the median of the course grades (not the mean)', () => {
     const result = buildCourseScenario(
       'a1',
       [
@@ -71,18 +71,18 @@ describe('buildCourseScenario', () => {
     expect(result.planFinal).toBe(13.8);
   });
 
-  it('entradas em falta de um componente levam a mediana', () => {
+  it('missing entries of a component take the median', () => {
     const result = buildCourseScenario(
       'a1',
       [task({ realGrade: 14 })],
       [component({ expectedEntries: 4, grades: [10, 18] })],
       null,
     );
-    // mediana da cadeira = mediana([14, 10, 18]) = 14; componente = media(10,18,14,14) = 14
+    // course median = median([14, 10, 18]) = 14; component = mean(10,18,14,14) = 14
     expect(result.fills[0]).toMatchObject({ grade: 14, kind: 'component' });
   });
 
-  it('sem notas na cadeira cai na mediana do periodo; sem nada fica de fora', () => {
+  it('without course grades falls back to the period median; with nothing it is left out', () => {
     const withPeriod = buildCourseScenario('a1', [], [component({})], 15);
     expect(withPeriod.fills[0]).toMatchObject({
       grade: 15,
@@ -100,7 +100,7 @@ describe('buildCourseScenario', () => {
     expect(nothing.missingWeight).toBe(60);
   });
 
-  it('serie recorrente conta o peso uma vez', () => {
+  it('recurring series counts the weight once', () => {
     const result = buildCourseScenario(
       'a1',
       [
@@ -126,7 +126,7 @@ describe('buildCourseScenario', () => {
     expect(result.planFinal).toBe(14.7);
   });
 
-  it('sem projecao para alguma avaliacao, a projecao atual fica null', () => {
+  it('without a projection for some assessment, the current projection is null', () => {
     const result = buildCourseScenario(
       'a1',
       [task({ targetGrade: 15 })],

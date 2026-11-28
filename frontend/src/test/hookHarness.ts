@@ -1,7 +1,7 @@
-// O projeto nao tem jsdom nem testing-library (ver AuthContext.retry.test):
-// para testar hooks no vitest, o React e trocado por este shim minimo.
+// The project has neither jsdom nor testing-library (see AuthContext.retry.test):
+// to test hooks in vitest, React is replaced by this minimal shim.
 //
-// Uso num ficheiro de teste:
+// Usage in a test file:
 //   vi.mock('react', async (importOriginal) =>
 //     (await import('../test/hookHarness')).reactShim(await importOriginal()));
 
@@ -21,7 +21,7 @@ interface EffectSlot {
 }
 
 let active: Instance;
-// Passagens maximas de um render: apanha loops (ex: dependencia instavel).
+// Maximum passes of a render: catches loops (e.g. unstable dependency).
 const MAX_PASSES = 50;
 
 function depsChanged(a?: unknown[], b?: unknown[]): boolean {
@@ -151,7 +151,7 @@ export function renderHook<R>(hook: () => R) {
   };
 }
 
-// localStorage em memoria + window com eventos, para o ambiente node.
+// In-memory localStorage + window with events, for the node environment.
 export function createBrowserStubs() {
   const data = new Map<string, string>();
   const storage = {

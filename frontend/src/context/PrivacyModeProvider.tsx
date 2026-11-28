@@ -10,8 +10,8 @@ import {
   type PrivacyPref,
 } from '../lib/privacy';
 
-// Estado do modo privacidade (localStorage). Depois de a pessoa o ligar uma
-// vez, volta a ligar sozinho quando a tab fica escondida e apos inatividade.
+// Privacy mode state (localStorage). After the person turns it on once, it
+// turns itself back on when the tab is hidden and after inactivity.
 export default function PrivacyModeProvider({ children }: { children: ReactNode }) {
   const [pref, setPref] = useState<PrivacyPref>(readPrivacyPref);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

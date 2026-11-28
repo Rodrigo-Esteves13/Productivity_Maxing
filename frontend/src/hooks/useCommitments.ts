@@ -25,8 +25,9 @@ import { translateNow } from '../i18n/translate';
 import { useFeedback } from '../context/useFeedback';
 import { useUndoableDelete } from './useUndoableDelete';
 
-// Dados para recriar um turno apagado. Num local, o nome, a morada e a
-// deslocacao vem do proprio local; num evento pontual vao no turno.
+// Data to recreate a deleted shift. For a location, name, address and
+// commute come from the location itself; for a one-off event they go in the
+// shift.
 function shiftToInput(shift: WorkShift): CreateWorkShiftInput {
   const input: CreateWorkShiftInput = { startMinutes: shift.startMinutes, endMinutes: shift.endMinutes };
   if (shift.dayOfWeek !== null) input.dayOfWeek = shift.dayOfWeek;
@@ -45,8 +46,8 @@ function shiftToInput(shift: WorkShift): CreateWorkShiftInput {
 
 const EMPTY: CommitmentsOverview = { commitments: [], ungroupedShifts: [] };
 
-// Qualquer alteração a locais/turnos muda o plano de estudo, a grelha e o
-// que o Google Calendar devia ter: `onChanged` avisa quem precisa de refazer.
+// Any change to locations/shifts changes the study plan, the grid and what
+// Google Calendar should have: `onChanged` notifies whoever needs to redo.
 export function useCommitments(onChanged: () => void) {
   const { notify } = useFeedback();
   const offerUndoDelete = useUndoableDelete();
@@ -70,8 +71,8 @@ export function useCommitments(onChanged: () => void) {
     void refetch();
   }, [refetch]);
 
-  // Executa uma escrita, recarrega a lista (listas pequenas: mais simples
-  // e sempre consistente com o servidor) e avisa. Devolve se correu bem.
+  // Runs a write, reloads the list (small lists: simpler and always
+  // consistent with the server) and notifies. Returns whether it went well.
   const mutate = useCallback(
     async (action: () => Promise<unknown>, failureMessage: string, silent = false): Promise<boolean> => {
       try {
@@ -85,7 +86,7 @@ export function useCommitments(onChanged: () => void) {
       } catch (caught) {
         const message = getHttpStatus(caught) === HTTP_CONFLICT ? translateNow('hook.youAlreadyHaveOneWithThat') : failureMessage;
         setError(message);
-        // Erro por toast (visivel mesmo com o formulario fora do ecra) e no cartao.
+        // Error via toast (visible even with the form off screen) and on the card.
         notify(message, 'error');
         return false;
       } finally {

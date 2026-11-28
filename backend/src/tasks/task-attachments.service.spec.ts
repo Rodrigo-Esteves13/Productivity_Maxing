@@ -6,9 +6,9 @@ import {
 } from './task-attachments.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// file-type e ESM puro e o jest nao o carrega; aqui nao e usado.
+// file-type is pure ESM and jest does not load it; not used here.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
-// Sem o cliente real do Supabase (arranca o Realtime, ver notebook.service.spec).
+// Without the real Supabase client (it starts Realtime, see notebook.service.spec).
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),
 }));

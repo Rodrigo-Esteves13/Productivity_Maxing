@@ -8,10 +8,10 @@ interface NotebookScheduleLinkProps {
   areaId: string;
 }
 
-// Widget pequeno, colapsável na prática (só aparece quando ainda não há
-// ligação, ou quando o utilizador clica para editar) - a maioria das
-// visitas ao caderno não precisa de tocar nisto, só na primeira vez por
-// cadeira.
+// Small widget, collapsible in practice (only appears when there is no
+// link yet, or when the user clicks to edit). Most
+// visits to the notebook do not need to touch this, only the first time per
+// course.
 export default function NotebookScheduleLink({ areaId }: NotebookScheduleLinkProps) {
   const { t } = useI18n();
   const [linkedSubject, setLinkedSubject] = useState<string | null>(null);
@@ -29,8 +29,8 @@ export default function NotebookScheduleLink({ areaId }: NotebookScheduleLinkPro
         setDraft(result.scheduleSubject ?? '');
       })
       .catch(() => {
-        /* silencioso: isto é só a sugestão automática, nunca deve bloquear
-           o resto do caderno se falhar */
+        /* silent: this is only the automatic suggestion, it must never block
+           the rest of the notebook if it fails */
       });
     return () => {
       cancelled = true;
@@ -57,7 +57,7 @@ export default function NotebookScheduleLink({ areaId }: NotebookScheduleLinkPro
     try {
       await removeScheduleLink(areaId);
     } catch {
-      // Fica em edicao para o erro aparecer junto do botao.
+      // Stays in edit mode so the error appears next to the button.
       setError(t('notebook.scheduleLink.removeError'));
       setIsEditing(true);
       return;

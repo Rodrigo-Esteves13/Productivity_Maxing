@@ -4,16 +4,16 @@ import IconButton from '../../UI/IconButton';
 
 interface EntryListRowProps {
   icon: ReactNode;
-  // Mostrado depois do conteudo, sem ser clicavel (ex: tamanho do ficheiro).
+  // Shown after the content, not clickable (e.g. file size).
   trailing?: ReactNode;
-  // Presente so em edicao: mostra o botao de remover com este nome.
+  // Present only in edit mode: shows the remove button with this name.
   removeLabel?: string;
   onRemove?: () => void;
   children: ReactNode;
 }
 
-// Linha de lista de uma entrada (link util, anexo): icone, conteudo e,
-// em edicao, botao de remover. Links e anexos tinham a mesma linha copiada.
+// List row of an entry (useful link, attachment): icon, content and,
+// in edit mode, remove button. Links and attachments had the same row copied.
 export default function EntryListRow({ icon, trailing, removeLabel, onRemove, children }: EntryListRowProps) {
   return (
     <div className="flex items-center gap-2 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1.5">

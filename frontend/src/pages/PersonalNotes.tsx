@@ -42,8 +42,8 @@ const FILTER_LABEL_KEY: Record<NoteFilter, string> = {
 const EXPORT_FILE_NAME = 'notes.txt';
 const EXPORT_MIME = 'text/plain;charset=utf-8';
 
-// Notas pessoais soltas (fora das cadeiras do Notebook) e lembretes para
-// o proprio: com hora marcada, chega um aviso push a essa hora.
+// Loose personal notes (outside the Notebook courses) and reminders for
+// oneself: with a set time, a push notification arrives at that time.
 export default function PersonalNotes() {
   const { t, lang } = useI18n();
   useDocumentTitle(t('notes.title'));
@@ -100,7 +100,7 @@ export default function PersonalNotes() {
           </p>
         )}
       </Card>
-      {/* Mesmo aviso dos lembretes de medicacao: sem push nao chega nada. */}
+      {/* Same warning as the medication reminders: without push nothing arrives. */}
       <MedicationPushWarning hasReminders={hasReminders} />
       {isLoading ? (
         <CardGridSkeleton cards={3} />

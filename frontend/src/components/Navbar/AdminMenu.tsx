@@ -9,12 +9,12 @@ interface AdminMenuProps {
   currentPath: string;
 }
 
-// Os links de admin eram renderizados soltos na Navbar, cada um com o
-// mesmo bloco de classes amarelas repetido - juntos aqui, com o mesmo
-// padrão de dropdown que o UserMenu já usa (ref + click-outside), isto
-// deixa de comer largura fixa na barra principal e passa a ser um único
-// trigger, tal como o resto do menu (mesma altura, mesmo espaçamento).
-// A lista e a mesma do painel mobile (ADMIN_NAV em navItems.ts).
+// The admin links were rendered loose in the Navbar, each with the
+// same repeated block of yellow classes. Grouped here, with the same
+// dropdown pattern UserMenu already uses (ref + click-outside), this
+// stops eating fixed width in the main bar and becomes a single
+// trigger, like the rest of the menu (same height, same spacing).
+// The list is the same as the mobile panel (ADMIN_NAV in navItems.ts).
 export default function AdminMenu({ currentPath }: AdminMenuProps) {
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);

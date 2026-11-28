@@ -1,8 +1,8 @@
 import { IsString, MinLength, MaxLength } from 'class-validator';
 
 export class CreateAppealDto {
-  // MinLength alto o suficiente para desencorajar um "pls unban" de uma
-  // linha, sem impedir um pedido genuíno mas curto.
+  // MinLength high enough to discourage a one-line "pls unban",
+  // without preventing a genuine but short request.
   @IsString()
   @MinLength(20)
   @MaxLength(2000)

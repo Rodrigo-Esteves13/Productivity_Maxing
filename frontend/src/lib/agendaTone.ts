@@ -1,11 +1,11 @@
 import type { AgendaItem } from './agenda';
 
-// Cor de cada tipo de bloco na agenda: escola (azul), trabalho (amarelo) e
-// eventos pontuais (rosa). Um evento pontual e um turno sem local e nao
-// recorrente (medico, entrevista...) - antes partilhava o amarelo do
-// trabalho e confundia-se com ele. As mesmas cores vao para o Google
-// Calendar (COLOR_ID_BY_KIND no backend). As horas usam o tom 300 em vez do
-// 200 a 60%: no tema claro a transparencia deixava-as a menos de 3:1.
+// Color of each block type in the agenda: school (blue), work (yellow) and
+// one-off events (pink). A one-off event is a shift with no location and not
+// recurring (doctor, interview...). Before, it shared the work yellow
+// and got confused with it. The same colors go to Google
+// Calendar (COLOR_ID_BY_KIND in the backend). The times use shade 300 instead of
+// 200 at 60%: in the light theme the transparency left them below 3:1.
 export type AgendaTone = 'class' | 'work' | 'event';
 
 export function getAgendaTone(item: AgendaItem): AgendaTone {

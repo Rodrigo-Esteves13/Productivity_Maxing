@@ -36,7 +36,7 @@ import { perMinute } from '../common/throttle.util';
 export class ScheduleSyncController {
   constructor(private readonly scheduleSyncService: ScheduleSyncService) {}
 
-  // Só leitura: mostra o que um sync faria, sem tocar no Google Calendar.
+  // Read only: shows what a sync would do, without touching Google Calendar.
   @Get('preview')
   @Throttle(perMinute(SCHEDULE_SYNC_PREVIEW_PER_MINUTE))
   @ApiOperation({

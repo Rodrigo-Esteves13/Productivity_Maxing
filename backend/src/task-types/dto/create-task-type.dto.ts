@@ -10,9 +10,9 @@ import {
 import { TASK_TYPE_ORDER_MAX } from '../task-types.constants';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-// Sem "key" aqui de propósito: o admin só escreve o nome, a key técnica é
-// gerada automaticamente a partir dele (ver utils/generate-key.ts) e nunca
-// é exposta para edição - ver o comentário em UpdateTaskTypeDto.
+// No "key" here on purpose: the admin only types the name, the technical key is
+// generated automatically from it (see utils/generate-key.ts) and is never
+// exposed for editing, see the comment in UpdateTaskTypeDto.
 export class CreateTaskTypeDto {
   @ApiProperty({
     example: 'Academic',

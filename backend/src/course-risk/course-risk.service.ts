@@ -46,20 +46,20 @@ interface PeriodWindow {
 interface CourseGroup {
   areaId: string;
   period: PeriodWindow;
-  /** Opcao do programa do periodo (notas intercalares arredondadas). */
+  /** Option of the period's program (rounded interim grades). */
   roundInterimGrades: boolean;
   tasks: RiskTaskRow[];
   components: RiskComponentRow[];
 }
 
-// Razoes que vem das regras duras da cadeira: valem mesmo com pouco peso
-// avaliado (uma nota abaixo do minimo de componente nao precisa de mais dados).
+// Reasons that come from the course hard rules: they apply even with little graded
+// weight (a grade below the component minimum needs no more data).
 const HARD_RULE_REASONS: readonly RiskReasonCode[] = [
   'COMPONENT_BELOW_MIN',
   'TOO_MANY_BELOW_SECOND_THRESHOLD',
 ];
 
-/** Peso avaliado a menos do minimo e sem regra dura violada: sem veredicto. */
+/** Graded weight below the minimum and no hard rule broken: no verdict. */
 export function hasTooLittleEvidence(risk: CourseRisk): boolean {
   return (
     risk.gradedWeightPct < MIN_GRADED_WEIGHT_PCT &&
@@ -73,13 +73,13 @@ interface AreaInfo {
   colorHex: string;
 }
 
-/** Resultado do motor para uma cadeira+periodo (risk null = motor sem veredicto). */
+/** Engine result for a course+period (risk null = engine without verdict). */
 interface GroupRisk {
   area: AreaInfo;
   risk: CourseRisk | null;
 }
 
-/** assessed por score desc, depois not_enough_data; empates por nome (ordem estavel). */
+/** assessed by score desc, then not_enough_data; ties by name (stable order). */
 function compareOverviewRows(
   a: CourseRiskOverviewRow,
   b: CourseRiskOverviewRow,
@@ -91,7 +91,7 @@ function compareOverviewRows(
   return a.areaName.localeCompare(b.areaName);
 }
 
-/** Media ponderada pelo peso avaliado; media simples se todos os pesos forem 0. */
+/** Average weighted by graded weight; simple average if all weights are 0. */
 function weightedAvgPassChance(
   rows: readonly { passChancePct: number; gradedWeightPct: number }[],
 ): number | null {
@@ -162,7 +162,7 @@ const PERIOD_SELECT = {
 
 type DatedAttendanceRow = AttendanceGroupRow & { date: Date };
 
-/** Janela das aulas dadas: inicio do periodo ate hoje (ou fim do periodo). */
+/** Window of classes given: period start until today (or period end). */
 function absenceWindow(period: PeriodWindow): { from: Date; to: Date } {
   const { today } = getLisbonNow();
   const last =
@@ -183,13 +183,14 @@ export class CourseRiskService {
   ) {}
 
   /**
-   * Risco de chumbo por cadeira do user, das mais arriscadas para as menos.
-   * Considera so periodos nao arquivados; cadeiras sem nenhuma nota nem
-   * componente (nada para avaliar) ficam de fora, tal como as que tem menos de
-   * MIN_GRADED_WEIGHT_PCT de peso avaliado sem regra dura violada. Se a mesma cadeira
-   * aparece em mais de um periodo ativo, vale o periodo mais arriscado.
-   * Com periodId, so conta esse periodo (que tem de ser do user, senao 404),
-   * mesmo que esteja arquivado, porque foi o user que o escolheu.
+   * Failure risk per course of the user, from most to least risky.
+   * Considers only non-archived periods; courses without any grade or
+   * component (nothing to assess) are left out, as are those with less than
+   * MIN_GRADED_WEIGHT_PCT of graded weight without a broken hard rule. If the
+   * same course appears in more than one active period, the riskiest period
+   * counts.
+   * With periodId, only that period counts (which must belong to the user,
+   * otherwise 404), even if archived, because the user chose it.
    */
   async list(
     userId: string,
@@ -216,9 +217,9 @@ export class CourseRiskService {
   }
 
   /**
-   * Resumo de risco: TODAS as cadeiras com pelo menos uma task ou componente
-   * no ambito, tambem as sem dados suficientes (status not_enough_data).
-   * Mesma regra de periodos e de posse que list().
+   * Risk summary: ALL courses with at least one task or component in scope,
+   * also those without enough data (status not_enough_data).
+   * Same period and ownership rule as list().
    */
   async overview(
     userId: string,
@@ -233,8 +234,8 @@ export class CourseRiskService {
       true,
     );
 
-    // Por cadeira: a linha avaliada mais arriscada; sem nenhuma, uma so linha
-    // not_enough_data (com o maior peso avaliado visto).
+    // Per course: the riskiest assessed row; with none, a single
+    // not_enough_data row (with the largest graded weight seen).
     const byArea = new Map<string, CourseRiskOverviewRow>();
     for (const { area, risk } of entries) {
       const assessed = risk != null && !hasTooLittleEvidence(risk);
@@ -274,7 +275,7 @@ export class CourseRiskService {
     };
   }
 
-  /** assessed vence not_enough_data; entre assessed, maior score; senao maior peso avaliado. */
+  /** assessed beats not_enough_data; among assessed, higher score; otherwise more assessed weight. */
   private isBetterRow(
     candidate: CourseRiskOverviewRow,
     current: CourseRiskOverviewRow,
@@ -289,8 +290,8 @@ export class CourseRiskService {
   }
 
   /**
-   * Risco calculado por cadeira+periodo, ANTES do filtro de evidencia.
-   * includeEmpty: inclui grupos sem nada avaliavel (so para o overview).
+   * Risk computed per course+period, BEFORE the evidence filter.
+   * includeEmpty: includes groups with nothing assessable (only for the overview).
    */
   private async computeGroupRisks(
     userId: string,
@@ -312,7 +313,7 @@ export class CourseRiskService {
     ]);
     const now = new Date();
     const areaById = new Map(areas.map((a) => [a.id, a]));
-    // Um so pedido para as regras de todas as cadeiras (so as acessiveis).
+    // A single request for the rules of all courses (only the accessible ones).
     const rulesByArea = await this.approvalRules.resolveRulesForAreas(
       userId,
       areas.map((a) => a.id),
@@ -354,7 +355,7 @@ export class CourseRiskService {
     return computed.filter((entry): entry is GroupRisk => entry !== null);
   }
 
-  /** AcademicPeriod nao tem userId: a posse vem do programa. */
+  /** AcademicPeriod has no userId: ownership comes from the program. */
   private async assertPeriodOwned(
     userId: string,
     periodId: string,
@@ -367,8 +368,8 @@ export class CourseRiskService {
   }
 
   /**
-   * Tasks e componentes do user, por cadeira+periodo: so o periodo pedido, ou
-   * todos os nao arquivados quando nao ha periodId.
+   * Tasks and components of the user, per course+period: only the requested
+   * period, or all non-archived ones when there is no periodId.
    */
   private async loadGroups(
     userId: string,
@@ -452,8 +453,8 @@ export class CourseRiskService {
       groupFor(areaId, periodId, period)?.components.push(component);
     }
 
-    // list(): so cadeiras com algo avaliavel (tasks com nota/peso ou
-    // componentes). overview(): todas as que tem alguma task ou componente.
+    // list(): only courses with something assessable (tasks with grade/weight or
+    // components). overview(): all that have any task or component.
     if (includeEmpty) return [...groups.values()];
     return [...groups.values()].filter(
       (group) =>
@@ -464,7 +465,7 @@ export class CourseRiskService {
     );
   }
 
-  /** Textos de horario ligados a cada cadeira (so ligacoes do user). */
+  /** Timetable texts linked to each course (only the user's links). */
   private async loadScheduleSubjects(
     userId: string,
     areaIds: string[],
@@ -483,10 +484,10 @@ export class CourseRiskService {
   }
 
   /**
-   * Um so groupBy de presencas para todas as cadeiras: subject in todos os
-   * textos, janela do periodo mais antigo ate ao fim mais tardio. Agrupa
-   * tambem por dia para cada cadeira poder filtrar a sua propria janela
-   * em memoria (resultado igual a uma query por cadeira).
+   * A single attendance groupBy for all courses: subject in all the texts,
+   * window from the oldest period to the latest end. Also groups by day so
+   * each course can filter its own window in memory (same result as one query
+   * per course).
    */
   private async loadAttendanceRows(
     userId: string,
@@ -516,8 +517,8 @@ export class CourseRiskService {
   }
 
   /**
-   * Faltas sobre as aulas dadas entre o inicio do periodo e hoje (ou o fim
-   * do periodo, se ja passou): mesma janela do aviso semanal de faltas.
+   * Absences over the classes given between the period start and today (or the
+   * period end, if past): same window as the weekly absence warning.
    */
   private absenceShareFor(
     rows: DatedAttendanceRow[],

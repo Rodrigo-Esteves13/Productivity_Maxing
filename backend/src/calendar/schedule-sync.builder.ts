@@ -14,8 +14,8 @@ import type {
 } from './schedule-sync.types';
 import type { ItineraryLeg } from '../schedule/itinerary.builder';
 
-// Lógica pura do sync: sem Prisma, sem rede, sem relógio. O
-// ScheduleSyncService carrega os dados e executa o diff contra a Google.
+// Pure sync logic: no Prisma, no network, no clock.
+// ScheduleSyncService loads the data and runs the diff against Google.
 
 export interface SyncClassInput {
   id: string;
@@ -29,7 +29,7 @@ export interface SyncClassInput {
 
 export interface SyncShiftInput {
   shiftId: string;
-  // Sem local e nao recorrente = evento pontual (medico, entrevista...).
+  // No location and not recurring = one-off event (doctor, interview...).
   commitmentId: string | null;
   isRecurring: boolean;
   date: string;
@@ -48,14 +48,14 @@ export interface SyncStudyInput {
   isOvertime: boolean;
 }
 
-// Uma viagem do itinerario do dia (ItineraryService), ja decidida: casa ->
-// sitio, sitio -> casa ou direta entre dois sitios.
+// A trip from the day itinerary (ItineraryService), already decided: home ->
+// place, place -> home or direct between two places.
 export interface SyncTravelInput {
   date: string;
   leg: ItineraryLeg;
 }
 
-// Dia em que um local com worksOnHolidays=false nao trabalha por ser feriado.
+// Day on which a place with worksOnHolidays=false does not work due to a holiday.
 export interface SyncHolidayInput {
   commitmentId: string | null;
   date: string;
@@ -77,7 +77,7 @@ function hashOf(parts: (string | number | null)[]): string {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
-// Tipos enviados a Google como evento de dia inteiro (start/end com `date`).
+// Types sent to Google as all-day events (start/end with `date`).
 const ALL_DAY_KINDS: ReadonlySet<DesiredEvent['kind']> = new Set(['holiday']);
 const ALL_DAY_HASH_MARKER = 'all_day';
 
@@ -94,8 +94,8 @@ function makeEvent(
 
   const parts: (string | number | null)[] = [
     fields.kind,
-    // A cor entra no hash: mudar a cor de um tipo atualiza os eventos ja
-    // criados no Google Calendar no proximo sync.
+    // The color goes into the hash: changing the color of a type updates the
+    // events already created in Google Calendar on the next sync.
     COLOR_ID_BY_KIND[fields.kind],
     fields.title,
     fields.date,
@@ -104,8 +104,8 @@ function makeEvent(
     fields.description,
     fields.location,
   ];
-  // So nos de dia inteiro: os feriados antigos (bloco 00:00-24:00) mudam de
-  // hash uma vez e passam a dia inteiro; os outros tipos ficam iguais.
+  // Only on all-day ones: old holidays (00:00-24:00 block) change hash
+  // once and become all-day; the other types stay the same.
   if (isAllDayEvent(fields)) parts.push(ALL_DAY_HASH_MARKER);
 
   return {
@@ -160,9 +160,9 @@ export function buildDesiredEvents(input: BuildInput): DesiredEvent[] {
     );
   }
 
-  // Feriado sem trabalho: evento do dia inteiro para se ver no Google
-  // Calendar que nesse dia nao ha turno. Os minutos 0-1440 ficam so para a
-  // linha gravada e o diff; a Google recebe `date` (ver toGoogleEventBody).
+  // Holiday without work: all-day event so that Google Calendar shows
+  // that there is no shift that day. Minutes 0-1440 are only for the
+  // stored row and the diff; Google receives `date` (see toGoogleEventBody).
   for (const h of input.holidays ?? []) {
     pushIfValid(
       events,
@@ -179,8 +179,8 @@ export function buildDesiredEvents(input: BuildInput): DesiredEvent[] {
     );
   }
 
-  // Viagens: decididas pelo itinerario (vai a casa entre duas coisas so se
-  // houver tempo; senao vai direto).
+  // Trips: decided by the itinerary (goes home between two things only if
+  // there is time; otherwise goes direct).
   for (const { date, leg } of input.travel) {
     pushIfValid(
       events,
@@ -224,10 +224,10 @@ export interface DiffContext {
 }
 
 /**
- * Compara o que devia existir com o que já enviámos. Um evento que já não
- * é desejado só é apagado se ainda não aconteceu: o plano de estudo só
- * gera blocos futuros, por isso o bloco de ESTA manhã "desaparece" do plano
- * à tarde e apagá-lo do calendário seria reescrever o passado.
+ * Compares what should exist with what we have already sent. An event that is
+ * no longer wanted is only deleted if it has not happened yet: the study plan
+ * only generates future blocks, so THIS morning's block "disappears" from the
+ * plan in the afternoon and deleting it from the calendar would rewrite the past.
  */
 export function diffEvents(
   desired: DesiredEvent[],
@@ -263,7 +263,7 @@ export function diffEvents(
 // ---------------------------------------------------------- corpo Google
 
 function toGoogleDateTime(date: string, minutes: number): string {
-  // 24:00 nao existe em RFC3339: meia-noite e 00:00 do dia seguinte.
+  // 24:00 does not exist in RFC3339: midnight is 00:00 of the next day.
   const dayOffset = Math.floor(minutes / MINUTES_PER_DAY);
   const dayKey = toDateKey(addUtcDays(parseDateKey(date), dayOffset));
   const inDay = minutes % MINUTES_PER_DAY;
@@ -280,8 +280,8 @@ function eventTimes(event: DesiredEvent): {
   end: GoogleEventTime;
 } {
   if (isAllDayEvent(event)) {
-    // Dia inteiro na Google: `end` e exclusivo (o dia seguinte), sem hora
-    // nem fuso.
+    // All-day in Google: `end` is exclusive (the next day), without time
+    // or timezone.
     return {
       start: { date: event.date },
       end: { date: toDateKey(addUtcDays(parseDateKey(event.date), 1)) },
@@ -299,7 +299,7 @@ function eventTimes(event: DesiredEvent): {
   };
 }
 
-/** Corpo do evento para a Google Calendar API (create e update). */
+/** Event body for the Google Calendar API (create and update). */
 export function toGoogleEventBody(event: DesiredEvent) {
   return {
     summary: event.title,
@@ -307,10 +307,10 @@ export function toGoogleEventBody(event: DesiredEvent) {
     location: event.location ?? undefined,
     ...eventTimes(event),
     colorId: COLOR_ID_BY_KIND[event.kind],
-    // Dia sem trabalho nao deve marcar a pessoa como ocupada.
+    // A day without work must not mark the person as busy.
     ...(event.kind === 'holiday' && { transparency: 'transparent' }),
-    // Sem notificacoes: aulas e blocos de estudo em massa nao devem
-    // apitar no telemovel a cada evento.
+    // No notifications: bulk classes and study blocks must not
+    // ring the phone on every event.
     reminders: { useDefault: false },
     extendedProperties: { private: { pmaxing: PMAXING_EVENT_MARKER } },
   };

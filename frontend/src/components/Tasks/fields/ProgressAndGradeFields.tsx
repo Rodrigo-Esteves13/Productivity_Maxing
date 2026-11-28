@@ -19,10 +19,11 @@ interface ProgressAndGradeFieldsProps {
   onIsPinnedChange: (value: boolean) => void;
 }
 
-// Estado e acompanhamento da task. O progresso aparece na criacao e na
-// edicao; a nota real so na edicao (uma task so ganha nota depois de
-// existir). O tempo "de memoria" serve tasks antigas, feitas antes de haver
-// sessoes registadas (alimenta as previsoes, ver Task.recalledStudyMinutes).
+// Task status and tracking. Progress appears on creation and on editing;
+// the actual grade only on editing (a task only gets a grade after it
+// exists). The time "from memory" serves old tasks, done before sessions
+// were recorded (it feeds the forecasts, see
+// Task.recalledStudyMinutes).
 export default function ProgressAndGradeFields({
   idPrefix,
   progressStatus,

@@ -1,6 +1,6 @@
-// Cores dos graficos de Money. Variaveis do tema (as mesmas dos utilitarios
-// Tailwind), por isso acompanham os temas e o modo de alto contraste.
-// Sem verde. Rendimento e despesa mantem as cores do resto da pagina.
+// Money chart colors. Theme variables (the same as the Tailwind
+// utilities), so they follow the themes and high contrast mode.
+// No green. Income and expense keep the colors of the rest of the page.
 export const INCOME_COLOR = 'var(--color-cyan-400)';
 export const EXPENSE_COLOR = 'var(--color-red-400)';
 export const GRID_COLOR = 'var(--color-neutral-800)';
@@ -9,14 +9,14 @@ export const PROJECTED_OPACITY = 0.4;
 export const SOLID_OPACITY = 1;
 
 export interface CategorySwatch {
-  /** Para recharts (fill). */
+  /** For recharts (fill). */
   color: string;
-  /** Para a bolinha da legenda (classe literal para o Tailwind a ver). */
+  /** For the legend dot (literal class so Tailwind sees it). */
   dotClass: string;
 }
 
-// Ordem fixa: a categoria com mais gasto fica com o primeiro. O que passar
-// do limite junta-se em "Outras" (cinzento).
+// Fixed order: the category with the most spending gets the first one. Whatever
+// exceeds the limit is merged into "Other" (gray).
 export const CATEGORY_SWATCHES: CategorySwatch[] = [
   { color: 'var(--color-violet-400)', dotClass: 'bg-violet-400' },
   { color: 'var(--color-amber-400)', dotClass: 'bg-amber-400' },
@@ -34,7 +34,7 @@ export interface CategorySlice {
   swatch: CategorySwatch;
 }
 
-/** Soma o gasto por categoria de todos os baldes e agrupa a cauda em "Outras". */
+/** Sums spending per category across all buckets and groups the tail into "Other". */
 export function buildCategorySlices(series: { expensesByCategory: Record<string, number> }[]): CategorySlice[] {
   const totals = new Map<string, number>();
   for (const bucket of series) {

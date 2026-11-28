@@ -7,8 +7,8 @@ const CODEC: PersistedCodec<number> = {
   parse: (raw) => (raw === null ? DEFAULT_ABSENCE_LIMIT_PCT : clampAbsenceLimit(Number(raw))),
 };
 
-// Limite de faltas (% das aulas) usado no AttendanceCard. Mesmo padrao do
-// useTableDensity: localStorage best-effort, com default e reset.
+// Absence limit (% of classes) used in AttendanceCard. Same pattern as
+// useTableDensity: best-effort localStorage, with default and reset.
 export function useAbsenceLimitPref() {
   const [limitPct, setLimitPct] = usePersistedState(STORAGE_KEY, CODEC);
 

@@ -7,10 +7,10 @@ import { SecurityLogsCoreModule } from './security-logs-core.module';
 @Module({
   imports: [PrismaModule, AuthModule, SecurityLogsCoreModule],
   controllers: [SecurityLogsController],
-  // Reexporta o SecurityLogsService (instancia unica, do
-  // SecurityLogsCoreModule, partilhada com o AuthModule) para o
-  // LoggingThrottlerGuard (registado como APP_GUARD no AppModule)
-  // conseguir injetar o serviço e escrever cada bloqueio.
+  // Re-exports SecurityLogsService (single instance, from
+  // SecurityLogsCoreModule, shared with AuthModule) so that
+  // LoggingThrottlerGuard (registered as APP_GUARD in AppModule)
+  // can inject the service and write each block.
   exports: [SecurityLogsCoreModule],
 })
 export class SecurityLogsModule {}

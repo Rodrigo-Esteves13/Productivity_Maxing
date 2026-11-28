@@ -19,8 +19,8 @@ export function useQuickReschedule(
 
   const rescheduleToTomorrow = useCallback(
     async (e: React.MouseEvent | null, task: Task) => {
-      // Segurança UI: Impede que clicar no botão acione o "abrir modal" da linha inteira
-      // (null = veio de um swipe no cartão, não de um clique).
+      // UI safety: prevents clicking the button from triggering the "open modal" of
+      // the whole row (null = came from a swipe on the card, not from a click).
       e?.stopPropagation();
 
       if (reschedulingId) return; // Previne duplo clique
@@ -28,21 +28,20 @@ export function useQuickReschedule(
       setReschedulingId(task.id);
       
       try {
-        // Sem hora continua sem hora (meia-noite UTC), com hora mantem a hora (B-09).
+        // Without time stays without time (UTC midnight), with time keeps the time (B-09).
         const tomorrow = tomorrowForTask(new Date(task.date));
 
-        // Usa o endpoint PATCH que já validaste ser seguro contra IDOR
+        // Uses the PATCH endpoint you already validated as safe against IDOR
         const updated = await updateTask(task.id, { date: tomorrow.toISOString() });
 
-        // Bug fix: o reschedule rápido (+1 Day) estava a saltar o passo de
-        // sync que o TaskEditForm normal faz (ver applyCalendarSync em
-        // useTasksPage.ts) - por isso a task avançava de dia na app mas o
-        // evento no Google Calendar ficava parado na data antiga. Se a
-        // task já tem um evento ligado, reenviamos o upsert para arrastar
-        // a data nova também para o Calendar. Falha silenciosa de
-        // propósito, tal como no applyCalendarSync: se o Google falhar, a
-        // task em si já foi guardada com sucesso, e o CalendarSyncButton
-        // continua disponível para tentar sincronizar outra vez à mão.
+        // Bug fix: quick reschedule (+1 Day) was skipping the sync step the normal
+        // TaskEditForm does (see applyCalendarSync in useTasksPage.ts) - so the task
+        // moved a day in the app but the Google Calendar event stayed on the old
+        // date. If the task already has a linked event, we resend the upsert to drag
+        // the new date to Calendar too. Silent failure on purpose, as in
+        // applyCalendarSync: if Google fails, the task itself has already been saved
+        // successfully, and CalendarSyncButton remains available to try syncing again
+        // by hand.
         let finalTask = updated;
         if (updated.googleCalendarEventId) {
           try {
@@ -53,11 +52,11 @@ export function useQuickReschedule(
           }
         }
 
-        // Atualiza a UI otimizada através da callback do pai (Dashboard/TasksPage)
+        // Updates the UI optimistically through the parent callback (Dashboard/TasksPage)
         onSuccess(finalTask);
       } catch (error: unknown) {
         console.error('Error rescheduling task:', error);
-        // Num cenário ideal, ligarias isto ao teu sistema de Toast notifications
+        // In an ideal scenario, you would wire this to your Toast notification system
         notify(translateNow('hook.couldNotRescheduleTheTask'), 'error');
       } finally {
         setReschedulingId(null);

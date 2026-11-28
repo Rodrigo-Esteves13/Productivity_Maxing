@@ -1,6 +1,6 @@
-// Cores dos graficos e SVG: apontam para os tokens do tema (@theme em
-// index.css), por isso mudam com o tema e o acento. O export para PNG resolve
-// as variaveis (utils/exportSvgAsPng).
+// Chart and SVG colors: they point to the theme tokens (@theme in
+// index.css), so they change with the theme and accent. PNG export resolves
+// the variables (utils/exportSvgAsPng).
 export const CHART_COLORS = {
   accent: 'var(--color-violet-400)',
   accentLight: 'var(--color-violet-300)',

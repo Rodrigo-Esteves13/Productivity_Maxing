@@ -1,5 +1,5 @@
-// Traducao das chaves de messages/en/readiness.ts (esforco, certeza da
-// data, packs, Focus, cenario do plano).
+// Translation of the keys in messages/en/readiness.ts (effort, date
+// certainty, packs, Focus, plan scenario).
 export const readiness: Record<string, string> = {
   'enum.LIGHT': "Léger",
   'enum.MODERATE': "Modéré",

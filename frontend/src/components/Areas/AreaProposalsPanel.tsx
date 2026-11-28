@@ -11,11 +11,11 @@ interface AreaProposalsPanelProps {
   onReject: (proposal: AreaProposal, note: string) => void;
 }
 
-// Fila do admin. Mostra só o que vai tornar-se público (nome, cor, créditos,
-// tipo) e o nome de quem propôs.
+// Admin queue. Shows only what will become public (name, color, credits,
+// type) and the name of who proposed.
 export default function AreaProposalsPanel({ proposals, onApprove, onReject }: AreaProposalsPanelProps) {
   const { t } = useI18n();
-  // Sem a lista de tipos aqui: os semeados saem traduzidos, os outros formatados.
+  // Without the type list here: seeded ones come out translated, the others formatted.
   const { optionLabel } = useCatalogLabel();
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [note, setNote] = useState('');

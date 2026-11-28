@@ -9,16 +9,17 @@ interface LoadedPeriod {
   period: string | undefined;
 }
 
-// As tasks do periodo escolhido (Dashboard e pagina Tasks).
-// - So o primeiro carregamento (ou depois de um erro) mostra isLoading.
-// - Ao mudar de periodo, as tasks antigas ficam no ecra com isStale=true ate
-//   chegarem as novas. Enquanto isStale, quem as mostra tem de bloquear as
-//   acoes (ver components/UI/StaleRegion): nao sao do periodo escolhido.
-// - Se a lista veio de uma copia velha da cache, a revalidada entra sem
-//   esqueleto. Uma escrita pelo meio solta essa revalidacao (queryCache.ts),
-//   por isso nunca pisa uma mudanca local mais nova.
-// - Um pedido falhado apaga a lista: dados de outro periodo nunca ficam a
-//   passar pelos do novo.
+// The tasks of the chosen period (Dashboard and Tasks page).
+// - Only the first load (or after an error) shows isLoading.
+// - When changing period, the old tasks stay on screen with isStale=true until
+//   the new ones arrive. While isStale, whoever shows them must block the
+//   actions (see components/UI/StaleRegion): they are not of the chosen
+//   period.
+// - If the list came from an old cache copy, the revalidated one comes in
+//   without a skeleton. A write in between drops that revalidation
+//   (queryCache.ts), so it never overwrites a newer local change.
+// - A failed request erases the list: data of another period never passes as
+//   the new one.
 export function usePeriodTasks(periodParam: string | undefined, isAcademicLoading: boolean) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loaded, setLoaded] = useState<LoadedPeriod | null>(null);
@@ -27,13 +28,13 @@ export function usePeriodTasks(periodParam: string | undefined, isAcademicLoadin
   const periodRef = useRef(periodParam);
   const refreshRef = useRef<AbortController | null>(null);
 
-  // Enquanto o AcademicContext nao resolve, periodParam e undefined: esperar
-  // evita um fetch inutil (e deitado fora).
+  // While AcademicContext has not resolved, periodParam is undefined: waiting
+  // avoids a useless (and discarded) fetch.
   useEffect(() => {
     periodRef.current = periodParam;
     if (isAcademicLoading) return;
-    // Mudar de periodo cancela o pedido anterior: uma resposta lenta do
-    // periodo antigo nunca pode pisar a do periodo novo.
+    // Changing period cancels the previous request: a slow response from the old
+    // period can never overwrite that of the new period.
     const controller = new AbortController();
     setHasError(false);
     async function load() {
@@ -50,7 +51,7 @@ export function usePeriodTasks(periodParam: string | undefined, isAcademicLoadin
         setHasError(true);
       }
     }
-    // Antes do pedido: a copia velha e a revalidacao dela partem juntas.
+    // Before the request: the old copy and its revalidation start together.
     const unsubscribe = subscribeToRevalidatedTasks(periodParam, setTasks);
     void load();
     return () => {
@@ -60,7 +61,8 @@ export function usePeriodTasks(periodParam: string | undefined, isAcademicLoadin
     };
   }, [periodParam, isAcademicLoading, attempt]);
 
-  // "Acabaste a tempo?" respondido: as listas e a taxa de prazos mudam logo.
+  // "Did you finish on time?" answered: the lists and the on-time rate change
+  // right away.
   useEffect(
     () =>
       bus.on('tasks:onTimeSaved', (saved) =>
@@ -69,11 +71,11 @@ export function usePeriodTasks(periodParam: string | undefined, isAcademicLoadin
     [],
   );
 
-  // Volta a ler sem esqueleto (depois de um import ou de uma escrita que
-  // falhou a meio). Um pedido novo cancela o anterior; mudar de periodo ou
-  // desmontar tambem.
+  // Reads again without a skeleton (after an import or a write that failed
+  // midway). A new request cancels the previous one; changing period or
+  // unmounting does too.
   const refreshTasks = useCallback(async () => {
-    // O periodo ja mudou: o carregamento do novo trata disso.
+    // The period has already changed: the new one's load handles that.
     if (periodRef.current !== periodParam) return;
     refreshRef.current?.abort();
     const controller = new AbortController();
@@ -97,7 +99,7 @@ export function usePeriodTasks(periodParam: string | undefined, isAcademicLoadin
     setTasks,
     isLoading: loaded === null && !hasError,
     isStale: loaded !== null && loaded.period !== periodParam,
-    // Periodo a que as tasks no ecra pertencem.
+    // Period the tasks on screen belong to.
     dataPeriod: loaded?.period,
     hasError,
     refreshTasks,

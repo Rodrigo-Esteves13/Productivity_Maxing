@@ -27,7 +27,7 @@ const rule = (overrides: Partial<ExceptionRule>): ExceptionRule => ({
 const none = new Set<string>();
 
 describe('resolveRecurringDay', () => {
-  it('sem excecoes nem feriado fica igual', () => {
+  it('without exceptions or holiday stays the same', () => {
     expect(resolveRecurringDay(shift, '2026-11-03', [], none)).toEqual({
       skipped: null,
       exceptionId: null,
@@ -37,7 +37,7 @@ describe('resolveRecurringDay', () => {
     });
   });
 
-  it('ferias do local tiram o turno so dentro do intervalo', () => {
+  it('location vacation removes the shift only within the range', () => {
     const rules = [rule({ commitmentId: 'c1' })];
     expect(resolveRecurringDay(shift, '2026-11-08', rules, none).skipped).toBe(
       'OFF',
@@ -47,14 +47,14 @@ describe('resolveRecurringDay', () => {
     ).toBeNull();
   });
 
-  it('ferias de outro local nao mexem', () => {
+  it('vacation of another location changes nothing', () => {
     const rules = [rule({ commitmentId: 'other' })];
     expect(
       resolveRecurringDay(shift, '2026-11-03', rules, none).skipped,
     ).toBeNull();
   });
 
-  it('nova hora numa semana muda so esse turno', () => {
+  it('a new time in one week changes only that shift', () => {
     const rules = [
       rule({
         kind: 'RETIME',
@@ -79,7 +79,7 @@ describe('resolveRecurringDay', () => {
     expect(other.retimed).toBe(false);
   });
 
-  it('feriado tira o turno so quando o local nao trabalha em feriados', () => {
+  it('a holiday removes the shift only when the location does not work on holidays', () => {
     const holidays = new Set(['2026-12-08']);
     expect(resolveRecurringDay(shift, '2026-12-08', [], holidays).skipped).toBe(
       'HOLIDAY',
@@ -94,7 +94,7 @@ describe('resolveRecurringDay', () => {
     ).toBeNull();
   });
 
-  it('uma excecao explicita ganha ao feriado', () => {
+  it('an explicit exception beats the holiday', () => {
     const holidays = new Set(['2026-12-08']);
     const rules = [
       rule({
@@ -111,7 +111,7 @@ describe('resolveRecurringDay', () => {
     ).toBeNull();
   });
 
-  it('em sobreposicao vale a primeira da lista (a mais recente)', () => {
+  it('on overlap the first in the list (the most recent) wins', () => {
     const rules = [
       rule({
         id: 'newer',

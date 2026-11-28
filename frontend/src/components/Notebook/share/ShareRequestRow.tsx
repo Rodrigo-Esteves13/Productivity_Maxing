@@ -10,14 +10,14 @@ import { ROLE_KEY } from './shareRoles';
 interface ShareRequestRowProps {
   req: UseEntryShareResult['requests'][number];
   isDeciding: boolean;
-  // Papel escolhido para um pedido pendente, antes de aprovar.
+  // Role chosen for a pending request, before approving.
   pendingRole: ShareAccessRole;
   onPendingRoleChange: (role: ShareAccessRole) => void;
   decide: UseEntryShareResult['decide'];
   removeAccess: UseEntryShareResult['removeAccess'];
 }
 
-// Uma pessoa com pedido, convite ou acesso.
+// A person with a request, invite or access.
 export default function ShareRequestRow({
   req,
   isDeciding,
@@ -31,7 +31,7 @@ export default function ShareRequestRow({
   return (
     <li className="flex items-center justify-between gap-2 text-xs">
       <div className="min-w-0">
-        {/* Convidados sao amigos: o nome leva a pagina dessa pessoa. */}
+        {/* Invitees are friends: the name leads to that person's page. */}
         {req.invitedByOwner ? (
           <Link
             to={friendPath(req.requestingUser.id)}

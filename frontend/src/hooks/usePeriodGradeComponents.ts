@@ -8,16 +8,16 @@ import type { DataDomain } from '../lib/domainEvents';
 
 const COMPONENT_DOMAINS: readonly DataDomain[] = ['grades'];
 
-// Componentes de nota (seminarios, participacao...) de TODAS as cadeiras do
-// periodo ativo, ou de todos os periodos na vista agregada. Falha em
-// silencio: sem isto o cartao continua a funcionar so com tasks.
+// Grade components (seminars, participation...) of ALL courses of the active
+// period, or of all periods in the aggregated view. Fails silently: without
+// this the card keeps working with tasks only.
 export function usePeriodGradeComponents(): GradeComponent[] {
   const { activePeriod, isViewingAllPeriods, isViewingAllPrograms } = useAcademic();
   const [components, setComponents] = useState<GradeComponent[]>([]);
-  // Uma nota gravada noutro sitio volta a ler em silencio.
+  // A grade saved elsewhere reads again silently.
   const version = useDomainVersion(COMPONENT_DOMAINS);
-  // Periodo dos componentes mostrados: uma releitura falhada do mesmo periodo
-  // mantem-nos em vez de os esvaziar.
+  // Period of the shown components: a failed reread of the same period keeps
+  // them instead of emptying them.
   const loadedForRef = useRef<string | null>(null);
   const periodId = isViewingAllPeriods || isViewingAllPrograms ? undefined : activePeriod?.id;
   const isWaitingForPeriod = !isViewingAllPeriods && !isViewingAllPrograms && !activePeriod;
@@ -40,7 +40,7 @@ export function usePeriodGradeComponents(): GradeComponent[] {
     };
   }, [periodId, isWaitingForPeriod, version]);
 
-  // Modo plano do Dashboard: as entradas em falta ficam com a mediana.
+  // Dashboard plan mode: missing entries get the median.
   const { planComponents } = usePlanMode();
   return useMemo(() => planComponents(components), [planComponents, components]);
 }

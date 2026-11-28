@@ -25,7 +25,7 @@ describe('computeWeeklyChallenge', () => {
   });
 
   it('target is round(avg of 3 prior weeks) + 1', () => {
-    // 9 tasks nas 3 semanas anteriores -> media 3 -> meta 4.
+    // 9 tasks in the 3 previous weeks -> average 3 -> target 4.
     const tasks = [...many(4, 2026, 10, 3), ...many(3, 2026, 9, 27), ...many(2, 2026, 9, 20)];
     const r = computeWeeklyChallenge(tasks, NOW);
     expect(r.target).toBe(4);

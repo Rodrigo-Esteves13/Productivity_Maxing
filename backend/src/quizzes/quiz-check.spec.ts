@@ -17,11 +17,11 @@ const single = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-// Tempo maximo (folgado) para procurar o bloco ``` em ~1 MB de texto hostil.
-// Folga para runners de CI lentos; o caso vulneravel demorava segundos.
+// Maximum (generous) time to find the ``` block in ~1 MB of hostile text.
+// Slack for slow CI runners; the vulnerable case took seconds.
 const FENCE_SCAN_MAX_MS = 1000;
 const FENCE = '```';
-// Junta emoji compostos (familia, bandeiras): tem de ficar no texto.
+// Joins composed emoji (family, flags): has to stay in the text.
 const ZWJ = 0x200d;
 
 const PLAIN_DIAGRAM = {
@@ -59,7 +59,7 @@ describe('sanitizeQuizText', () => {
   });
 
   it('keeps technical angle brackets that are not HTML', () => {
-    // '<' colado a letras passa ao sinal de largura total (rede final anti-etiqueta).
+    // '<' attached to letters becomes the fullwidth sign (final anti-tag net).
     expect(sanitizeQuizText('interface <name> and a < b', 100)).toBe(
       'interface ＜name> and a < b',
     );
@@ -116,7 +116,7 @@ describe('checkQuizText', () => {
     const start = performance.now();
     expect(checkQuizText(noise).ok).toBe(false);
     expect(performance.now() - start).toBeLessThan(FENCE_SCAN_MAX_MS);
-    // A primeira abertura sem quebra de linha nao conta; JSON em maiusculas tambem serve.
+    // The first opening without a line break does not count; uppercase JSON also works.
     const later = `text ${FENCE}x ${FENCE}JSON  \n ${quiz([single()])}\n${FENCE} tail`;
     expect(checkQuizText(later).ok).toBe(true);
   });
@@ -484,7 +484,7 @@ describe('strict canonical re-check (server rule)', () => {
     MESSY.forEach((input) => {
       const report = checkQuizText(input);
       expect(report.ok).toBe(true);
-      // Como o servidor o recebe: o texto canonico lido com JSON.parse.
+      // As the server receives it: the canonical text read with JSON.parse.
       const text = canonicalQuizText(report.quiz!);
       const sent = JSON.parse(text) as object;
       expect(recheckCanonicalQuiz(sent)).toEqual(report.quiz);

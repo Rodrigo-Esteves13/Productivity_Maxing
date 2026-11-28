@@ -14,9 +14,9 @@ import AccentColorSection from './AccentColorSection';
 
 const FONT_SCALES: FontScale[] = ['normal', 'large', 'larger', 'largest'];
 
-// Aparencia e acessibilidade (tema, idioma, texto, contraste, daltonismo,
-// movimento). Tudo guardado neste dispositivo; mesmo estilo dos outros cartoes
-// do Profile.
+// Appearance and accessibility (theme, language, text, contrast, color blindness,
+// motion). All saved on this device; same style as the other Profile
+// cards.
 export default function AccessibilitySettingsCard() {
   const {
     fontScale,

@@ -15,7 +15,7 @@ describe('taskTypeOrder', () => {
     ]);
   });
 
-  it('nao move alem das pontas', () => {
+  it('does not move past the ends', () => {
     expect(canMove(items, 'a', 'up')).toBe(false);
     expect(canMove(items, 'c', 'down')).toBe(false);
     expect(moveUpdates(items, 'a', 'up')).toEqual([]);
@@ -32,7 +32,7 @@ describe('taskTypeOrder', () => {
     expect(updates).toContainEqual({ id: 'b', order: 2 });
   });
 
-  it('id desconhecido nao faz nada', () => {
+  it('unknown id does nothing', () => {
     expect(moveUpdates(items, 'x', 'down')).toEqual([]);
   });
 });

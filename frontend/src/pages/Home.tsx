@@ -27,9 +27,9 @@ const HOME_JSON_LD = JSON.stringify({
   },
 });
 
-// Homepage pública. Necessária para o Google OAuth (brand verification):
-// tem de existir uma homepage pública, no mesmo domínio da app, que descreva
-// a funcionalidade e linke Privacy Policy + Terms (o Footer já trata disso).
+// Public homepage. Required for Google OAuth (brand verification):
+// there must be a public homepage, on the same domain as the app, that describes
+// the functionality and links Privacy Policy + Terms (the Footer already handles that).
 export default function Home() {
   const { t } = useI18n();
   useSeo({
@@ -82,8 +82,8 @@ export default function Home() {
         <FaqSection />
       </div>
 
-      {/* Fora do <div> de texto centrado de propósito - é fixed, não deve
-          herdar/ser afetado pelo layout de fluxo do hero acima dele. */}
+      {/* Outside the centred text <div> on purpose. It is fixed, it must not
+          inherit/be affected by the flow layout of the hero above it. */}
       <StickyMobileCta />
     </PageLayout>
   );

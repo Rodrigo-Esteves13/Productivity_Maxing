@@ -25,8 +25,8 @@ export default function ForgotPassword() {
 
     try {
       await forgotPasswordRequest(email);
-      // Mostra sempre o mesmo resultado, exista ou não a conta - ver
-      // comentário em forgotPasswordRequest.
+      // Always shows the same result, whether the account exists or not. See
+      // the comment in forgotPasswordRequest.
       setSent(true);
     } catch {
       setError(t('auth.forgot.error'));

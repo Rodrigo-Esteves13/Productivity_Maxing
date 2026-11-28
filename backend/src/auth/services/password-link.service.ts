@@ -7,11 +7,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import { getFrontendUrl } from '../../config/app.config';
 
-// Curto: o link so serve para escolher a password, quem o pede volta a
-// pedir se expirar (registo ou "esqueci a password").
+// Short: the link only serves to choose the password, whoever requests it asks
+// again if it expires (signup or "forgot password").
 const LINK_TOKEN_TTL = '30m';
-// Mesmo limite do reenvio da verificacao: nao deixa usar o registo para
-// encher a caixa de correio de alguem.
+// Same limit as the verification resend: does not let signup be used to flood
+// someone's mailbox.
 const LINK_RESEND_COOLDOWN_MS = 60_000;
 const COOLDOWN_PRUNE_THRESHOLD = 500;
 
@@ -25,17 +25,17 @@ interface PasswordLinkPayload {
 
 export const INVALID_PASSWORD_LINK_CODE = 'INVALID_PASSWORD_LINK' as const;
 
-// "Adicionar password" a uma conta que ainda nao tem (criada so por Google,
-// GitHub ou Discord) sem sessao aberta: registo com um email que ja tem
-// conta, ou "esqueci a password" numa conta so-OAuth.
+// "Add password" to an account that does not have one yet (created only by Google,
+// GitHub or Discord) without an open session: signup with an email that already has
+// an account, or "forgot password" on an OAuth-only account.
 //
-// O email enviado para a caixa do dono e a prova de que o email e seu
-// (SCR-002, ver password-link.policy.ts). A password e escolhida na pagina
-// do link, nunca a que veio no pedido de registo: senao um atacante
-// disparava o email com a password DELE e bastava a vitima clicar.
+// The email sent to the owner's inbox is the proof that the email is theirs
+// (SCR-002, see password-link.policy.ts). The password is chosen on the link page,
+// never the one that came in the signup request: otherwise an attacker would fire
+// the email with THEIR password and the victim would only need to click.
 //
-// O token deixa de valer assim que a conta tem password (supabaseAuthId),
-// por isso so funciona uma vez.
+// The token stops being valid as soon as the account has a password
+// (supabaseAuthId), so it only works once.
 @Injectable()
 export class PasswordLinkService {
   private readonly logger = new Logger(PasswordLinkService.name);
@@ -47,21 +47,21 @@ export class PasswordLinkService {
     private mailService: MailService,
   ) {}
 
-  /** Esta conta ainda nao tem password ligada? */
+  /** Does this account still have no password linked? */
   canLink(user: Pick<User, 'supabaseAuthId'>): boolean {
     return user.supabaseAuthId === null;
   }
 
-  // Segredo derivado do JWT_SECRET com rotulo proprio (mesma regra do
-  // EmailVerificationService): este token nunca e aceite como sessao nem
-  // como link de verificacao, e vice-versa.
+  // Secret derived from JWT_SECRET with its own label (same rule as
+  // EmailVerificationService): this token is never accepted as a session or as a
+  // verification link, and vice versa.
   private signingSecret(): string {
     const base = process.env.JWT_SECRET;
     if (!base) throw new Error('JWT_SECRET is not defined.');
     return createHmac('sha256', base).update('password-link-v1').digest('hex');
   }
 
-  /** Envia o link. Nunca lanca (ver MailService); respeita o cooldown. */
+  /** Sends the link. Never throws (see MailService); respects the cooldown. */
   async send(
     user: Pick<User, 'id' | 'email' | 'supabaseAuthId' | 'status'>,
   ): Promise<void> {
@@ -83,12 +83,12 @@ export class PasswordLinkService {
     });
     const link = `${getFrontendUrl()}/set-password?token=${encodeURIComponent(token)}`;
     await this.mailService.sendPasswordLinkEmail(user.email, link);
-    this.logger.log(`Link para adicionar password enviado: user ${user.id}`);
+    this.logger.log(`Link to add a password sent: user ${user.id}`);
   }
 
   /**
-   * Valida o token e devolve a conta, que ainda tem de estar sem password.
-   * Quem chama (PasswordAuthService) cria a credencial.
+   * Validates the token and returns the account, which still has to be without a
+   * password. The caller (PasswordAuthService) creates the credential.
    */
   async consume(token: string): Promise<User> {
     let payload: PasswordLinkPayload;
@@ -104,8 +104,8 @@ export class PasswordLinkService {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
     });
-    // Email tem de ser o mesmo para que foi emitido, e a conta continua sem
-    // password (um link ja usado deixa de valer).
+    // The email has to be the same one it was issued for, and the account is still
+    // without a password (an already used link stops being valid).
     if (!user || user.email !== payload.email || !this.canLink(user)) {
       throw this.invalidTokenError();
     }

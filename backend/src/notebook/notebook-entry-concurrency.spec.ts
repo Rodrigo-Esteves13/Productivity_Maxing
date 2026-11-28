@@ -7,9 +7,9 @@ import { NotebookCollabService } from './notebook-collab.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { PushService } from '../push/push.service';
 
-// C-01: um co-owner grava pela partilha enquanto o dono tem o editor aberto.
-// O dono (ou o co-owner) a gravar sobre uma versao antiga recebe 409 com a
-// versao atual, em vez de apagar a alteracao do outro sem aviso.
+// C-01: a co-owner saves through the share while the owner has the editor open.
+// The owner (or the co-owner) saving over an old version gets 409 with the
+// current version, instead of wiping the other change without warning.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),
@@ -107,8 +107,8 @@ describe('NotebookCollabService.editShared optimistic concurrency', () => {
         }),
       },
     };
-    // O dono a editar pela propria partilha resolve como OWNER sem mais
-    // consultas (share-role.util), o mesmo caminho do CO_OWNER.
+    // The owner editing through their own share resolves as OWNER without further
+    // queries (share-role.util), the same path as CO_OWNER.
     const service = new NotebookCollabService(
       prisma as unknown as PrismaService,
       {} as PushService,

@@ -2,12 +2,12 @@ export interface JwtPayload {
   sub: string; // User.id (uuid)
   email: string;
   role: string;
-  // Versao das sessoes do utilizador quando o token foi emitido. Tokens
-  // antigos (anteriores a esta mudanca) nao a trazem e contam como 0.
+  // Version of the user sessions when the token was issued. Old tokens (from before
+  // this change) do not carry it and count as 0.
   tv?: number;
-  // UserSession (dispositivo) que emitiu o token. Revogar essa sessao corta
-  // tambem este token. Tokens antigos (anteriores as sessoes por
-  // dispositivo) nao a trazem e valem so pela versao `tv`.
+  // UserSession (device) that issued the token. Revoking that session also cuts this
+  // token. Old tokens (from before per-device sessions) do not carry it and are
+  // valid by the `tv` version only.
   sid?: string;
   iat?: number;
   exp?: number;
@@ -22,13 +22,13 @@ export interface LinkStatePayload {
 }
 
 /**
- * Emitido só quando o login é recusado por SUSPENDED/BANNED (ver
- * AuthService.accountBlockedResponse) - curta duração (15 min), enviado
- * no CORPO da resposta (nunca como cookie), para o frontend conseguir
- * chamar GET /account-status/me e POST /appeals via "Authorization:
- * Bearer" SEM sessão nenhuma (ver JwtBlockedAwareStrategy). Mesmo shape
- * de JwtPayload + "purpose" a distinguir - nunca aceite por JwtStrategy
- * normal (essa só lê o cookie, nunca o header Authorization).
+ * Issued only when login is refused due to SUSPENDED/BANNED (see
+ * AuthService.accountBlockedResponse) - short lived (15 min), sent in the
+ * response BODY (never as a cookie), so that the frontend can call
+ * GET /account-status/me and POST /appeals via "Authorization: Bearer" WITHOUT
+ * any session (see JwtBlockedAwareStrategy). Same shape as JwtPayload +
+ * "purpose" to distinguish it - never accepted by the normal JwtStrategy (which
+ * only reads the cookie, never the Authorization header).
  */
 export interface AppealTokenPayload {
   sub: string;

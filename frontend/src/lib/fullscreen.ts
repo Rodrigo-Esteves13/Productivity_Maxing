@@ -1,5 +1,5 @@
-// Ecra inteiro (modo foco). Tem de ser pedido dentro de um clique; se o
-// browser recusar, o modo foco funciona na mesma, so que dentro da janela.
+// Full screen (focus mode). Must be requested inside a click; if the
+// browser refuses, focus mode still works, just inside the window.
 export function enterFullscreen(): void {
   void document.documentElement.requestFullscreen?.().catch(() => {});
 }

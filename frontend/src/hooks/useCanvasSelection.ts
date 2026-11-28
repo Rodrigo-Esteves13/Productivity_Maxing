@@ -46,15 +46,15 @@ export interface UseCanvasSelectionResult {
   removeSelected: () => void;
 }
 
-// Ferramenta "Selecionar" do quadro: caixa de selecao, mover, copiar,
-// colar, duplicar e apagar varios elementos de uma vez.
+// Whiteboard "Selecionar" tool: selection box, move, copy, paste,
+// duplicate and delete several elements at once.
 export function useCanvasSelection({ canvas, shapes, links, texts }: UseCanvasSelectionParams): UseCanvasSelectionResult {
   const [selection, setSelection] = useState<CanvasSelection>(EMPTY_SELECTION);
   const [marquee, setMarquee] = useState<Rect | null>(null);
   const [canPaste, setCanPaste] = useState(() => getCanvasClipboard() !== null);
   const anchorRef = useRef<Point | null>(null);
   const dragRef = useRef<Point | null>(null);
-  // Quantas vezes se colou o mesmo conteudo: cada colagem desce mais um pouco.
+  // How many times the same content was pasted: each paste goes a bit further down.
   const pasteCountRef = useRef(0);
 
   const content = useMemo(
@@ -101,7 +101,7 @@ export function useCanvasSelection({ canvas, shapes, links, texts }: UseCanvasSe
     setMarquee(null);
   }, [marquee, content]);
 
-  // Acrescenta uma copia e passa a ser ela a selecao (para a arrastar logo).
+  // Adds a copy and makes it the selection (to drag it right away).
   const insert = useCallback(
     (clipboard: CanvasClipboard) => {
       const placed = offsetClipboard(clipboard, PASTE_OFFSET * pasteCountRef.current, PASTE_OFFSET * pasteCountRef.current);

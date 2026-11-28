@@ -1,5 +1,5 @@
-// Package blocker trata da aplicação e remoção efetiva do bloqueio:
-// domínios via hosts file (hosts.go) e processos via taskkill (process.go).
+// Package blocker handles the actual application and removal of the block:
+// domains via the hosts file (hosts.go) and processes via taskkill (process.go).
 package blocker
 
 import (
@@ -11,20 +11,20 @@ import (
 	"strings"
 )
 
-// validHostPattern restringe cada domínio ao charset normal de hostnames
-// (RFC 1123: letras, dígitos, hífen e ponto). Isto existe por uma razão
-// de segurança concreta, não só de estilo: buildManagedBlock escreve
-// cada domínio diretamente numa linha do hosts file, e writeAtomic
-// escreve cada linha seguida de "\n". Sem esta validação, um domínio
-// vindo de GET /agent/config que contivesse um "\n" embutido (de um
-// backend comprometido, ou de um man-in-the-middle numa ligação http://
-// não cifrada - ver applyDefaultsAndValidate em internal/config) deixava
-// de ser "um domínio a bloquear" e passava a ser uma linha arbitrária
-// nova no hosts file, escolhida por quem controla a resposta da API -
-// por exemplo redirecionando um domínio bancário ou de update de
-// antivírus para um IP à escolha, em vez de só bloquear o domínio
-// pretendido. Um comprimento máximo (253, o limite de um hostname
-// válido) evita também abusar disto para inflar o hosts file.
+// validHostPattern restricts each domain to the normal hostname charset
+// (RFC 1123: letters, digits, hyphen and dot). This exists for a concrete
+// security reason, not just style: buildManagedBlock writes
+// each domain directly into a line of the hosts file, and writeAtomic
+// writes each line followed by "\n". Without this validation, a domain
+// coming from GET /agent/config that contained an embedded "\n" (from a
+// compromised backend, or from a man-in-the-middle on an unencrypted
+// http:// connection, see applyDefaultsAndValidate in internal/config) would stop
+// being "a domain to block" and would become an arbitrary new line
+// in the hosts file, chosen by whoever controls the API response,
+// for example redirecting a banking domain or an antivirus update domain
+// to an IP of their choice, instead of only blocking the intended
+// domain. A maximum length (253, the limit of a valid
+// hostname) also prevents abusing this to inflate the hosts file.
 var validHostPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
 
 func isValidHostname(host string) bool {
@@ -32,55 +32,55 @@ func isValidHostname(host string) bool {
 }
 
 const (
-	// markerStart/markerEnd delimitam o bloco que o agente gere dentro do
-	// hosts file. Nunca tocamos em nenhuma linha fora deste bloco - assim
-	// o agente convive bem com outras entradas que já lá estejam (VPNs,
-	// Docker, etc) e é sempre seguro remover o bloco inteiro.
+	// markerStart/markerEnd delimit the block the agent manages inside the
+	// hosts file. We never touch any line outside this block. This way
+	// the agent coexists well with other entries already there (VPNs,
+	// Docker, etc) and it is always safe to remove the whole block.
 	markerStart = "# >>> pmaxing-agent block start (managed automatically, do not edit by hand) >>>"
 	markerEnd   = "# <<< pmaxing-agent block end <<<"
 
-	// legacyMarkerStart: versões anteriores do agente (antes desta
-	// tradução) escreviam o marcador de início em português - o de fim
-	// já era igual nas duas versões, por isso só precisamos de um
-	// segundo caso para o de início. Sem isto, uma máquina que já
-	// tivesse o bloco antigo ficaria com ele órfão para sempre - o
-	// binário novo nunca o reconheceria como "o bloco gerido", e
-	// passaria a acrescentar um bloco novo (em inglês) a seguir,
-	// duplicando entradas em vez de as substituir. Por isso
-	// reconhecemos os dois ao ler (ver readWithoutManagedBlock), mas
-	// escrevemos sempre com o marcador novo.
+	// legacyMarkerStart: earlier versions of the agent (before this
+	// translation) wrote the start marker in Portuguese. The end marker
+	// was already the same in both versions, so we only need a
+	// second case for the start one. Without this, a machine that already
+	// had the old block would keep it orphaned forever: the
+	// new binary would never recognize it as "the managed block" and
+	// would append a new block (in English) after it,
+	// duplicating entries instead of replacing them. So we
+	// recognize both when reading (see readWithoutManagedBlock), but
+	// always write with the new marker.
 	legacyMarkerStart = "# >>> pmaxing-agent block start (gerido automaticamente, não editar à mão) >>>"
 
-	// redirectIP/redirectIPv6: para onde os domínios bloqueados apontam.
-	// 127.0.0.1 em vez de 0.0.0.0 porque alguns browsers tratam 0.0.0.0
-	// de forma inconsistente; 127.0.0.1 dá sempre "não consigo ligar-me"
-	// imediato. Só bloquear o A record (IPv4) não chega: numa rede com
-	// IPv6 ativo, o browser prefere o AAAA record devolvido pelo DNS
-	// normal sempre que não haja entrada IPv6 no hosts a dizer o
-	// contrário - por isso bloqueamos também o AAAA com ::1.
+	// redirectIP/redirectIPv6: where the blocked domains point to.
+	// 127.0.0.1 instead of 0.0.0.0 because some browsers treat 0.0.0.0
+	// inconsistently; 127.0.0.1 always gives an immediate "cannot
+	// connect". Blocking only the A record (IPv4) is not enough: on a network with
+	// IPv6 enabled, the browser prefers the AAAA record returned by normal
+	// DNS whenever there is no IPv6 entry in hosts saying
+	// otherwise. So we also block the AAAA with ::1.
 	redirectIP   = "127.0.0.1"
 	redirectIPv6 = "::1"
 )
 
-// HostsBlocker aplica/remove o bloqueio de domínios editando o hosts file
-// do sistema operativo.
+// HostsBlocker applies/removes the domain block by editing the operating
+// system's hosts file.
 type HostsBlocker struct {
-	// Path é o caminho absoluto para o hosts file. Em Windows é
-	// C:\Windows\System32\drivers\etc\hosts - ver HostsFilePath() no
-	// ficheiro paths_windows.go.
+	// Path is the absolute path to the hosts file. On Windows it is
+	// C:\Windows\System32\drivers\etc\hosts (see HostsFilePath() in
+	// paths_windows.go).
 	Path string
 }
 
-// New cria um HostsBlocker apontado para o caminho do hosts file correto
-// para o sistema operativo atual.
+// New creates a HostsBlocker pointed at the correct hosts file path
+// for the current operating system.
 func New() *HostsBlocker {
 	return &HostsBlocker{Path: HostsFilePath()}
 }
 
-// Apply garante que todos os domínios em `domains` estão bloqueados. É
-// idempotente: chamar duas vezes seguidas com a mesma lista não duplica
-// entradas, e chamar com uma lista diferente da anterior atualiza o bloco
-// inteiro para refletir a nova lista.
+// Apply ensures that all domains in `domains` are blocked. It is
+// idempotent: calling it twice in a row with the same list does not duplicate
+// entries, and calling it with a list different from the previous one updates the
+// whole block to reflect the new list.
 func (h *HostsBlocker) Apply(domains []string) error {
 	lines, blockStart, blockEnd, _, err := h.readWithoutManagedBlock()
 	if err != nil {
@@ -97,15 +97,15 @@ func (h *HostsBlocker) Apply(domains []string) error {
 	return writeAtomic(h.Path, out)
 }
 
-// Remove tira o bloco gerido pelo agente do hosts file, sem tocar em mais
-// nada. Chamado quando as trigger rules deixam de exigir bloqueio.
+// Remove takes the agent-managed block out of the hosts file, without touching
+// anything else. Called when the trigger rules no longer require blocking.
 func (h *HostsBlocker) Remove() error {
 	lines, blockStart, blockEnd, found, err := h.readWithoutManagedBlock()
 	if err != nil {
 		return err
 	}
 	if !found {
-		// já não havia bloco nenhum - nada a fazer.
+		// there was no block anymore, nothing to do.
 		return nil
 	}
 
@@ -116,8 +116,8 @@ func (h *HostsBlocker) Remove() error {
 	return writeAtomic(h.Path, out)
 }
 
-// IsActive diz se o bloco gerido pelo agente está atualmente presente no
-// hosts file (útil para logging/estado, sem teres de repetir Apply).
+// IsActive says whether the agent-managed block is currently present in the
+// hosts file (useful for logging/status, without having to repeat Apply).
 func (h *HostsBlocker) IsActive() (bool, error) {
 	_, _, _, found, err := h.readWithoutManagedBlock()
 	if err != nil {
@@ -126,12 +126,12 @@ func (h *HostsBlocker) IsActive() (bool, error) {
 	return found, nil
 }
 
-// readWithoutManagedBlock lê o hosts file e devolve todas as linhas fora
-// do bloco gerido pelo agente, mais os índices [blockStart:blockEnd) em
-// `lines` onde esse bloco deve ser reinserido, e `found` a indicar se o
-// bloco já existia no ficheiro (distinto de "existia mas estava vazio" -
-// por isso não dá para inferir isto só a partir de blockStart==blockEnd,
-// que também acontece legitimamente quando o bloco não existe de todo).
+// readWithoutManagedBlock reads the hosts file and returns all lines outside
+// the agent-managed block, plus the indices [blockStart:blockEnd) in
+// `lines` where that block must be reinserted, and `found` indicating whether the
+// block already existed in the file (distinct from "existed but was empty",
+// so this cannot be inferred from blockStart==blockEnd alone,
+// which also happens legitimately when the block does not exist at all).
 func (h *HostsBlocker) readWithoutManagedBlock() (lines []string, blockStart, blockEnd int, found bool, err error) {
 	f, err := os.Open(h.Path)
 	if err != nil {
@@ -155,8 +155,8 @@ func (h *HostsBlocker) readWithoutManagedBlock() (lines []string, blockStart, bl
 			continue
 		}
 		if inBlock {
-			// linha dentro do bloco antigo - ignorada, vai ser
-			// substituída pelo bloco novo.
+			// line inside the old block: ignored, it will be
+			// replaced by the new block.
 			continue
 		}
 		lines = append(lines, line)
@@ -166,7 +166,7 @@ func (h *HostsBlocker) readWithoutManagedBlock() (lines []string, blockStart, bl
 	}
 
 	if start == -1 {
-		// não havia bloco - o "buraco" fica no fim do ficheiro.
+		// there was no block, the "gap" goes at the end of the file.
 		return lines, len(lines), len(lines), false, nil
 	}
 	return lines, start, end, true, nil
@@ -183,10 +183,10 @@ func buildManagedBlock(domains []string) []string {
 			return
 		}
 		seen[host] = true
-		// Uma linha IPv4 e uma IPv6 por nome - ver comentário de
-		// redirectIPv6 acima: sem a linha IPv6, um browser numa rede
-		// com IPv6 ativo ignora o bloqueio IPv4 e liga-se na mesma via
-		// AAAA record normal do DNS.
+		// One IPv4 line and one IPv6 line per name (see the redirectIPv6
+		// comment above): without the IPv6 line, a browser on a network
+		// with IPv6 enabled ignores the IPv4 block and connects anyway via
+		// the normal DNS AAAA record.
 		block = append(block, fmt.Sprintf("%s %s", redirectIP, host))
 		block = append(block, fmt.Sprintf("%s %s", redirectIPv6, host))
 	}
@@ -196,24 +196,24 @@ func buildManagedBlock(domains []string) []string {
 			continue
 		}
 		if !isValidHostname(d) {
-			// Não é um hostname válido (inclui o caso de conter um "\n"
-			// ou "\r" embutido - ver comentário de validHostPattern) -
-			// ignorado em vez de escrito às cegas no hosts file.
+			// Not a valid hostname (includes the case of containing an embedded "\n"
+			// or "\r", see the validHostPattern comment):
+			// ignored instead of blindly written to the hosts file.
 			log.Printf("blocker: ignoring invalid domain from remote config: %q", d)
 			continue
 		}
 		addHost(d)
-		// bloqueamos também o subdomínio www. explícito - o hosts file
-		// não faz match de wildcard, cada nome tem de estar listado.
+		// we also block the explicit www. subdomain: the hosts file
+		// does not do wildcard matching, each name has to be listed.
 		addHost("www." + d)
 	}
 	block = append(block, markerEnd)
 	return block
 }
 
-// writeAtomic escreve as linhas para um ficheiro temporário no mesmo
-// diretório e depois faz rename - evita deixar o hosts file corrompido a
-// meio se o processo for interrompido a meio da escrita.
+// writeAtomic writes the lines to a temporary file in the same
+// directory and then renames it. This avoids leaving the hosts file half
+// corrupted if the process is interrupted in the middle of writing.
 func writeAtomic(path string, lines []string) error {
 	tmpPath := path + ".pmaxing-tmp"
 
@@ -240,15 +240,15 @@ func writeAtomic(path string, lines []string) error {
 		return err
 	}
 
-	// O hosts file do Windows costuma vir marcado como "só-leitura"
-	// (atributo de ficheiro, não permissão de ACL) - por vezes por
-	// definição do próprio Windows, por vezes posto lá por
-	// antivírus/segurança como proteção contra hijacking do hosts.
-	// MoveFileEx (usado por os.Rename no Windows) recusa substituir um
-	// destino read-only mesmo a correr como administrador, e falha com
-	// "Access is denied" - por isso limpamos sempre o atributo antes de
-	// tentar o rename. Se o ficheiro ainda não existir (primeira vez),
-	// Chmod falha e ignoramos o erro propositadamente.
+	// The Windows hosts file is often marked as "read-only"
+	// (a file attribute, not an ACL permission), sometimes by
+	// Windows' own default, sometimes set there by
+	// antivirus/security software as protection against hosts hijacking.
+	// MoveFileEx (used by os.Rename on Windows) refuses to replace a
+	// read-only destination even when running as administrator, and fails with
+	// "Access is denied". So we always clear the attribute before
+	// attempting the rename. If the file does not exist yet (first time),
+	// Chmod fails and we ignore the error on purpose.
 	_ = os.Chmod(path, 0644)
 
 	if err := os.Rename(tmpPath, path); err != nil {

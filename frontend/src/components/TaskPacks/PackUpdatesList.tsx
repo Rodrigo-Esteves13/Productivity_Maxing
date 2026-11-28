@@ -15,8 +15,8 @@ interface Props {
 
 type FieldKey = keyof PackSharedFields;
 
-// Rotulo de cada campo (chave i18n) e como mostrar o valor. Mapa em vez de
-// um switch por campo.
+// Label of each field (i18n key) and how to show the value. Map instead of
+// a switch per field.
 const FIELD_LABEL: Record<FieldKey, string> = {
   title: 'ui.title',
   date: 'ui.date',

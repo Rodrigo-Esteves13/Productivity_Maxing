@@ -94,8 +94,8 @@ export class CreateWorkShiftDto {
   @MaxLength(MAX_LABEL_LENGTH)
   label?: string;
 
-  // Evento pontual: morada e meio de transporte para o itinerario do dia
-  // (turnos de um local usam a morada do local).
+  // One-off event: address and means of transport for the day itinerary
+  // (shifts of a location use the location's address).
   @ApiPropertyOptional({ example: 'Rua Exemplo 5, Porto' })
   @IsOptional()
   @IsString()

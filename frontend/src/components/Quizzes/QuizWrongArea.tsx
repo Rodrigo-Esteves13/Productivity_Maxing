@@ -13,7 +13,7 @@ import { answerKeyItem, responseFitsQuestion, statOf, timesWrong, type SessionIt
 
 interface QuizWrongAreaProps {
   quiz: QuizDetail;
-  // Ja ordenadas: mais vezes falhadas primeiro (wrongQuestions).
+  // Already sorted: most often missed first (wrongQuestions).
   wrong: QuizQuestion[];
   lastWrongAnswers: LastWrongAnswers;
   onPractise: (questions: QuizQuestion[]) => void;
@@ -21,16 +21,16 @@ interface QuizWrongAreaProps {
   onClearAll: () => void;
 }
 
-// Item para a revisao: a ultima resposta errada (se guardada neste dispositivo
-// e valida para a pergunta), senao so a chave.
+// Item for review: the last wrong answer (if saved on this device
+// and valid for the question), otherwise only the key.
 function reviewItem(q: QuizQuestion, answers: LastWrongAnswers): { item: SessionItem; hasAnswer: boolean } {
   const key = answerKeyItem(q);
   const stored = answers.get(q.id);
   return stored && responseFitsQuestion(q, stored) ? { item: { ...key, response: stored }, hasAnswer: true } : { item: key, hasAnswer: false };
 }
 
-// Area de erradas: o que falhaste, quantas vezes, a tua ultima resposta e o
-// treino por topico, como no quiz de exemplo.
+// Wrong answers area: what you missed, how many times, your last answer and
+// practice per topic, as in the example quiz.
 export default function QuizWrongArea({ quiz, wrong, lastWrongAnswers, onPractise, onDismiss, onClearAll }: QuizWrongAreaProps) {
   const { t, lang } = useI18n();
   const byTopic = useMemo(() => {

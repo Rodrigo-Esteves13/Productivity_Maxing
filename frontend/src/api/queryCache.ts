@@ -1,50 +1,50 @@
 import { CanceledError } from 'axios';
 import { forgetInFlightGets } from './dedupeGets';
 
-// Cache de GETs por chave, so em memoria e so desta tab (F-16, F-47).
+// GET cache by key, in memory only and for this tab only (F-16, F-47).
 //
-// - Fresco (idade < freshMs): devolve a copia guardada, sem rede.
-// - Velho (freshMs <= idade < staleMs): devolve a copia guardada e pede de
-//   novo em segundo plano (stale-while-revalidate). A resposta nova fica para
-//   o proximo pedido; se mudou, corre onRevalidated (ex: avisar os cartoes) e
-//   entrega-a a quem subscreveu a chave (subscribeToRevalidated).
-// - Expirado ou sem entrada: vai a rede. Pedidos iguais em voo partilham um so.
+// - Fresh (age < freshMs): returns the stored copy, no network.
+// - Stale (freshMs <= age < staleMs): returns the stored copy and requests
+//   again in the background (stale-while-revalidate). The new response is kept for
+//   the next request; if it changed, runs onRevalidated (e.g. notify the cards) and
+//   delivers it to whoever subscribed to the key (subscribeToRevalidated).
+// - Expired or no entry: goes to the network. Identical in-flight requests share one.
 //
-// Regras de seguranca:
-// - Cada chamador recebe a sua copia (clone da query): ninguem muta o valor
-//   guardado.
-// - invalidateQueries (escritas, ver mutationInvalidation.ts) apaga as
-//   entradas e solta os pedidos em voo: um pedido iniciado antes da
-//   invalidacao entrega a resposta a quem ja esperava, mas nunca a guarda.
-// - Enquanto houver uma escrita a decorrer (trackWrite) nenhuma resposta e
-//   guardada nem entregue aos subscritores: pode ainda ser o estado anterior,
-//   mesmo que o pedido comece e acabe a meio de uma escrita demorada.
-// - clearQueryCache (logout, 401, troca de utilizador) apaga tudo, incluindo
-//   o "ultimo conhecido", e solta tudo o que esta em voo.
-// - O signal de cada chamador so cancela a espera dele. O pedido de rede so
-//   e cancelado quando TODOS os que esperam cancelaram.
+// Safety rules:
+// - Each caller receives its own copy (clone of the query): nobody mutates the stored
+//   value.
+// - invalidateQueries (writes, see mutationInvalidation.ts) deletes the
+//   entries and releases the in-flight requests: a request started before the
+//   invalidation delivers the response to whoever was already waiting, but never stores it.
+// - While a write is running (trackWrite) no response is
+//   stored or delivered to subscribers: it may still be the previous state,
+//   even if the request starts and ends in the middle of a slow write.
+// - clearQueryCache (logout, 401, user switch) deletes everything, including
+//   the "last known", and releases everything in flight.
+// - Each caller's signal only cancels its own wait. The network request is only
+//   cancelled when ALL waiters have cancelled.
 //
-// Entre separadores: cada invalidacao local e avisada por BroadcastChannel
-// (so a palavra "invalidar"/"limpar", nunca dados). Sem BroadcastChannel
-// (browsers antigos) vale o TTL curto de cada query.
+// Across tabs: each local invalidation is announced via BroadcastChannel
+// (only the word "invalidar"/"limpar", never data). Without BroadcastChannel
+// (old browsers) each query's short TTL applies.
 
 export interface QueryOptions<T> {
-  // Ate esta idade a copia guardada serve sem ir a rede.
+  // Up to this age the stored copy serves without going to the network.
   freshMs: number;
-  // Ate esta idade a copia guardada serve, mas pede-se de novo por tras.
-  // Igual a freshMs = sem stale-while-revalidate.
+  // Up to this age the stored copy serves, but it is requested again behind the scenes.
+  // Equal to freshMs = no stale-while-revalidate.
   staleMs: number;
-  // Copia entregue a cada chamador (o valor guardado nunca sai).
+  // Copy delivered to each caller (the stored value never leaves).
   clone: (value: T) => T;
-  // Guarda tambem o "ultimo conhecido" (ver peekLastKnown).
+  // Also stores the "last known" (see peekLastKnown).
   keepLastKnown?: boolean;
-  // Chamado quando uma revalidacao em segundo plano trouxe dados diferentes.
+  // Called when a background revalidation brought different data.
   onRevalidated?: () => void;
 }
 
 export interface CachedQueryCall {
   signal?: AbortSignal;
-  // Ignora a copia guardada e qualquer pedido em voo mais antigo.
+  // Ignores the stored copy and any older in-flight request.
   force?: boolean;
 }
 
@@ -58,7 +58,7 @@ interface Flight {
   promise: Promise<unknown>;
   controller: AbortController;
   waiters: number;
-  // Revalidacao em segundo plano: ninguem espera, nao se cancela por abort.
+  // Background revalidation: nobody waits, not cancelled by abort.
   background: boolean;
   settled: boolean;
 }
@@ -90,7 +90,7 @@ function getChannel(): BroadcastChannel | null {
   try {
     const created = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
     created.onmessage = (event: MessageEvent<BroadcastMessage>) => applyRemote(event.data);
-    // Em Node (testes) o canal nao deve manter o processo vivo.
+    // In Node (tests) the channel must not keep the process alive.
     (created as unknown as { unref?: () => void }).unref?.();
     channel = created;
   } catch {
@@ -103,11 +103,11 @@ function broadcast(message: BroadcastMessage): void {
   try {
     getChannel()?.postMessage(message);
   } catch {
-    // Canal fechado: os outros separadores ficam com o TTL.
+    // Channel closed: the other tabs are left with the TTL.
   }
 }
 
-// Mensagem de outro separador: so mexe nesta tab, sem reenviar.
+// Message from another tab: only touches this tab, without resending.
 function applyRemote(message: BroadcastMessage): void {
   if (message === 'clear') dropEverything();
   else if (message === 'invalidate') {
@@ -138,7 +138,7 @@ function startFlight<T>(
   flight.promise = fetcher(controller.signal).then(
     (value) => {
       flight.settled = true;
-      // Solto por uma invalidacao, um clear ou um force: nao guarda nada.
+      // Released by an invalidation, a clear or a force: stores nothing.
       if (inFlight.get(key) !== flight) return value;
       inFlight.delete(key);
       if (pendingWrites > 0) return value;
@@ -170,8 +170,8 @@ function sameJson(a: unknown, b: unknown): boolean {
   }
 }
 
-// Espera pelo pedido partilhado com o signal deste chamador. Quando o
-// ultimo que espera desiste, o pedido de rede e cancelado e solto.
+// Waits for the shared request with this caller's signal. When the
+// last waiter gives up, the network request is cancelled and released.
 function waitFor<T>(key: string, flight: Flight, clone: (value: T) => T, signal?: AbortSignal): Promise<T> {
   if (signal?.aborted) return Promise.reject(canceled());
   flight.waiters += 1;
@@ -209,13 +209,13 @@ function waitFor<T>(key: string, flight: Flight, clone: (value: T) => T, signal?
 
 function revalidate<T>(key: string, fetcher: (signal: AbortSignal) => Promise<T>, options: QueryOptions<T>): void {
   if (inFlight.has(key)) return;
-  // Falha em segundo plano: a copia velha continua ate expirar.
+  // Background failure: the stale copy remains until it expires.
   startFlight(key, fetcher, options, true).promise.catch(() => undefined);
 }
 
 /**
- * Le `key` da cache ou da rede (ver regras no topo do ficheiro). O fetcher
- * recebe um signal proprio (cancelado so quando ninguem espera).
+ * Reads `key` from the cache or the network (see rules at the top of the file). The
+ * fetcher receives its own signal (cancelled only when nobody is waiting).
  */
 export function cachedQuery<T>(
   key: string,
@@ -239,17 +239,17 @@ export function cachedQuery<T>(
   }
   if (force) entries.delete(key);
   let flight = inFlight.get(key);
-  // Com force, um pedido em voo mais antigo pode ja nao refletir o que se
-  // quer ver: comeca outro (o antigo entrega a quem esperava, sem guardar).
+  // With force, an older in-flight request may no longer reflect what one
+  // wants to see: starts another (the old one delivers to whoever was waiting, without storing).
   if (!flight || force) flight = startFlight(key, fetcher, options, false);
   return waitFor(key, flight, options.clone, signal);
 }
 
 export interface InvalidateOptions {
-  // Escrita que o proprio servico vai corrigir no "ultimo conhecido" (ver
-  // patchLastKnown): nao o apaga.
+  // Write that the service itself will correct in the "last known" (see
+  // patchLastKnown): does not delete it.
   keepLastKnown?: boolean;
-  // Avisar os outros separadores (false quando o aviso veio deles).
+  // Notify the other tabs (false when the notice came from them).
   broadcast?: boolean;
 }
 
@@ -271,8 +271,8 @@ function dropMatching(match: (key: string) => boolean, keepKnown: boolean): void
 }
 
 /**
- * Apaga as entradas cujas chaves passam no filtro (todas sem filtro) e
- * solta os pedidos em voo delas.
+ * Deletes the entries whose keys pass the filter (all without filter) and
+ * releases their in-flight requests.
  */
 export function invalidateQueries(match: (key: string) => boolean = () => true, options: InvalidateOptions = {}): void {
   dropMatching(match, options.keepLastKnown ?? false);
@@ -280,8 +280,8 @@ export function invalidateQueries(match: (key: string) => boolean = () => true, 
 }
 
 /**
- * Marca o inicio de uma escrita que invalida a cache. Chamar a funcao
- * devolvida quando ela acaba (com sucesso ou erro), antes de invalidar.
+ * Marks the start of a write that invalidates the cache. Call the returned
+ * function when it ends (success or error), before invalidating.
  */
 export function trackWrite(): () => void {
   pendingWrites += 1;
@@ -303,16 +303,16 @@ function dropEverything(): void {
   forgetInFlightGets();
 }
 
-/** Apaga tudo (logout, sessao terminada, troca de utilizador). */
+/** Deletes everything (logout, session ended, user switch). */
 export function clearQueryCache(options: { broadcast?: boolean } = {}): void {
   dropEverything();
   if (options.broadcast ?? true) broadcast('clear');
 }
 
 /**
- * Dono dos dados guardados (id do utilizador desta tab). Mudar de um
- * utilizador para outro, ou para nenhum, limpa a cache. De nenhum para um
- * utilizador nao limpa: o que se pediu antes do perfil chegar ja e dele.
+ * Owner of the stored data (id of this tab's user). Changing from one
+ * user to another, or to none, clears the cache. From none to a
+ * user does not clear: what was requested before the profile arrived is already theirs.
  */
 export function setQueryCacheOwner(userId: string | null): void {
   if (owner !== null && owner !== userId) clearQueryCache({ broadcast: false });
@@ -320,9 +320,9 @@ export function setQueryCacheOwner(userId: string | null): void {
 }
 
 /**
- * Recebe (uma copia) do valor novo sempre que uma revalidacao em segundo plano
- * de `key` traz dados diferentes. Um pedido solto por uma escrita ou um clear
- * nunca chega aqui. Devolve o cancelamento.
+ * Receives (a copy of) the new value whenever a background revalidation
+ * of `key` brings different data. A request released by a write or a clear
+ * never gets here. Returns the unsubscribe.
  */
 export function subscribeToRevalidated<T>(key: string, listener: (value: T) => void): () => void {
   const listeners = revalidationListeners.get(key) ?? new Set();
@@ -336,9 +336,9 @@ export function subscribeToRevalidated<T>(key: string, listener: (value: T) => v
 }
 
 /**
- * Ultimo valor conhecido de `key` (mesmo depois de invalidado por uma
- * escrita que o servico corrigiu), se nao for mais velho que maxAgeMs.
- * Serve so para contas aproximadas sem ir a rede (conquistas, F-18).
+ * Last known value of `key` (even after being invalidated by a
+ * write the service corrected), if not older than maxAgeMs.
+ * Only serves for approximate counts without going to the network (achievements, F-18).
  */
 export function peekLastKnown<T>(key: string, maxAgeMs: number, clone: (value: T) => T): T | undefined {
   const known = lastKnown.get(key);
@@ -346,19 +346,19 @@ export function peekLastKnown<T>(key: string, maxAgeMs: number, clone: (value: T
   return clone(known.value as T);
 }
 
-/** Aplica uma correcao ao ultimo valor conhecido (copia nova, nao muta). */
+/** Applies a correction to the last known value (new copy, no mutation). */
 export function patchLastKnown<T>(key: string, patch: (value: T) => T): void {
   const known = lastKnown.get(key);
   if (!known) return;
   lastKnown.set(key, { value: patch(known.value as T), fetchedAt: known.fetchedAt });
 }
 
-/** Esquece o ultimo valor conhecido (correcao impossivel de aplicar). */
+/** Forgets the last known value (correction impossible to apply). */
 export function forgetLastKnown(key: string): void {
   lastKnown.delete(key);
 }
 
-// So para testes: estado inicial, sem canal.
+// Tests only: initial state, no channel.
 export function resetQueryCacheForTests(): void {
   dropEverything();
   revalidationListeners.clear();
@@ -368,7 +368,7 @@ export function resetQueryCacheForTests(): void {
   channel = undefined;
 }
 
-// So para testes: simula uma mensagem de outro separador.
+// Tests only: simulates a message from another tab.
 export function receiveBroadcastForTests(message: BroadcastMessage): void {
   applyRemote(message);
 }

@@ -22,9 +22,9 @@ import { useI18n } from '../i18n/useI18n';
 
 type LoadState = 'loading' | 'ready' | 'not_found' | 'error';
 
-// Quem abre um link de amizade ve logo de quem e e se quer ser amigo. Com
-// o link assinado (partilhado ha menos de 7 dias) aceitar torna-vos amigos
-// sem mais nada; sem assinatura vai um pedido, como com o codigo.
+// Whoever opens a friend link sees right away who it is from and whether to be friends. With
+// the signed link (shared less than 7 days ago) accepting makes you friends
+// with nothing else needed; without a signature a request is sent, as with the code.
 export default function FriendLink() {
   const { t } = useI18n();
   useDocumentTitle(t('friendLink.docTitle'));

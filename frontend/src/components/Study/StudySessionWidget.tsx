@@ -23,11 +23,11 @@ import ToggleRow from '../UI/ToggleRow';
 import { isWakeLockSupported, useKeepScreenOnPref, useWakeLock } from '../../hooks/useWakeLock';
 import { formatTaskDue, hasFirmDate } from '../../lib/taskReadiness';
 
-// Data curta para o rótulo da task no dropdown (ex: "20 Set") - timeZone
-// UTC de propósito: Task.date vem do backend como meia-noite UTC do dia
-// pretendido (mesma convenção do resto da app), formatar sem UTC
-// explícito reintroduzia o mesmo bug de "um dia a menos" que já
-// apanhámos no horário (ver comentário grande em useSchedule.ts).
+// Short date for the task label in the dropdown (e.g. "20 Set"). timeZone
+// UTC on purpose: Task.date comes from the backend as UTC midnight of the intended
+// day (same convention as the rest of the app), formatting without explicit
+// UTC would reintroduce the same "one day off" bug we already
+// caught in the schedule (see the big comment in useSchedule.ts).
 function formatTaskDate(iso: string, lang: string): string {
   return new Date(iso).toLocaleDateString(lang, {
     day: 'numeric',
@@ -47,7 +47,7 @@ export default function StudySessionWidget() {
     error,
     start,
   } = useStudySession();
-  // O tempo vem do <SessionClock>: este formulario nao renderiza 1x/s.
+  // The time comes from <SessionClock>: this form does not render 1x/s.
   const { timerPlan } = useActiveStudySession();
   const { keepScreenOn, setKeepScreenOn } = useKeepScreenOnPref();
   useWakeLock(keepScreenOn && Boolean(activeSession));
@@ -69,8 +69,8 @@ export default function StudySessionWidget() {
   }
 
   const handleStart = async () => {
-    // O aviso de fim de bloco pode vir com a tab em segundo plano: pede-se
-    // a permissao agora, dentro do clique, que e quando o browser deixa.
+    // The end of block warning may come with the tab in the background: permission
+    // is requested now, inside the click, which is when the browser allows it.
     if (plan) void requestNotifyPermission();
     const started = await start(
       {
@@ -88,11 +88,11 @@ export default function StudySessionWidget() {
 
   const taskById = new Map(tasks.map((t) => [t.id, t]));
 
-  // Selecionar uma task preenche automaticamente a cadeira dela - ver
-  // pedido do Rodrigo. Selecionar uma cadeira filtra a lista de tasks
-  // (abaixo) a essa cadeira; se a task já escolhida não for dessa
-  // cadeira, deixa de fazer sentido continuar selecionada, por isso
-  // limpa-se.
+  // Selecting a task automatically fills in its course. See
+  // Rodrigo's request. Selecting a course filters the task list
+  // (below) to that course; if the already chosen task is not from that
+  // course, keeping it selected no longer makes sense, so
+  // it is cleared.
   const handleTaskChange = (id: string) => {
     setTaskId(id);
     const task = taskById.get(id);
@@ -110,11 +110,11 @@ export default function StudySessionWidget() {
   const visibleTasks = areaId ? tasks.filter((t) => t.areaId === areaId) : tasks;
 
   const areaNameById = new Map(areas.map((a) => [a.id, a.name]));
-  // Agrupado por cadeira (Area) - task.date NÃO tem de ser hoje: estudar
-  // com antecedência para uma prova é o caso normal, o dropdown já não
-  // se limita ao "Today's Plan". Sem agrupar quando já há uma cadeira
-  // selecionada (visibleTasks já é só dessa cadeira - um único optgroup
-  // seria ruído).
+  // Grouped by course (Area). task.date does NOT have to be today: studying
+  // ahead for a test is the normal case, the dropdown is no longer
+  // limited to "Today's Plan". No grouping when a course is already
+  // selected (visibleTasks is already only from that course, a single optgroup
+  // would be noise).
   const tasksByArea = new Map<string, typeof tasks>();
   const noAreaLabel = t('ui.noSubject');
   for (const task of visibleTasks) {
@@ -209,8 +209,8 @@ export default function StudySessionWidget() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {/* Task e cadeira lado a lado a partir de sm: o formulario era o
-              cartao mais alto da coluna so por empilhar dois selects. */}
+          {/* Task and course side by side from sm up: the form was the
+              tallest card in the column just by stacking two selects. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label={t('ui.taskOptional')} htmlFor="session-task">
               <Select

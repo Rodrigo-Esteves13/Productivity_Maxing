@@ -1,4 +1,4 @@
-// Calculos puros do inicio de um quiz.
+// Pure calculations of a quiz start screen.
 import { generatedShare, makeGenerated } from './quizPlay';
 import { GENERATOR_KINDS, type GeneratorKind } from './quizGenerators';
 import type { Quiz, QuizQuestion } from './quizFormat';
@@ -8,12 +8,12 @@ import { foldText } from './textSearch';
 export const toggleItem = <T>(list: T[], value: T): T[] =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
-// Liga ou desliga um gerador, mantendo a ordem do catalogo.
+// Turns a generator on or off, keeping the catalog order.
 export function toggleGeneratorKind(enabled: GeneratorKind[], kind: GeneratorKind): GeneratorKind[] {
   return GENERATOR_KINDS.filter((k) => (k === kind ? !enabled.includes(k) : enabled.includes(k)));
 }
 
-// Respostas ja dadas na tentativa a meio.
+// Answers already given in the attempt in progress.
 export function countAnswered(questions: QuizQuestion[], session: QuizSession | null): number {
   if (!session) return 0;
   const byId = new Map(questions.map((q) => [q.id, q]));
@@ -23,7 +23,7 @@ export function countAnswered(questions: QuizQuestion[], session: QuizSession | 
   }).length;
 }
 
-// Banco de perguntas: topicos escolhidos e texto no enunciado ou nas opcoes.
+// Question bank: chosen topics and text in the statement or in the options.
 export function filterBank(questions: Quiz['questions'], topics: string[], search: string): QuizQuestion[] {
   const needle = foldText(search.trim());
   return questions.filter(
@@ -31,8 +31,8 @@ export function filterBank(questions: Quiz['questions'], topics: string[], searc
   );
 }
 
-// Junta ~25% de perguntas geradas a uma escolha do banco. Sem geradores
-// (lista vazia) a escolha fica como esta.
+// Adds ~25% generated questions to a selection from the bank. Without
+// generators (empty list) the selection stays as it is.
 export function mixWithGenerated(
   size: number,
   pick: (n: number) => QuizQuestion[],

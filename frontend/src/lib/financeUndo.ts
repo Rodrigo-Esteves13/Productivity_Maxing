@@ -11,14 +11,14 @@ import {
   type FinanceOwedPaymentUndoResult,
 } from '../api/financeService';
 
-// Desfazer um pagamento parcial: que mensagem (chave i18n) mostrar. Puro.
+// Undo a partial payment: which message (i18n key) to show. Pure.
 
 const statusOf = (err: unknown): number | undefined => {
   const status = (err as { response?: { status?: unknown } } | null)?.response?.status;
   return typeof status === 'number' ? status : undefined;
 };
 
-/** Erro do DELETE: 404 ja desfeito, 409 divida ja recebida, 429 limite. */
+/** DELETE error: 404 already undone, 409 debt already received, 429 limit. */
 export function undoErrorKey(err: unknown): string {
   switch (statusOf(err)) {
     case HTTP_NOT_FOUND:
@@ -32,10 +32,10 @@ export function undoErrorKey(err: unknown): string {
   }
 }
 
-/** true quando o pedido ja nao existe (outro separador desfez): recarregar. */
+/** true when the request no longer exists (another tab undid it): reload. */
 export const isUndoGone = (err: unknown): boolean => statusOf(err) === HTTP_NOT_FOUND;
 
-/** Mensagem de sucesso: avisa quando a entrada ou a divida nao foram encontradas. */
+/** Success message: warns when the entry or the debt was not found. */
 export function undoResultKey(result: FinanceOwedPaymentUndoResult): string {
   if (!result.incomeEntryRemoved && !result.debtRestored) return 'financeUndo.doneOnlyPayment';
   if (!result.incomeEntryRemoved) return 'financeUndo.doneNoIncome';
@@ -43,12 +43,12 @@ export function undoResultKey(result: FinanceOwedPaymentUndoResult): string {
   return 'financeUndo.done';
 }
 
-// Dados para recriar uma conta apagada.
+// Data to recreate a deleted account.
 export function accountToInput(account: FinanceAccount): FinanceAccountInput {
   return { name: account.name, type: account.type, balanceCents: account.balanceCents, currency: account.currency };
 }
 
-// Dados para recriar uma meta apagada.
+// Data to recreate a deleted goal.
 export function goalToInput(goal: FinanceGoal): FinanceGoalInput {
   return {
     kind: goal.kind,
@@ -60,8 +60,8 @@ export function goalToInput(goal: FinanceGoal): FinanceGoalInput {
   };
 }
 
-// Dados para recriar um investimento apagado, com o custo total (dele sai o
-// custo medio). Um preco sem moeda foi escrito a mao e tambem volta.
+// Data to recreate a deleted investment, with the total cost (the average
+// cost comes from it). A price without currency was typed by hand and also comes back.
 export function holdingToInput(holding: FinanceHolding): FinanceHoldingInput {
   const manualPrice = holding.priceCurrency === null ? holding.lastPriceCents : null;
   return {

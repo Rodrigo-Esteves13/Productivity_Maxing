@@ -46,11 +46,11 @@ import {
 export class ScheduleController {
   constructor(private readonly scheduleService: ScheduleService) {}
 
-  // O .ics é parseado no cliente (ver utils/parseIcsSchedule.ts no
-  // frontend) - o backend só recebe linhas já estruturadas, mesmo padrão
-  // do POST /tasks/import. Throttle mais apertado que o default porque
-  // isto pode disparar até ~1000 upserts de uma vez (ver
-  // ImportScheduleDto), o mesmo cuidado que já existe no import de tasks.
+  // The .ics is parsed on the client (see utils/parseIcsSchedule.ts in the
+  // frontend). The backend only receives structured rows, same pattern
+  // as POST /tasks/import. Tighter throttle than the default because
+  // this can trigger up to ~1000 upserts at once (see
+  // ImportScheduleDto), the same care already present in the task import.
   @Post('import')
   @Throttle(perMinute(SCHEDULE_IMPORT_PER_MINUTE))
   @ApiOperation({
@@ -74,7 +74,7 @@ export class ScheduleController {
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: DateRangeQueryDto,
   ) {
-    // A grelha mostra tambem as aulas desmarcadas (riscadas).
+    // The grid also shows cancelled classes (struck through).
     return this.scheduleService.findRange(
       user.id,
       parseDateKey(query.from),
@@ -83,8 +83,8 @@ export class ScheduleController {
     );
   }
 
-  // Literal antes de qualquer rota com :id (mesma regra do resto da app).
-  // `to` é cortado em hoje (no service): aulas futuras ainda não têm presença.
+  // Literal before any route with :id (same rule as the rest of the app).
+  // `to` is capped at today (in the service): future classes have no attendance yet.
   @Get('attendance')
   @ApiOperation({
     summary:
@@ -103,8 +103,8 @@ export class ScheduleController {
     );
   }
 
-  // Literal antes de qualquer rota com :id. Mesmo corte em hoje que
-  // /attendance: aulas futuras ainda nao foram dadas.
+  // Literal before any route with :id. Same cap at today as
+  // /attendance: future classes have not been held yet.
   @Get('study-vs-class')
   @ApiOperation({
     summary:
@@ -123,8 +123,8 @@ export class ScheduleController {
     );
   }
 
-  // Literal antes de qualquer rota com :id. `to` e cortado em hoje (Lisboa)
-  // no service.
+  // Literal before any route with :id. `to` is capped at today (Lisbon)
+  // in the service.
   @Get('ects-workload')
   @ApiOperation({
     summary:
@@ -168,7 +168,7 @@ export class ScheduleController {
     return this.scheduleService.setCancelled(user.id, id, dto.cancelled);
   }
 
-  // Literal antes das rotas com :id.
+  // Literal before the routes with :id.
   @Post('class')
   @Throttle(perMinute(SCHEDULE_CLASS_WRITES_PER_MINUTE))
   @ApiOperation({ summary: 'Creates one class by hand (no .ics needed).' })
@@ -200,9 +200,9 @@ export class ScheduleController {
     return this.scheduleService.deleteClass(user.id, id);
   }
 
-  // Sem `from`/`to` apaga TODO o horário importado; com os dois só esse
-  // intervalo. Recomeçar de zero é o caso principal (importaste o .ics
-  // errado) - ver botão "Delete imported classes" no ImportScheduleModal.
+  // Without `from`/`to` deletes the ENTIRE imported timetable; with both only that
+  // range. Starting from scratch is the main case (you imported the wrong
+  // .ics), see the "Delete imported classes" button in ImportScheduleModal.
   @Delete()
   @ApiOperation({
     summary:
@@ -234,10 +234,10 @@ export class ScheduleController {
     });
   }
 
-  // Rate-limitado à parte (bem mais apertado que o default de 100/min):
-  // cada pedido bate na Google Distance Matrix API, que é paga acima de
-  // uma quota gratuita - nada aqui devia permitir um utilizador esgotar
-  // essa quota sozinho por engano (ex: duplo-clique).
+  // Rate limited separately (much tighter than the 100/min default):
+  // each request hits the Google Distance Matrix API, which is paid above
+  // a free quota. Nothing here should let a user exhaust
+  // that quota alone by mistake (e.g. double click).
   @Post('commute/estimate')
   @Throttle(perMinute(SCHEDULE_COMMUTE_PER_MINUTE))
   @ApiOperation({

@@ -1,13 +1,13 @@
 export const MAX_PACK_ITEMS = 50;
 export const MAX_PACK_NAME_LENGTH = 80;
-// Igual ao limite do titulo de uma task (CreateTaskDto).
+// Same as the title limit of a task (CreateTaskDto).
 export const MAX_PACK_ITEM_TITLE_LENGTH = 200;
 export const MAX_PACKS_PER_USER = 20;
-// Pedidos de atualizacao pendentes devolvidos de uma vez (cada task tem no
-// maximo um, por isso isto e "ate N tasks importadas com alteracoes").
+// Pending update requests returned at once (each task has at
+// most one, so this is "up to N imported tasks with changes").
 export const PACK_UPDATES_PAGE_SIZE = 100;
 
-// Limites de pedidos por minuto (por rota).
+// Per-minute request limits (per route).
 export const PACK_WRITES_PER_MINUTE = 10;
 export const PACK_ITEM_WRITES_PER_MINUTE = 30;
 export const PACK_UPDATE_DECISIONS_PER_MINUTE = 30;

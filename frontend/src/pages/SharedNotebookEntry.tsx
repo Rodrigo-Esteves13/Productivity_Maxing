@@ -7,9 +7,9 @@ import SharedNotebookEntryView from '../components/Notebook/shared/SharedNoteboo
 import { useSharedNotebookEntry } from '../hooks/useSharedNotebookEntry';
 import { useI18n } from '../i18n/useI18n';
 
-// Usa o mesmo PageLayout (header + footer) das restantes páginas, para quem
-// abre um link partilhado - mesmo sem conta - ver a app inteira à volta e
-// não um ecrã solto. É a única página pensada para alguém sem conta.
+// Uses the same PageLayout (header + footer) as the other pages, so whoever
+// opens a shared link (even without an account) sees the whole app around it and
+// not a bare screen. It is the only page designed for someone without an account.
 export default function SharedNotebookEntry() {
   const { t } = useI18n();
   const {

@@ -11,9 +11,9 @@ interface DailyLimitControlProps {
   onCommit: (minutes: number) => void;
 }
 
-// Salvaguarda de 30 em 30 minutos. Só grava quando o utilizador larga o
-// controlo, para não disparar um pedido (e um recálculo do plano) a
-// cada passo do slider.
+// Safeguard in 30 minute steps. Only saves when the user releases the
+// control, so as not to fire a request (and a plan recalculation) on
+// every slider step.
 export default function DailyLimitControl({ value, onCommit }: DailyLimitControlProps) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);

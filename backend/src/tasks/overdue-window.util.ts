@@ -1,25 +1,25 @@
-// Janela do "overdue check-in" (a pergunta "isto já está feito?"). Fica
-// fora do TasksService para se poder testar sem base de dados.
+// Window of the "overdue check-in" (the "is this done already?" question). It lives
+// outside TasksService so it can be tested without a database.
 
-// Dias INTEIROS que uma task tem de estar fora de prazo antes de a app
-// perguntar. Com 0 perguntava logo no dia seguinte; com 1 (default) uma
-// frequência de ontem só gera a pergunta amanhã. Existe porque avaliações
-// (testes, exames) raramente são marcadas como feitas no próprio dia.
+// WHOLE days a task has to be past its deadline before the app
+// asks. With 0 it would ask the very next day; with 1 (default) a
+// midterm from yesterday only triggers the question tomorrow. It exists because assessments
+// (tests, exams) are rarely marked as done on the same day.
 import { MS_PER_DAY } from '../common/time.constants';
 
 export const OVERDUE_CHECKIN_GRACE_DAYS = 1;
 
 export interface OverdueWindow {
-  /** Meia-noite UTC de hoje: só se volta a perguntar se a última pergunta for anterior. */
+  /** UTC midnight of today: only asks again if the last question is earlier than this. */
   startOfToday: Date;
-  /** Só tasks com prazo ANTERIOR a isto entram na pergunta. */
+  /** Only tasks with a deadline BEFORE this enter the question. */
   overdueCutoff: Date;
 }
 
 /**
- * Dia em UTC, igual ao resto da app (o "dia" de uma task é a meia-noite UTC
- * dessa data, ver date-key.util.ts). Comparar com "agora" fazia uma task de
- * HOJE (meia-noite UTC já passada) aparecer logo de manhã como atrasada.
+ * Day in UTC, like the rest of the app (the "day" of a task is the UTC midnight
+ * of that date, see date-key.util.ts). Comparing with "now" made a task of
+ * TODAY (UTC midnight already past) show up as overdue first thing in the morning.
  */
 export function computeOverdueWindow(
   now: Date,
@@ -34,10 +34,10 @@ export function computeOverdueWindow(
 }
 
 /**
- * Valor de lastOverdueCheckAt depois de a pergunta ser respondida.
- * Sem adiamento (ou 1 dia) = agora, e a pergunta volta amanhã. Adiar N dias
- * grava uma marca no futuro (agora + N-1 dias): a query só inclui tasks cuja
- * marca seja anterior ao início de hoje, por isso fica escondida até lá.
+ * Value of lastOverdueCheckAt after the question is answered.
+ * Without snooze (or 1 day) = now, and the question comes back tomorrow. Snoozing N days
+ * stores a mark in the future (now + N-1 days): the query only includes tasks whose
+ * mark is before the start of today, so it stays hidden until then.
  */
 export function computeCheckedAt(now: Date, snoozeDays: number): Date {
   if (snoozeDays <= 1) return now;

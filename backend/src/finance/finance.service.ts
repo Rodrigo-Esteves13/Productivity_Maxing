@@ -105,8 +105,8 @@ import { isUniqueViolation } from '../common/prisma-errors';
 import { FINANCE_MONTH_PATTERN } from './finance.constants';
 
 /**
- * Chave de duplicado da importacao: mesmo dia, tipo, categoria, valor e nota
- * (nota vazia = sem nota). JSON evita colisoes com separadores na nota.
+ * Import duplicate key: same day, type, category, value and note
+ * (empty note = no note). JSON avoids collisions with separators in the note.
  */
 export function importDedupeKey(row: {
   date: Date;
@@ -125,8 +125,8 @@ export function importDedupeKey(row: {
 }
 
 /**
- * Chave de idempotencia do header ou do body (uuid). As duas tem de bater
- * quando vem as duas.
+ * Idempotency key from the header or the body (uuid). The two must match
+ * when both are sent.
  */
 export function resolveRequestKey(
   header: string | undefined,
@@ -144,9 +144,9 @@ export function resolveRequestKey(
 }
 
 /**
- * YYYY-MM-DD validado a serio. O DTO so ve o formato: "2026-13-01" dava
- * Invalid Date (500 na escrita, e NaN saltava o teto de dias da analitica)
- * e "2026-02-31" passava a 3 de marco sem aviso.
+ * Properly validated YYYY-MM-DD. The DTO only checks the format: "2026-13-01"
+ * gave Invalid Date (500 on write, and NaN bypassed the analytics day cap)
+ * and "2026-02-31" became March 3 without warning.
  */
 export function parseDay(key: string, field: string): Date {
   if (!isRealDateKey(key)) {
@@ -180,7 +180,7 @@ type HoldingRow = FinanceHolding & {
   account: { type: FinanceAccountType } | null;
 };
 
-/** [inicio do mes, inicio do mes seguinte) em meia-noite UTC. */
+/** [start of month, start of next month) at midnight UTC. */
 export function monthBounds(month: string): { start: Date; end: Date } {
   const match = FINANCE_MONTH_PATTERN.exec(month);
   if (!match) {
@@ -194,7 +194,7 @@ export function monthBounds(month: string): { start: Date; end: Date } {
   };
 }
 
-/** Somas de um mes. Despesas de LEISURE contam tambem para o lazer. */
+/** Sums of a month. LEISURE expenses also count toward leisure. */
 export function summarize(
   entries: Pick<FinanceEntry, 'kind' | 'amountCents' | 'category'>[],
 ) {
@@ -218,7 +218,7 @@ export function summarize(
   };
 }
 
-/** Entradas com pelo menos uma ocorrencia possivel em [start, end). */
+/** Entries with at least one possible occurrence in [start, end). */
 export function overlappingEntriesWhere(
   userId: string | Prisma.StringFilter,
   start: Date,
@@ -232,8 +232,8 @@ export function overlappingEntriesWhere(
       {
         AND: [
           { OR: [{ recurring: true }, { frequency: { not: null } }] },
-          // Com paidInArrearsMonths o dinheiro chega ate N meses depois do
-          // endDate (ancora); scheduleInRange corta o resto.
+          // With paidInArrearsMonths the money arrives up to N months after
+          // endDate (anchor); scheduleInRange cuts the rest.
           {
             OR: [
               { endDate: null },
@@ -250,7 +250,7 @@ export function overlappingEntriesWhere(
   };
 }
 
-/** Holding com as contas (valor, ganho, fracao de unidade) e o balde. */
+/** Holding with the calculations (value, gain, unit fraction) and the bucket. */
 export function holdingView(h: HoldingRow) {
   const { account, quantity: _quantity, ...rest } = h;
   void _quantity;
@@ -263,9 +263,9 @@ export function holdingView(h: HoldingRow) {
 export type HoldingView = ReturnType<typeof holdingView>;
 
 /**
- * Saldos por balde. Regra: contas e posicoes noutra moeda nao entram no
- * total (nao ha cambio); ficam em otherCurrencies. O saldo legado que ainda
- * nao passou para uma conta e o balde UNASSIGNED.
+ * Balances per bucket. Rule: accounts and holdings in another currency are not
+ * included in the total (there is no exchange); they go to otherCurrencies. The
+ * legacy balance that has not yet moved to an account is the UNASSIGNED bucket.
  */
 export function computeBalances(
   currency: string,
@@ -330,9 +330,9 @@ const NO_RULE: RuleInput = {
 };
 
 /**
- * Junta o que veio no pedido com o que ja existe e valida a combinacao.
- * Campos que deixam de fazer sentido (payDayRule numa regra semanal) sao
- * limpos; so da erro quando o proprio pedido manda uma combinacao invalida.
+ * Merges what came in the request with what already exists and validates the
+ * combination. Fields that stop making sense (payDayRule on a weekly rule) are
+ * cleared; it only errors when the request itself sends an invalid combination.
  */
 export function resolveRule(
   dto: UpdateFinanceEntryDto,
@@ -394,7 +394,7 @@ export function resolveRule(
       'withheldCents needs a repeating INCOME entry.',
     );
   }
-  // Valor do pedido, senao o que ja existe, senao o de omissao.
+  // Request value, otherwise the existing one, otherwise the default.
   const keep = <K extends keyof IncomeRuleInput>(
     key: K,
     fallback: IncomeRuleInput[K],
@@ -404,8 +404,8 @@ export function resolveRule(
     !repeatingIncome || dto.withheldCents === null
       ? null
       : keep('withheldCents', null);
-  // Retido acima do valor criava dinheiro: a primeira paga 0 e a devolucao
-  // devolvia mais do que foi descontado.
+  // Withheld above the value would create money: the first pays 0 and the release
+  // would return more than was deducted.
   const amountCents = dto.amountCents ?? existing.amountCents;
   if (
     withheldCents !== null &&
@@ -427,7 +427,7 @@ export function resolveRule(
         ? keep('paidInArrearsMonths', 0)
         : 0,
     withheldCents,
-    // Mantido para leitores antigos: true sempre que ha repeticao.
+    // Kept for old readers: true whenever there is repetition.
     recurring: frequency !== null,
   };
 }
@@ -457,9 +457,9 @@ const OWED_KEYS = Object.keys(NOT_OWED).filter(
 ) as (keyof UpdateFinanceEntryDto)[];
 
 /**
- * Campos de "devem-me dinheiro". So INCOME de uma vez. Com juros o prazo e
- * obrigatorio. Ao receber (receivedAt), `date` passa a esse dia e a entrada
- * conta como uma entrada normal. Sem isOwed os campos sao limpos.
+ * "Money owed to me" fields. One-off INCOME only. With interest the due date is
+ * required. On receipt (receivedAt), `date` becomes that day and the entry
+ * counts as a normal entry. Without isOwed the fields are cleared.
  */
 export function resolveOwed(
   dto: UpdateFinanceEntryDto,
@@ -503,7 +503,7 @@ export function resolveOwed(
   if (hasInterest && !expectedDate) {
     throw new BadRequestException('expectedDate is required with interest.');
   }
-  // Ja recebido: `date` e o dia do pagamento, as datas antigas nao se comparam.
+  // Already received: `date` is the payment day, the old dates are not compared.
   const settled = receivedAt !== null && existing.receivedAt != null;
   if (!settled && expectedDate && expectedDate < rule.date) {
     throw new BadRequestException('expectedDate must not be before date.');
@@ -530,8 +530,8 @@ export function resolveOwed(
 }
 
 /**
- * Projecao + valor esperado (pesado pelo risco) das dividas com prazo ate
- * ao fim do mes projetado (inclui as ja atrasadas). Sem prazo nao entram.
+ * Projection + expected value (risk weighted) of the debts due by the end of
+ * the projected month (includes already late ones). Without a due date they are not included.
  */
 export function withOwed(
   projection: { untilDate: string; projectedBalanceCents: number },
@@ -550,7 +550,7 @@ export function withOwed(
   };
 }
 
-/** Linha do Prisma para o util (Decimal da taxa passa a number). */
+/** Prisma row for the util (rate Decimal becomes a number). */
 const owedInput = (
   e: FinanceEntry & { owedPayments?: OwedInput['payments'] },
 ): OwedInput => ({
@@ -561,9 +561,9 @@ const owedInput = (
 });
 
 /**
- * Dinheiro retido pelo empregador (withheldCents) que ja foi descontado
- * (primeira ocorrencia ate hoje) e ainda nao foi devolvido (sem endDate, ou
- * endDate depois de hoje). Nao conta no saldo.
+ * Money withheld by the employer (withheldCents) that has already been deducted
+ * (first occurrence up to today) and not yet returned (no endDate, or
+ * endDate after today). Does not count in the balance.
  */
 export function heldByEmployer(entries: EntryRow[], today: Date) {
   const items = entries.flatMap((e) => {
@@ -588,8 +588,8 @@ export function heldByEmployer(entries: EntryRow[], today: Date) {
 }
 
 /**
- * Planos dos objetivos, sempre em relacao a HOJE (nao ao mes pedido).
- * Historico = os GOAL_PLAN_HISTORY_MONTHS meses completos antes do atual.
+ * Goal plans, always relative to TODAY (not to the requested month).
+ * History = the GOAL_PLAN_HISTORY_MONTHS full months before the current one.
  */
 export function goalPlansOf(
   entries: EntryRow[],
@@ -618,10 +618,10 @@ export function goalPlansOf(
   return planGoals(goals, surplus, today);
 }
 
-// Financas pessoais: so regista e soma o que a pessoa escreve. Nao ha
-// ligacao a bancos nem recomendacoes. Regra das contas: o saldo de uma
-// conta e escrito a mao; as entradas so a etiquetam (accountId) e nunca
-// mexem no saldo, para nao contar duas vezes o que a pessoa ja atualizou.
+// Personal finance: only records and adds up what the person writes. There is no
+// bank connection or recommendations. Account rule: the balance of an
+// account is written by hand; entries only label it (accountId) and never
+// touch the balance, so as not to count twice what the person already updated.
 @Injectable()
 export class FinanceService {
   constructor(
@@ -636,8 +636,8 @@ export class FinanceService {
       Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1),
     );
     const historyStart = addUtcMonths(currentMonth, -GOAL_PLAN_HISTORY_MONTHS);
-    // Uma so query cobre o mes pedido, o resto do mes atual (projecao), o
-    // historico dos planos e as retencoes ainda por devolver.
+    // A single query covers the requested month, the rest of the current month
+    // (projection), the plan history and the withholdings still to be returned.
     const queryStart = [start, tomorrow, historyStart].reduce((a, b) =>
       b < a ? b : a,
     );
@@ -652,7 +652,7 @@ export class FinanceService {
         where: { userId },
         orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }],
       }),
-      // Dividas por receber: entram em `owed`, nunca nos totais nem no saldo.
+      // Debts to be received: go into `owed`, never into totals or balance.
       this.prisma.financeEntry.findMany({
         where: { userId, isOwed: true, receivedAt: null },
         orderBy: [{ expectedDate: 'asc' }, { createdAt: 'asc' }],
@@ -678,8 +678,8 @@ export class FinanceService {
         .filter((e) => inMonth.has(e.id))
         .map((e) => ({ ...e, frequency: resolveFrequency(e) })),
       occurrences,
-      // Inclui as ocorrencias futuras (projected) do mes, como antes as
-      // mensais contavam o mes inteiro.
+      // Includes the future (projected) occurrences of the month, as before the
+      // monthly ones counted the whole month.
       totals: summarize(occurrences),
       actualTotals: summarize(occurrences.filter((o) => !o.projected)),
       goals,
@@ -687,8 +687,8 @@ export class FinanceService {
       holdings: wallet.holdings,
       balances: wallet.balances,
       projection,
-      // Separado de projection: soma o valor esperado (pesado pelo risco)
-      // das dividas com prazo ate ao fim do mes projetado.
+      // Separate from projection: adds the expected value (risk weighted)
+      // of debts due by the end of the projected month.
       projectionWithOwed: withOwed(projection, owed.items),
       owed,
       heldByEmployer: heldByEmployer(entries, today),
@@ -800,8 +800,8 @@ export class FinanceService {
     };
   }
 
-  // Saldo previsto = saldo atual + ocorrencias depois de hoje ate ao fim do
-  // mes. As de hoje assumem-se ja refletidas no saldo escrito a mao.
+  // Projected balance = current balance + occurrences after today until the end of
+  // the month. Today's are assumed already reflected in the hand-written balance.
   private projection(
     balanceCents: number,
     remaining: FinanceOccurrence[],
@@ -817,7 +817,7 @@ export class FinanceService {
     };
   }
 
-  /** Definicoes, contas, posicoes e saldos por balde (migra o legado). */
+  /** Settings, accounts, holdings and balances per bucket (migrates the legacy). */
   private async loadWallet(userId: string) {
     const load = () =>
       Promise.all([
@@ -850,9 +850,9 @@ export class FinanceService {
     };
   }
 
-  // Passa o saldo antigo para uma conta BANK, uma so vez. O updateMany com
-  // o valor lido serve de trinco: num pedido concorrente devolve 0 linhas
-  // e nao cria uma segunda conta. Tudo numa transacao: nada se perde.
+  // Moves the old balance to a BANK account, only once. The updateMany with
+  // the value read acts as a latch: on a concurrent request it returns 0 rows
+  // and does not create a second account. All in a transaction: nothing is lost.
   private migrateLegacyBalance(userId: string, balanceCents: number) {
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.financeSettings.updateMany({
@@ -889,9 +889,9 @@ export class FinanceService {
   }
 
   /**
-   * Cria uma so vez por (userId, clientRequestId). Repetido dentro da janela
-   * devolve a linha ja criada (duplo clique, retry); fora da janela da 409.
-   * Dois pedidos ao mesmo tempo: o segundo bate no unique e le o primeiro.
+   * Creates only once per (userId, clientRequestId). Repeated within the window
+   * returns the already created row (double click, retry); outside it gives 409.
+   * Two requests at the same time: the second hits the unique and reads the first.
    */
   private async idempotent<T extends { createdAt: Date }>(
     key: string | undefined,
@@ -977,7 +977,7 @@ export class FinanceService {
     return this.prisma.financeEntry.findFirstOrThrow({ where: { id, userId } });
   }
 
-  // Regra de repeticao + campos de divida (receber muda `date`).
+  // Repetition rule + debt fields (receiving changes `date`).
   private ruleAndOwed(
     dto: UpdateFinanceEntryDto,
     existing: Parameters<typeof resolveRule>[1] & Partial<OwedFields>,
@@ -987,11 +987,11 @@ export class FinanceService {
   }
 
   /**
-   * Pagamento parcial de uma divida: desce o principal, cria a entrada INCOME
-   * do dia e regista o pagamento. Chegando a 0 a divida sai da lista.
-   * Idempotency-Key opcional: fica no clientRequestId da entrada INCOME
-   * criada (FinanceOwedPayment nao tem coluna propria); repetir a chave
-   * devolve o principal atual sem pagar outra vez.
+   * Partial payment of a debt: lowers the principal, creates the INCOME entry
+   * of the day and records the payment. Reaching 0 the debt leaves the list.
+   * Optional Idempotency-Key: stored in the clientRequestId of the created
+   * INCOME entry (FinanceOwedPayment has no column of its own); repeating the
+   * key returns the current principal without paying again.
    */
   async addOwedPayment(
     userId: string,
@@ -1018,7 +1018,7 @@ export class FinanceService {
     if (result.remainingCents !== undefined) {
       return { remainingCents: result.remainingCents };
     }
-    // Repeticao: o pagamento ja foi feito; devolve o que ainda falta.
+    // Repeat: the payment was already made; returns what is still left.
     const current = await this.prisma.financeEntry.findFirst({
       where: { id, userId, isOwed: true, receivedAt: null },
       select: { amountCents: true },
@@ -1027,10 +1027,10 @@ export class FinanceService {
   }
 
   /**
-   * Escrita condicional: so desce o principal se a divida ainda estiver
-   * igual ao que foi lido. Dois separadores ou um retry a pagar ao mesmo
-   * tempo: o segundo nao encontra a linha igual (count 0) e da 409, sem
-   * criar a segunda entrada INCOME.
+   * Conditional write: only lowers the principal if the debt is still
+   * the same as what was read. Two tabs or a retry paying at the same
+   * time: the second does not find the unchanged row (count 0) and gets 409,
+   * without creating the second INCOME entry.
    */
   private async payOwed(
     userId: string,
@@ -1061,8 +1061,8 @@ export class FinanceService {
         receivedAt: null,
         amountCents: owed.amountCents,
       };
-      // Ao saldar a divida e apagada e o SetNull tira o entryId aos
-      // pagamentos anteriores: guarda-os antes, para o desfazer os religar.
+      // On settlement the debt is deleted and SetNull removes the entryId from the
+      // previous payments: save them first, so the undo can relink them.
       const earlier =
         remainingCents > 0
           ? []
@@ -1080,7 +1080,7 @@ export class FinanceService {
       if (count === 0) {
         throw new ConflictException('This debt changed, reload and try again.');
       }
-      // Depois da escrita: ao saldar, a divida apagada liberta o lugar.
+      // After the write: on settlement, the deleted debt frees the slot.
       const entryCount = await tx.financeEntry.count({ where: { userId } });
       if (entryCount >= MAX_FINANCE_ENTRIES_PER_USER) {
         throw new BadRequestException(
@@ -1121,9 +1121,9 @@ export class FinanceService {
   }
 
   /**
-   * Exportacao completa (CSV no frontend): todas as entradas (teto igual ao
-   * limite por utilizador), pagamentos recebidos e nomes das contas. Pede
-   * uma linha a mais para saber se cortou (truncated).
+   * Full export (CSV on the frontend): all entries (cap equal to the
+   * per user limit), received payments and account names. Asks for one
+   * extra row to know whether it was cut (truncated).
    */
   async exportAll(userId: string) {
     const [settings, accounts, entries, payments] = await Promise.all([
@@ -1202,14 +1202,15 @@ export class FinanceService {
   }
 
   /**
-   * Importacao CSV (o formato do export). Nunca confia no dedupe do cliente:
-   * numa so transacao salta duplicados exatos das entradas que ja existem
-   * (contados como multiconjunto: duas linhas iguais no ficheiro contra uma
-   * na base importam uma) e corta no teto de entradas. A conta vem pelo nome
-   * (sem maiusculas) e so liga a contas da propria pessoa; senao fica sem.
-   * Idempotency-Key fica no clientRequestId da primeira linha criada; a
-   * repeticao devolve quantas linhas esse lote criou (todas com o mesmo
-   * createdAt: o now() do Postgres e o do inicio da transacao).
+   * CSV import (the export format). Never trusts the client dedupe:
+   * in a single transaction it skips exact duplicates of existing entries
+   * (counted as a multiset: two identical rows in the file against one
+   * in the database import one) and cuts at the entry cap. The account comes by
+   * name (case-insensitive) and only links to the person's own accounts;
+   * otherwise it is left without one. Idempotency-Key is stored in the
+   * clientRequestId of the first created row; a repeat returns how many rows
+   * that batch created (all with the same createdAt: the Postgres now() is that
+   * of the transaction start).
    */
   async importEntries(
     userId: string,
@@ -1217,7 +1218,7 @@ export class FinanceService {
     headerKey?: string,
   ): Promise<FinanceImportResult> {
     const { rows } = dto;
-    // Datas validadas antes de abrir a transacao (2026-02-31 = 400).
+    // Dates validated before opening the transaction (2026-02-31 = 400).
     const dates = rows.map((row) => parseDay(row.date, 'date'));
     const result = await this.idempotent<{
       createdAt: Date;
@@ -1266,7 +1267,7 @@ export class FinanceService {
           note: true,
         },
       });
-      // Nome repetido (sem maiusculas): ganha a conta mais antiga.
+      // Repeated name (case-insensitive): the oldest account wins.
       const accountIds = new Map<string, string>();
       for (const a of accounts) {
         const name = a.name.trim().toLowerCase();
@@ -1309,7 +1310,7 @@ export class FinanceService {
     });
   }
 
-  /** Ultimos pagamentos recebidos, incluindo os de dividas ja saldadas. */
+  /** Last payments received, including those of already settled debts. */
   async listOwedPayments(userId: string) {
     const rows = await this.prisma.financeOwedPayment.findMany({
       where: { userId },
@@ -1326,14 +1327,14 @@ export class FinanceService {
   }
 
   /**
-   * Desfaz um pagamento parcial lancado por engano. Numa so transacao e
-   * sempre com userId: apaga o pagamento, apaga a entrada INCOME que ele
-   * criou (pela ligacao incomeEntryId; pagamentos antigos sem ligacao NAO
-   * procuram por valor/data, nao ha correspondencia exata garantida) e
-   * devolve o valor ao principal. Se foi o pagamento que saldou a divida
-   * (divida apagada), repoe-a a partir da copia settledDebt e religa os
-   * pagamentos anteriores. Pagamento de outra pessoa ou ja desfeito: 404
-   * sem efeitos. Divida entretanto marcada como recebida: 409 (rollback).
+   * Undoes a partial payment recorded by mistake. In a single transaction and
+   * always with userId: deletes the payment, deletes the INCOME entry it
+   * created (via the incomeEntryId link; old payments without a link do NOT
+   * search by amount/date, no exact match is guaranteed) and
+   * returns the amount to the principal. If it was the payment that settled the debt
+   * (debt deleted), restores it from the settledDebt copy and relinks the
+   * previous payments. Payment of another person or already undone: 404
+   * with no effects. Debt meanwhile marked as received: 409 (rollback).
    */
   async undoOwedPayment(
     userId: string,
@@ -1350,7 +1351,7 @@ export class FinanceService {
         },
       });
       if (!payment) throw new NotFoundException('Payment not found.');
-      // Condicional: um segundo pedido em simultaneo nao apaga nada (404).
+      // Conditional: a second concurrent request deletes nothing (404).
       const { count } = await tx.financeOwedPayment.deleteMany({
         where: { id: paymentId, userId },
       });
@@ -1389,7 +1390,7 @@ export class FinanceService {
         };
       }
 
-      // Sem divida ligada: saldada por este pagamento (com copia) ou apagada.
+      // No linked debt: settled by this payment (with copy) or deleted.
       const snapshot = parseSettledDebtSnapshot(payment.settledDebt);
       if (!snapshot) {
         return {
@@ -1489,8 +1490,8 @@ export class FinanceService {
     });
   }
 
-  // Entradas e posicoes ligadas ficam sem conta (onDelete: SetNull).
-  // Devolve o que estava ligado, para o Anular poder religar.
+  // Linked entries and holdings are left without an account (onDelete: SetNull).
+  // Returns what was linked, so that Undo can relink it.
   async removeAccount(
     userId: string,
     id: string,
@@ -1569,7 +1570,7 @@ export class FinanceService {
         accountId: dto.accountId ?? null,
         quantity,
         lastPriceCents: price,
-        // Preco escrito a mao = moeda das definicoes (null).
+        // Price typed by hand = currency from settings (null).
         priceCurrency: dto.priceCents ? null : (quote?.currency ?? null),
         priceUpdatedAt:
           price === null ? null : (quote?.fetchedAt ?? new Date()),
@@ -1606,8 +1607,8 @@ export class FinanceService {
           priceCurrency: null,
           priceUpdatedAt: new Date(),
         }),
-        // Igual ao create: sem costBasisCents, o novo valor investido passa a
-        // ser o custo (senao o ganho comparava com o custo antigo).
+        // Same as create: without costBasisCents, the new invested value becomes
+        // the cost (otherwise the gain compared against the old cost).
         ...(dto.costBasisCents !== undefined
           ? { costBasisCents: dto.costBasisCents }
           : dto.investedCents !== undefined && {
@@ -1635,7 +1636,7 @@ export class FinanceService {
     return { ...result, holdings: rows.map(holdingView) };
   }
 
-  // Quantidade escrita ou investedCents / preco. Sempre > 0.
+  // Typed quantity or investedCents / price. Always > 0.
   private quantityOf(
     dto: { quantity?: string; investedCents?: number },
     priceCents: number | null,

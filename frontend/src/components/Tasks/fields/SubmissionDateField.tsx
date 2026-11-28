@@ -4,8 +4,8 @@ import { lisbonTodayKey, toDateKey } from '../../../lib/dateKey';
 
 const DEFAULT_LEAD_DAYS = 2;
 
-// Sugestao ao ligar: entregar 2 dias antes, mas nunca num dia ja passado
-// (nem depois da apresentacao, se ela for hoje ou ja tiver passado).
+// Suggestion when turning it on: submit 2 days before, but never on a
+// past day (nor after the presentation, if it is today or already past).
 function suggestedHandIn(presentationDay: string): string {
   if (!presentationDay) return '';
   const lead = new Date(`${presentationDay}T00:00:00.000Z`);
@@ -18,16 +18,16 @@ function suggestedHandIn(presentationDay: string): string {
 
 interface SubmissionDateFieldProps {
   idPrefix: string;
-  /** "YYYY-MM-DD" ou "" (uma so fase). */
+  /** "YYYY-MM-DD" or "" (single phase). */
   submissionDate: string;
-  /** Dia da apresentacao (o `date` da task): a entrega nunca e depois. */
+  /** Presentation day (the `date` of the task): submission is never later. */
   presentationDate: string;
   onChange: (value: string) => void;
 }
 
-// Trabalho em duas fases: entregar num dia e apresentar noutro (o `date`).
-// A entrega tem o seu lembrete na vespera e, ao concluir, pergunta-se se
-// cada fase foi a tempo.
+// Two-phase work: submit on one day and present on another (the `date`).
+// The submission has its reminder the day before and, on completion, the
+// user is asked whether each phase was on time.
 export default function SubmissionDateField({
   idPrefix,
   submissionDate,

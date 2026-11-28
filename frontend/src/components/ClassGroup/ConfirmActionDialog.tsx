@@ -2,7 +2,7 @@ import ConfirmDialog from '../UI/ConfirmDialog';
 import { useI18n } from '../../i18n/useI18n';
 import type { useConfirmAction } from '../../hooks/useConfirmAction';
 
-// Desenha o dialogo de um useConfirmAction quando ha uma acao pendente.
+// Draws the dialog of a useConfirmAction when there is a pending action.
 export default function ConfirmActionDialog({ state }: { state: ReturnType<typeof useConfirmAction> }) {
   const { t } = useI18n();
   if (!state.pending) return null;

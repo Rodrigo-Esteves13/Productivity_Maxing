@@ -28,7 +28,7 @@ function toDayKey(isoDate: string): string {
 export function detectDeadlineOverlaps(tasks: Task[]): DeadlineOverlapGroup[] {
   const candidates = tasks.filter((task) => {
     if (task.weightPercentage === null) return false;
-    // Data por marcar/surpresa e so um palpite: nao "choca" com nada.
+    // Date not set/surprise is only a guess: it does not "clash" with anything.
     if (!hasFirmDate(task)) return false;
     const status = getDateStatus(task);
     return status === 'today' || status === 'upcoming';

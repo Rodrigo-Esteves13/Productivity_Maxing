@@ -35,21 +35,23 @@ import type {
   MedicationIntakeInput,
 } from '../types/models';
 
-// Tomas "se necessario" mostradas no cartao: os ultimos 7 dias; "ver mais"
-// alarga de 30 em 30 dias ate um ano (um pedido por janela, ver intakeWindows).
+// "As needed" intakes shown on the card: the last 7 days; "see more" widens
+// by 30 days at a time up to a year (one request per window, see
+// intakeWindows).
 const RECENT_INTAKE_DAYS = 7;
 const INTAKE_DAYS_STEP = 30;
-// Igual a MAX_INTAKE_PAST_DAYS do backend: ate quantos dias atras se pode
-// marcar uma toma esquecida.
+// Same as the backend MAX_INTAKE_PAST_DAYS: how many days back a forgotten
+// intake can be marked.
 export const MAX_DOSE_PAST_DAYS = 30;
 
-// Medicamentos do utilizador, checklist das tomas de hoje, tomas "se
-// necessario" recentes e o estado do aviso legal.
+// User medications, checklist of today's intakes, recent "as needed" intakes
+// and the state of the legal notice.
 export function useMedications() {
-  // Dia de Lisboa (o do backend), atualizado a meia-noite e ao voltar a app.
-  // Quando muda, `load` muda e o efeito abaixo volta a carregar (D-05).
+  // Lisbon day (the backend one), updated at midnight and on returning to the
+  // app. When it changes, `load` changes and the effect below loads again
+  // (D-05).
   const today = useLisbonToday();
-  // 0 = hoje, 1 = ontem... Para marcar uma toma que ficou por registar.
+  // 0 = today, 1 = yesterday... To mark an intake that was left unrecorded.
   const [dayOffset, setDayOffset] = useState(0);
   const dayKey = dayOffset === 0 ? today : toDateKey(new Date(Date.parse(today) - dayOffset * MS_PER_DAY));
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -58,20 +60,20 @@ export function useMedications() {
   const [disclaimer, setDisclaimer] = useState<MedicationDisclaimerStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
-  // A gravacao correu bem mas a recarga seguinte falhou: mantem os dados que ja
-  // estavam no ecra e avisa, em vez de trocar o cartao por um erro (U-B20).
+  // The save went well but the following reload failed: keeps the data already
+  // on screen and warns, instead of replacing the card with an error (U-B20).
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [intakeDays, setIntakeDays] = useState(RECENT_INTAKE_DAYS);
   const [isSaving, setIsSaving] = useState(false);
-  // Sobe a cada alteracao gravada: os outros cartoes (historico, correlacoes)
-  // usam-no como chave para voltar a buscar sem refresh da pagina.
+  // Goes up on each saved change: the other cards (history, correlations) use
+  // it as a key to fetch again without a page refresh.
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((n) => n + 1), []);
   const hasDisclaimerRef = useRef(false);
   const staleRef = useRef<MedicationPart[]>([]);
 
-  // Vai buscar as partes pedidas e aplica-as de uma vez; lanca se alguma
-  // falhar (quem chama decide o que mostrar).
+  // Fetches the requested parts and applies them at once; throws if any fails
+  // (the caller decides what to show).
   const fetchParts = useCallback(
     async (parts: readonly MedicationPart[]) => {
       const pick = <T,>(part: MedicationPart, fetch: () => Promise<T>) =>
@@ -81,7 +83,7 @@ export function useMedications() {
         pick('day', () => getMedicationDay(dayKey)),
         pick('intakes', async () => {
           const windows = intakeWindows(today, intakeDays);
-          // Da janela mais recente para a mais antiga: a lista fica por ordem.
+          // From the most recent window to the oldest: the list ends up in order.
           const pages = await Promise.all(windows.map(({ from, to }) => getMedicationIntakes(from, to)));
           return pages.flat();
         }),
@@ -114,8 +116,8 @@ export function useMedications() {
     [fetchParts],
   );
 
-  // Ao montar vai tudo; ao mudar de dia (ou de intervalo de tomas) o aviso
-  // legal, que ja veio, nao se pede outra vez.
+  // On mount everything is fetched; when the day (or the intake range) changes
+  // the legal notice, which already came, is not requested again.
   useEffect(() => {
     void load(hasDisclaimerRef.current ? MEDICATION_DATA_PARTS : ALL_MEDICATION_PARTS);
   }, [load]);
@@ -131,8 +133,8 @@ export function useMedications() {
         setIsSaving(false);
         return false;
       }
-      // A escrita ja funcionou: se so a recarga falhar, nao e um erro de gravar.
-      // O que ficou por atualizar de uma vez anterior vai junto.
+      // The write already worked: if only the reload fails, it is not a save error.
+      // Whatever was left to update from a previous time goes along.
       const wanted = mergeParts(parts, staleRef.current);
       try {
         await fetchParts(wanted);
@@ -147,7 +149,7 @@ export function useMedications() {
     [fetchParts, bump],
   );
 
-  // Otimista: o visto muda logo, volta atras se o pedido falhar.
+  // Optimistic: the check changes right away, rolls back if the request fails.
   const toggleDose = useCallback(
     async (slot: MedicationDaySlot): Promise<boolean> => {
       const flip = (taken: boolean) =>
@@ -183,7 +185,7 @@ export function useMedications() {
     refreshFailed,
     isSaving,
     reload,
-    // Alarga a lista de tomas avulso; false quando ja nao ha mais para mostrar.
+    // Widens the list of one-off intakes; false when there is nothing more to show.
     canShowMoreIntakes: intakeDays < MAX_INTAKE_HISTORY_DAYS,
     showMoreIntakes: () => setIntakeDays((d) => Math.min(MAX_INTAKE_HISTORY_DAYS, d + INTAKE_DAYS_STEP)),
     intakeDays,
@@ -210,7 +212,7 @@ export function useMedications() {
           }),
         MEDICATION_RELOAD.intake,
       ),
-    // So chamado depois de o utilizador marcar as duas caixas (aviso e maioridade).
+    // Only called after the user ticks both boxes (notice and legal age).
     acceptDisclaimer: (version: number, locale: string) =>
       run(() => acceptMedicationDisclaimer(version, locale), MEDICATION_RELOAD.disclaimer),
   };

@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { SOFT_DELETE_MODELS, softDeleteExtension } from './soft-delete';
 
 // Prisma's default connection_limit, when the DATABASE_URL doesn't set one
 // explicitly, is `num_physical_cpus * 2 + 1`. On Render's smaller
@@ -32,8 +33,8 @@ import { Prisma, PrismaClient } from '@prisma/client';
 const DEFAULT_CONNECTION_LIMIT = 10;
 const DEFAULT_POOL_TIMEOUT_SECONDS = 20;
 
-// Queries acima disto (ms) vao para o log como aviso. Configuravel sem
-// redeploy de codigo: SLOW_QUERY_MS no Render.
+// Queries above this (ms) go to the log as a warning. Configurable without a
+// code redeploy: SLOW_QUERY_MS on Render.
 const DEFAULT_SLOW_QUERY_MS = 500;
 const MAX_LOGGED_QUERY_CHARS = 300;
 
@@ -47,9 +48,9 @@ export function getSlowQueryThresholdMs(
 }
 
 /**
- * Regista um aviso se a query durou mais que o limiar. Loga so o SQL com
- * placeholders ($1, $2...) e a duracao - NUNCA e.params, que leva dados
- * pessoais. Devolve true se avisou.
+ * Logs a warning if the query took longer than the threshold. Logs only the SQL with
+ * placeholders ($1, $2...) and the duration, NEVER e.params, which carries personal
+ * data. Returns true if it warned.
  */
 export function logIfSlowQuery(
   logger: Pick<Logger, 'warn'>,
@@ -101,6 +102,25 @@ export class PrismaService
     this.$on('query', (event) => {
       logIfSlowQuery(this.logger, event, thresholdMs);
     });
+    this.useSoftDelete();
+  }
+
+  // $extends returns a new client, but the whole app injects this class: the
+  // soft-deleted models and $transaction are redirected to the extended one.
+  private useSoftDelete(): void {
+    const extended = this.$extends(softDeleteExtension);
+    for (const model of SOFT_DELETE_MODELS) {
+      const delegate = `${model[0].toLowerCase()}${model.slice(1)}`;
+      Object.defineProperty(this, delegate, {
+        configurable: true,
+        enumerable: true,
+        get: () => extended[delegate as 'task' | 'notebookEntry'],
+      });
+    }
+    Object.defineProperty(this, '$transaction', {
+      configurable: true,
+      value: extended.$transaction.bind(extended),
+    });
   }
 
   async onModuleInit() {
@@ -115,12 +135,12 @@ export class PrismaService
     );
   }
 
-  // Sem isto, o Nest nunca fecha a ligação ao desligar (watch mode local a
-  // reiniciar, ou o Render a fazer deploy) - as ligações antigas ficavam
-  // penduradas no pooler até expirarem sozinhas por timeout, contribuindo
-  // para esgotar o limite de ligações simultâneas do pooler em modo
-  // "session". Ver main.ts: app.enableShutdownHooks() é o que garante que
-  // este hook é mesmo chamado.
+  // Without this, Nest never closes the connection on shutdown (local watch mode
+  // restarting, or Render deploying): the old connections were left
+  // hanging in the pooler until they expired on their own by timeout, contributing
+  // to exhausting the limit of simultaneous pooler connections in
+  // "session" mode. See main.ts: app.enableShutdownHooks() is what ensures
+  // this hook is actually called.
   async onModuleDestroy() {
     await this.$disconnect();
   }

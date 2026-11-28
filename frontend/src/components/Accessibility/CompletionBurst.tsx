@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckIcon } from '../UI/Icons';
 import { prefersReducedMotion, TASK_COMPLETED_EVENT } from '../../lib/completionFeedback';
 
-// Tempo da animacao (igual ao do keyframe completion-pop em index.css).
+// Animation duration (same as the completion-pop keyframe in index.css).
 const BURST_MS = 900;
 
-// Pequena animacao de "feito" ao concluir tasks. Montado uma vez no App;
-// decorativo (aria-hidden): o toast com Undo ja anuncia a conclusao. Com
-// menos movimento (sistema ou Profile) nao aparece.
+// Small "done" animation when completing tasks. Mounted once in App;
+// decorative (aria-hidden): the toast with Undo already announces the completion. With
+// reduced motion (system or Profile) it does not appear.
 export default function CompletionBurst() {
   const [burstKey, setBurstKey] = useState(0);
   const timer = useRef<number | null>(null);

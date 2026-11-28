@@ -28,13 +28,13 @@ export interface UsePasswordFormResult {
 }
 
 /**
- * Secção "Add/Change password": ação independente do resto do form (não
- * pode ser um <form> aninhado dentro do form principal), por isso tem o
- * seu próprio estado e submissão.
+ * "Add/Change password" section: action independent of the rest of the form
+ * (it cannot be a <form> nested inside the main form), so it has its own
+ * state and submission.
  *
- * `hasPassword` é mantido em estado local porque a prop `user` não é
- * atualizada automaticamente depois de setPasswordRequest ter sucesso (esse
- * endpoint só devolve uma mensagem, não o User).
+ * `hasPassword` is kept in local state because the `user` prop is not
+ * updated automatically after setPasswordRequest succeeds (that endpoint
+ * only returns a message, not the User).
  */
 export function usePasswordForm({ user, onUserUpdate }: UsePasswordFormOptions): UsePasswordFormResult {
   const [showPasswordFields, setShowPasswordFields] = useState(false);
@@ -80,19 +80,18 @@ export function usePasswordForm({ user, onUserUpdate }: UsePasswordFormOptions):
       setConfirmNewPassword('');
       setShowPasswordFields(false);
       setHasPassword(true);
-      // Atualiza o User global sem fechar o modal (onUserUpdate), ao
-      // contrário de onSaved que a Profile.tsx usa para fechar o modal
-      // depois de guardar Nome/Foto.
+      // Updates the global User without closing the modal (onUserUpdate), unlike
+      // onSaved, which Profile.tsx uses to close the modal after saving
+      // Name/Photo.
       onUserUpdate?.({ ...user, hasPassword: true });
     } catch (error) {
-      // CORREÇÃO DE SEGURANÇA: não passar o objeto de erro ao console.error.
-      // Um AxiosError inclui `error.config.data`, que é o corpo do pedido
-      // que falhou - ou seja, a própria password em texto plano que o
-      // utilizador acabou de escrever. Ficaria visível na consola do
-      // browser e, pior, seria capturado automaticamente por qualquer
-      // ferramenta de monitorização de erros do frontend (Sentry e
-      // semelhantes costumam serializar objetos passados a console.error).
-      // So o estado HTTP e lido (nunca o objeto inteiro, ver acima).
+      // SECURITY FIX: do not pass the error object to console.error.
+      // An AxiosError includes `error.config.data`, which is the body of the failed
+      // request - that is, the very plain text password the user has just typed.
+      // It would be visible in the browser console and, worse, would be captured
+      // automatically by any frontend error monitoring tool (Sentry and similar
+      // usually serialize objects passed to console.error).
+      // Only the HTTP status is read (never the whole object, see above).
       setPasswordError(
         translateNow(
           getHttpStatus(error) === HTTP_UNAUTHORIZED

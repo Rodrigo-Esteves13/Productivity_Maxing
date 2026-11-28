@@ -1,4 +1,4 @@
-// Constantes de tempo partilhadas. Antes cada util redefinia a sua copia.
+// Shared time constants. Previously each util redefined its own copy.
 export const MS_PER_SECOND = 1000;
 export const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 export const MS_PER_HOUR = 60 * MS_PER_MINUTE;

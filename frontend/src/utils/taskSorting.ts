@@ -3,7 +3,7 @@ import type { TasksTableColumnId } from '../lib/tasksTableColumns';
 import type { SortDirection } from '../lib/sortDirection';
 import { hasFirmDate } from '../lib/taskReadiness';
 
-// Ordem "natural" (crescente) de cada enum: menor = mais leve / mais cedo.
+// "Natural" (ascending) order of each enum: lower = lighter / earlier.
 const DIFFICULTY_RANK: Record<Difficulty, number> = {
   VERY_EASY: 0,
   EASY: 1,
@@ -21,20 +21,20 @@ const PROGRESS_RANK: Record<ProgressStatus, number> = {
   COMPLETED: 5,
 };
 
-// Chaves que o utilizador pode escolher para ordenar (colunas do dashboard
-// e modos da pagina de tasks).
+// Keys the user can choose to sort by (dashboard columns
+// and modes of the tasks page).
 export type TaskSortKey = TasksTableColumnId;
 
-// Colunas sem ordem com sentido (o botao do calendario).
+// Columns without a meaningful order (the calendar button).
 const UNSORTABLE: ReadonlySet<TasksTableColumnId> = new Set<TasksTableColumnId>(['calendar']);
 
 export function isSortableColumn(id: TasksTableColumnId): boolean {
   return !UNSORTABLE.has(id);
 }
 
-// Compara dois valores que podem faltar. Valores em falta ficam SEMPRE no
-// fim, qualquer que seja a direcao (uma task sem prioridade nunca deve
-// aparecer no topo so porque se inverteu a ordem).
+// Compares two values that may be missing. Missing values ALWAYS go
+// last, whatever the direction (a task without priority must never
+// appear at the top just because the order was reversed).
 function compareNullable(a: number | null, b: number | null, direction: SortDirection): number {
   if (a === null && b === null) return 0;
   if (a === null) return 1;
@@ -54,9 +54,9 @@ function compareText(a: string, b: string, direction: SortDirection): number {
 function compareByKey(a: Task, b: Task, key: TaskSortKey, direction: SortDirection): number {
   switch (key) {
     case 'date':
-      // "Date TBD" e "Surprise" guardam so um palpite para o plano: sem
-      // isto ficavam no meio das datas reais. Vao para o fim, como as
-      // outras colunas sem valor.
+      // "Date TBD" and "Surprise" only store a guess for the plan: without
+      // this they ended up in the middle of the real dates. They go last, like the
+      // other columns without a value.
       return compareNullable(dueTime(a), dueTime(b), direction);
     case 'area':
       return compareText(a.area?.name ?? '', b.area?.name ?? '', direction);
@@ -67,8 +67,8 @@ function compareByKey(a: Task, b: Task, key: TaskSortKey, direction: SortDirecti
     case 'difficulty':
       return compareNullable(DIFFICULTY_RANK[a.difficulty], DIFFICULTY_RANK[b.difficulty], direction);
     case 'priority':
-      // priorityOrder: menor = mais prioritario (convencao de /task-types).
-      // 'asc' = mais prioritaria primeiro.
+      // priorityOrder: lower = higher priority (/task-types convention).
+      // 'asc' = highest priority first.
       return compareNullable(a.priorityOrder, b.priorityOrder, direction);
     case 'status':
       return compareNullable(PROGRESS_RANK[a.progressStatus], PROGRESS_RANK[b.progressStatus], direction);
@@ -79,8 +79,8 @@ function compareByKey(a: Task, b: Task, key: TaskSortKey, direction: SortDirecti
   }
 }
 
-// Ordenacao estavel (Array.prototype.sort e estavel): empates mantem a
-// ordem que ja vinha. Nao altera o array recebido.
+// Stable sort (Array.prototype.sort is stable): ties keep the
+// order they already had. Does not change the received array.
 export function sortTasks(
   tasks: readonly Task[],
   key: TaskSortKey,

@@ -23,7 +23,7 @@ import {
 } from '../schedule-sync.constants';
 import { perMinute } from '../../common/throttle.util';
 
-// Gestão do link (precisa de sessão). O feed em si é o controller abaixo.
+// Link management (needs a session). The feed itself is the controller below.
 @ApiTags('Calendar')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -57,9 +57,9 @@ export class CalendarFeedManageController {
   }
 }
 
-// PÚBLICO de propósito: Google Calendar / Apple / Outlook não enviam cookies.
-// O único segredo é o token no URL. Só GET (nunca passa pelo CsrfGuard) e
-// só leitura. Sem JwtAuthGuard.
+// PUBLIC on purpose: Google Calendar / Apple / Outlook do not send cookies.
+// The only secret is the token in the URL. GET only (never goes through
+// CsrfGuard) and read only. No JwtAuthGuard.
 @ApiTags('Calendar')
 @Controller('feed')
 export class CalendarFeedPublicController {
@@ -86,7 +86,7 @@ export class CalendarFeedPublicController {
       .set({
         'Content-Type': 'text/calendar; charset=utf-8',
         'Content-Disposition': 'inline; filename="productivity-maxing.ics"',
-        // privado: o conteúdo é pessoal, e nenhuma cache partilhada o deve guardar.
+        // private: the content is personal, and no shared cache should store it.
         'Cache-Control': 'private, max-age=300',
         'X-Robots-Tag': 'noindex',
         'Referrer-Policy': 'no-referrer',

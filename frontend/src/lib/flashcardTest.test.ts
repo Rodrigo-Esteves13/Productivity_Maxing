@@ -6,7 +6,7 @@ function card(id: string, front: string, back: string, areaId: string | null = '
   return { id, front, back, areaId, dueAt: '', intervalDays: 0, ease: 2.5, reps: 0, lapses: 0, createdAt: '' };
 }
 
-// Gerador fixo para testes reproduziveis.
+// Fixed generator for reproducible tests.
 function seeded(seed = 1) {
   let s = seed;
   return () => {

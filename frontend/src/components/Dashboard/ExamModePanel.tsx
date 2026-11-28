@@ -16,8 +16,8 @@ interface ExamModePanelProps {
 
 const MAX_SHOWN = 4;
 
-// Topo do Dashboard em modo exame: contagem decrescente para os proximos
-// testes e exames (o primeiro em destaque) e o botao para sair do modo.
+// Top of the Dashboard in exam mode: countdown to the next tests
+// and exams (the first one highlighted) and the button to leave the mode.
 export default function ExamModePanel({ tasks, areas, onTurnOff }: ExamModePanelProps) {
   const { t } = useI18n();
   const areaById = useAreaLookup(areas);

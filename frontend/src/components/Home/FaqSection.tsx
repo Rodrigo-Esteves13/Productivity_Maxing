@@ -1,6 +1,6 @@
 import { useI18n } from '../../i18n/useI18n';
-// Chaves i18n (pergunta/resposta), traduzidas no render.
-// Chaves i18n (pergunta/resposta), traduzidas no render.
+// i18n keys (question/answer), translated at render.
+// i18n keys (question/answer), translated at render.
 const FAQ_ITEMS = [
   { question: 'faq.qFree', answer: 'faq.aFree' },
   { question: 'faq.qPrivacy', answer: 'faq.aPrivacy' },

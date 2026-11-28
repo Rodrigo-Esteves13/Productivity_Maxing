@@ -3,11 +3,11 @@ import type { Task } from '../../types/models';
 import TaskBoardColumn from './TaskBoardColumn';
 
 interface TaskBoardProps {
-  // Ja filtradas e ordenadas pela pagina (arquivadas, ordem escolhida).
+  // Already filtered and sorted by the page (archived, chosen order).
   tasks: Task[];
-  // Colunas, pela ordem do enum (vem de GET /tasks/meta).
+  // Columns, in enum order (comes from GET /tasks/meta).
   statuses: string[];
-  // Muda com periodo, filtros e ordem: cada coluna volta ao primeiro bloco.
+  // Changes with period, filters and order: each column goes back to the first block.
   resetKey?: string;
   onSelect: (task: Task) => void;
   onChangeStatus: (task: Task, status: string) => void;
@@ -15,9 +15,9 @@ interface TaskBoardProps {
 
 const NO_TASKS: Task[] = [];
 
-// Quadro Kanban: uma coluna por estado de progresso. As colunas fazem
-// scroll horizontal dentro do quadro (a pagina nunca), com largura fixa
-// ate haver espaco para as cinco lado a lado.
+// Kanban board: one column per progress state. Columns scroll
+// horizontally inside the board (the page never), with fixed width
+// until there is space for all five side by side.
 export default function TaskBoard({ tasks, statuses, resetKey, onSelect, onChangeStatus }: TaskBoardProps) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [overStatus, setOverStatus] = useState<string | null>(null);
@@ -34,11 +34,11 @@ export default function TaskBoard({ tasks, statuses, resetKey, onSelect, onChang
     setOverStatus(null);
   }, []);
 
-  // Estavel (useCallback) para os cartoes memorizados nao renderizarem todos
-  // de cada vez que um comeca a ser arrastado.
+  // Stable (useCallback) so memoized cards do not all re-render
+  // each time one starts being dragged.
   const handleDragStart = useCallback((task: Task, e: DragEvent<HTMLLIElement>) => {
     setDraggedId(task.id);
-    // Firefox exige um setData para o drag comecar (ver TaskGrid).
+    // Firefox requires a setData for the drag to start (see TaskGrid).
     e.dataTransfer.setData('text/plain', task.id);
     e.dataTransfer.effectAllowed = 'move';
   }, []);

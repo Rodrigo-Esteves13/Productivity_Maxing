@@ -12,8 +12,8 @@ const FIELDS: { field: AreaRatingField; labelKey: string; hintKey: string }[] = 
   { field: 'courseLiking', labelKey: 'ratings.field.course', hintKey: 'ratings.field.courseHint' },
 ];
 
-// "Gosto do docente / da cadeira" (1 a 5). Privado: so serve para medir,
-// nos teus dados, a relacao com as notas (pagina Ratings).
+// "I like the teacher / the course" (1 to 5). Private: only used to measure,
+// in your data, the relation with grades (Ratings page).
 export default function AreaRatingsField({ area }: AreaRatingsFieldProps) {
   const { t } = useI18n();
   const ratings = useAreaRatings(area.id);

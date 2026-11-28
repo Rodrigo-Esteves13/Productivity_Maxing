@@ -7,13 +7,13 @@ import type { Area, NotebookEntry } from '../types/models';
 
 const MARKDOWN_MIME = 'text/markdown;charset=utf-8';
 
-// Exportar a nota aberta ou a cadeira inteira em Markdown.
+// Export the open note or the whole course in Markdown.
 export function useNotebookExport(selectedArea: Area | null) {
   const { t } = useI18n();
   const [isExportingCourse, setIsExportingCourse] = useState(false);
   const [exportError, setExportError] = useState('');
 
-  // A entrada aberta ja esta completa em memoria: descarrega logo.
+  // The open entry is already complete in memory: downloads right away.
   const exportEntry = (entry: NotebookEntry) => {
     if (!selectedArea) return;
     downloadTextFile(
@@ -23,7 +23,7 @@ export function useNotebookExport(selectedArea: Area | null) {
     );
   };
 
-  // A lista so tem resumos: a cadeira inteira pede o conteudo completo.
+  // The list only has summaries: the whole course requests the full content.
   const exportCourse = async () => {
     if (!selectedArea || isExportingCourse) return;
     setIsExportingCourse(true);

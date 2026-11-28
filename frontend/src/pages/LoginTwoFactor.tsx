@@ -8,8 +8,8 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useI18n } from '../i18n/useI18n';
 import { fillNodes } from '../i18n/fillNodes';
 
-// Destino do login OAuth quando a conta tem 2FA: /login/2fa#token=...
-// (o token vai no fragmento para nunca aparecer em logs de servidores).
+// Destination of OAuth login when the account has 2FA: /login/2fa#token=...
+// (the token goes in the fragment so it never appears in server logs).
 export default function LoginTwoFactor() {
   const { t } = useI18n();
   useDocumentTitle(t('auth.twoFactor.docTitle'));

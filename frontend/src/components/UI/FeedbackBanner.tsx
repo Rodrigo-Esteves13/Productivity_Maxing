@@ -13,8 +13,8 @@ interface FeedbackBannerProps {
   className?: string;
 }
 
-// Mensagem curta de sucesso/erro no topo de uma pagina. Erros anunciam-se
-// de imediato (role=alert), sucessos de forma discreta (role=status).
+// Short success/error message at the top of a page. Errors are announced
+// immediately (role=alert), successes discreetly (role=status).
 export default function FeedbackBanner({ feedback, className = '' }: FeedbackBannerProps) {
   if (!feedback) return null;
   return (

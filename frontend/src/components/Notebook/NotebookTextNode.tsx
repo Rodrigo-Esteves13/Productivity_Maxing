@@ -15,11 +15,11 @@ interface NotebookTextNodeProps {
   onStartEdit: () => void;
 }
 
-// Só a versão "de leitura" (arrastável, duplo-clique reabre para
-// editar). A caixa de edição em si (um <input> a sério) é desenhada por
-// cima do <svg>, não dentro dele - ver o overlay em NotebookCanvas.tsx.
-// <input> dentro de <foreignObject> era pouco fiável entre browsers (não
-// aparecia de todo nalguns casos), por isso deixou de se usar essa via.
+// Only the "read" version (draggable, double click reopens for
+// editing). The edit box itself (a real <input>) is drawn on
+// top of the <svg>, not inside it. See the overlay in NotebookCanvas.tsx.
+// <input> inside <foreignObject> was unreliable across browsers (did not
+// appear at all in some cases), so that approach is no longer used.
 export default function NotebookTextNode({
   item,
   isSelected,
@@ -56,9 +56,9 @@ export default function NotebookTextNode({
     dragRef.current = null;
   };
 
-  // A caixa de overlay HTML cobre exatamente este espaço enquanto edita
-  // - nada para desenhar aqui nesse período (evita "texto fantasma" por
-  // baixo do input enquanto escreves).
+  // The HTML overlay box covers exactly this space while editing,
+  // so nothing to draw here during that time (avoids "ghost text" under
+  // the input while you type).
   if (isEditing) return null;
 
   return (

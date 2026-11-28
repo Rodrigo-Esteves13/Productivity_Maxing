@@ -4,7 +4,7 @@ import ToolbarButton from '../../UI/ToolbarButton';
 import { useI18n } from '../../../i18n/useI18n';
 
 interface SelectionEditorProps {
-  // "shape" ou "link": entra nos aria-labels ("Delete shape", "Selected link label").
+  // "shape" or "link": goes into the aria-labels ("Delete shape", "Selected link label").
   noun: string;
   label: string;
   placeholder: string;
@@ -16,8 +16,8 @@ interface SelectionEditorProps {
 
 const LABEL_MAX_LENGTH = 40;
 
-// Editor do item selecionado no canvas (etiqueta + apagar + deselecionar).
-// Formas e ligacoes usavam o mesmo bloco, copiado.
+// Editor of the item selected on the canvas (label + delete + deselect).
+// Shapes and links used the same copied block.
 export default function SelectionEditor({
   noun,
   label,

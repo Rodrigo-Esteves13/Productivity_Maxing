@@ -8,10 +8,10 @@ import {
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 
-// Usado por PATCH /users/:id, só um ADMIN chega aqui (ver users.controller).
-// De propósito não inclui email nem avatarUrl: mudar o email de outra pessoa
-// sem passar pelo fluxo de verificação seria um vetor de account takeover, e
-// o avatar continua a ser só o próprio dono a poder trocar (upload real,
+// Used by PATCH /users/:id, only an ADMIN gets here (see users.controller).
+// On purpose it does not include email or avatarUrl: changing another person's email
+// without going through the verification flow would be an account takeover vector, and
+// the avatar can still only be changed by its owner (real upload,
 // via POST /auth/me/avatar).
 export class UpdateUserDto {
   @ApiPropertyOptional({ example: 'Rodrigo Esteves' })

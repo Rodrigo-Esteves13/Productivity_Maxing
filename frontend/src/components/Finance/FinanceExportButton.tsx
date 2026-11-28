@@ -9,12 +9,12 @@ import { todayKey } from '../../lib/dateKey';
 import { useFeedback } from '../../context/useFeedback';
 import { useI18n } from '../../i18n/useI18n';
 
-// Paleta de comandos: /finance?export=csv descarrega o CSV uma vez.
+// Command palette: /finance?export=csv downloads the CSV once.
 const EXPORT_PARAM = 'export';
 const EXPORT_CSV_VALUE = 'csv';
 
-// Exporta todo o historico (nao so o mes mostrado), via GET /finance/export.
-// E uma acao explicita, por isso ignora o modo privacidade.
+// Exports the whole history (not only the month shown), via GET /finance/export.
+// It is an explicit action, so it ignores privacy mode.
 export default function FinanceExportButton() {
   const { t } = useI18n();
   const { notify } = useFeedback();

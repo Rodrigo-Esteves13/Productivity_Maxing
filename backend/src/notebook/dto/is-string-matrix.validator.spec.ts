@@ -11,7 +11,7 @@ class TableProbe {
 }
 
 describe('isStringMatrix', () => {
-  it('aceita uma matriz de texto dentro dos limites', () => {
+  it('accepts a text matrix within the limits', () => {
     expect(
       isStringMatrix(
         [
@@ -23,21 +23,21 @@ describe('isStringMatrix', () => {
     ).toBe(true);
   });
 
-  it('aceita uma tabela sem linhas', () => {
+  it('accepts a table without rows', () => {
     expect(isStringMatrix([], LIMITS)).toBe(true);
   });
 
-  it('rejeita o formato antigo [{ cells: [...] }] (o bug das tabelas do caderno)', () => {
+  it('rejects the old format [{ cells: [...] }] (the notebook tables bug)', () => {
     expect(isStringMatrix([{ cells: ['a', 'b'] }], LIMITS)).toBe(false);
   });
 
-  it('rejeita valores que nao sao arrays', () => {
+  it('rejects values that are not arrays', () => {
     expect(isStringMatrix('abc', LIMITS)).toBe(false);
     expect(isStringMatrix(null, LIMITS)).toBe(false);
     expect(isStringMatrix(undefined, LIMITS)).toBe(false);
   });
 
-  it('rejeita celulas que nao sao texto', () => {
+  it('rejects cells that are not text', () => {
     expect(isStringMatrix([['a', 1]], LIMITS)).toBe(false);
     expect(isStringMatrix([[null]], LIMITS)).toBe(false);
   });
@@ -48,7 +48,7 @@ describe('isStringMatrix', () => {
     expect(isStringMatrix([['abcdef']], LIMITS)).toBe(false);
   });
 
-  it('aceita exatamente os limites', () => {
+  it('accepts exactly the limits', () => {
     expect(isStringMatrix([['abcde', 'abcde'], ['a'], ['b']], LIMITS)).toBe(
       true,
     );
@@ -56,12 +56,12 @@ describe('isStringMatrix', () => {
 });
 
 describe('@IsStringMatrix (decorator)', () => {
-  it('valida sem erros um payload no formato que o frontend envia', async () => {
+  it('validates without errors a payload in the format the frontend sends', async () => {
     const probe = plainToInstance(TableProbe, { rows: [['x', 'y']] });
     expect(await validate(probe)).toHaveLength(0);
   });
 
-  it('devolve um erro com a mensagem dos limites para o formato errado', async () => {
+  it('returns an error with the limits message for the wrong format', async () => {
     const probe = plainToInstance(TableProbe, { rows: [{ cells: ['x'] }] });
     const errors = await validate(probe);
     expect(errors).toHaveLength(1);

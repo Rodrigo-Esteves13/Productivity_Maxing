@@ -5,20 +5,20 @@ import { buildDigest, countOverdue, nearestExam, type DigestLine } from '../lib/
 import { useTodayOverview } from './useTodayOverview';
 import type { Task } from '../types/models';
 
-// Se o cartao "Hoje" nunca responder, segue sem ele.
+// If the "Hoje" card never responds, carries on without it.
 const OVERVIEW_WAIT_MS = 4000;
 
 const COMPLETED: Task['progressStatus'] = 'COMPLETED';
 
-// Linhas do resumo diario a partir dos dados que ja existem (cartao "Hoje" e
-// lista de tasks). undefined = a carregar; null = nada a dizer. So montar
-// quando o resumo pode mesmo aparecer: faz pedidos.
+// Daily digest lines from data that already exists ("Hoje" card and task
+// list). undefined = loading; null = nothing to say. Only mount when the
+// digest can actually appear: it makes requests.
 export function useDailyDigest(now: Date): DigestLine[] | null | undefined {
   const overview = useTodayOverview();
   const [tasks, setTasks] = useState<Task[] | null | undefined>(undefined);
-  // O mesmo periodo que o Dashboard (onde o resumo aparece) pede: as duas
-  // leituras partilham o pedido e a cache de tasks (F-09). Sem periodo
-  // escolhido (ex: "todos os programas"), o periodo ativo do servidor.
+  // The same period the Dashboard (where the digest appears) requests: both
+  // reads share the request and the task cache (F-09). Without a chosen period
+  // (e.g. "all programs"), the server active period.
   const { activePeriod, isLoading: isAcademicLoading } = useAcademic();
   const periodId = activePeriod?.id;
 

@@ -1,7 +1,7 @@
-// Liga o nome de uma aula do horario (vem do .ics, escrito pela faculdade)
-// ao nome de uma cadeira escrito a mao. Mesma regra do backend
-// (notebook.service matchesAreaName): sem acentos, minusculas, sem
-// pontuacao, e um pode conter o outro ("Redes III" casa com "Redes III - TP").
+// Links the name of a timetable class (comes from the .ics, written by the university)
+// to the name of a course typed by hand. Same rule as the backend
+// (notebook.service matchesAreaName): no accents, lowercase, no
+// punctuation, and one may contain the other ("Redes III" matches "Redes III - TP").
 
 function normalizeName(value: string): string {
   return value

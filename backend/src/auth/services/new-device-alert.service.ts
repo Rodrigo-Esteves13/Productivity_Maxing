@@ -12,8 +12,9 @@ import {
 import { maskIp, truncateUserAgent } from '../session-client.util';
 import type { SessionClientInfo } from './user-sessions.service';
 
-// Quantas sessoes anteriores se comparam. Uma conta normal tem meia duzia (as
-// expiradas/revogadas apagam-se pelo cron); o teto so evita ler sem fim.
+// How many previous sessions are compared. A normal account has half a dozen (the
+// expired/revoked ones are deleted by the cron); the ceiling only avoids reading
+// without end.
 const MAX_PREVIOUS_SESSIONS = 500;
 const PAIR_SEPARATOR = '|';
 
@@ -33,11 +34,11 @@ function pairKey(
 }
 
 /**
- * Alerta "novo dispositivo": quando nasce uma sessao (login real, nunca um
- * refresh) e o par (navegador + sistema, IP mascarado) nunca apareceu nas
- * sessoes anteriores da conta (revogadas e expiradas ainda guardadas
- * incluidas), avisa por email e push. A primeira sessao de uma conta nunca
- * avisa. Nunca lanca: quem chama corre isto em segundo plano.
+ * "New device" alert: when a session is born (real login, never a refresh) and
+ * the pair (browser + system, masked IP) never appeared in the previous sessions
+ * of the account (including revoked and expired ones still stored), it warns by
+ * email and push. The first session of an account never warns. Never throws: the
+ * caller runs this in the background.
  */
 @Injectable()
 export class NewDeviceAlertService {
@@ -49,12 +50,12 @@ export class NewDeviceAlertService {
     private readonly push: PushService,
   ) {}
 
-  /** true se o aviso foi disparado. */
+  /** true if the warning was fired. */
   async checkAndNotify(session: NewDeviceSession): Promise<boolean> {
     const userAgent = truncateUserAgent(session.client.userAgent);
     const ipMasked = maskIp(session.client.ip);
     const { browser, os } = describeClient(userAgent);
-    // Sem nada reconhecivel nao ha o que mostrar no aviso.
+    // With nothing recognizable there is nothing to show in the warning.
     if (
       browser === UNKNOWN_CLIENT_LABEL &&
       os === UNKNOWN_CLIENT_LABEL &&
@@ -90,7 +91,7 @@ export class NewDeviceAlertService {
       where: { id: session.userId },
       select: {
         email: true,
-        // Lingua da app (a das subscricoes push), como nos outros emails.
+        // Language of the app (that of the push subscriptions), as in the other emails.
         pushSubscriptions: {
           select: { lang: true },
           orderBy: { createdAt: 'desc' },
@@ -106,7 +107,7 @@ export class NewDeviceAlertService {
       ...(device.ipMasked ? [device.ipMasked] : []),
     ].join(', ');
 
-    // allSettled: um canal a falhar nunca impede o outro.
+    // allSettled: one channel failing never blocks the other.
     const results = await Promise.allSettled([
       this.mail.sendNewDeviceLoginEmail(
         user.email,

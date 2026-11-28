@@ -3,8 +3,8 @@
 import type { Rand } from './quizGeneratorIds';
 import { UINT32_RANGE, randInt } from './quizGeneratorRandom';
 
-// ---------------------------------------------------------------------------
-// IPv4 como numeros sem sinal (0..2^32-1).
+// -------------------------------------------------------------------------
+// IPv4 as unsigned numbers (0..2^32-1).
 export const IPV4_BITS = 32;
 export const OCTET_BITS = 8;
 export const OCTET_COUNT = 4;
@@ -35,7 +35,7 @@ export const matchesWildcard = (ip: number, network: number, wildcard: number): 
 export const octetAt = (ip: number, index: number) => (ip >>> (OCTET_BITS * (OCTET_COUNT - 1 - index))) & OCTET_MAX;
 export const toBinaryOctet = (value: number): string => value.toString(2).padStart(OCTET_BITS, '0');
 
-// Endereco privado aleatorio (10/8, 172.16/12 ou 192.168/16).
+// Random private address (10/8, 172.16/12 or 192.168/16).
 export function randomPrivate(r: Rand): number {
   const kind = randInt(r, 0, PRIVATE_KINDS - 1);
   const any = () => randInt(r, 0, OCTET_MAX);
@@ -44,14 +44,14 @@ export function randomPrivate(r: Rand): number {
   return ipToNumber(`${PRIVATE_192}.${PRIVATE_168}.${any()}.${any()}`);
 }
 
-// Custo OSPF: referencia / largura de banda, parte inteira, no minimo 1.
+// OSPF cost: reference / bandwidth, integer part, at least 1.
 export const OSPF_COST_MIN = 1;
 export const OSPF_COST_MAX = 65535;
 export const KBPS_PER_MBPS = 1000;
 export const ospfCost = (referenceMbps: number, bandwidthKbps: number): number =>
   Math.min(OSPF_COST_MAX, Math.max(OSPF_COST_MIN, Math.floor((referenceMbps * KBPS_PER_MBPS) / bandwidthKbps)));
 
-// Sumario mais especifico que cobre todas as redes (cada uma com `prefix`).
+// Most specific summary covering all networks (each with `prefix`).
 export function summarizeNetworks(networks: readonly number[], prefix: number): { network: number; prefix: number } {
   const low = Math.min(...networks);
   const high = Math.max(...networks) + blockSize(prefix) - 1;
@@ -60,7 +60,7 @@ export function summarizeNetworks(networks: readonly number[], prefix: number): 
   return { network: networkOf(low, length), prefix: length };
 }
 
-// Eleicao DR/BDR: prioridade 0 fica de fora; prioridade mais alta e depois RID mais alto.
+// DR/BDR election: priority 0 is left out; highest priority and then highest RID.
 export interface DrCandidate {
   name: string;
   routerId: string;

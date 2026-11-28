@@ -9,7 +9,7 @@ import type { MoveDirection } from '../../lib/taskTypeOrder';
 
 interface TaskTypesTableProps {
   taskTypes: AdminTaskType[];
-  // Pesquisa ativa: com filtro a ordem nao se muda (as posicoes enganam).
+  // Active search: with a filter the order cannot change (positions mislead).
   isFiltering?: boolean;
   noResultsMessage?: string;
   canMove: (id: string, direction: MoveDirection) => boolean;
@@ -19,7 +19,7 @@ interface TaskTypesTableProps {
 }
 
 function TypeDot({ color }: { color: string | null | undefined }) {
-  // Sem cor guardada: bolinha neutra por token (nao ha hex de interface).
+  // No saved color: neutral dot by token (no interface hex).
   return color ? (
     <ColorDot color={color} />
   ) : (
@@ -84,7 +84,7 @@ export default function TaskTypesTable({
 
   return (
     <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl overflow-hidden shadow-xl">
-      {/* Mobile: um cartao por tipo, com as mesmas acoes da tabela */}
+      {/* Mobile: one card per type, with the same actions as the table */}
       <ul className="divide-y divide-neutral-800 md:hidden">
         {taskTypes.map((type) => (
           <li key={type.id} className="space-y-2 p-4">

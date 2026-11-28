@@ -2,7 +2,7 @@ import { formatDayLabel } from '../../../lib/timeFormat';
 import type { CopyWeekMode, CopyWeekResult } from '../../../types/models';
 import { translateNow } from '../../../i18n/translate';
 
-// Semanas oferecidas: 8 para trás (copiar de) e a atual + 7 para a frente.
+// Weeks offered: 8 back (copy from) and the current one + 7 ahead.
 export const SOURCE_WEEKS = { firstOffset: -8, count: 8 };
 export const TARGET_WEEKS = { firstOffset: 0, count: 8 };
 
@@ -33,7 +33,7 @@ export const MODE_OPTIONS: { value: CopyWeekMode; label: string; hint: string }[
   },
 ];
 
-// Texto do resultado. Ordem: nada na origem, tudo já existia, criou algo.
+// Result text. Order: nothing in the source, everything already existed, created something.
 export function describeCopyResult(result: CopyWeekResult): string {
   if (result.sourceCount === 0) {
     return translateNow('copyWeek.nothingToCopy');

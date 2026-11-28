@@ -4,9 +4,9 @@ import { useI18n } from '../../../i18n/useI18n';
 import { useAmbientSound } from '../../../context/useAmbientSound';
 import { AMBIENT_KINDS, type AmbientKind } from '../../../lib/ambientNoise';
 
-// Controlo compacto do som de fundo para o pill global do Focus (visivel em
-// qualquer pagina): ligar/desligar e, enquanto toca, trocar o tipo de ruido.
-// Ligar continua a ser sempre um clique (autoplay), nunca automatico.
+// Compact background sound control for the global Focus pill (visible on
+// any page): turn on/off and, while playing, switch the noise type.
+// Turning on is always a click (autoplay), never automatic.
 export default function AmbientMiniControl() {
   const { t } = useI18n();
   const { kind, isPlaying, toggle, setKind } = useAmbientSound();

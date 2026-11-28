@@ -8,8 +8,9 @@ import { AccountStatusService } from '../../account-status/account-status.servic
 import { SessionStateService } from '../../account-status/session-state.service';
 import { isSessionCurrent } from '../session-version.util';
 
-// Extrai o JWT do cookie HttpOnly em vez do header Authorization - o token
-// já não é acessível a JS no browser, o que é o ponto todo da migração.
+// Extracts the JWT from the HttpOnly cookie instead of the Authorization
+// header. The token is no longer accessible to JS in the browser, which is the
+// whole point of the migration.
 function cookieExtractor(req: Request): string | null {
   return (req?.cookies?.[ACCESS_TOKEN_COOKIE] as string | undefined) ?? null;
 }
@@ -20,11 +21,11 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     private readonly accountStatus: AccountStatusService,
     private readonly sessionState: SessionStateService,
   ) {
-    // Sem fallback para '': assinar/verificar com uma secret vazia deixaria
-    // qualquer atacante forjar tokens válidos (jwt.sign(payload, '')) se
-    // JWT_SECRET não estivesse definida em produção por erro de config.
-    // A validação de arranque em main.ts garante que chegamos aqui sempre
-    // com a variável definida; isto é a segunda linha de defesa.
+    // No fallback to '': signing/verifying with an empty secret would let
+    // any attacker forge valid tokens (jwt.sign(payload, '')) if
+    // JWT_SECRET were not set in production due to a config mistake.
+    // The boot validation in main.ts guarantees we always get here
+    // with the variable set; this is the second line of defense.
     const secret = process.env.JWT_SECRET;
     if (!secret) {
       throw new Error('JWT_SECRET is not defined.');
@@ -34,29 +35,29 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       jwtFromRequest: ExtractJwt.fromExtractors([cookieExtractor]),
       ignoreExpiration: false,
       secretOrKey: secret,
-      // Restringe explicitamente o algoritmo aceite - defesa em
-      // profundidade contra ataques de "algorithm confusion" (ex: aceitar
-      // "alg: none" ou trocar um esquema assimétrico por HMAC usando a
-      // chave pública como secret).
+      // Explicitly restricts the accepted algorithm: defense in
+      // depth against "algorithm confusion" attacks (e.g. accepting
+      // "alg: none" or swapping an asymmetric scheme for HMAC using the
+      // public key as secret).
       algorithms: ['HS256'],
     });
   }
 
   async validate(payload: JwtPayload) {
-    // O state de "ligar conta" (10 min) e o token de appeal (15 min) sao
-    // assinados com o mesmo JWT_SECRET e nao trazem `tv`, que conta como
-    // versao 0. Sem isto, qualquer um deles posto no cookie valia como
-    // sessao de uma conta que nunca fez logout. Tokens de sessao nunca
-    // tem `purpose`.
+    // The "link account" state (10 min) and the appeal token (15 min) are
+    // signed with the same JWT_SECRET and carry no `tv`, which counts as
+    // version 0. Without this, either of them placed in the cookie would work as
+    // a session of an account that never logged out. Session tokens never
+    // have `purpose`.
     if ('purpose' in payload) {
       throw new UnauthorizedException('Session expired. Please log in again.');
     }
 
-    // Efeito imediato de um ban/suspend mesmo com um JWT ainda válido -
-    // sem isto, a conta continuava a funcionar até o token expirar (15
-    // min, e o refresh renova-o, ver UserSessionsService). Consulta uma
-    // cache em memória (ver AccountStatusService), não a BD - isto corre
-    // em TODOS os pedidos autenticados.
+    // Immediate effect of a ban/suspend even with a still valid JWT.
+    // Without this, the account kept working until the token expired (15
+    // min, and the refresh renews it, see UserSessionsService). Queries an
+    // in-memory cache (see AccountStatusService), not the DB: this runs
+    // on ALL authenticated requests.
     const { blocked, code, message } = this.accountStatus.isBlocked(
       payload.sub,
     );
@@ -64,19 +65,19 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException({ code, message });
     }
 
-    // O papel e a versao das sessoes vem da BD (via cache de 30s), NAO do
-    // JWT: uma despromocao tem efeito no pedido seguinte, e um logout ou
-    // troca de password invalida os tokens emitidos antes (um cookie
-    // roubado deixa de valer). Antes, o papel viajava no token e valia ate
-    // este expirar (7 dias).
+    // The role and session version come from the DB (via a 30s cache), NOT from
+    // the JWT: a demotion takes effect on the next request, and a logout or
+    // password change invalidates the tokens issued before (a stolen cookie
+    // stops being valid). Before, the role travelled in the token and was valid
+    // until it expired (7 days).
     const state = await this.sessionState.get(payload.sub);
     if (!state || !isSessionCurrent(payload.tv, state.tokenVersion)) {
       throw new UnauthorizedException('Session expired. Please log in again.');
     }
 
-    // Sessao de dispositivo revogada (outro dispositivo carregou em "Sign
-    // out", logout, reutilizacao de refresh token): o JWT de acesso deixa de
-    // valer logo, sem esperar pelos 15 minutos de validade.
+    // Revoked device session (another device clicked "Sign
+    // out", logout, refresh token reuse): the access JWT stops being valid
+    // right away, without waiting for the 15 minute validity.
     if (
       payload.sid &&
       !(await this.sessionState.isDeviceSessionActive(payload.sid, payload.sub))
@@ -84,7 +85,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('Session expired. Please log in again.');
     }
 
-    // fica disponível como req.user em qualquer rota protegida por JwtAuthGuard
+    // becomes available as req.user on any route protected by JwtAuthGuard
     return {
       id: payload.sub,
       email: payload.email,

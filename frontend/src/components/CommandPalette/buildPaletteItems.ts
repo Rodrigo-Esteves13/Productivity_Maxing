@@ -1,5 +1,5 @@
-// Construcao pura dos itens do Ctrl+K: indexacao das tasks, ordem das
-// seccoes e limites. Sem React, sem rede e sem localStorage.
+// Pure construction of the Ctrl+K items: task indexing, section order
+// and limits. No React, no network and no localStorage.
 import {
   matchAreaInText,
   parseQuickAddTask,
@@ -30,10 +30,10 @@ export const QUICK_ADD_PREFIX = '+';
 
 export type PaletteItem =
   | { kind: 'nav'; id: string; label: string; path: string }
-  // Escolhido recentemente (so com a pesquisa vazia). path: reconstruido de
-  // kind + id (nunca lido do armazenamento).
+  // Recently chosen (only with an empty search). path: rebuilt from
+  // kind + id (never read from storage).
   | { kind: 'recent'; id: string; label: string; recent: RecentEntry; path: string }
-  // detail: onde apareceu o texto quando nao foi no titulo (notas ou passo).
+  // detail: where the text appeared when not in the title (notes or step).
   | { kind: 'task'; id: string; label: string; task: Task; detail?: { prefix: string; snippet: TextSnippet } }
   | { kind: 'notebook'; id: string; label: string; entry: NotebookSearchResult }
   | { kind: 'classGroupNote'; id: string; label: string; note: ClassGroupNoteSearchResult }
@@ -58,7 +58,7 @@ export interface IndexedTask {
   subtasks: string[];
 }
 
-// Titulo, notas e passos de cada task ja sem acentos/maiusculas.
+// Title, notes and steps of each task already without accents/uppercase.
 export function indexTasks(tasks: Task[]): IndexedTask[] {
   return tasks.map((task) => ({
     task,
@@ -71,13 +71,13 @@ export function indexTasks(tasks: Task[]): IndexedTask[] {
 export interface BuildPaletteItemsInput {
   query: string;
   taskIndex: IndexedTask[];
-  // Lista de tasks carregada com sucesso.
+  // Task list loaded successfully.
   tasksLoaded: boolean;
   notebookResults: NotebookSearchResult[];
   classGroupNoteResults: ClassGroupNoteSearchResult[];
-  // null = ainda nao carregadas.
+  // null = not loaded yet.
   areas: Area[] | null;
-  // Area usada no ultimo quick-add.
+  // Area used in the last quick-add.
   lastUsedAreaId: string | null;
   isAdmin: boolean;
   recents: RecentEntry[];
@@ -113,7 +113,7 @@ export function buildPaletteItems({
   const quickAddItems: PaletteItem[] = [];
   if (quickText !== '') {
     const parsed = parseQuickAddTask(quickText);
-    // Area escrita no texto ("Exame SO ...") ganha a ultima usada.
+    // An Area written in the text ("Exame SO ...") beats the last used one.
     const textArea = areas ? matchAreaInText(quickText, areas) : null;
     quickAddItems.push({
       kind: 'quick-add',
@@ -135,11 +135,11 @@ export function buildPaletteItems({
     .filter(({ command, label }) => q === '' || label.toLowerCase().includes(q) || command.keywords?.some((k) => k.includes(q)))
     .map(({ command, label }) => ({ kind: 'nav', id: command.id, label, path: command.path }));
 
-  // Recentes primeiro, so sem pesquisa. Nav re-resolvido pelo id (rotulo
-  // sempre traduzido; sai se ja nao existe ou e so de admin); os outros
-  // reconstroem o caminho de kind + id e trazem o rotulo guardado (tasks:
-  // o titulo atual, e saem se a lista carregada ja nao as tem). As linhas
-  // de nav ja mostradas aqui saem da lista normal para nao repetir.
+  // Recents first, only without a search. Nav re-resolved by id (label
+  // always translated; dropped if it no longer exists and is admin only); the others
+  // rebuild the path from kind + id and bring the stored label (tasks:
+  // the current title, and dropped if the loaded list no longer has them). Nav
+  // rows already shown here are removed from the normal list to avoid repeats.
   const recentMatches: PaletteItem[] = [];
   if (q === '' && shortcutsEnabled) {
     const navById = new Map(navMatches.map((m) => [m.id, m]));
@@ -165,8 +165,9 @@ export function buildPaletteItems({
 
   // Tasks only searched once there's a query - with no query, showing 6
   // arbitrary tasks above the fold isn't useful; the nav commands are.
-  // Titulo primeiro; depois as que so tem o texto nas notas ou num passo,
-  // com o excerto onde apareceu (so para as que chegam a ser mostradas).
+  // Title first; then those that only have the text in the notes or a step,
+  // with the excerpt where it appeared (only for those actually
+  // shown).
   const taskMatches: PaletteItem[] = [];
   if (q !== '') {
     const fq = foldText(trimmed);

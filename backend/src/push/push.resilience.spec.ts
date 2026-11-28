@@ -65,10 +65,10 @@ describe('PushService circuit breaker', () => {
 
     await expect(notify(service)).resolves.toBe(0);
     expect(send).not.toHaveBeenCalled();
-    // Nunca apaga a subscricao por o servico estar em baixo.
+    // Never deletes the subscription because the service is down.
     expect(prisma.pushSubscription.deleteMany).not.toHaveBeenCalled();
 
-    // Mozilla tem o seu proprio circuito, ainda fechado.
+    // Mozilla has its own circuit, still closed.
     prisma.pushSubscription.findMany.mockResolvedValueOnce([
       {
         id: 'm',
@@ -101,7 +101,7 @@ describe('PushService circuit breaker', () => {
 
   it('local validation errors (bad keys) never open the shared circuit', async () => {
     const { service } = makeService([FCM]);
-    // web-push valida as chaves antes do pedido e lanca um Error simples.
+    // web-push validates the keys before the request and throws a plain Error.
     send.mockRejectedValue(
       new Error('The subscription p256dh value should be 65 bytes long.'),
     );
@@ -110,7 +110,7 @@ describe('PushService circuit breaker', () => {
     }
     expect(send).toHaveBeenCalledTimes(PUSH_BREAKER_FAILURE_THRESHOLD * 2);
 
-    // Outro utilizador com chaves boas continua a receber.
+    // Another user with good keys keeps receiving.
     send.mockResolvedValueOnce({});
     await expect(notify(service)).resolves.toBe(1);
   });

@@ -23,8 +23,8 @@ import {
   NOTEBOOK_INVITE_RESPONSES_PER_MINUTE,
 } from './notebook.constants';
 
-// Convites de amigos para UMA nota (editor / co-owner / leitor). Controller
-// a parte: rotas com sessao obrigatoria, ao contrario de /notebook/shared/:token.
+// Friend invites for ONE note (editor / co-owner / reader). Separate
+// controller: routes with a mandatory session, unlike /notebook/shared/:token.
 @ApiTags('Notebook')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)

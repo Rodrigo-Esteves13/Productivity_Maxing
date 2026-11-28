@@ -7,9 +7,18 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ClassGroupAccessService, ClassGroupMembership } from './class-group-access.service';
-import { CreateClassGroupNoteDto, SaveClassGroupNoteDto } from './dto/class-group.dto';
-import { MAX_NOTES_PER_CLASS_GROUP, SEARCH_RESULTS_LIMIT } from './class-groups.constants';
+import {
+  ClassGroupAccessService,
+  ClassGroupMembership,
+} from './class-group-access.service';
+import {
+  CreateClassGroupNoteDto,
+  SaveClassGroupNoteDto,
+} from './dto/class-group.dto';
+import {
+  MAX_NOTES_PER_CLASS_GROUP,
+  SEARCH_RESULTS_LIMIT,
+} from './class-groups.constants';
 
 const NOTE_SELECT = {
   id: true,
@@ -57,7 +66,7 @@ export class ClassGroupNotesService {
     }));
   }
 
-  // Pesquisa global (Ctrl+K): notas das classGroups de que o utilizador e membro.
+  // Global search (Ctrl+K): notes of the class groups the user is a member of.
   async search(userId: string, query: string) {
     const q = query.trim();
     if (!q) return [];
@@ -89,10 +98,16 @@ export class ClassGroupNotesService {
     return toView(await this.findOrThrow(classGroupId, noteId));
   }
 
-  async create(userId: string, classGroupId: string, dto: CreateClassGroupNoteDto) {
+  async create(
+    userId: string,
+    classGroupId: string,
+    dto: CreateClassGroupNoteDto,
+  ) {
     const membership = await this.access.requireMember(userId, classGroupId);
     this.assertCanEdit(membership);
-    const count = await this.prisma.classGroupNote.count({ where: { classGroupId } });
+    const count = await this.prisma.classGroupNote.count({
+      where: { classGroupId },
+    });
     if (count >= MAX_NOTES_PER_CLASS_GROUP) {
       throw new BadRequestException(
         `A class can have at most ${MAX_NOTES_PER_CLASS_GROUP} notes.`,
@@ -112,8 +127,8 @@ export class ClassGroupNotesService {
     return toView(note);
   }
 
-  // Concorrencia otimista, igual ao Pad: so grava sobre a versao que o
-  // cliente tinha; senao 409 com a nota atual.
+  // Optimistic concurrency, same as the Pad: only saves over the version the
+  // client had; otherwise 409 with the current note.
   async save(
     userId: string,
     classGroupId: string,
@@ -144,7 +159,11 @@ export class ClassGroupNotesService {
   async remove(userId: string, classGroupId: string, noteId: string) {
     const membership = await this.access.requireMember(userId, classGroupId);
     const note = await this.findOrThrow(classGroupId, noteId);
-    this.access.assertRepresentativeOrAuthor(membership, userId, note.createdById);
+    this.access.assertRepresentativeOrAuthor(
+      membership,
+      userId,
+      note.createdById,
+    );
     await this.prisma.classGroupNote.delete({ where: { id: note.id } });
     return { deleted: true };
   }

@@ -10,9 +10,9 @@ import { useI18n } from '../i18n/useI18n';
 import type { User } from '../types/models';
 import { markPushPromptAnswered } from './pushPromptStorage';
 
-// Estados em que o pedido nao serve para nada: ja ligadas, bloqueadas no
-// browser (so a pessoa as desbloqueia nas definicoes), sem suporte ou sem
-// chave VAPID no servidor.
+// States where the prompt is of no use: already on, blocked in the
+// browser (only the person can unblock them in settings), unsupported or no
+// VAPID key on the server.
 const NOTHING_TO_ASK: ReadonlySet<PushState> = new Set(['loading', 'on', 'blocked', 'unsupported', 'unconfigured']);
 
 export interface PushPromptDialogProps {
@@ -21,19 +21,19 @@ export interface PushPromptDialogProps {
   onDone: () => void;
 }
 
-// Carregado a parte (lazy) pelo PushPermissionPrompt, so para quem ainda
-// nao respondeu: o resto das visitas nao descarrega este codigo.
+// Loaded separately (lazy) by PushPermissionPrompt, only for those who have not
+// answered yet: other visits do not download this code.
 export default function PushPromptDialog({ user, onUserUpdate, onDone }: PushPromptDialogProps) {
   const { t } = useI18n();
   const { notify } = useFeedback();
   const { state, isBusy, error, enable } = usePushNotifications();
-  // Os lembretes de prazos por push sao uma preferencia a parte (desligada
-  // por defeito); a pessoa decide aqui mesmo, com a caixa a vista.
+  // Deadline reminders by push are a separate preference (off
+  // by default); the person decides right here, with the checkbox in view.
   const [withDeadlines, setWithDeadlines] = useState(true);
   const needsDeadlineChoice = !user.deadlinePushReminders;
 
-  // A resposta fica guardada logo no clique: mesmo que o pedido do browser
-  // seja fechado ou falhe, a app nao volta a insistir.
+  // The answer is saved right on click: even if the browser prompt
+  // is closed or fails, the app does not insist again.
   const close = () => {
     markPushPromptAnswered(user.id);
     onDone();
@@ -42,7 +42,7 @@ export default function PushPromptDialog({ user, onUserUpdate, onDone }: PushPro
   const handleEnable = async () => {
     markPushPromptAnswered(user.id);
     const result = await enable();
-    // Falhou (ex: sem service worker): fica aberto a mostrar o erro.
+    // Failed (e.g. no service worker): stays open showing the error.
     if (result === null) return;
     if (result === 'on') {
       if (needsDeadlineChoice && withDeadlines) {

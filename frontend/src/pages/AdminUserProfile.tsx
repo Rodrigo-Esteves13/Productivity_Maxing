@@ -27,14 +27,14 @@ const ROLE_KEY: Record<AdminSharedPerson['roles'][number], string> = {
   CO_OWNER: 'sharedWithMe.role.coOwner',
 };
 
-// A partir daqui a lista de amigos ganha filtro.
+// From here on the friends list gets a filter.
 const FILTER_FROM = 8;
 
 type LoadState = 'loading' | 'ready' | 'not_found' | 'error';
 
-// Admin: perfil social de uma conta. Codigo de amigo (gerar novo quando
-// quiser) e todas as ligacoes com outras pessoas; cada pessoa abre o perfil
-// dela, para seguir a rede de amizades.
+// Admin: social profile of an account. Friend code (generate a new one at
+// will) and all connections with other people; each person opens their
+// profile, to follow the friendship network.
 export default function AdminUserProfile() {
   const { userId = '' } = useParams<{ userId: string }>();
   const { t, lang } = useI18n();
@@ -57,7 +57,7 @@ export default function AdminUserProfile() {
     }
   }, [userId]);
 
-  // Mudar de perfil (clicar num amigo) recomeca do zero.
+  // Switching profile (clicking a friend) starts from scratch.
   useEffect(() => {
     setState('loading');
     setProfile(null);
@@ -76,7 +76,7 @@ export default function AdminUserProfile() {
     setIsRegenerating(true);
     try {
       await regenerateFriendCode(profile.user.userId);
-      // Recarrega: o pedido pendente (se havia) passa a aprovado.
+      // Reloads: the pending request (if any) becomes approved.
       await load();
       notify(t('adminSocial.code.done'), 'success');
     } catch {

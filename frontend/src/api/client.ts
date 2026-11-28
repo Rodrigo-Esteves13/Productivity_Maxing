@@ -14,32 +14,32 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  // Essencial: sem isto o browser não envia (nem guarda) o cookie
-  // HttpOnly de sessão em pedidos cross-origin (frontend e backend em
-  // domínios diferentes em produção).
+  // Essential: without this the browser does not send (or store) the
+  // HttpOnly session cookie on cross-origin requests (frontend and backend on
+  // different domains in production).
   withCredentials: true,
 });
 
 const SAFE_METHODS = new Set(['get', 'head', 'options']);
 
-// GETs iguais ao mesmo tempo partilham um so pedido de rede (ver dedupeGets.ts).
-// Cada escrita invalida a cache de GETs (ver mutationInvalidation.ts).
+// Identical GETs at the same time share a single network request (see dedupeGets.ts).
+// Each write invalidates the GET cache (see mutationInvalidation.ts).
 api.defaults.adapter = invalidateOnWrite(
   dedupeGets(axios.getAdapter(api.defaults.adapter), (config) => api.getUri(config)),
 );
 
-// Mensagem exata que o CsrfGuard do backend devolve num 403 de CSRF. Serve
-// para distinguir "token desatualizado" de um 403 por falta de permissao.
+// Exact message the backend CsrfGuard returns on a CSRF 403. Used
+// to tell "stale token" apart from a 403 for lack of permission.
 const CSRF_ERROR_MESSAGE = 'Invalid or missing CSRF token.';
 
-// Marca um pedido que ja foi repetido uma vez, para nunca entrar em ciclo.
+// Marks a request that was already retried once, to never loop.
 const RETRIED_AFTER_CSRF_REFRESH = '_retriedAfterCsrfRefresh';
 
-// Varias chamadas podem falhar ao mesmo tempo (ex: duas tabs, ou varios
-// pedidos em paralelo): partilham UM so pedido de token novo.
-// 'refreshed': token novo, pode repetir. 'failed': sem sessao ou erro.
-// 'other-account': a sessao do browser e agora de OUTRO utilizador (login
-// noutra tab); o pedido desta tab nao pode ser repetido (F-05).
+// Several calls may fail at the same time (e.g. two tabs, or several
+// parallel requests): they share a SINGLE new token request.
+// 'refreshed': new token, can retry. 'failed': no session or error.
+// 'other-account': the browser session now belongs to ANOTHER user (login
+// in another tab); this tab's request cannot be retried (F-05).
 type CsrfRefreshResult = 'refreshed' | 'failed' | 'other-account';
 
 let pendingCsrfRefresh: Promise<CsrfRefreshResult> | null = null;
@@ -52,7 +52,7 @@ function refreshCsrfToken(): Promise<CsrfRefreshResult> {
         const { authenticated, csrfToken: token, userId } = response.data;
         if (!authenticated || !token) return 'failed';
         const tabUserId = getSessionUserId();
-        // Backend antigo sem userId: mantem o comportamento anterior.
+        // Old backend without userId: keeps the previous behaviour.
         if (tabUserId && userId && userId !== tabUserId) return 'other-account';
         setCsrfToken(token);
         return 'refreshed';
@@ -65,17 +65,17 @@ function refreshCsrfToken(): Promise<CsrfRefreshResult> {
   return pendingCsrfRefresh;
 }
 
-// SESSAO POR DISPOSITIVO (refresh token)
-// O JWT de acesso dura 15 minutos. Quando expira, o backend responde 401 e
-// este cliente pede um novo em POST /auth/refresh (o refresh token vive num
-// cookie HttpOnly so dessa rota) e repete o pedido original UMA vez.
+// PER-DEVICE SESSION (refresh token)
+// The access JWT lasts 15 minutes. When it expires, the backend responds 401 and
+// this client requests a new one at POST /auth/refresh (the refresh token lives in an
+// HttpOnly cookie of that route only) and retries the original request ONCE.
 const REFRESH_ENDPOINT = '/auth/refresh';
 const RETRIED_AFTER_SESSION_REFRESH = '_retriedAfterSessionRefresh';
-// Web Locks: varias tabs do mesmo browser partilham o cookie do refresh
-// token, que roda a cada uso. Sem uma fila entre tabs, duas tabs a renovar
-// ao mesmo tempo enviavam o mesmo token e o backend tratava a segunda como
-// reutilizacao (e terminava a sessao). Com o lock, a segunda tab so envia
-// depois de a primeira ter recebido o cookie novo.
+// Web Locks: several tabs of the same browser share the refresh token
+// cookie, which rotates on each use. Without a queue between tabs, two tabs renewing
+// at the same time sent the same token and the backend treated the second as
+// reuse (and ended the session). With the lock, the second tab only sends
+// after the first has received the new cookie.
 const SESSION_REFRESH_LOCK = 'pmaxing-session-refresh';
 
 export interface SessionRefreshResult {
@@ -83,18 +83,18 @@ export interface SessionRefreshResult {
   userId: string;
 }
 
-// Resultado de um refresh. 'lost': o servidor recusou (401 sem sessao/token
-// invalido, 403 da verificacao de origem), a sessao acabou. 'transient': rede,
-// 429, 5xx etc.; a sessao pode continuar valida, por isso nao se faz logout.
+// Result of a refresh. 'lost': the server refused (401 without session/invalid
+// token, 403 from the origin check), the session ended. 'transient': network,
+// 429, 5xx etc.; the session may still be valid, so there is no logout.
 type RefreshOutcome = { kind: 'ok'; result: SessionRefreshResult } | { kind: 'lost' } | { kind: 'transient' };
 
-// Estados HTTP do /auth/refresh que significam "sessao perdida".
+// HTTP statuses of /auth/refresh that mean "session lost".
 const SESSION_LOST_STATUSES = new Set([401, 403]);
 
-// Pedidos em paralelo da mesma tab partilham UM so refresh (single-flight).
+// Parallel requests of the same tab share a SINGLE refresh (single-flight).
 let pendingSessionRefresh: Promise<RefreshOutcome> | null = null;
 
-// Nunca rejeita, para o Web Lock ser sempre libertado.
+// Never rejects, so the Web Lock is always released.
 function postRefresh(): Promise<RefreshOutcome> {
   return api
     .post<SessionRefreshResult>(REFRESH_ENDPOINT)
@@ -121,16 +121,16 @@ function sharedRefresh(): Promise<RefreshOutcome> {
 }
 
 /**
- * Renova a sessao deste dispositivo. Devolve o token CSRF (e o dono da
- * sessao) ou null se nao foi possivel renovar. Nunca lanca.
+ * Renews this device's session. Returns the CSRF token (and the session
+ * owner) or null if it could not renew. Never throws.
  */
 export function refreshSession(): Promise<SessionRefreshResult | null> {
   return sharedRefresh().then((outcome) => (outcome.kind === 'ok' ? outcome.result : null));
 }
 
-// Antes de qualquer pedido que altera estado, anexa o csrf token guardado em
-// memória. O backend compara-o com o valor do cookie csrf_token
-// (double-submit cookie) - ver CsrfGuard no backend.
+// Before any state-changing request, attaches the csrf token kept in
+// memory. The backend compares it with the value of the csrf_token cookie
+// (double-submit cookie), see CsrfGuard in the backend.
 api.interceptors.request.use(
   (config) => {
     const method = config.method?.toLowerCase();
@@ -147,11 +147,11 @@ api.interceptors.request.use(
   },
 );
 
-// Endpoints usados só para PERGUNTAR "ainda estou autenticado?" (chamados no
-// arranque da app, sem sessão ainda estabelecida). Um 401 aqui é uma resposta
-// normal e esperada, não uma sessão que "expirou a meio" - por isso não deve
-// disparar um reload. Sem esta exceção, um utilizador sem cookies entra num
-// loop infinito: /auth/csrf -> 401 -> reload -> /auth/csrf -> 401 -> reload...
+// Endpoints used only to ASK "am I still authenticated?" (called at
+// app startup, with no session established yet). A 401 here is a normal and
+// expected response, not a session that "expired midway", so it must not
+// trigger a reload. Without this exception, a user without cookies enters an
+// infinite loop: /auth/csrf -> 401 -> reload -> /auth/csrf -> 401 -> reload...
 const AUTH_CHECK_ENDPOINTS = ['/auth/csrf', '/auth/me'];
 
 function isAuthCheckRequest(url?: string): boolean {
@@ -159,10 +159,10 @@ function isAuthCheckRequest(url?: string): boolean {
   return AUTH_CHECK_ENDPOINTS.some((endpoint) => url.includes(endpoint));
 }
 
-// Endpoints de LOGIN: um 401 aqui e "credenciais/codigo errados", nao uma
-// sessao expirada. A pagina mostra o erro e deixa tentar outra vez. Sem isto,
-// um codigo 2FA errado em /login/2fa (pathname != '/login') mandava para
-// /login, perdia o token do desafio no fragmento e nunca mostrava "Invalid
+// LOGIN endpoints: a 401 here means "wrong credentials/code", not an
+// expired session. The page shows the error and lets the user try again. Without this,
+// a wrong 2FA code at /login/2fa (pathname != '/login') sent to
+// /login, lost the challenge token in the fragment and never showed "Invalid
 // code" (E-03 / F-02).
 const LOGIN_ENDPOINTS = new Set(['/auth/login', '/auth/2fa/login', REFRESH_ENDPOINT]);
 
@@ -172,8 +172,8 @@ function isLoginRequest(url?: string): boolean {
 }
 
 // Listens to API responses. If the backend says the token expired (401)
-// DURANTE uma ação normal (não durante a verificação de arranque), limpamos
-// o estado e mandamos para o login.
+// DURING a normal action (not during the startup check), we clear
+// the state and send to login.
 api.interceptors.response.use(
   (response) => {
     return response;
@@ -195,22 +195,22 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Conta ficou SUSPENDED/BANNED a meio de uma sessão já autenticada
-    // (ver JwtStrategy no backend - isto corre em qualquer pedido, não só
-    // no login). Ao contrário do 401 genérico abaixo, NÃO limpamos o CSRF
-    // nem mandamos para /login - o cookie de sessão continua válido para
-    // JwtBlockedAwareGuard, e é exatamente isso que AccountBlockedGate
-    // precisa para o próprio ecrã de bloqueio conseguir chamar
-    // GET /account-status/me e POST /appeals. (O caso "bloqueado logo no
-    // login" é diferente - não passa por aqui, ver Login.tsx.)
+    // Account became SUSPENDED/BANNED in the middle of an already authenticated
+    // session (see JwtStrategy in the backend, which runs on every request, not only
+    // at login). Unlike the generic 401 below, we do NOT clear the CSRF
+    // or send to /login: the session cookie remains valid for
+    // JwtBlockedAwareGuard, and that is exactly what AccountBlockedGate
+    // needs for the block screen itself to be able to call
+    // GET /account-status/me and POST /appeals. (The "blocked right at
+    // login" case is different, it does not pass here, see Login.tsx.)
     if (status === 401 && error.response?.data?.code === 'ACCOUNT_BLOCKED') {
       window.dispatchEvent(new CustomEvent(ACCOUNT_BLOCKED_EVENT));
       return Promise.reject(error);
     }
 
-    // Token CSRF desatualizado (ex: login ou sessao renovada noutra tab
-    // trocou o cookie): pede um token novo e repete o pedido UMA vez. Sem
-    // isto, a tab antiga ficava sem conseguir gravar nada ate dar refresh.
+    // Stale CSRF token (e.g. login or session renewed in another tab
+    // swapped the cookie): requests a new token and retries the request ONCE. Without
+    // this, the old tab could not save anything until a refresh.
     const method = error.config?.method?.toLowerCase();
     const alreadyRetried = Boolean(error.config?.[RETRIED_AFTER_CSRF_REFRESH]);
     if (
@@ -223,8 +223,8 @@ api.interceptors.response.use(
     ) {
       return refreshCsrfToken().then((result) => {
         if (result === 'other-account') {
-          // Esta tab ainda mostra a conta antiga: recarrega para mostrar a
-          // conta que esta realmente com sessao, sem gravar nada nela.
+          // This tab still shows the old account: reloads to show the
+          // account that actually has the session, without saving anything to it.
           console.warn('Signed in as another account in a different tab. Reloading...');
           window.location.reload();
           return Promise.reject(error);
@@ -235,22 +235,22 @@ api.interceptors.response.use(
       });
     }
 
-    // JWT de acesso expirado (ou sessao revogada): tenta renovar UMA vez e
-    // repete o pedido. Os endpoints de login/refresh ficam de fora (um 401
-    // ai e "credenciais erradas" ou "sem sessao", nao um token expirado).
+    // Access JWT expired (or session revoked): tries to renew ONCE and
+    // retries the request. The login/refresh endpoints are left out (a 401
+    // there is "wrong credentials" or "no session", not an expired token).
     const alreadyRefreshed = Boolean(error.config?.[RETRIED_AFTER_SESSION_REFRESH]);
     if (status === 401 && error.config && !isLoginRequest(url) && !alreadyRefreshed) {
       error.config[RETRIED_AFTER_SESSION_REFRESH] = true;
       return sharedRefresh().then((outcome) => {
         if (outcome.kind === 'lost') return handleSessionEnded(error, url);
-        // Falha passageira (rede, 429, 5xx): a sessao pode estar valida, entao
-        // nao ha logout nem limpeza; o chamador recebe o 401 original.
+        // Temporary failure (network, 429, 5xx): the session may be valid, so
+        // there is no logout or cleanup; the caller receives the original 401.
         if (outcome.kind === 'transient') return Promise.reject(error);
         const result = outcome.result;
         const tabUserId = getSessionUserId();
         if (tabUserId && result.userId && result.userId !== tabUserId) {
-          // Mesmo caso do 403 de CSRF acima: o browser tem agora a sessao de
-          // outra conta (login noutra tab). Nada e repetido nesta.
+          // Same case as the CSRF 403 above: the browser now has the session of
+          // another account (login in another tab). Nothing is retried in this one.
           console.warn('Signed in as another account in a different tab. Reloading...');
           window.location.reload();
           return Promise.reject(error);
@@ -264,18 +264,18 @@ api.interceptors.response.use(
   },
 );
 
-// Sessao terminada de vez (sem refresh possivel): limpa o estado e manda
-// para o login, exceto nos pedidos de arranque e de login (ver acima).
+// Session ended for good (no refresh possible): clears the state and sends
+// to login, except on startup and login requests (see above).
 function handleSessionEnded(error: { response?: { status?: number } }, url?: string): Promise<never> {
   const status = error.response?.status;
   if (status === 401 && !isAuthCheckRequest(url) && !isLoginRequest(url)) {
     console.warn('Session expired or unauthorized. Logging out...');
     setCsrfToken(null);
-    // Nada desta conta pode ficar a vista de quem entrar a seguir.
+    // Nothing from this account may stay visible to whoever logs in next.
     clearQueryCache();
 
-    // Evita reload se já lá estamos (ex: várias chamadas em paralelo a
-    // falharem ao mesmo tempo).
+    // Avoids a reload if we are already there (e.g. several parallel calls
+    // failing at the same time).
     if (window.location.pathname !== '/login') {
       window.location.href = loginPathAfterSessionEnded(window.location.pathname, window.location.search);
     }
@@ -285,15 +285,15 @@ function handleSessionEnded(error: { response?: { status?: number } }, url?: str
 
 export default api;
 
-// Alguns pedidos deliberadamente NÃO passam pelo axios `api` acima:
-// - useHealthCheck: não deve enviar cookies de auth nem disparar o
-//   interceptor de logout num 401/erro, é só um ping de "o backend está
-//   de pé?".
-// - DownloadSetupButton: busca o .exe vanilla como ArrayBuffer, não JSON,
-//   e também não deve levar credenciais.
-// rawFetch existe para esses casos partilharem pelo menos o mesmo baseURL
-// e um timeout, em vez de cada um inventar o seu próprio `fetch(...)` solto
-// - ver a documentação de cada chamador para a razão de não usar `api`.
+// Some requests deliberately do NOT go through the axios `api` above:
+// - useHealthCheck: must not send auth cookies or trigger the
+//   logout interceptor on a 401/error, it is only an "is the backend
+//   up?" ping.
+// - DownloadSetupButton: fetches the vanilla .exe as ArrayBuffer, not JSON,
+//   and must not carry credentials either.
+// rawFetch exists so those cases share at least the same baseURL
+// and a timeout, instead of each one inventing its own loose `fetch(...)`
+// (see the documentation of each caller for why `api` is not used).
 const RAW_FETCH_BASE_URL = API_BASE_URL;
 
 export async function rawFetch(
@@ -308,9 +308,9 @@ export async function rawFetch(
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  // Se quem chamou também passou um signal próprio, propagamos o abort dele
-  // para o nosso controller - assim um cancelamento externo continua a
-  // funcionar mesmo com o timeout local a fazer de dono do AbortController.
+  // If the caller also passed its own signal, we propagate its abort
+  // to our controller, so an external cancellation keeps
+  // working even with the local timeout owning the AbortController.
   signal?.addEventListener('abort', () => controller.abort());
 
   try {

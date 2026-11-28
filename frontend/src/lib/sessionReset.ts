@@ -1,6 +1,6 @@
-// Estado em memoria que pertence a quem tem sessao. O logout e SPA (sem
-// recarregar), por isso cada modulo regista aqui como o esquecer; assim o
-// AuthContext nao tem de importar (nem puxar para o bundle inicial) cada um.
+// In-memory state that belongs to whoever is signed in. Logout is SPA (no
+// reload), so each module registers here how to forget it; this way the
+// AuthContext does not have to import (nor pull into the initial bundle) each one.
 const resets = new Set<() => void>();
 
 export function onSessionReset(reset: () => void): void {

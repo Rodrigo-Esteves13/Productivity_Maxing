@@ -5,7 +5,12 @@ async function main() {
   const academic = await prisma.taskType.upsert({
     where: { key: 'ACADEMICO' },
     update: {},
-    create: { key: 'ACADEMICO', label: 'Academic', order: 1, colorHex: '#8b5cf6' },
+    create: {
+      key: 'ACADEMICO',
+      label: 'Academic',
+      order: 1,
+      colorHex: '#8b5cf6',
+    },
   });
 
   const otherTypes = [
@@ -13,14 +18,23 @@ async function main() {
     { key: 'PROJETO', label: 'Project', order: 3, colorHex: '#3b82f6' },
     { key: 'EVENTO', label: 'Event', order: 4, colorHex: '#f59e0b' },
     { key: 'TRABALHO', label: 'Job', order: 5, colorHex: '#ef4444' },
-    { key: 'TAREFA_SIMPLES', label: 'Simple Task', order: 6, colorHex: '#6b7280' },
-    // Catch-all para quando nenhum dos tipos acima (nem nenhuma Area com
-    // tipo fixo) se aplica. Não tem AcademicTaskType filhos, por isso nunca
-    // pede sub-tipo nem mostra os campos só-académicos (peso, nota).
+    {
+      key: 'TAREFA_SIMPLES',
+      label: 'Simple Task',
+      order: 6,
+      colorHex: '#6b7280',
+    },
+    // Catch-all for when none of the types above (nor any Area with a
+    // fixed type) applies. Has no child AcademicTaskType, so it never
+    // asks for a sub-type nor shows the academic-only fields (weight, grade).
     { key: 'OTHER', label: 'Other', order: 7, colorHex: '#a3a3a3' },
   ];
   for (const t of otherTypes) {
-    await prisma.taskType.upsert({ where: { key: t.key }, update: {}, create: t });
+    await prisma.taskType.upsert({
+      where: { key: t.key },
+      update: {},
+      create: t,
+    });
   }
 
   const academicTypes = [
@@ -31,7 +45,7 @@ async function main() {
   for (const t of academicTypes) {
     await prisma.academicTaskType.upsert({
       where: { key: t.key },
-      // So reaplica a flag de evento; label/order editados no admin ficam.
+      // Only reapplies the event flag; label/order edited in the admin are kept.
       update: t.isEvent ? { isEvent: true } : {},
       create: { ...t, taskTypeId: academic.id },
     });

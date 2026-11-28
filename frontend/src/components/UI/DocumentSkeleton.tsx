@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n/useI18n';
 
 const WIDTHS = ['w-full', 'w-11/12', 'w-4/5', 'w-full', 'w-3/4'];
 
-// Paginas de texto (politicas, aulas partilhadas, changelog): titulo + paragrafos.
+// Text pages (policies, shared lessons, changelog): title + paragraphs.
 export default function DocumentSkeleton({ paragraphs = 3 }: { paragraphs?: number }) {
   const { t } = useI18n();
   return (

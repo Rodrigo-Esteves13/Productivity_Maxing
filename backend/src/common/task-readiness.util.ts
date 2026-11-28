@@ -1,9 +1,9 @@
 import { DateCertainty, Prisma, ProgressStatus } from '@prisma/client';
 
-// Datas que sao mesmo um prazo. UNKNOWN (ainda nao marcada) e SURPRISE (pode
-// calhar em qualquer dia) guardam so um palpite em `date`, por isso nunca
-// ficam em atraso, nunca aparecem em "Hoje" e adiar o palpite nao conta como
-// procrastinar.
+// Dates that really are a deadline. UNKNOWN (not yet scheduled) and SURPRISE
+// (may fall on any day) only store a guess in `date`, so they never
+// become overdue, never appear in "Today" and postponing the guess does not
+// count as procrastinating.
 export const FIRM_DATE_CERTAINTIES: readonly DateCertainty[] = [
   DateCertainty.EXACT,
   DateCertainty.APPROXIMATE,
@@ -13,8 +13,8 @@ export function hasFirmDate(certainty: DateCertainty): boolean {
   return FIRM_DATE_CERTAINTIES.includes(certainty);
 }
 
-// Marca no titulo de eventos de calendario (Google, feed .ics): uma data
-// por marcar/surpresa e so um palpite e nao pode parecer um prazo real.
+// Marker in the title of calendar events (Google, .ics feed): an unscheduled
+// or surprise date is only a guess and must not look like a real deadline.
 const CALENDAR_TITLE_PREFIX: Record<DateCertainty, string> = {
   EXACT: '',
   APPROXIMATE: '~ ',
@@ -29,20 +29,20 @@ export function calendarTitle(
   return `${CALENDAR_TITLE_PREFIX[certainty ?? DateCertainty.EXACT]}${title}`;
 }
 
-// So prazos reais (independente de bloqueio): lembretes "falta 1 dia".
+// Real deadlines only (regardless of blocking): "1 day left" reminders.
 export const FIRM_DATE_WHERE = {
   dateCertainty: { in: [...FIRM_DATE_CERTAINTIES] },
 } satisfies Prisma.TaskWhereInput;
 
-// Filtro para "esta task tem um prazo real e da para a fazer": usado pelos
-// atrasos, pelo "Hoje" e (por esses endpoints) pelas regras do agente. Uma
-// task bloqueada nao pode estar em atraso porque nem sequer da para comecar.
+// Filter for "this task has a real deadline and can be done": used by overdue
+// items, by "Today" and (through those endpoints) by the agent rules. A blocked
+// task cannot be overdue because it cannot even be started.
 export const ACTIONABLE_DEADLINE_WHERE = {
   isBlocked: false,
   dateCertainty: { in: [...FIRM_DATE_CERTAINTIES] },
 } satisfies Prisma.TaskWhereInput;
 
-// Ainda nao da para comecar: bloqueada ou so abre numa data futura.
+// Cannot be started yet: blocked or only opens on a future date.
 export function isTaskLocked(
   task: { isBlocked: boolean; availableFrom: Date | null },
   now: Date = new Date(),
@@ -50,7 +50,7 @@ export function isTaskLocked(
   return task.isBlocked || (!!task.availableFrom && task.availableFrom > now);
 }
 
-// Estado mostrado ao user: uma task trancada (e nao concluida) e NOT_STARTED.
+// State shown to the user: a locked (and not completed) task is NOT_STARTED.
 export function effectiveProgressStatus(
   task: {
     progressStatus: ProgressStatus;

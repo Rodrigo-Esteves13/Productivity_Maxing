@@ -10,15 +10,15 @@ const names: Record<string, string> = { a1: 'Redes', a2: 'Calculo' };
 const nameOf = (t: { areaId: string }) => names[t.areaId];
 
 describe('filterPackTasks', () => {
-  it('sem filtros devolve tudo', () => {
+  it('no filters returns everything', () => {
     expect(filterPackTasks(tasks, '', ALL_AREAS, nameOf)).toHaveLength(3);
   });
 
-  it('filtra por Area', () => {
+  it('filters by Area', () => {
     expect(filterPackTasks(tasks, '', 'a1', nameOf)).toHaveLength(2);
   });
 
-  it('pesquisa por titulo ou nome da Area, sem acentos', () => {
+  it('search by title or Area name, ignoring accents', () => {
     expect(filterPackTasks(tasks, 'calculo', ALL_AREAS, nameOf)).toHaveLength(1);
     expect(filterPackTasks(tasks, 'redes', ALL_AREAS, nameOf)).toHaveLength(2);
   });

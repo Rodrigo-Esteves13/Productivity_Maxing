@@ -5,10 +5,10 @@ export interface DashboardFiltersState {
   difficulty: string;
   progressStatus: string;
   dateStatus: string;
-  // Esforco (enum Effort ou 'NONE') e prontidao (ready/locked/dateTbd).
+  // Effort (Effort enum or 'NONE') and readiness (ready/locked/dateTbd).
   effort: string;
   readiness: string;
-  // Etiqueta ('' = todas).
+  // Tag ('' = all).
   tag: string;
 }
 

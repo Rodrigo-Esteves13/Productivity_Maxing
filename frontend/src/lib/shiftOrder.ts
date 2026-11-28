@@ -4,8 +4,8 @@ import type { WorkShift } from '../types/models';
 
 const DAYS_PER_WEEK = 7;
 
-// Turno a que ainda falta acontecer (ou acontece hoje) com a data da
-// proxima ocorrencia, ou null se for pontual e ja passou.
+// Shift that is still to happen (or happens today) with the date of the
+// next occurrence, or null if it is one-off and already passed.
 export interface ShiftWithNextDate {
   shift: WorkShift;
   nextDate: string | null;
@@ -22,16 +22,16 @@ function nextOccurrenceKey(shift: WorkShift, today: Date): string | null {
 }
 
 export interface OrderedShifts {
-  // Por ordem de ocorrencia: o que acontece primeiro vem primeiro.
+  // By order of occurrence: what happens first comes first.
   upcoming: WorkShift[];
-  // Pontuais que ja passaram, do mais recente para o mais antigo.
+  // One-off ones that already passed, from newest to oldest.
   past: WorkShift[];
 }
 
 /**
- * Ordena turnos pela proxima vez que acontecem (e depois pela hora) em vez
- * de pela ordem em que foram criados, e separa os pontuais ja passados.
- * `today` e meia-noite UTC do dia da pessoa (ver todayUtcAnchored).
+ * Sorts shifts by the next time they happen (and then by time of day) instead
+ * of by creation order, and separates the past one-off ones.
+ * `today` is UTC midnight of the person's day (see todayUtcAnchored).
  */
 export function orderShiftsByOccurrence(shifts: WorkShift[], today: Date): OrderedShifts {
   const withDates: ShiftWithNextDate[] = shifts.map((shift) => ({

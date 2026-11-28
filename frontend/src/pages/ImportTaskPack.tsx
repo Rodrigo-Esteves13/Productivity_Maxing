@@ -25,7 +25,7 @@ export default function ImportTaskPack() {
   } = useTaskPackImport(code);
   const confirm = useConfirmAction(t('packs.import.error'));
 
-  // Substituir apaga tasks: pede sempre confirmacao antes.
+  // Replacing deletes tasks: always asks for confirmation first.
   const handleImport = () => {
     if (!replaceExisting) {
       void runImport();

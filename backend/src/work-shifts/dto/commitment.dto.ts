@@ -165,9 +165,9 @@ export class UpdateCommitmentDto {
   worksOnHolidays?: boolean;
 }
 
-// Calcula (e guarda) o trajeto casa -> morada deste local. A origem e SEMPRE
-// a homeAddress do proprio utilizador (nunca vem no pedido), por isso nao ha
-// forma de usar o endpoint para consultar rotas arbitrarias entre moradas.
+// Computes (and stores) the home -> this location's address commute. The origin is ALWAYS
+// the user's own homeAddress (never in the request), so there is no
+// way to use the endpoint to query arbitrary routes between addresses.
 export class EstimateCommitmentCommuteDto {
   @ApiProperty({ example: 'Rua Exemplo 5, Porto' })
   @Transform(trim)

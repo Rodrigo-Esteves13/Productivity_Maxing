@@ -53,7 +53,7 @@ export default function AcademicTaskTypesTable({
 
   return (
     <div className="bg-neutral-900/50 border border-neutral-800 rounded-xl overflow-hidden shadow-xl">
-      {/* Mobile: um cartao por subcategoria, com as mesmas acoes da tabela */}
+      {/* Mobile: one card per subcategory, with the same actions as the table */}
       <ul className="divide-y divide-neutral-800 md:hidden">
         {academicTaskTypes.map((a) => (
           <li key={a.id} className="space-y-2 p-4">

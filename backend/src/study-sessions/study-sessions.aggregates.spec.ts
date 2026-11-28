@@ -1,6 +1,6 @@
-// B-33/S-17: heatmap, tempo por Area e streak agregam no Postgres. Prisma em
-// mock: os testes verificam o SQL (parametrizado, com userId e o fuso da
-// app) e a logica que ficou em JS sobre as linhas devolvidas.
+// B-33/S-17: heatmap, time per Area and streak aggregate in Postgres. Prisma
+// mocked: the tests check the SQL (parameterized, with userId and the app
+// time zone) and the logic that stayed in JS over the returned rows.
 import { Prisma } from '@prisma/client';
 import { StudySessionsService } from './study-sessions.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -19,13 +19,13 @@ function setup(rows: unknown[], freezes: { dateKey: string }[] = []) {
 
 function sqlOf(mock: jest.Mock, call = 0): Prisma.Sql {
   const [query] = mock.mock.calls[call] as [Prisma.Sql];
-  // Uma unica query Prisma.sql (parametrizada), nunca texto montado a mao.
+  // A single Prisma.sql query (parameterized), never hand-built text.
   expect(typeof query.text).toBe('string');
   expect(Array.isArray(query.values)).toBe(true);
   return query;
 }
 
-// Filtro por dono + Lisboa, sempre como parametro (nunca no texto).
+// Owner filter + Lisbon, always as a parameter (never in the text).
 function expectUserScopedLisbonSql(query: Prisma.Sql, userId: string) {
   expect(query.text).toContain('"userId" = $');
   expect(query.text).toContain('"endedAt" IS NOT NULL');
@@ -40,14 +40,14 @@ function expectUserScopedLisbonSql(query: Prisma.Sql, userId: string) {
 describe('StudySessionsService.getHeatmap (SQL)', () => {
   it('groups by Lisbon weekday x hour in SQL and only buckets in JS', async () => {
     const { service, prisma } = setup([
-      // Sabado 20h e 23h caem no mesmo bloco 20-24.
+      // Saturday 20h and 23h fall in the same 20-24 block.
       {
         dayOfWeek: 6,
         hour: 20,
         totalSeconds: 30 * SECONDS_PER_MINUTE,
         sessionCount: 1,
       },
-      // BigInt/Decimal (cast em falta) tambem tem de dar numero.
+      // BigInt/Decimal (missing cast) also has to give a number.
       {
         dayOfWeek: 6,
         hour: 23,
@@ -143,7 +143,7 @@ describe('StudySessionsService.getTimeByArea (SQL)', () => {
 
 describe('StudySessionsService.getStreak (SQL distinct days)', () => {
   beforeEach(() => {
-    // 10:00 UTC = 11:00 em Lisboa (verao), dia 2026-07-10.
+    // 10:00 UTC = 11:00 in Lisbon (summer), day 2026-07-10.
     jest.useFakeTimers({
       now: new Date('2026-07-10T10:00:00.000Z'),
       doNotFake: ['nextTick', 'queueMicrotask'],
@@ -152,7 +152,7 @@ describe('StudySessionsService.getStreak (SQL distinct days)', () => {
   afterEach(() => jest.useRealTimers());
 
   it('reads distinct Lisbon day keys from SQL and walks them in JS', async () => {
-    // Ordem trocada de proposito: o primeiro dia e o mais antigo.
+    // Order swapped on purpose: the first day is the oldest.
     const { service, prisma } = setup([
       { dayKey: '2026-07-09' },
       { dayKey: '2026-07-07' },

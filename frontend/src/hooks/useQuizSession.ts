@@ -10,22 +10,24 @@ import {
 } from '../lib/quizSession';
 import { ACCOUNT_SCOPED_KEYS, accountStorageKey } from '../lib/storageKeys';
 
-// Tudo aqui fica neste browser, separado por conta (accountStorageKey).
-// Tentativa a meio, guardada para um refresh nao a perder (o quiz em si fica
-// na conta). So uma de cada vez.
+// Everything here stays in this browser, separated per account
+// (accountStorageKey).
+// Attempt in progress, saved so a refresh does not lose it (the quiz itself
+// stays in the account). Only one at a time.
 const sessionKey = (): string => accountStorageKey(ACCOUNT_SCOPED_KEYS.quizSession);
 
-// Remove a sessao guardada (tambem usado quando uma sessao estragada rebenta a pagina).
+// Removes the stored session (also used when a broken session crashes the page).
 export function clearStoredQuizSession(): void {
   try {
     localStorage.removeItem(sessionKey());
   } catch {
-    // Sem storage: nada a limpar.
+    // No storage: nothing to clear.
   }
 }
 
-// Forma invalida = lixo ou adulterada: apaga a chave para nunca mais rebentar a pagina.
-// O quiz so e conhecido depois de carregar, a QuizDetail confere os ids e indices.
+// Invalid shape = garbage or tampered: deletes the key so it never crashes the
+// page again. The quiz is only known after loading, QuizDetail checks the ids
+// and indices.
 function read(quizId: string): QuizSession | null {
   try {
     const raw = localStorage.getItem(sessionKey());
@@ -51,7 +53,7 @@ export function useQuizSession(quizId: string) {
       if (session) localStorage.setItem(sessionKey(), JSON.stringify({ quizId, session }));
       else if (read(quizId)) localStorage.removeItem(sessionKey());
     } catch {
-      // Sem storage (modo privado): a tentativa fica so em memoria.
+      // No storage (private mode): the attempt stays in memory only.
     }
   }, [quizId, session]);
 
@@ -59,8 +61,8 @@ export function useQuizSession(quizId: string) {
   return { session, setSession, clear };
 }
 
-// Erradas ja enviadas para as flashcards: quizId -> ids das perguntas. So neste
-// dispositivo, com limite de tamanho (ver quizSession.ts).
+// Wrong answers already sent to the flashcards: quizId -> question ids. Only
+// on this device, with a size limit (see quizSession.ts).
 const sentKey = (): string => accountStorageKey(ACCOUNT_SCOPED_KEYS.quizCardsSent);
 
 function readSentMap(): Record<string, string[]> {
@@ -88,7 +90,7 @@ export function useQuizCardsSent(quizId: string) {
         const kept = Object.entries({ ...all, [quizId]: next }).slice(-QUIZ_CARDS_SENT_MAX_QUIZZES);
         localStorage.setItem(sentKey(), JSON.stringify(Object.fromEntries(kept)));
       } catch {
-        // Sem storage: so vale nesta sessao.
+        // No storage: only valid for this session.
       }
     },
     [quizId, sent],
@@ -97,8 +99,8 @@ export function useQuizCardsSent(quizId: string) {
   return { sent, markSent };
 }
 
-// Mapas por quiz neste dispositivo (quizId -> valor), com limite de quizzes.
-// O que vem do storage nunca e confiado: quem le valida cada valor.
+// Per-quiz maps on this device (quizId -> value), with a limit on quizzes.
+// What comes from storage is never trusted: the reader validates each value.
 function readQuizMap(base: string): Map<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(accountStorageKey(base)) ?? '{}');
@@ -116,11 +118,11 @@ function writeQuizMap(base: string, quizId: string, value: unknown): void {
     const kept = [...all.entries()].slice(-QUIZ_CARDS_SENT_MAX_QUIZZES);
     localStorage.setItem(accountStorageKey(base), JSON.stringify(Object.fromEntries(kept)));
   } catch {
-    // Sem storage: so vale nesta sessao.
+    // No storage: only valid for this session.
   }
 }
 
-// Ultima resposta errada de cada pergunta (area de erradas), so neste dispositivo.
+// Last wrong answer of each question (wrong answers area), only on this device.
 export type LastWrongAnswers = ReadonlyMap<string, QuizResponse>;
 
 function readLastWrong(quizId: string): Map<string, QuizResponse> {
@@ -145,7 +147,7 @@ export function useQuizLastWrong(quizId: string) {
     [quizId],
   );
 
-  // Erradas guardam a resposta; certas saem da lista.
+  // Wrong ones keep the answer; correct ones leave the list.
   const record = useCallback(
     (results: { id: string; response: QuizResponse; right: boolean }[]) => {
       const next = new Map(answers);
@@ -171,7 +173,8 @@ export function useQuizLastWrong(quizId: string) {
   return { answers: answers as LastWrongAnswers, record, forget };
 }
 
-// Perguntas do ultimo exame (o proximo evita repeti-las), so neste dispositivo.
+// Questions of the last exam (the next one avoids repeating them), only on
+// this device.
 function readLastExam(quizId: string): string[] {
   const raw = readQuizMap(ACCOUNT_SCOPED_KEYS.quizLastExam).get(quizId);
   return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string').slice(0, SESSION_MAX_ITEMS) : [];
@@ -190,8 +193,8 @@ export function useQuizLastExam(quizId: string) {
   return { ids, remember };
 }
 
-// Foco ligado ao quiz, so neste dispositivo: "nao perguntar mais" por quiz e a
-// sessao de foco que a tentativa abriu (para a fechar no fim).
+// Focus linked to the quiz, only on this device: "do not ask again" per quiz
+// and the focus session the attempt opened (to close it at the end).
 export function useQuizFocusPrefs(quizId: string) {
   const [optedOut, setOptedOutState] = useState<boolean>(() => readQuizMap(ACCOUNT_SCOPED_KEYS.quizFocusOptOut).get(quizId) === true);
   const [sessionId, setSessionIdState] = useState<string | null>(() => {

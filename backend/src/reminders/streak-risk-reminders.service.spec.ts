@@ -17,7 +17,7 @@ const NEXT_EVENING = new Date('2026-11-07T20:30:00.000Z');
 const dayAt = (daysAgo: number) =>
   new Date(Date.UTC(2026, 10, 6 - daysAgo, 12, 0, 0));
 
-// Sessoes nos ultimos `n` dias ANTES de hoje (ontem, anteontem, ...).
+// Sessions in the last `n` days BEFORE today (yesterday, the day before, ...).
 const lastDays = (userId: string, n: number) =>
   Array.from({ length: n }, (_, i) => ({
     userId,
@@ -32,10 +32,10 @@ interface Opts {
   }[];
   history?: { userId: string; startedAt: Date }[];
   sessionsToday?: string[];
-  // Sessoes de hoje ainda a decorrer (endedAt null).
+  // Today's sessions still in progress (endedAt null).
   activeToday?: string[];
   tasksToday?: string[];
-  // Dias de descanso pedidos (StreakFreeze).
+  // Requested rest days (StreakFreeze).
   freezes?: { userId: string; dateKey: string }[];
   delivered?: number;
 }
@@ -123,7 +123,7 @@ describe('StreakRiskRemindersService', () => {
     const { service, push, prisma } = setup({ activeToday: ['u1'] });
     expect(await service.sendReminders()).toBe(0);
     expect(push.notifyUser).not.toHaveBeenCalled();
-    // A query de hoje inclui sessoes por terminar (sem filtro de endedAt).
+    // Today's query includes unfinished sessions (no endedAt filter).
     const [todayArgs] = prisma.studySession.findMany.mock.calls[0] as [
       { where: Record<string, unknown> },
     ];
@@ -134,7 +134,7 @@ describe('StreakRiskRemindersService', () => {
     const opts: Opts = { activeToday: ['u1'] };
     const { service, push } = setup(opts);
     expect(await service.sendReminders()).toBe(0);
-    // Descartou a sessao: na execucao seguinte a streak volta a estar em risco.
+    // The session was discarded: on the next run the streak is at risk again.
     opts.activeToday = [];
     jest.setSystemTime(new Date('2026-11-06T20:45:00.000Z'));
     expect(await service.sendReminders()).toBe(1);
@@ -148,7 +148,7 @@ describe('StreakRiskRemindersService', () => {
       () => new Promise<number>((resolve) => (release = resolve)),
     );
     const first = service.sendReminders();
-    // Deixa a primeira execucao chegar ao notifyUser.
+    // Lets the first run reach notifyUser.
     for (let i = 0; i < 50 && push.notifyUser.mock.calls.length === 0; i++) {
       await Promise.resolve();
     }
@@ -168,7 +168,7 @@ describe('StreakRiskRemindersService', () => {
   });
 
   it('does not send when a banked freeze would cover today', async () => {
-    // 7 dias seguidos ganham 1 freeze: falhar hoje nao parte a streak.
+    // 7 days in a row earn 1 freeze: missing today does not break the streak.
     const { service, push } = setup({ history: lastDays('u1', 7) });
     expect(await service.sendReminders()).toBe(0);
     expect(push.notifyUser).not.toHaveBeenCalled();
@@ -180,7 +180,7 @@ describe('StreakRiskRemindersService', () => {
     });
     expect(await service.sendReminders()).toBe(0);
     expect(push.notifyUser).not.toHaveBeenCalled();
-    // Resolvido no dia: nem chega a carregar o historico.
+    // Resolved for the day: the history is not even loaded.
     expect(prisma.studySession.findMany).toHaveBeenCalledTimes(1);
     const [freezeArgs] = prisma.streakFreeze.findMany.mock.calls[0] as [
       { where: { userId: { in: string[] } } },
@@ -189,7 +189,7 @@ describe('StreakRiskRemindersService', () => {
   });
 
   it('a past rest day bridges the gap, so the streak is still at risk', async () => {
-    // Estudou 2, 3 e 4 dias atras; ontem (05) foi dia de descanso.
+    // Studied 2, 3 and 4 days ago; yesterday (05) was a rest day.
     const { service, push } = setup({
       history: [2, 3, 4].map((d) => ({ userId: 'u1', startedAt: dayAt(d) })),
       freezes: [{ userId: 'u1', dateKey: '2026-11-05' }],
@@ -225,7 +225,7 @@ describe('StreakRiskRemindersService', () => {
     const history = lastDays('u1', STREAK_RISK_MIN_DAYS);
     const { service, push } = setup({ history });
     expect(await service.sendReminders()).toBe(1);
-    // Estudou hoje (06) e falha amanha (07): nova streak de 4, novo dia.
+    // Studied today (06) and misses tomorrow (07): new streak of 4, new day.
     history.push({ userId: 'u1', startedAt: dayAt(0) });
     jest.setSystemTime(NEXT_EVENING);
     expect(await service.sendReminders()).toBe(1);
@@ -259,7 +259,7 @@ describe('StreakRiskRemindersService', () => {
         startedAt: new Date(Date.UTC(2026, 6, 15 - d, 12, 0, 0)),
       })),
     });
-    // 18:30 UTC = 19:30 em Lisboa: fora. 19:30 UTC = 20:30: dentro.
+    // 18:30 UTC = 19:30 in Lisbon: outside. 19:30 UTC = 20:30: inside.
     jest.setSystemTime(new Date('2026-07-15T18:30:00.000Z'));
     expect(await service.sendReminders()).toBe(0);
     jest.setSystemTime(new Date('2026-07-15T19:30:00.000Z'));
@@ -293,10 +293,10 @@ describe('StreakRiskRemindersService', () => {
     expect(push.notifyUser).toHaveBeenCalledTimes(1);
     const notified = push.notifyUser.mock.calls as [string][];
     expect(notified[0][0]).toBe('u1');
-    // sessoes de hoje + historico, uma vez para a pagina toda.
+    // today's sessions + history, once for the whole page.
     expect(prisma.studySession.findMany).toHaveBeenCalledTimes(2);
     expect(prisma.task.findMany).not.toHaveBeenCalled();
-    // Todas as queries por utilizador ficam limitadas aos candidatos.
+    // All per-user queries are limited to the candidates.
     const idsOf = (fn: jest.Mock, call: number) =>
       (fn.mock.calls[call] as [{ where: { userId: { in: string[] } } }])[0]
         .where.userId.in;

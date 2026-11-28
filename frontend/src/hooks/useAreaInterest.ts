@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { clearAreaInterest, getAreaInterests, setAreaInterest } from '../api/areaInterestsService';
 
-// Interesse (1 a 5) do user numa cadeira. Atualiza logo no ecra e volta
-// atras se o servidor recusar.
+// User interest (1 to 5) in a course. Updates on screen immediately and
+// rolls back if the server refuses.
 export function useAreaInterest(areaId: string) {
   const [rating, setRating] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);

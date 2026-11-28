@@ -12,19 +12,19 @@ const note = (id: string, title: string, date: string, areaId: string, areaName:
 
 describe('sortFriends', () => {
   const list = [friend('Zé', '2024-01-01'), friend('ana', '2025-01-01'), friend(null, '2023-01-01')];
-  it('por nome, sem nome primeiro', () => {
+  it('by name, no name first', () => {
     expect(sortFriends(list, 'name').map((f) => f.name)).toEqual([null, 'ana', 'Zé']);
   });
   it('por mais recente', () => {
     expect(sortFriends(list, 'recent').map((f) => f.name)).toEqual(['ana', 'Zé', null]);
   });
-  it('nao muda o original', () => {
+  it('does not change the original', () => {
     sortFriends(list, 'name');
     expect(list[0].name).toBe('Zé');
   });
 });
 
-describe('notas de amigo', () => {
+describe('friend notes', () => {
   const entries = [
     note('1', 'b', '2024-01-01', 'a1', 'Fisica'),
     note('2', 'A', '2025-01-01', 'a2', 'Algebra'),
@@ -35,11 +35,11 @@ describe('notas de amigo', () => {
     expect(sortFriendNotes(entries, 'oldest').map((e) => e.id)).toEqual(['3', '1', '2']);
     expect(sortFriendNotes(entries, 'title').map((e) => e.id)).toEqual(['2', '1', '3']);
   });
-  it('filtra por cadeira', () => {
+  it('filters by course', () => {
     expect(filterNotesByArea(entries, ALL_AREAS)).toHaveLength(3);
     expect(filterNotesByArea(entries, 'a1').map((e) => e.id)).toEqual(['1', '3']);
   });
-  it('junta a pagina seguinte sem repetir notas', () => {
+  it('appends the next page without repeating notes', () => {
     const page = (ids: string[], nextCursor: string | null) => ({
       ownerName: 'Ana',
       entries: entries.filter((e) => ids.includes(e.id)),

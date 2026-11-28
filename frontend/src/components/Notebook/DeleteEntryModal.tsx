@@ -7,7 +7,7 @@ interface DeleteEntryModalProps {
   onConfirm: () => void;
 }
 
-// Reutiliza o ConfirmDialog (Esc, foco, aria, bloqueio enquanto apaga).
+// Reuses ConfirmDialog (Esc, focus, aria, lock while deleting).
 export default function DeleteEntryModal({ isDeleting, onCancel, onConfirm }: DeleteEntryModalProps) {
   const { t } = useI18n();
   return (

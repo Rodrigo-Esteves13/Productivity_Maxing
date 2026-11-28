@@ -2,8 +2,8 @@ import { SecurityEventType } from '@prisma/client';
 import { SecurityLogsService } from './security-logs.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// E-07/E-08: as stats somam o `count` agregado de cada linha e ignoram as
-// linhas de moderacao de pads.
+// E-07/E-08: the stats sum the aggregated `count` of each row and ignore the
+// pad moderation rows.
 describe('SecurityLogsService.getStats', () => {
   it('sums blocked requests of rate-limit rows only', async () => {
     const aggregate = jest

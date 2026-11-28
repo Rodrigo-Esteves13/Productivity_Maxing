@@ -11,8 +11,8 @@ interface LogLine {
   // (Render's log viewer, or anything ingesting Render's log stream
   // later - Datadog, Axiom, etc.) can filter/search on it directly.
   trace?: string;
-  // Preenchido pelo requestIdMiddleware; ausente em logs fora de pedidos
-  // (arranque, shutdown).
+  // Filled by requestIdMiddleware; absent in logs outside requests
+  // (startup, shutdown).
   requestId?: string;
 }
 

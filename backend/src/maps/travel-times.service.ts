@@ -5,12 +5,12 @@ import { getGoogleMapsApiKey } from '../config/app.config';
 import { MS_PER_DAY } from '../common/time.constants';
 import { DistanceMatrixService } from './distance-matrix.service';
 
-// Tempos guardados valem 60 dias (trajetos mudam pouco); depois volta a
-// perguntar a Google na proxima vez que for preciso.
+// Stored times are valid for 60 days (routes change little); after that it
+// asks Google again the next time it is needed.
 const TRAVEL_TIME_TTL_MS = 60 * MS_PER_DAY;
-// Maximo de pedidos novos a Google por calculo de itinerario: limita custo e
-// latencia (os restantes pares usam a estimativa por omissao e ficam para a
-// proxima).
+// Maximum new Google requests per itinerary calculation: limits cost and
+// latency (the remaining pairs use the default estimate and are left for
+// next time).
 const MAX_LOOKUPS_PER_CALL = 10;
 
 export interface TravelPair {
@@ -19,8 +19,8 @@ export interface TravelPair {
   mode: CommuteMode;
 }
 
-// Morada como chave: igual a mesma morada escrita com espacos/maiusculas
-// diferentes.
+// Address as key: the same address written with different spaces/capitalization
+// is equal.
 export function normalizeAddress(address: string): string {
   return address.trim().replace(/\s+/g, ' ').toLowerCase();
 }
@@ -30,9 +30,9 @@ export function travelPairKey(pair: TravelPair): string {
 }
 
 /**
- * Tempos de viagem entre moradas com cache na BD (TravelTime). Nunca lanca:
- * um par sem resposta fica de fora e o itinerario usa a estimativa por
- * omissao (a viagem casa-destino).
+ * Travel times between addresses with a DB cache (TravelTime). Never throws:
+ * a pair without an answer is left out and the itinerary uses the default
+ * estimate (the home-destination trip).
  */
 @Injectable()
 export class TravelTimesService {
@@ -44,8 +44,8 @@ export class TravelTimesService {
   ) {}
 
   /**
-   * Minutos de cada par pedido (chave travelPairKey). `allowLookups: false`
-   * so usa a cache (ex: feed .ics publico, que nao deve gerar custos).
+   * Minutes for each requested pair (travelPairKey key). `allowLookups: false`
+   * only uses the cache (e.g. public .ics feed, which must not generate costs).
    */
   async resolve(
     userId: string,
@@ -82,7 +82,7 @@ export class TravelTimesService {
 
     const missing: TravelPair[] = [];
     for (const [key, pair] of unique) {
-      // O sentido inverso serve se este ainda nao estiver guardado.
+      // The reverse direction works if this one is not stored yet.
       const reverseKey = travelPairKey({
         origin: pair.destination,
         destination: pair.origin,
@@ -101,7 +101,7 @@ export class TravelTimesService {
       if (minutes !== null) result.set(travelPairKey(pair), minutes);
     }
 
-    // O que ficou sem resposta nova usa um valor antigo, se houver.
+    // What got no new answer uses an old value, if there is one.
     for (const pair of missing) {
       const key = travelPairKey(pair);
       if (result.has(key)) continue;
@@ -135,7 +135,7 @@ export class TravelTimesService {
       });
       return minutes;
     } catch {
-      // Detalhe ja registado pelo DistanceMatrixService; nunca a morada aqui.
+      // Detail already logged by DistanceMatrixService; never the address here.
       this.logger.warn('Travel time lookup failed for one address pair.');
       return null;
     }

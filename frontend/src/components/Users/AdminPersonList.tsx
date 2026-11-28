@@ -7,16 +7,17 @@ import { adminUserPath } from '../../lib/appLinks';
 import { useI18n } from '../../i18n/useI18n';
 
 interface Props<P extends AdminPerson> {
-  /** Sem titulo quando a secao ja o diz. */
+  /** Without title when the section already says it. */
   title?: string;
   people: P[];
   empty: string;
-  /** Linha por baixo do email (data, cadeiras, notas...). */
+  /** Line below the email (date, courses, grades...). */
   detail?: (person: P) => ReactNode;
 }
 
-// Lista de pessoas ligadas a uma conta, vista pelo admin. Cada pessoa abre o
-// perfil dela: assim navega-se pela rede de amizades de perfil em perfil.
+// List of people linked to an account, seen by the admin. Each person
+// opens their profile: this way you browse the friendship network from
+// profile to profile.
 export default function AdminPersonList<P extends AdminPerson>({ title, people, empty, detail }: Props<P>) {
   const { t } = useI18n();
   return (

@@ -6,22 +6,22 @@ import { TASK_DOMAINS } from '../lib/domainEvents';
 import type { Task } from '../types/models';
 import { useDomainVersion } from './useDomainVersion';
 
-// 'all' = tasks de todos os periodos (ver getUserTasks): ao andar para
-// semanas ou meses de outro semestre os prazos desse semestre tambem aparecem.
+// 'all' = tasks of all periods (see getUserTasks): when moving to weeks or
+// months of another semester that semester's deadlines also appear.
 const ALL_PERIODS = 'all';
 
 export interface ScheduleTasksState {
   tasks: Task[];
   isLoading: boolean;
   error: string;
-  /** Tentar de novo depois de uma falha. */
+  /** Try again after a failure. */
   reload: () => void;
 }
 
-// Prazos das tasks para o horario (vista semanal e mensal). O backend nao
-// filtra tasks por datas, por isso vem tudo de uma vez: o hook vive na pagina
-// (Schedule.tsx), para alternar de vista nao repetir o pedido. Volta a pedir,
-// em silencio, quando as tasks mudam noutro cartao.
+// Task deadlines for the timetable (week and month view). The backend does not
+// filter tasks by dates, so everything comes at once: the hook lives on the
+// page (Schedule.tsx), so switching view does not repeat the request. Requests
+// again, silently, when tasks change on another card.
 export function useScheduleTasks(): ScheduleTasksState {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -41,7 +41,7 @@ export function useScheduleTasks(): ScheduleTasksState {
       })
       .catch((caught: unknown) => {
         if (isRequestCanceled(caught)) return;
-        // Um refresco falhado mantem os prazos que ja estavam no ecra.
+        // A failed refresh keeps the deadlines already on screen.
         if (!hasTasksRef.current) setError(translateNow('hook.couldNotLoadTheSchedule'));
         setIsLoading(false);
       });

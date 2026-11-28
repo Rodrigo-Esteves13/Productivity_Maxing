@@ -1,8 +1,8 @@
 /**
- * O token ainda vale? So se a versao que traz for a versao atual do
- * utilizador. Tokens emitidos antes de existir `tv` nao a trazem e contam
- * como versao 0 (a versao inicial de toda a gente), por isso a mudanca nao
- * deslogou ninguem; o primeiro logout ou troca de password e que os invalida.
+ * Is the token still valid? Only if the version it carries is the current
+ * version of the user. Tokens issued before `tv` existed do not carry it and
+ * count as version 0 (everyone's initial version), so the change did not log
+ * anyone out; the first logout or password change is what invalidates them.
  */
 export function isSessionCurrent(
   tokenVersionInJwt: number | undefined,

@@ -5,7 +5,7 @@ import { useGreetingPrefs } from '../../hooks/useGreetingPrefs';
 import { GREETING_CUSTOM_MAX_LENGTH } from '../../lib/greeting';
 import ToggleRow from '../UI/ToggleRow';
 
-// Saudacao do Dashboard: texto proprio opcional e frase do dia ligada/desligada.
+// Dashboard greeting: optional own text and phrase of the day on/off.
 export default function GreetingPrefsSection() {
   const { t } = useI18n();
   const { user } = useAuth();

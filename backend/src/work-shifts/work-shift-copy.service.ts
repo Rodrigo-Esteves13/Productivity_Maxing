@@ -21,11 +21,11 @@ import {
 
 export interface CopyWeekResult {
   created: WorkShiftView[];
-  // Já existiam no destino com o mesmo local, dia e horas.
+  // Already in the destination with the same location, day and hours.
   skipped: number;
-  // Saltados por cairem numa folga fixa do local.
+  // Skipped because they fall on a fixed day off of the location.
   dayOffSkipped: number;
-  // Quantos turnos pontuais a semana de origem tinha.
+  // How many one-off shifts the source week had.
   sourceCount: number;
 }
 
@@ -46,9 +46,9 @@ export class WorkShiftCopyService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Copia os turnos pontuais de uma semana para outra semana ('one-off')
-   * ou fixa-os como semanais ('fixed'). Os turnos que já são semanais não
-   * se copiam: já valem para todas as semanas.
+   * Copies the one-off shifts of a week to another week ('one-off')
+   * or fixes them as weekly ('fixed'). Shifts that are already weekly are
+   * not copied: they already apply to every week.
    */
   async copyWeek(userId: string, dto: CopyWeekDto): Promise<CopyWeekResult> {
     const fromWeekStart = this.parseWeekStart(
@@ -83,7 +83,7 @@ export class WorkShiftCopyService {
 
     await this.assertRoomFor(userId, plan.toCreate.length);
 
-    // Transação: a semana copia-se inteira ou não se copia nada.
+    // Transaction: the week is copied entirely or nothing is copied.
     const created = await this.prisma.$transaction(
       plan.toCreate.map((draft) =>
         this.prisma.workShift.create({
@@ -94,8 +94,8 @@ export class WorkShiftCopyService {
             bufferMinutes: draft.bufferMinutes,
             dayOfWeek: draft.dayOfWeek,
             date: draft.dateKey ? parseDateKey(draft.dateKey) : null,
-            // Fixar uma semana: o padrao vale a partir dessa semana, nao
-            // para tras (nao aparece em semanas antigas do horario).
+            // Fixing a week: the pattern applies from that week on, not
+            // backwards (it does not appear in old weeks of the schedule).
             startsOn: draft.dayOfWeek !== null ? fromWeekStart : null,
             startMinutes: draft.startMinutes,
             endMinutes: draft.endMinutes,
@@ -115,8 +115,8 @@ export class WorkShiftCopyService {
     };
   }
 
-  // Para 'fixed' o destino é "todas as semanas": a semana de origem serve
-  // de referência e não há semana de destino.
+  // For 'fixed' the destination is "every week": the source week serves
+  // as reference and there is no destination week.
   private resolveTarget(dto: CopyWeekDto, fromWeekStart: Date): Date {
     if (dto.mode === 'fixed') return fromWeekStart;
     if (!dto.toWeekStart) {
@@ -137,7 +137,7 @@ export class WorkShiftCopyService {
     return date;
   }
 
-  // Turnos que já estão no destino, no mesmo formato dos rascunhos.
+  // Shifts already in the destination, in the same format as the drafts.
   private async loadExisting(
     userId: string,
     dto: CopyWeekDto,
@@ -170,7 +170,7 @@ export class WorkShiftCopyService {
     }));
   }
 
-  // Folgas fixas dos locais usados pelos turnos de origem (so do dono).
+  // Fixed days off of the locations used by the source shifts (owner only).
   private async loadDaysOff(
     userId: string,
     sources: ShiftSource[],

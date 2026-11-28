@@ -2,11 +2,11 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL: string;
-  // Necessárias só para completar o link de reset/definição de password
-  // (a Supabase entrega o token de recovery na URL do redirectTo, e só o
-  // JS do browser o consegue ler - o backend nunca vê esse token). A anon
-  // key é segura de expor no frontend por design, protegida por RLS do
-  // lado do Supabase - não é um segredo.
+  // Needed only to complete the password reset/setup link
+  // (Supabase delivers the recovery token in the redirectTo URL, and only the
+  // browser JS can read it: the backend never sees that token). The anon
+  // key is safe to expose in the frontend by design, protected by RLS on
+  // the Supabase side. It is not a secret.
   readonly VITE_SUPABASE_URL: string;
   readonly VITE_SUPABASE_ANON_KEY: string;
 }

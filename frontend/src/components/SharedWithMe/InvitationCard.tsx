@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { ROLE_KEY, areaColorOf } from './sharedWithMeLabels';
 import { sharedNotePath } from '../../lib/appLinks';
 
-// O que o papel deixa fazer, dito antes de aceitar.
+// What the role lets you do, said before accepting.
 const ROLE_HINT_KEY: Record<SharedWithMeRole, string> = {
   VIEWER: 'sharedWithMe.invite.roleHint.viewer',
   EDITOR: 'sharedWithMe.invite.roleHint.editor',
@@ -18,8 +18,8 @@ interface InvitationCardProps {
   onRespond: (requestId: string, accept: boolean) => Promise<InvitationAnswer>;
 }
 
-// Convite de um amigo para UMA nota. Aceitar abre logo a nota (um editor
-// comeca a sugerir alteracoes ali mesmo); recusar so tira o cartao.
+// Invite from a friend to ONE note. Accepting opens the note right away (an editor
+// starts suggesting changes right there); declining only removes the card.
 export default function InvitationCard({ item, onRespond }: InvitationCardProps) {
   const { t } = useI18n();
   const navigate = useNavigate();

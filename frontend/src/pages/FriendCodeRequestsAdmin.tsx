@@ -16,8 +16,8 @@ import { useI18n } from '../i18n/useI18n';
 import { adminUserPath } from '../lib/appLinks';
 import { formatDateTime } from '../lib/timeFormat';
 
-// Admin: pedidos de troca de codigo de amigo. Aprovar gera o codigo novo do
-// utilizador (as amizades ficam); recusar deixa uma nota opcional visivel a ele.
+// Admin: friend code change requests. Approving generates the new code of the
+// user (friendships stay); rejecting leaves an optional note visible to them.
 export default function FriendCodeRequestsAdmin() {
   const { t, lang } = useI18n();
   useDocumentTitle(t('friendCodes.title'));
@@ -83,7 +83,7 @@ export default function FriendCodeRequestsAdmin() {
                 <span className="break-all">{row.user.email}</span>
                 <span className="ml-auto">{formatDateTime(row.createdAt, lang)}</span>
               </div>
-              {/* Texto de utilizador: nunca como HTML. */}
+              {/* User text: never as HTML. */}
               <p className="mt-2 whitespace-pre-wrap break-words text-sm text-neutral-100">{row.reason}</p>
               <input
                 type="text"

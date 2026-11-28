@@ -15,10 +15,10 @@ import useSeo from '../hooks/useSeo';
 import { fillNodes } from '../i18n/fillNodes';
 import { getHttpStatus, HTTP_CONFLICT } from '../lib/httpError';
 
-// Mesmo minimo do backend (auth-limits.ts PASSWORD_MIN_LENGTH).
+// Same minimum as the backend (auth-limits.ts PASSWORD_MIN_LENGTH).
 const PASSWORD_MIN_LENGTH = 8;
 const HTTP_TOO_MANY_REQUESTS = 429;
-// Mensagem por codigo HTTP (E-16); o resto cai no generico.
+// Message by HTTP code (E-16); the rest falls back to the generic one.
 const REGISTER_ERROR_KEYS: Record<number, string> = {
   [HTTP_CONFLICT]: 'auth.accountExists',
   [HTTP_TOO_MANY_REQUESTS]: 'auth.tooManyAttempts',
@@ -33,8 +33,8 @@ export default function Register() {
   });
   const navigate = useNavigate();
   const { login } = useAuth();
-  // Vem do Login quando havia ?redirect= (ex: link de convite para uma
-  // classGroup): o registo tambem tem de levar a pessoa de volta para la.
+  // Comes from Login when there was a ?redirect= (e.g. invite link to a
+  // class group): registration must also take the person back there.
   const [searchParams] = useSearchParams();
   const redirectParam = searchParams.get('redirect');
   const safeRedirect = redirectParam && isSafeRedirectPath(redirectParam) ? redirectParam : null;
@@ -46,12 +46,12 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Preenchido quando o backend exige verificacao de email: nao ha sessao,
-  // so "vai ao teu email". Com a flag desligada nunca acontece.
+  // Filled when the backend requires email verification: there is no session,
+  // only "go to your email". With the flag off it never happens.
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState('');
-  // O email ja tem conta sem password: o link para lhe juntar uma foi para
-  // essa caixa de correio (ver PasswordLinkService no backend).
+  // The email already has an account without a password: the link to add one was sent to
+  // that mailbox (see PasswordLinkService in the backend).
   const [linkSentEmail, setLinkSentEmail] = useState<string | null>(null);
 
   const handleRegister = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -62,7 +62,7 @@ export default function Register() {
       setError(t('auth.passwordsMismatch'));
       return;
     }
-    // Mesmo minimo do backend (RegisterDto), dito antes de enviar (E-16).
+    // Same minimum as the backend (RegisterDto), said before sending (E-16).
     if (password.length < PASSWORD_MIN_LENGTH) {
       setError(t('auth.reset.tooShort'));
       return;
@@ -81,7 +81,7 @@ export default function Register() {
       }
       const { csrfToken } = result;
 
-      // Mesmo comportamento do Login: guarda o csrf token e entra logo na conta
+      // Same behaviour as Login: stores the csrf token and goes straight into the account
       login(csrfToken);
       navigate(safeRedirect ?? '/dashboard', { replace: true });
     } catch (err) {

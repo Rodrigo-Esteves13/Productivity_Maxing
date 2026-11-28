@@ -102,8 +102,8 @@ function Content({ stats }: { stats: RatingStats }) {
   );
 }
 
-// Estatistica das avaliacoes privadas de docente e cadeira, do periodo
-// escolhido no topo (ou de todos na vista agregada).
+// Statistics of the private teacher and course ratings, for the period
+// chosen at the top (or all of them in the aggregate view).
 export default function Ratings() {
   const { t } = useI18n();
   useDocumentTitle(t('ratings.title'));

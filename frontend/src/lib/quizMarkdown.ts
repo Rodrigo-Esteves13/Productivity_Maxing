@@ -1,6 +1,6 @@
-// Markdown minimo dos quizzes, desenhado como elementos React (nunca HTML):
-// **negrito**, *italico*, `codigo`, blocos ``` e quebras de linha. O resto
-// aparece tal como foi escrito.
+// Minimal markdown for quizzes, rendered as React elements (never HTML):
+// **bold**, *italic*, `code`, ``` blocks and line breaks. Everything else
+// appears as it was written.
 
 export type InlineToken = { type: 'text' | 'bold' | 'italic' | 'code'; text: string };
 export type QuizBlock = { type: 'code'; text: string } | { type: 'text'; lines: InlineToken[][] };
@@ -13,7 +13,7 @@ const INLINE_TYPES: { open: string; type: InlineToken['type'] }[] = [
   { open: '*', type: 'italic' },
 ];
 
-// split com grupo de captura: as partes impares sao as marcas encontradas.
+// split with a capture group: the odd parts are the marks found.
 export function parseInline(line: string): InlineToken[] {
   return line
     .split(INLINE)
@@ -30,7 +30,7 @@ export function parseQuizMarkdown(text: string): QuizBlock[] {
   const blocks: QuizBlock[] = [];
   const parts = text.split(/```[^\n]*\n?/);
   parts.forEach((part, i) => {
-    // Partes impares estao dentro de um bloco de codigo.
+    // Odd parts are inside a code block.
     if (i % 2 === 1) {
       blocks.push({ type: 'code', text: part.replace(/\n$/, '') });
       return;
@@ -41,7 +41,7 @@ export function parseQuizMarkdown(text: string): QuizBlock[] {
   return blocks;
 }
 
-// Texto sem marcas (para as flashcards).
+// Text without marks (for the flashcards).
 export function stripQuizMarkdown(text: string): string {
   return text.replace(/```[^\n]*\n?/g, '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/\*([^*\s][^*\n]*)\*/g, '$1').replace(/`([^`\n]+)`/g, '$1').trim();
 }

@@ -150,11 +150,11 @@ describe('SessionTokenService.revokeAllSessions (global switch)', () => {
   });
 });
 
-// Prisma em memoria com transacoes a serio: as escritas de um $transaction
-// ficam numa copia e so passam para o estado partilhado no commit; uma
-// excecao descarta-as (rollback). Escritas fora de uma transacao aplicam-se
-// logo. `onTxWrite` deixa um teste correr codigo "concorrente" a meio da
-// transacao, contra o estado ja commitado.
+// In-memory Prisma with real transactions: the writes of a $transaction stay in a
+// copy and only move to the shared state on commit; an exception discards them
+// (rollback). Writes outside a transaction apply immediately. `onTxWrite` lets a
+// test run "concurrent" code in the middle of the transaction, against the already
+// committed state.
 interface SessionRow {
   id: string;
   userId: string;
@@ -328,9 +328,9 @@ describe('SessionTokenService.revokeAllSessions is atomic (transactional fake)',
         revokedReason: SessionRevokeReason.SIGNED_OUT_OTHERS,
       }),
     );
-    // Nada de outra conta muda.
+    // Nothing of another account changes.
     expect(state.sessions.get('foreign')!.revokedAt).toBeNull();
-    // Nenhuma escrita foi feita fora da transacao.
+    // No write was made outside the transaction.
     expect(db.root.user.update).not.toHaveBeenCalled();
     expect(db.root.userSession.updateMany).not.toHaveBeenCalled();
   });
@@ -346,8 +346,8 @@ describe('SessionTokenService.revokeAllSessions is atomic (transactional fake)',
       ),
     ).rejects.toThrow('simulated failure');
     const state = db.state();
-    // Sem a transacao, a versao ja tinha subido e o "other" estava revogado,
-    // com o "keep" preso na versao antiga (o proximo refresh revogava-o).
+    // Without the transaction, the version had already gone up and "other" was revoked,
+    // with "keep" stuck on the old version (the next refresh would revoke it).
     expect(state.users.get('u1')!.tokenVersion).toBe(3);
     expect(state.sessions.get('other')!.revokedAt).toBeNull();
     expect(state.sessions.get('keep')).toEqual(
@@ -371,8 +371,8 @@ describe('SessionTokenService.revokeAllSessions is atomic (transactional fake)',
       SessionRevokeReason.SIGNED_OUT_OTHERS,
     );
     expect(seen).toHaveLength(3);
-    // O refresh do dispositivo a manter compara estas duas versoes: a meio da
-    // transacao continuam iguais (as antigas), por isso nao o revoga.
+    // The refresh of the device to keep compares these two versions: in the middle of
+    // the transaction they are still equal (the old ones), so it does not revoke it.
     for (const snapshot of seen) {
       expect(snapshot.userTv).toBe(snapshot.keepTv);
     }
@@ -380,15 +380,15 @@ describe('SessionTokenService.revokeAllSessions is atomic (transactional fake)',
 
   it('drops cached state re-read during the transaction once it commits', async () => {
     const { db, service, sessionState } = realSetup();
-    // Um pedido concorrente volta a guardar em cache a versao antiga e a
-    // sessao "other" ainda ativa, a meio da transacao.
+    // A concurrent request caches the old version and the still active "other" session
+    // again, in the middle of the transaction.
     const rereads: Array<Promise<unknown>> = [];
     db.hooks.onTxWrite = (op) => {
       if (op !== 'userSession.revoke') return;
       rereads.push(sessionState.get('u1'));
       rereads.push(sessionState.isDeviceSessionActive('other', 'u1'));
     };
-    // As leituras concorrentes acabam (e guardam em cache) antes do commit.
+    // The concurrent reads finish (and cache) before the commit.
     db.hooks.beforeCommit = () => Promise.all(rereads);
     await service.revokeAllSessions(
       'u1',

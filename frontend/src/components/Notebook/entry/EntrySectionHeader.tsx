@@ -3,12 +3,12 @@ import type { ComponentType, ReactNode } from 'react';
 interface EntrySectionHeaderProps {
   icon: ComponentType<{ className?: string }>;
   title: string;
-  // Acao opcional do lado direito (ex.: "Add file").
+  // Optional action on the right side (e.g. "Add file").
   action?: ReactNode;
 }
 
-// Cabecalho das secoes da entrada: icone + titulo em minusculas normais
-// (nao em CAPS), com a acao da secao alinhada a direita.
+// Header of the entry sections: icon + title in normal lowercase
+// (not CAPS), with the section action right aligned.
 export default function EntrySectionHeader({ icon: Icon, title, action }: EntrySectionHeaderProps) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">

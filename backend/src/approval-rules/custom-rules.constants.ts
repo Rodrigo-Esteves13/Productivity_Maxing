@@ -1,4 +1,4 @@
-// Constantes das regras custom de aprovacao (contrato partilhado).
+// Constants of the custom passing rules (shared contract).
 import type { CustomRuleKind } from './approval-rules.types';
 
 export const CUSTOM_RULE_KINDS: readonly CustomRuleKind[] = [

@@ -48,17 +48,17 @@ const CODE_MAP: Record<string, MappedError> = {
 };
 
 /**
- * Filtro global para erros do Prisma que nenhum service tratou (S-14). Sem
- * ele, tudo acabava em 500: um id inexistente num delete (P2025) ou uma Date
- * invalida (PrismaClientValidationError) pareciam falhas do servidor.
+ * Global filter for Prisma errors that no service handled (S-14). Without
+ * it, everything ended in 500: a nonexistent id in a delete (P2025) or an
+ * invalid Date (PrismaClientValidationError) looked like server failures.
  *
- * P2025 -> 404, P2002 e P2003 -> 409, PrismaClientValidationError -> 400.
- * A mensagem e sempre generica (nada de nomes de tabelas ou colunas para o
- * cliente); o detalhe fica so no log. Qualquer outro codigo do Prisma
- * continua a ser um 500 generico, como antes.
+ * P2025 -> 404, P2002 and P2003 -> 409, PrismaClientValidationError -> 400.
+ * The message is always generic (no table or column names to the client);
+ * the detail stays only in the log. Any other Prisma code is still a generic
+ * 500, as before.
  *
- * Excecoes HTTP lancadas pelos services (NotFoundException, etc.) nao passam
- * aqui: este filtro so apanha os tipos de erro do Prisma.
+ * HTTP exceptions thrown by the services (NotFoundException, etc.) do not
+ * pass through here: this filter only catches the Prisma error types.
  */
 @Catch(Prisma.PrismaClientKnownRequestError, Prisma.PrismaClientValidationError)
 export class PrismaExceptionFilter implements ExceptionFilter {
@@ -86,10 +86,10 @@ export class PrismaExceptionFilter implements ExceptionFilter {
   }
 }
 
-// Linha do stack que e um frame ("    at ..."), nao parte da mensagem.
+// Stack line that is a frame ("    at ..."), not part of the message.
 const STACK_FRAME = /^\s+at /;
 
-// So os frames do stack: a primeira parte do stack repete a mensagem.
+// Only the stack frames: the first part of the stack repeats the message.
 function stackFramesOnly(exception: unknown): string | undefined {
   if (!(exception instanceof Error) || !exception.stack) return undefined;
   return exception.stack

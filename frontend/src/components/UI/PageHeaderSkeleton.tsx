@@ -1,6 +1,6 @@
 import Skeleton from './Skeleton';
 
-// Mesma forma do PageHeader: titulo, descricao e (opcional) um botao a direita.
+// Same shape as PageHeader: title, description and (optional) a button on the right.
 export default function PageHeaderSkeleton({ withAction = false }: { withAction?: boolean }) {
   return (
     <div aria-hidden="true" className="mb-6 flex items-start justify-between gap-4 border-b border-neutral-800 pb-6">

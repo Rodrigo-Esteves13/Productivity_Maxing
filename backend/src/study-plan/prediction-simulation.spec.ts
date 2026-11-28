@@ -1,7 +1,7 @@
-// Simulacao ponta a ponta das previsoes (nota prevista + efeito do foco)
-// com alunos sinteticos: os servicos reais correm sobre uma BD simulada e
-// cada cenario diz o que DEVE sair. Correr com PRINT_SIMULATION=1 imprime
-// um resumo de cada cenario.
+// End-to-end simulation of the predictions (predicted grade + focus effect)
+// with synthetic students: the real services run over a simulated DB and
+// each scenario states what MUST come out. Running with PRINT_SIMULATION=1 prints
+// a summary of each scenario.
 import { GradeProjectionService } from './grade-projection.service';
 import { FocusEffectService } from './focus-effect.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -11,7 +11,7 @@ const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 86_400_000;
 const TODAY = Date.UTC(2026, 9, 19);
 
-// Gerador determinista (mulberry32): o mesmo cenario da sempre o mesmo.
+// Deterministic generator (mulberry32): the same scenario always gives the same.
 function rng(seed: number) {
   let a = seed;
   return () => {
@@ -26,14 +26,14 @@ function rng(seed: number) {
 interface Student {
   graded: number;
   areas: number;
-  // 'task': sessoes ligadas a task; 'area': so a cadeira, antes do prazo.
+  // 'task': sessions linked to the task; 'area': course only, before the deadline.
   sessionsBy: 'task' | 'area';
-  // Peso do tempo e do foco na nota (0 = nenhum).
+  // Weight of time and focus on the grade (0 = none).
   timeWeight: number;
   focusWeight: number;
   noise: number;
   constantFocus?: number;
-  // Tasks com estudo de 5 minutos (abriu e fechou a sessao).
+  // Tasks with 5 minutes of study (opened and closed the session).
   tinySessions?: number;
   interestByArea?: number[];
   pending?: number;
@@ -77,7 +77,7 @@ function buildStudent(spec: Student): Built {
       area: { name: `Cadeira ${areaIndex}`, colorHex: '#8b5cf6' },
       period: { program: { gradeScale: '0-20' } },
     });
-    // Duas sessoes por task, nos dias antes do prazo.
+    // Two sessions per task, on the days before the deadline.
     for (const [part, daysBefore] of [
       [0.6, 6],
       [0.4, 2],
@@ -115,7 +115,7 @@ function buildStudent(spec: Student): Built {
   return { tasks, sessions, interests, pending };
 }
 
-// BD simulada: responde a cada consulta pelo formato do `where`.
+// Simulated DB: answers each query according to the shape of the `where`.
 function fakePrisma(data: Built) {
   const findTasks = jest.fn((args: { where: Record<string, unknown> }) => {
     const where = args.where;
@@ -175,8 +175,8 @@ const record = (name: string, r: Awaited<ReturnType<typeof simulate>>) =>
 
 const STRONG = { timeWeight: 3, focusWeight: 1.2, noise: 0.6 };
 
-describe('simulacao das previsoes', () => {
-  it('10 testes com sessoes na task e relacao forte: preve nota e mede o foco', async () => {
+describe('prediction simulation', () => {
+  it('10 tests with sessions on the task and a strong relationship: predicts grade and measures focus', async () => {
     const r = await simulate({
       graded: 10,
       areas: 2,
@@ -192,7 +192,7 @@ describe('simulacao das previsoes', () => {
     expect(r.scatter.points).toHaveLength(10);
   });
 
-  it('o mesmo aluno a estudar pela cadeira (sem escolher task) da o mesmo resultado', async () => {
+  it('the same student studying by course (without picking a task) gives the same result', async () => {
     const byTask = await simulate({
       graded: 10,
       areas: 2,
@@ -215,7 +215,7 @@ describe('simulacao das previsoes', () => {
     expect(byArea.scatter.points).toHaveLength(10);
   });
 
-  it('com 4 testes diz quantos faltam, sem inventar', async () => {
+  it('with 4 tests says how many are missing, without inventing', async () => {
     const r = await simulate({
       graded: 4,
       areas: 2,
@@ -228,7 +228,7 @@ describe('simulacao das previsoes', () => {
     expect(r.effect.focus.status).toBe('not_enough_data');
   });
 
-  it('sessoes de 5 minutos nao contam como dados (e a contagem diz isso)', async () => {
+  it('5-minute sessions do not count as data (and the count says so)', async () => {
     const r = await simulate({
       graded: 7,
       areas: 2,
@@ -241,7 +241,7 @@ describe('simulacao das previsoes', () => {
     expect(r.projection.status).toBe('not_enough_data');
   });
 
-  it('notas ao acaso: nao ha relacao e nao se mostra numero', async () => {
+  it('random grades: there is no relationship and no number is shown', async () => {
     const r = await simulate({
       graded: 12,
       areas: 2,
@@ -259,7 +259,7 @@ describe('simulacao das previsoes', () => {
     expect(['inconclusive', 'no_variation']).toContain(r.effect.focus.status);
   });
 
-  it('foco sempre igual: diz que nao ha variacao', async () => {
+  it('focus always the same: says there is no variation', async () => {
     const r = await simulate({
       graded: 10,
       areas: 2,
@@ -272,7 +272,7 @@ describe('simulacao das previsoes', () => {
     expect(r.projection.status).toBe('ready');
   });
 
-  it('interesse diferente em 4 cadeiras com 16 testes: mede o interesse', async () => {
+  it('different interest in 4 courses with 16 tests: measures interest', async () => {
     const r = await simulate({
       graded: 16,
       areas: 4,

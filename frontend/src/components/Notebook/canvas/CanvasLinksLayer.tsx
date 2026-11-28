@@ -9,17 +9,17 @@ interface CanvasLinksLayerProps {
   readOnly: boolean;
 }
 
-// Connect é só uma ligação (linha) entre duas formas, sem indicar
-// direção - de propósito, sem arrowhead/marker.
+// Connect is only a link (line) between two shapes, without indicating
+// direction, on purpose, no arrowhead/marker.
 export default function CanvasLinksLayer({ links, shapesById, readOnly }: CanvasLinksLayerProps) {
   return (
     <>
       {links.links.map((link) => {
         const from = shapesById.get(link.fromShapeId);
         const to = shapesById.get(link.toShapeId);
-        // Ligação órfã (a forma referenciada já não existe) - não há nada
-        // válido para desenhar. Não deve acontecer na prática, mas fica
-        // seguro perante dados antigos/editados por fora.
+        // Orphan link (the referenced shape no longer exists), there is nothing
+        // valid to draw. Should not happen in practice, but stays
+        // safe against old/externally edited data.
         if (!from || !to) return null;
 
         const { start, end } = computeLinkEndpoints(from, to);

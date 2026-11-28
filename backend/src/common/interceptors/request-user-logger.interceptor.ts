@@ -11,28 +11,27 @@ import type { AuthenticatedUser } from '../../auth/interfaces/authenticated-user
 import { redactSecretPath } from '../redact-secret-path.util';
 
 /**
- * Interceptor global: para cada pedido HTTP, escreve no terminal do backend
- * quem o fez (se autenticado) e o que pediu.
+ * Global interceptor: for each HTTP request, writes to the backend terminal
+ * who made it (if authenticated) and what was requested.
  *
- * Corre DEPOIS dos Guards (ordem do Nest: middleware -> guards ->
- * interceptors), por isso req.user já está preenchido nas rotas protegidas
- * pelo JwtAuthGuard nesse momento. Em rotas públicas (login, register,
- * callbacks OAuth antes de autenticar), req.user ainda não existe - fica
- * registado como "anónimo", o que também é útil para ver tentativas de
- * acesso sem sessão.
+ * Runs AFTER the Guards (Nest order: middleware -> guards ->
+ * interceptors), so req.user is already filled at that point on routes
+ * protected by JwtAuthGuard. On public routes (login, register, OAuth
+ * callbacks before authenticating), req.user does not exist yet. It is logged
+ * as "anónimo", which is also useful to see access attempts without a
+ * session.
  *
- * O log leva só id e role (nunca o email) e o caminho sem query string.
+ * The log carries only id and role (never the email) and the path without
+ * query string.
  *
- * Isto é só visibilidade em dev/terminal, não é um sistema de auditoria
- * persistente - não temos aqui garantias de armazenamento nem de rotação
- * de logs.
+ * This is only dev/terminal visibility, not a persistent audit system: we
+ * have no storage or log rotation guarantees here.
  *
- * Exclui /health: é o próprio frontend a fazer self-ping periódico (o
- * indicador "All systems operational"), não uma ação de um utilizador -
- * loggar isto só inundava o terminal a cada poucos segundos sem dizer nada
- * de útil.
+ * Excludes /health: it is the frontend itself doing a periodic self-ping (the
+ * "All systems operational" indicator), not a user action. Logging it would
+ * only flood the terminal every few seconds without saying anything useful.
  */
-// Sem query string: pode trazer conteudo pesquisado (q=...) ou tokens.
+// No query string: it may carry searched content (q=...) or tokens.
 function pathWithoutQuery(url: string): string {
   const queryStart = url.indexOf('?');
   return queryStart === -1 ? url : url.slice(0, queryStart);

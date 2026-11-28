@@ -18,10 +18,10 @@ interface WhiteboardSectionProps {
   onGrowCanvas: () => void;
 }
 
-// O quadro branco so existe quando e preciso: uma entrada sem desenho,
-// formas ou texto no quadro nao mostra nada em leitura, e em edicao oferece
-// "Add whiteboard". Assim as entradas so de texto/fotos nao arrastam um
-// quadro vazio enorme. Depois de adicionado (ou se ja tem conteudo), fica.
+// The whiteboard only exists when needed: an entry with no drawing,
+// shapes or text on the board shows nothing in read mode, and in edit mode offers
+// "Add whiteboard". That way text/photo only entries do not drag along a
+// huge empty board. Once added (or if it already has content), it stays.
 export default function WhiteboardSection({
   canvas,
   shapes,
@@ -51,7 +51,7 @@ export default function WhiteboardSection({
     );
   }
 
-  // data-native-undo: Ctrl+Z aqui fica com o undo do quadro, nao o do texto.
+  // data-native-undo: Ctrl+Z here keeps the board undo, not the text one.
   return (
     <section data-native-undo>
       <EntrySectionHeader

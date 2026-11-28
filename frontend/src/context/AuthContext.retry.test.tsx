@@ -83,7 +83,7 @@ interface AuthValue {
   login: (csrfToken: string) => void;
 }
 let current: AuthValue;
-// Corre a cada render, antes dos efeitos (como os efeitos dos filhos).
+// Runs on every render, before the effects (like the children's effects).
 let onRender: (value: AuthValue) => void = () => {};
 
 function mount() {
@@ -177,8 +177,8 @@ describe('AuthProvider startup session retry', () => {
     expect(current.isAuthLoading).toBe(false);
   });
 
-  // Os efeitos dos filhos correm antes do efeito do provider: o dono da cache
-  // tem de estar posto quando o user aparece.
+  // Children effects run before the provider effect: the cache owner must
+  // already be set when the user appears.
   it('sets the query cache owner before the user reaches the children', async () => {
     api.fetchCsrfToken.mockResolvedValue('csrf-token');
     cache.setQueryCacheOwner.mockClear();

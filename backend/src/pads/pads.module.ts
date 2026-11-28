@@ -9,7 +9,7 @@ import { PadsService } from './pads.service';
   imports: [PrismaModule, AuthModule, SecurityLogsModule],
   controllers: [PadsController],
   providers: [PadsService],
-  // RemindersModule apaga os pads expirados no mesmo cron.
+  // RemindersModule deletes expired pads in the same cron.
   exports: [PadsService],
 })
 export class PadsModule {}

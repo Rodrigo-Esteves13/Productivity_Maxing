@@ -3,8 +3,8 @@ import { EyeIcon, EyeOffIcon } from '../UI/Icons';
 import { usePrivacyMode } from '../../hooks/usePrivacyMode';
 import { useI18n } from '../../i18n/useI18n';
 
-// Botao do cabecalho de Money: esconde os valores no ecra. A nota explica que
-// so esconde o que se ve (nao protege os dados).
+// Button in the Money header: hides the amounts on screen. The note explains it
+// only hides what is seen (does not protect the data).
 export default function FinancePrivacyToggle() {
   const { t } = useI18n();
   const { enabled, toggle } = usePrivacyMode();

@@ -17,8 +17,9 @@ interface Props {
   onRegenerate: () => void;
 }
 
-// O admin ve o codigo de amigo e gera um novo quando quiser (sem pedido).
-// O historico de pedidos da pessoa ajuda a perceber porque.
+// The admin sees the friend code and generates a new one whenever wanted
+// (without a request). The person's request history helps to understand
+// why.
 export default function AdminFriendCodeCard({ code, requests, isRegenerating, onRegenerate }: Props) {
   const { t, lang } = useI18n();
   const hasPending = requests.some((r) => r.status === 'PENDING');
@@ -74,7 +75,7 @@ export default function AdminFriendCodeCard({ code, requests, isRegenerating, on
                 </span>
                 <span>{new Date(r.createdAt).toLocaleDateString(lang)}</span>
               </div>
-              {/* Texto do utilizador: nunca como HTML. */}
+              {/* User text: never as HTML. */}
               <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-neutral-200">{r.reason}</p>
               {r.adminNote && (
                 <p className="mt-1 text-xs text-neutral-400">{t('adminSocial.code.note', { note: r.adminNote })}</p>

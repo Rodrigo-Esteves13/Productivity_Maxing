@@ -16,7 +16,7 @@ import { useListSearch } from '../hooks/useListSearch';
 import SearchField from '../components/UI/SearchField';
 import { useI18n } from '../i18n/useI18n';
 
-// Abaixo disto a pesquisa so atrapalha.
+// Below this the search only gets in the way.
 const PACK_SEARCH_MIN = 5;
 
 export default function TaskPacks() {
@@ -35,7 +35,7 @@ export default function TaskPacks() {
         description={t('packs.description')}
         action={<ActionButton onClick={() => setIsCreating(true)}>{t('packs.new')}</ActionButton>}
       />
-      {/* Pedidos de quem partilhou pacotes contigo: so aparece quando ha. */}
+      {/* Requests from people who shared packs with you: only appears when there are some. */}
       {packUpdates.updates.length > 0 && (
         <section id="updates" className="mb-8">
           <SectionLabel className="block mb-2">{t('packs.updates.title', { count: packUpdates.updates.length })}</SectionLabel>

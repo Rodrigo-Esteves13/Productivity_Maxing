@@ -1,23 +1,23 @@
-// pmaxing-agent (v2) - agente local que bloqueia apps e sites com base nas
-// tasks pendentes na app Productivity Maxing. Desde a Fase 5.1, as trigger
-// rules e as listas de bloqueio já não vivem num ficheiro local - são
-// geridas na página /agent do site e o agente vai buscá-las a
-// GET /agent/config em cada ciclo de polling.
+// pmaxing-agent (v2): local agent that blocks apps and sites based on the
+// pending tasks in the Productivity Maxing app. Since Phase 5.1, the trigger
+// rules and block lists no longer live in a local file: they are
+// managed on the site's /agent page and the agent fetches them from
+// GET /agent/config on every polling cycle.
 //
-// A API key para autenticar chega por uma de três fontes, por ordem de
-// prioridade (ver internal/config): 1) anexada ao fim do próprio .exe
-// pelo botão de download em /agent (self-extracting, zero setup);
-// 2) PMAXING_API_KEY no ambiente via "-set-key"; 3) config.json manual.
+// The API key used to authenticate arrives from one of three sources, in order of
+// priority (see internal/config): 1) appended to the end of the .exe itself
+// by the download button on /agent (self-extracting, zero setup);
+// 2) PMAXING_API_KEY in the environment via "-set-key"; 3) manual config.json.
 //
-// O binário de distribuição é compilado com -ldflags="-H=windowsgui" (ver
-// README), o que significa que corre SEM janela de consola quando é
-// aberto com duplo-clique - pensado para correr em background. Os logs
-// vão para %AppData%\PMaxingAgent\agent.log nesse modo. Usa -debug para
-// forçar uma consola visível com logs em tempo real (útil para testar).
+// The distribution binary is compiled with -ldflags="-H=windowsgui" (see
+// README), which means it runs WITHOUT a console window when
+// opened by double-click, designed to run in the background. Logs
+// go to %AppData%\PMaxingAgent\agent.log in that mode. Use -debug to
+// force a visible console with real-time logs (useful for testing).
 //
-// O manifest embutido (ver resources/app.manifest) pede elevação de
-// administrador automaticamente ao arrancar - não precisas de "Executar
-// como administrador" à mão.
+// The embedded manifest (see resources/app.manifest) requests administrator
+// elevation automatically on startup, so there is no need to "Run
+// as administrator" by hand.
 package main
 
 import (
@@ -67,8 +67,8 @@ func main() {
 		fatalVisible("error loading configuration: %v", err)
 	}
 
-	// Tem de ser adquirido antes de qualquer hosts.New()/hosts.Apply() -
-	// ver internal/singleinstance para a race concreta que isto evita.
+	// Must be acquired before any hosts.New()/hosts.Apply().
+	// See internal/singleinstance for the concrete race this prevents.
 	releaseInstance, alreadyRunning, err := singleinstance.Acquire()
 	if err != nil {
 		log.Printf("warning: could not check for another running instance: %v (continuing anyway)", err)
@@ -82,9 +82,9 @@ func main() {
 	hosts := blocker.New()
 	procs := blocker.NewProcessBlocker()
 
-	// Ctrl+C / kill do processo: removemos o bloqueio de domínios antes
-	// de sair, para nunca deixar o hosts file bloqueado se o agente for
-	// fechado de propósito.
+	// Ctrl+C / process kill: we remove the domain block before
+	// exiting, so the hosts file is never left blocked if the agent is
+	// closed on purpose.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -119,11 +119,11 @@ func main() {
 	})
 }
 
-// agentLogDir devolve %AppData%\PMaxingAgent (ou o equivalente do SO),
-// criando o diretório se necessário. Partilhado por setupLogging (que
-// escreve agent.log lá dentro) e por agentLogPath (que dá o mesmo
-// caminho ao tray para o "Open logs"), para as duas partes nunca poderem
-// divergir sobre onde o ficheiro vive.
+// agentLogDir returns %AppData%\PMaxingAgent (or the OS equivalent),
+// creating the directory if needed. Shared by setupLogging (which
+// writes agent.log inside it) and by agentLogPath (which gives the same
+// path to the tray for "Open logs"), so the two parts can never
+// diverge on where the file lives.
 func agentLogDir() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
@@ -136,10 +136,10 @@ func agentLogDir() (string, error) {
 	return logDir, nil
 }
 
-// agentLogPath devolve o caminho completo para agent.log, usado pelo
-// "Open logs" do tray. Nota: em -debug este ficheiro não recebe logs
-// (vão para a consola, ver setupLogging) - pode não existir ainda ou
-// estar desatualizado; o tray trata esse caso (ver openLogs em
+// agentLogPath returns the full path to agent.log, used by the
+// tray's "Open logs". Note: in -debug this file receives no logs
+// (they go to the console, see setupLogging). It may not exist yet or may
+// be outdated; the tray handles that case (see openLogs in
 // internal/tray/tray_windows.go).
 func agentLogPath() string {
 	dir, err := agentLogDir()
@@ -149,12 +149,12 @@ func agentLogPath() string {
 	return filepath.Join(dir, "agent.log")
 }
 
-// setupLogging decide para onde os logs vão. Em -debug, aloca uma
-// consola nova e mantém os logs lá (tempo real, como antes). Caso
-// contrário, redireciona para um ficheiro em %AppData%\PMaxingAgent -
-// necessário porque o binário "windowsgui" não tem consola nenhuma para
-// onde escrever quando aberto com duplo-clique. Devolve uma função de
-// cleanup para fechar o ficheiro de log no fim.
+// setupLogging decides where the logs go. In -debug, it allocates a
+// new console and keeps the logs there (real time, as before). Otherwise,
+// it redirects to a file in %AppData%\PMaxingAgent,
+// needed because the "windowsgui" binary has no console to
+// write to when opened by double-click. Returns a cleanup
+// function to close the log file at the end.
 func setupLogging(debug bool) (closeLog func()) {
 	if debug {
 		winconsole.AllocDebugConsole()
@@ -163,9 +163,9 @@ func setupLogging(debug bool) (closeLog func()) {
 
 	logDir, err := agentLogDir()
 	if err != nil {
-		// Sem consola e sem conseguir escrever o log - não há onde
-		// avisar o utilizador. Segue em frente na mesma (os logs vão
-		// simplesmente perder-se), o agente continua funcional.
+		// No console and unable to write the log: there is nowhere to
+		// warn the user. Carry on anyway (the logs will
+		// simply be lost), the agent remains functional.
 		return func() {}
 	}
 
@@ -178,12 +178,12 @@ func setupLogging(debug bool) (closeLog func()) {
 	return func() { f.Close() }
 }
 
-// fatalVisible mostra um erro fatal de arranque de forma garantidamente
-// visível ao utilizador, independentemente de o processo ter sido
-// lançado com duplo-clique (sem consola) ou a partir de um terminal já
-// aberto (com consola herdada). Isto evita o pior cenário: o agente
-// falhar silenciosamente logo no primeiro arranque, sem o utilizador
-// perceber porquê (ex: ainda não gerou/gravou a API key).
+// fatalVisible shows a fatal startup error in a way that is guaranteed to be
+// visible to the user, regardless of whether the process was
+// launched by double-click (no console) or from an already open
+// terminal (with an inherited console). This avoids the worst scenario: the agent
+// failing silently on the very first start, without the user
+// understanding why (e.g. has not generated/saved the API key yet).
 func fatalVisible(format string, args ...any) {
 	winconsole.AllocDebugConsole()
 	msg := fmt.Sprintf(format, args...)
@@ -195,9 +195,9 @@ func fatalVisible(format string, args ...any) {
 	os.Exit(1)
 }
 
-// agentState junta tudo o que o loop principal precisa de manter entre
-// ciclos: a última configuração remota conhecida (para sobreviver a
-// falhas de rede pontuais) e a última decisão de bloqueio tomada.
+// agentState gathers everything the main loop needs to keep between
+// cycles: the last known remote configuration (to survive
+// occasional network failures) and the last blocking decision made.
 type agentState struct {
 	cfg    *config.Config
 	client *apiclient.Client
@@ -243,9 +243,9 @@ func (a *agentState) run(ctx context.Context) {
 			return
 		case <-ticker.C:
 			a.tick(ctx)
-			// A configuração pode ter mudado o pollIntervalSeconds na
-			// página /agent - ajustamos o ticker para o próximo ciclo
-			// já respeitar isso, sem precisares de reiniciar o agente.
+			// The configuration may have changed pollIntervalSeconds on the
+			// /agent page. We adjust the ticker so the next cycle
+			// already honors it, without needing to restart the agent.
 			a.mu.RLock()
 			remote := a.lastRemoteConfig
 			a.mu.RUnlock()
@@ -316,16 +316,16 @@ func (a *agentState) tick(parentCtx context.Context) {
 			a.lastDecision = decision
 			a.mu.Unlock()
 		default: // FailClosed
-			// Bug real que já aconteceu aqui: gravar a versão já anotada
-			// de volta em a.lastDecision fazia o sufixo "(kept: ...)"
-			// acumular-se sem limite a cada ciclo em que a API
-			// continuasse em baixo (um Reason com centenas de cópias do
-			// mesmo sufixo repetido, ver histórico). buildKeptDecision
-			// parte sempre de previousDecision (lida sob lock acima,
-			// antes desta chamada) - a.lastDecision NUNCA é reatribuído
-			// nesta branch de propósito, por isso o sufixo é sempre
-			// acrescentado à última razão "limpa" conhecida, nunca à
-			// versão já anotada do ciclo anterior.
+			// A real bug that happened here: saving the already annotated version
+			// back into a.lastDecision made the "(kept: ...)" suffix
+			// accumulate without limit on every cycle in which the API
+			// stayed down (a Reason with hundreds of copies of the
+			// same repeated suffix, see history). buildKeptDecision
+			// always starts from previousDecision (read under lock above,
+			// before this call). a.lastDecision is NEVER reassigned
+			// in this branch on purpose, so the suffix is always
+			// appended to the last known "clean" reason, never to the
+			// already annotated version from the previous cycle.
 			decision = buildKeptDecision(previousDecision)
 		}
 	} else {
@@ -338,10 +338,10 @@ func (a *agentState) tick(parentCtx context.Context) {
 	a.applyDecision(remote.Blocking, decision)
 }
 
-// revokedKeyDecision: key revogada/apagada (401). Ao contrário de uma API
-// em baixo, isto não passa sozinho, por isso o agente desbloqueia e diz
-// porquê no tray ("View status") em vez de manter o último bloqueio para
-// sempre (E-13).
+// revokedKeyDecision: key revoked/deleted (401). Unlike an API being
+// down, this does not resolve on its own, so the agent unblocks and says
+// why in the tray ("View status") instead of keeping the last block
+// forever (E-13).
 func revokedKeyDecision() rules.Decision {
 	return rules.Decision{
 		ShouldBlock: false,
@@ -358,13 +358,13 @@ func (a *agentState) stopForRevokedKey(blocking apiclient.BlockingConfig) {
 	a.applyDecision(blocking, decision)
 }
 
-// buildKeptDecision constrói a Decision usada quando a API de tasks está
-// inacessível e failMode=CLOSED (mantém o último estado de bloqueio
-// conhecido, em vez de desbloquear às cegas). `last` deve ser sempre a
-// última Decision genuína (de uma chamada a decide() que teve sucesso) -
-// nunca uma já anotada por uma chamada anterior a esta função, ou o
-// sufixo "(kept: ...)" acumula-se sem limite a cada ciclo (ver comentário
-// em tick()).
+// buildKeptDecision builds the Decision used when the tasks API is
+// unreachable and failMode=CLOSED (keeps the last known block
+// state instead of blindly unblocking). `last` must always be the
+// last genuine Decision (from a successful call to decide()),
+// never one already annotated by a previous call to this function, or the
+// "(kept: ...)" suffix accumulates without limit on every cycle (see comment
+// in tick()).
 func buildKeptDecision(last rules.Decision) rules.Decision {
 	base := last.Reason
 	if base == "" {

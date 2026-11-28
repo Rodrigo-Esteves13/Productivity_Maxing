@@ -23,14 +23,14 @@ interface ClassGroupTabProps {
   isRepresentative: boolean;
 }
 
-// Avisos do representative (testes, prazos, mudancas). Os membros so leem.
+// Representative announcements (tests, deadlines, changes). Members only read.
 export default function ClassGroupAnnouncementsTab({ classGroupId, isRepresentative }: ClassGroupTabProps) {
   const { t } = useI18n();
   const { data, isLoading, error, reload } = useClassGroupAnnouncements(classGroupId);
   const confirm = useConfirmAction(t('classGroup.actionError'));
   useReloadOnReturn(reload);
 
-  // Abrir os avisos conta como "visto" (tira o "novo aviso" da lista).
+  // Opening the announcements counts as "seen" (removes the "new announcement" from the list).
   useEffect(() => {
     if (data) markAnnouncementsSeen(classGroupId);
   }, [data, classGroupId]);

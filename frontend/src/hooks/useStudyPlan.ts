@@ -6,16 +6,16 @@ import { translateNow } from '../i18n/translate';
 import { PLAN_DOMAINS } from '../lib/domainEvents';
 import { useStudyDataKey } from './useSessionEndKey';
 
-// `externalKey` (opcional): quando muda, refaz o plano em silencio (ex:
-// horario importado ou aula desmarcada na pagina Schedule).
+// `externalKey` (optional): when it changes, redoes the plan silently (e.g.
+// timetable imported or class cancelled on the Schedule page).
 export function useStudyPlan(days = 7, externalKey = 0) {
   const [plan, setPlan] = useState<StudyPlanResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  // Depois do primeiro plano, os refetch sao silenciosos (o cartao nao volta
-  // ao esqueleto quando uma task ou sessao muda noutro sitio).
+  // After the first plan, refetches are silent (the card does not go back to the
+  // skeleton when a task or session changes elsewhere).
   const hasPlanRef = useRef(false);
-  // Tasks ou sessoes mudadas noutro cartao (ou sessao terminada): novo plano.
+  // Tasks or sessions changed in another card (or session ended): new plan.
   const refreshKey = useStudyDataKey(PLAN_DOMAINS);
 
   const fetchPlan = useCallback(

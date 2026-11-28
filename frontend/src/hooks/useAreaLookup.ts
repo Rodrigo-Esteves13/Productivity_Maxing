@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import type { Area } from '../types/models';
 
-// Mapa id -> Area, recalculado so quando a lista muda. Seis cartoes do
-// Dashboard construiam o seu proprio Map em cada render.
+// id -> Area map, recalculated only when the list changes. Six Dashboard
+// cards built their own Map on every render.
 export function useAreaLookup(areas: Area[]): Map<string, Area> {
   return useMemo(() => new Map(areas.map((area) => [area.id, area])), [areas]);
 }

@@ -51,8 +51,8 @@ export interface CommitmentWithShifts extends CommitmentView {
 
 export interface CommitmentsOverview {
   commitments: CommitmentWithShifts[];
-  // Turnos criados antes de existirem locais: continuam visíveis e
-  // editáveis, e podem ser movidos para um local.
+  // Shifts created before locations existed: they remain visible and
+  // editable, and can be moved to a location.
   ungroupedShifts: WorkShiftView[];
 }
 
@@ -191,11 +191,11 @@ export class CommitmentsService {
   }
 
   /**
-   * Pré-visualização do trajeto casa -> morada (Google Distance Matrix).
-   * NÃO grava nada: o formulário preenche o campo de minutos e a morada/modo
-   * só ficam guardados quando o utilizador grava o local. A origem é sempre a
-   * homeAddress do perfil (nunca vem do cliente), por isso o endpoint não serve
-   * para consultar rotas arbitrárias entre duas moradas.
+   * Preview of the home -> address commute (Google Distance Matrix).
+   * Saves NOTHING: the form fills the minutes field and the address/mode
+   * are only stored when the user saves the location. The origin is always the
+   * profile homeAddress (never from the client), so the endpoint cannot be used
+   * to query arbitrary routes between two addresses.
    */
   async estimateCommute(
     userId: string,
@@ -218,8 +218,8 @@ export class CommitmentsService {
     return { commuteMinutes: Math.min(minutes, MAX_BUFFER_MINUTES) };
   }
 
-  // Apagar um local apaga também os seus turnos (cascade na BD): é o
-  // comportamento pedido ("deixei de trabalhar aqui").
+  // Deleting a location also deletes its shifts (DB cascade): that is the
+  // requested behaviour ("I stopped working here").
   async remove(userId: string, id: string): Promise<void> {
     const { count } = await this.prisma.commitment.deleteMany({
       where: { id, userId },

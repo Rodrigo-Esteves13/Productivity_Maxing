@@ -39,20 +39,20 @@ import {
   AREA_VISIBILITY_ONE_PER_MINUTE,
 } from './areas.constants';
 
-// Modelo de Areas:
-// - OFICIAIS (ownerId = null): catálogo global, geridas só por ADMIN.
-// - PRIVADAS (ownerId = user): cada user cria e gere as suas; ninguém mais
-//   as vê. Uma privada pode ser PROPOSTA e um admin aprova (passa a
-//   oficial) ou recusa (fica privada, com o motivo).
+// Areas model:
+// - OFFICIAL (ownerId = null): global catalogue, managed only by ADMIN.
+// - PRIVATE (ownerId = user): each user creates and manages their own; nobody
+//   else sees them. A private one can be PROPOSED and an admin approves (it
+//   becomes official) or rejects (stays private, with the reason).
 //
-// Segurança:
-// - Leitura: o service filtra SEMPRE por "oficial OU minha".
-// - Escrita por users (criar/editar/apagar/propor): JwtAuthGuard (sessão
-//   real + CSRF), nunca API key - uma key de scripts não deve mexer no
-//   catálogo pessoal sem querer.
-// - Rotas de admin: Roles(ADMIN) + ApiKeyScope(ADMIN), como antes.
-// - ATENÇÃO à ordem: rotas estáticas (official, proposals) ANTES de ':id',
-//   senão o ParseUUIDPipe do ':id' apanhava-as e devolvia 400.
+// Security:
+// - Reading: the service ALWAYS filters by "official OR mine".
+// - Writes by users (create/edit/delete/propose): JwtAuthGuard (real session
+//   + CSRF), never API key - a script key must not touch the personal
+//   catalogue by accident.
+// - Admin routes: Roles(ADMIN) + ApiKeyScope(ADMIN), as before.
+// - WATCH the order: static routes (official, proposals) BEFORE ':id',
+//   otherwise the ParseUUIDPipe of ':id' would catch them and return 400.
 
 @ApiTags('Area')
 @Controller('areas')
@@ -94,7 +94,7 @@ export class AreasController {
     return this.areasService.listProposals();
   }
 
-  // Estática: tem de vir antes de ':id/...'.
+  // Static: must come before ':id/...'.
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle(perMinute(AREA_VISIBILITY_ALL_PER_MINUTE))

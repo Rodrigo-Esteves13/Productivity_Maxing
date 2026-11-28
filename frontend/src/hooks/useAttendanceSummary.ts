@@ -10,8 +10,9 @@ interface AttendanceSummaryState {
   hasError: boolean;
 }
 
-// Presencas por disciplina no periodo ativo (o backend corta em hoje).
-// refreshKey muda quando se marca uma presenca ou se importa o horario.
+// Attendance per course in the active period (the backend cuts off at
+// today). refreshKey changes when an attendance is marked or the timetable
+// is imported.
 export function useAttendanceSummary(refreshKey: number): AttendanceSummaryState {
   const { from, to } = useActivePeriodRange();
   const [state, setState] = useState<AttendanceSummaryState>({ rows: [], isLoading: true, hasError: false });

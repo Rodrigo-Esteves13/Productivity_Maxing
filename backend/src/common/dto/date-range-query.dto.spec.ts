@@ -26,7 +26,7 @@ describe('DateRangeQueryDto', () => {
   });
 
   it('accepts exactly the max days and rejects one more', async () => {
-    // 2026-01-01 + 399 dias = 2027-02-04 (400 dias inclusive)
+    // 2026-01-01 + 399 days = 2027-02-04 (400 days inclusive)
     expect(DATE_RANGE_MAX_DAYS).toBe(400);
     expect(await check('2026-01-01', '2027-02-04')).toHaveLength(0);
     expect(await check('2026-01-01', '2027-02-05')).toHaveLength(1);

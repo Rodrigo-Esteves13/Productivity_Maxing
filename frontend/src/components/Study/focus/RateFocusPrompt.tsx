@@ -6,14 +6,14 @@ import { MS_PER_SECOND } from '../../../lib/timeConstants';
 import RatingInput from '../../UI/RatingInput';
 import Button from '../../UI/Button';
 
-// Quanto tempo o aviso fica ate desaparecer sozinho se ignorares.
+// How long the prompt stays before disappearing on its own if you ignore it.
 const PROMPT_TIMEOUT_MS = 90 * MS_PER_SECOND;
-// Quanto tempo o "guardado" fica visivel antes de fechar.
+// How long "saved" stays visible before closing.
 const SAVED_FLASH_MS = 1.2 * MS_PER_SECOND;
 
-// "Como foi o foco?" logo a seguir a qualquer sessao que acabou sem foco
-// classificado (fim de bloco, inatividade, botao de parar). Um toque. E
-// este dado que alimenta o cartao "Focus and your grades" do Dashboard.
+// "How was your focus?" right after any session that ended without a focus
+// rating (end of block, inactivity, stop button). One tap. It is
+// this data that feeds the Dashboard "Focus and your grades" card.
 export default function RateFocusPrompt() {
   const { t } = useI18n();
   const { justStopped, dismissJustStopped } = useActiveStudySession();

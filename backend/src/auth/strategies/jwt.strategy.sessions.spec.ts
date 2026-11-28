@@ -117,7 +117,7 @@ describe('JwtStrategy with device sessions', () => {
       revokedAt: new Date(),
       expiresAt: new Date(NOW + 60_000),
     });
-    // Ainda em cache: passa.
+    // Still cached: passes.
     await expect(strategy.validate(payload())).resolves.toBeDefined();
     sessionState.invalidateDeviceSession('s1');
     await expect(strategy.validate(payload())).rejects.toBeInstanceOf(
@@ -146,8 +146,8 @@ describe('JwtStrategy with device sessions', () => {
   });
 });
 
-// A rota de bloqueio (GET /account-status/me, POST /appeals) usa a outra
-// estrategia: uma sessao de dispositivo revogada tambem nao pode passar la.
+// The blocked route (GET /account-status/me, POST /appeals) uses the other
+// strategy: a revoked device session cannot get through there either.
 describe('JwtBlockedAwareStrategy with device sessions', () => {
   function blockedAware(
     session: { userId: string; revokedAt: Date | null; expiresAt: Date } | null,

@@ -1,17 +1,17 @@
 import type { Task } from '../types/models';
 import { DEFAULT_STREAK_REST_MODE, type StreakRestMode } from '../lib/streakRest';
 
-// "Project" não é uma Area, é um TaskType como outro qualquer (ex: "PROJETO"),
-// configurável pelo admin em /admin/task-types. Como a key exata é dinâmica,
-// identificamos aqui por key/label que contenha "proj". Se o teu TaskType de
-// projeto tiver uma key diferente (ex: "TRABALHO_FINAL"), troca este regex.
+// "Project" is not an Area, it is a TaskType like any other (e.g. "PROJETO"),
+// configurable by the admin at /admin/task-types. Since the exact key is dynamic,
+// it is identified here by key/label containing "proj". If your project
+// TaskType has a different key (e.g. "TRABALHO_FINAL"), change this regex.
 export const PROJECT_TYPE_PATTERN = /proj/i;
 
-// Chave de dia em fuso horário LOCAL (não UTC). "toISOString()" converte
-// para UTC antes de cortar a data, o que dá o dia errado sempre que a hora
-// local estiver perto da meia-noite e o fuso não for UTC+0 (ex: 00:30 em
-// Lisboa/Porto no horário de verão vira "ontem" em UTC). Isto causava
-// streaks a partir ou a quebrar sozinhas perto da meia-noite.
+// Day key in LOCAL time zone (not UTC). "toISOString()" converts
+// to UTC before cutting the date, which gives the wrong day whenever local
+// time is near midnight and the zone is not UTC+0 (e.g. 00:30 in
+// Lisbon/Porto in summer time becomes "yesterday" in UTC). This caused
+// streaks to start or break by themselves near midnight.
 export function toLocalDayKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -24,9 +24,9 @@ export interface ProfileStats {
   active: number;
   projects: number;
   streak: number;
-  // Dias perdoados (descanso) dentro da streak atual; nao somam nem quebram.
+  // Forgiven days (rest) within the current streak; they neither add nor break.
   restDaysUsed: number;
-  // Sem atividade hoje, streak > 0 e hoje nao e dia perdoado.
+  // No activity today, streak > 0 and today is not a forgiven day.
   streakAtRisk: boolean;
 }
 
@@ -39,7 +39,7 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
-// Segunda-feira (chave local) da semana civil Seg-Dom que contem o dia.
+// Monday (local key) of the Mon-Sun calendar week that contains the day.
 function weekStartKey(date: Date): string {
   const sinceMonday = (date.getDay() + 6) % 7;
   return toLocalDayKey(addDays(date, -sinceMonday));
@@ -57,8 +57,8 @@ interface StreakState {
   todayDone: boolean;
 }
 
-// Simulacao para a frente: do primeiro dia com atividade ate ontem; hoje so
-// conta se ja tiver atividade (hoje por fazer nunca quebra a streak).
+// Forward simulation: from the first day with activity to yesterday; today only
+// counts if it already has activity (today still to do never breaks the streak).
 function simulateStreak(doneDayKeys: Set<string>, mode: StreakRestMode, now: Date): StreakState {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayKey = toLocalDayKey(today);
@@ -101,7 +101,7 @@ export function computeStreak(
   now: Date = new Date()
 ): StreakResult {
   const state = simulateStreak(doneDayKeys, mode, now);
-  // Perdoados no fim (sem atividade depois) nao pertencem a streak mostrada.
+  // Forgiven ones at the end (with no activity after) do not belong to the shown streak.
   const lastDone = [...doneDayKeys].filter((k) => k <= toLocalDayKey(now)).sort().pop();
   const restDaysUsed = state.forgiven.filter((k) => lastDone !== undefined && k < lastDone).length;
   return { streak: state.streak, restDaysUsed, atRisk: isAtRisk(state, mode, now) };
@@ -133,8 +133,8 @@ export function computeProfileStats(
   const active = tasks.length - completed;
   const projects = tasks.filter((t) => projectTypeKeys.has(t.type)).length;
 
-  // O backend guarda "completedAt" (momento real da conclusao); tasks antigas
-  // sem ele usam "date" como fallback para a streak nao desaparecer.
+  // The backend stores "completedAt" (actual completion moment); old tasks
+  // without it use "date" as fallback so the streak does not disappear.
   const doneDayKeys = new Set(
     completedTasks.map((t) => toLocalDayKey(new Date(t.completedAt ?? t.date)))
   );

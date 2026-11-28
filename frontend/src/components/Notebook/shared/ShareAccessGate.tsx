@@ -104,8 +104,8 @@ export default function ShareAccessGate({
   );
 }
 
-// Pedido pendente: oferece ligar os avisos push neste dispositivo para o
-// requerente saber logo que o dono decide (so aparece se ainda estao desligados).
+// Pending request: offers to enable push notifications on this device so the
+// requester knows as soon as the owner decides (only shows if still off).
 function GateNotifyButton() {
   const { t } = useI18n();
   const { state, isBusy, enable } = usePushNotifications();

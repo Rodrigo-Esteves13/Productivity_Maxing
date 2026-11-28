@@ -17,16 +17,16 @@ export interface ShiftFormValues {
   repeat: Repeat;
   days: number[];
   date: string;
-  // Semanal: primeiro dia em que conta (YYYY-MM-DD).
+  // Weekly: first day it counts (YYYY-MM-DD).
   startsOn: string;
   startMinutes: number;
   endMinutes: number;
 }
 
 interface ShiftFormProps {
-  // Presente = a editar esse turno (um só dia); ausente = a criar (vários dias).
+  // Present = editing that shift (a single day); absent = creating (several days).
   shift?: WorkShift;
-  // Folgas fixas do local: esses dias da semana nao se podem escolher.
+  // Fixed days off of the place: those weekdays cannot be chosen.
   disabledDays?: number[];
   submitLabel: string;
   isSaving: boolean;
@@ -50,7 +50,7 @@ export default function ShiftForm({
   const [repeat, setRepeat] = useState<Repeat>(shift && shift.dayOfWeek === null ? 'once' : 'weekly');
   const [days, setDays] = useState<number[]>(shift?.dayOfWeek != null ? [shift.dayOfWeek] : []);
   const [date, setDate] = useState(shift?.date ? shift.date.slice(0, 10) : '');
-  // Turnos antigos (sem inicio) mostram hoje; criar um novo pergunta sempre.
+  // Old shifts (no start) show today; creating a new one always asks.
   const [startsOn, setStartsOn] = useState(shift?.startsOn ? shift.startsOn.slice(0, 10) : todayKey());
   const [start, setStart] = useState(shift ? formatClock(shift.startMinutes) : DEFAULT_START);
   const [end, setEnd] = useState(shift ? formatClock(shift.endMinutes) : DEFAULT_END);
@@ -58,7 +58,7 @@ export default function ShiftForm({
 
   const toggleDay = (value: number) =>
     setDays((prev) => {
-      // A editar há um só dia; a criar podem ser vários.
+      // When editing there is only one day; when creating there can be several.
       if (isEditing) return [value];
       return prev.includes(value) ? prev.filter((d) => d !== value) : [...prev, value];
     });

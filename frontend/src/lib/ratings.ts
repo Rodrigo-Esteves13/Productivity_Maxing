@@ -1,16 +1,16 @@
 import { MINUTES_PER_HOUR } from './timeConstants';
 import type { RatingCorrelation, RatingCourseRow, RatingQuadrants, RatingStats } from '../types/models';
 
-// |r| abaixo disto = sem relacao clara; os outros limiares separam fraca,
-// moderada e forte (so servem de texto na UI).
+// |r| below this = no clear relationship; the other thresholds separate weak,
+// moderate and strong (only used as text in the UI).
 const NO_RELATION_BELOW = 0.2;
 const MODERATE_FROM = 0.4;
 const STRONG_FROM = 0.6;
 
-// Com poucas cadeiras um |r| alto e muitas vezes acaso: abaixo disto nao se
-// usa nenhuma palavra de forca (so "sinal inicial" com r e n) e mostra-se um aviso.
+// With few courses a high |r| is often chance: below this no
+// strength word is used (only "early signal" with r and n) and a warning is shown.
 export const STRONG_WORDING_MIN_N = 8;
-// Menos cadeiras avaliadas que isto numa grelha: sem celula destacada.
+// Fewer rated courses than this in a grid: no highlighted cell.
 export const QUADRANT_MIN_RATED = 3;
 
 export type CorrelationId = keyof RatingStats['correlations'];
@@ -28,7 +28,7 @@ export type ReadyCorrelation = {
   kind: 'ready';
   direction: CorrelationDirection;
   strength: CorrelationStrength;
-  /** Amostra pequena: a UI nao mostra palavra de forca. */
+  /** Small sample: the UI shows no strength word. */
   small: boolean;
   r: number;
   n: number;
@@ -59,17 +59,17 @@ export function readCorrelation(c: RatingCorrelation): CorrelationReading {
   return { kind: 'ready', direction, strength, small: isSmallSample(c.n), r: c.r, n: c.n };
 }
 
-/** Chave i18n da frase simples de uma correlacao. */
+/** i18n key of the plain sentence for a correlation. */
 export function correlationSentenceKey(id: CorrelationId, direction: CorrelationDirection): string {
   return `ratings.corr.${id}.${direction}`;
 }
 
-/** Chave i18n do resumo do cartao: sinal inicial se a amostra e pequena, senao a ligacao mais forte. */
+/** i18n key of the card summary: early signal if the sample is small, otherwise the strongest link. */
 export function cardInsightKey(id: CorrelationId, direction: CorrelationDirection, n: number): string {
   return `ratings.card.${isSmallSample(n) ? 'early' : 'strongest'}.${id}.${direction}`;
 }
 
-/** A correlacao pronta e com relacao clara mais forte, ou null. */
+/** The ready correlation with the strongest clear relationship, or null. */
 export function strongestCorrelation(
   correlations: RatingStats['correlations'],
 ): { id: CorrelationId; reading: ReadyCorrelation } | null {
@@ -82,7 +82,7 @@ export function strongestCorrelation(
   return best;
 }
 
-/** Chave i18n da linha de metadados. Amostra pequena: sem palavra de forca. */
+/** i18n key of the metadata line. Small sample: no strength word. */
 export function correlationMetaKey(reading: Pick<ReadyCorrelation, 'strength' | 'small'>): string {
   if (reading.small && reading.strength !== 'none') return 'ratings.corr.meta.small';
   return `ratings.corr.meta.${reading.strength}`;

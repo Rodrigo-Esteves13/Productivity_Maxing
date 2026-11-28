@@ -24,7 +24,7 @@ interface OwedRow {
   expectedDate: Date;
 }
 
-// Renovacao mensal no dia 7: amanha (07/11) e dia de renovar.
+// Monthly renewal on the 7th: tomorrow (07/11) is renewal day.
 const renewsTomorrow = (userId: string): SubRow => ({
   userId,
   date: day('2026-10-07'),
@@ -72,7 +72,7 @@ function setup(opts: Opts = {}) {
       findMany: jest.fn(
         (args: { where: { isOwed: boolean; expectedDate?: DateFilter } }) => {
           if (!args.where.isOwed) return Promise.resolve(subs);
-          // Aplica o filtro de data do prazo, como a base de dados faria.
+          // Applies the deadline date filter, as the database would.
           const { gte, lt } = args.where.expectedDate ?? {};
           return Promise.resolve(
             (opts.owed ?? []).filter(
@@ -186,7 +186,7 @@ describe('MoneyRemindersService', () => {
       owed: [
         { userId: 'u1', expectedDate: day('2026-11-01') },
         { userId: 'u1', expectedDate: day('2026-11-10') },
-        // prazo hoje (segunda): nem amanha nem em atraso.
+        // due today (Monday): neither tomorrow nor overdue.
         { userId: 'u1', expectedDate: day('2026-11-09') },
       ],
     });
@@ -224,7 +224,7 @@ describe('MoneyRemindersService', () => {
       owed: [{ userId: 'u1', expectedDate: day('2026-11-08') }],
     });
     expect(await service.sendReminders()).toBe(1);
-    // Dia seguinte: a divida passa a "amanha" (a renovacao ja nao e).
+    // Next day: the debt becomes "tomorrow" (the renewal no longer is).
     jest.setSystemTime(new Date('2026-11-07T12:00:00.000Z'));
     expect(await service.sendReminders()).toBe(1);
     expect(push.notifyUser).toHaveBeenCalledTimes(2);
@@ -256,11 +256,11 @@ describe('MoneyRemindersService', () => {
   });
 
   it('uses Lisbon time in summer (UTC+1)', async () => {
-    // 2026-07-15: dia 16 de renovacao amanha (mensal no dia 16).
+    // 2026-07-15: renewal day 16 tomorrow (monthly on the 16th).
     const { service, push } = setup({
       subs: [{ userId: 'u1', date: day('2026-06-16') }],
     });
-    // 07:30 UTC = 08:30 em Lisboa: fora. 08:30 UTC = 09:30: dentro.
+    // 07:30 UTC = 08:30 in Lisbon: outside. 08:30 UTC = 09:30: inside.
     jest.setSystemTime(new Date('2026-07-15T07:30:00.000Z'));
     expect(await service.sendReminders()).toBe(0);
     jest.setSystemTime(new Date('2026-07-15T08:30:00.000Z'));

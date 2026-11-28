@@ -28,45 +28,45 @@ interface PendingBucket {
   userId?: string | null;
 }
 
-// Uma rajada (ex: teste de stress, ou um ataque a sério) pode gerar
-// centenas de 429 por segundo. Gravar 1 SecurityLog por pedido bloqueado
-// já esgotou o pool de ligações da BD (foi o que aconteceu no teste local
-// de 1000 pedidos - ver conversa). Em vez disso, agregamos em memória por
-// IP+path e só fazemos flush para a BD no máximo 1x a cada 5s por chave,
-// com o `count` real de quantos foram bloqueados nesse intervalo.
+// A burst (e.g. a stress test, or a real attack) can generate
+// hundreds of 429s per second. Writing 1 SecurityLog per blocked request
+// already exhausted the DB connection pool (it happened in the local test
+// of 1000 requests, see conversation). Instead, we aggregate in memory by
+// IP+path and only flush to the DB at most once every 5s per key,
+// with the real `count` of how many were blocked in that interval.
 const FLUSH_INTERVAL_MS = 5000;
 
 /**
- * Substitui o ThrottlerGuard base como APP_GUARD (ver app.module.ts). Tudo
- * o resto do comportamento (100 req/min global, @Throttle por rota em
- * login/register) fica igual - a única diferença é este hook extra:
- * sempre que um pedido é efetivamente bloqueado (429), agrega o bloqueio
- * em memória e, no máximo a cada 5s por IP+path, grava um SecurityLog
- * (com a contagem acumulada) para a página de admin
- * (/admin/security-logs) mostrar quem está a martelar a API.
+ * Replaces the base ThrottlerGuard as APP_GUARD (see app.module.ts). All the
+ * rest of the behavior (100 req/min global, per route @Throttle on
+ * login/register) stays the same. The only difference is this extra hook:
+ * whenever a request is actually blocked (429), it aggregates the block in
+ * memory and, at most every 5s per IP+path, writes a SecurityLog (with the
+ * accumulated count) so the admin page (/admin/security-logs) shows who is
+ * hammering the API.
  *
- * Os 3 primeiros parâmetros do construtor têm de replicar exatamente os
- * decorators do ThrottlerGuard original (@InjectThrottlerOptions /
- * @InjectThrottlerStorage) - sem eles o Nest não sabe resolver estes
- * tokens e o arranque falha com "Nest can't resolve dependencies".
+ * The first 3 constructor parameters have to replicate exactly the
+ * decorators of the original ThrottlerGuard (@InjectThrottlerOptions /
+ * @InjectThrottlerStorage). Without them Nest cannot resolve these tokens
+ * and startup fails with "Nest can't resolve dependencies".
  */
 @Injectable()
 export class LoggingThrottlerGuard
   extends ThrottlerGuard
   implements OnModuleDestroy
 {
-  // chave = `${ip}:${path}` - agrega por quem+onde, não por pedido individual.
-  // Em memória de propósito: perde-se com o restart do processo, o que é
-  // aceitável (isto é telemetria operacional, não o registo definitivo -
-  // o que importa é não esgotar a BD numa rajada, não sobreviver a um
-  // restart no meio de um ataque).
+  // key = `${ip}:${path}`: aggregates by who+where, not per individual request.
+  // In memory on purpose: lost on process restart, which is
+  // acceptable (this is operational telemetry, not the definitive record;
+  // what matters is not exhausting the DB in a burst, not surviving a
+  // restart in the middle of an attack).
   private readonly pending = new Map<string, PendingBucket>();
   private readonly lastFlush = new Map<string, number>();
-  // Timer do flush atrasado (E-07): antes, os 429 que chegavam dentro dos 5s
-  // a seguir a um flush ficavam em `pending` até haver OUTRO 429 para a
-  // mesma chave; se a rajada parasse ali, nunca chegavam à BD (e o Map
-  // crescia para sempre). Agora, enquanto houver algo pendente, um timer
-  // grava tudo ao fim de FLUSH_INTERVAL_MS. Parado quando não há nada.
+  // Delayed flush timer (E-07): before, the 429s arriving within the 5s
+  // after a flush stayed in `pending` until there was ANOTHER 429 for the
+  // same key; if the burst stopped there, they never reached the DB (and the Map
+  // grew forever). Now, while there is anything pending, a timer
+  // writes everything after FLUSH_INTERVAL_MS. Stopped when there is nothing.
   private flushTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -79,10 +79,10 @@ export class LoggingThrottlerGuard
   }
 
   /**
-   * Rotas com @ThrottleIpCeiling (limite normal contado por outra chave, ex:
-   * a sessao no POST /auth/refresh) passam primeiro por um teto por IP, com
-   * a mesma janela e uma chave propria (sufixo), e so depois pelo limite da
-   * rota. As outras rotas ficam exatamente como no ThrottlerGuard base.
+   * Routes with @ThrottleIpCeiling (normal limit counted by another key, e.g.
+   * the session in POST /auth/refresh) first go through a per IP ceiling,
+   * with the same window and its own key (suffix), and only then through the
+   * route limit. The other routes stay exactly as in the base ThrottlerGuard.
    */
   protected async handleRequest(
     requestProps: ThrottlerRequest,
@@ -110,7 +110,7 @@ export class LoggingThrottlerGuard
   ): Promise<void> {
     const req = context.switchToHttp().getRequest<Request>();
     const ip = this.extractIp(req, throttlerLimitDetail.tracker);
-    // Sem tokens secretos (ex: link do feed .ics) nos SecurityLogs.
+    // No secret tokens (e.g. .ics feed link) in the SecurityLogs.
     const path = redactSecretPath(req.originalUrl);
     const key = `${ip}:${path}`;
     const user = req.user as AuthenticatedUser | undefined;
@@ -138,8 +138,8 @@ export class LoggingThrottlerGuard
       this.lastFlush.set(key, now);
 
       if (bucket) {
-        // Fire-and-forget de propósito: gravar o log não pode atrasar nem
-        // (pior ainda) substituir o 429 por um 500 se a BD estiver em baixo.
+        // Fire-and-forget on purpose: writing the log must not delay or
+        // (even worse) replace the 429 with a 500 if the DB is down.
         void this.securityLogsService.recordEvent(bucket);
       }
     }
@@ -160,12 +160,12 @@ export class LoggingThrottlerGuard
       this.flushTimer = undefined;
       this.flushAll();
     }, FLUSH_INTERVAL_MS);
-    // Não segura o processo vivo só por causa disto (shutdown, testes).
+    // Does not keep the process alive just because of this (shutdown, tests).
     this.flushTimer.unref?.();
   }
 
-  // Grava todos os buckets pendentes e esquece as chaves sem atividade
-  // recente, para os dois Maps não crescerem sem limite.
+  // Writes all pending buckets and forgets keys without recent
+  // activity, so the two Maps do not grow without limit.
   private flushAll(): void {
     const now = Date.now();
     for (const [key, bucket] of this.pending) {
@@ -178,13 +178,13 @@ export class LoggingThrottlerGuard
     }
   }
 
-  // O "tracker" do throttler já é o identificador que ele próprio usou
-  // para contar os pedidos (req.ip, por omissão - ver getTracker() no
-  // ThrottlerGuard base), por isso é a fonte mais fiel do "quem" real.
-  // req.ip só é correto com app.set('trust proxy', ...) ativo (ver
-  // main.ts) - sem isso, atrás do proxy do Render, seria sempre o IP
-  // interno do proxy, não o do cliente. Um tracker que nao e um IP (ex: a
-  // sessao do POST /auth/refresh) nunca vai para o SecurityLog: usa-se o IP.
+  // The throttler "tracker" is already the identifier it used itself
+  // to count requests (req.ip by default, see getTracker() in the
+  // base ThrottlerGuard), so it is the most faithful source of the real "who".
+  // req.ip is only correct with app.set('trust proxy', ...) active (see
+  // main.ts); without it, behind the Render proxy, it would always be the
+  // internal proxy IP, not the client one. A tracker that is not an IP (e.g. the
+  // session in POST /auth/refresh) never goes to the SecurityLog: the IP is used.
   private extractIp(req: Request, tracker: string): string {
     const trackerIp = tracker.startsWith(NON_IP_TRACKER_PREFIX)
       ? undefined

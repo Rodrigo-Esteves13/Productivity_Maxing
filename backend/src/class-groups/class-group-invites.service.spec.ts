@@ -5,7 +5,7 @@ import type { PushService } from '../push/push.service';
 import type { ClassGroupAccessService } from './class-group-access.service';
 import type { ClassGroupsService } from './class-groups.service';
 
-// `file-type` e so ESM (vem pelo ClassGroupsService); os testes nao validam ficheiros.
+// `file-type` is ESM only (comes via ClassGroupsService); the tests do not validate files.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 const CLASS_GROUP = 'class-group-1';
@@ -45,7 +45,9 @@ function setup(opts: { friends?: boolean; member?: boolean } = {}) {
   const access = {
     requireMember: jest.fn().mockResolvedValue({ classGroup: { name: 'LEI' } }),
   };
-  const classGroups = { addMember: jest.fn().mockResolvedValue({ id: CLASS_GROUP }) };
+  const classGroups = {
+    addMember: jest.fn().mockResolvedValue({ id: CLASS_GROUP }),
+  };
   const push = { notifyUser: jest.fn() };
   const service = new ClassGroupInvitesService(
     prisma as unknown as PrismaService,

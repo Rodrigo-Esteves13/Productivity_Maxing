@@ -1,6 +1,6 @@
-// Junta texto colado/escrito a uma lista de bloqueio (processos, dominios).
-// Aceita varios valores separados por virgula ou mudanca de linha; devolve a
-// lista nova e o que ficou de fora (duplicado ou invalido) para avisar.
+// Appends pasted/typed text to a block list (processes, domains).
+// Accepts several values separated by comma or newline; returns the new list
+// and what was left out (duplicate or invalid) to warn about.
 
 export type BlockListRejectReason = 'invalid' | 'duplicate';
 

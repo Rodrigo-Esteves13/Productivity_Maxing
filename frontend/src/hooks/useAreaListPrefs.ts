@@ -35,8 +35,9 @@ const CODEC: PersistedCodec<AreaListPrefs> = {
     prefs.filter === DEFAULT_AREA_FILTER && prefs.sort === DEFAULT_AREA_SORT ? null : JSON.stringify(prefs),
 };
 
-// Filtro e ordenacao da pagina Areas, so neste browser (mesmo padrao do
-// useAreaOrder / useDashboardWidgetPrefs). Valores invalidos voltam ao defeito.
+// Filter and sorting of the Areas page, only in this browser (same
+// pattern as useAreaOrder / useDashboardWidgetPrefs). Invalid values fall
+// back to the default.
 export function useAreaListPrefs() {
   const [prefs, setPrefs] = usePersistedState(STORAGE_KEY, CODEC);
 

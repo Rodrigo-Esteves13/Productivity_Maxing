@@ -14,22 +14,22 @@ export class ApiKeyStrategy extends PassportStrategy(
     private authService: AuthService,
     private accountStatus: AccountStatusService,
   ) {
-    // Passamos APENAS as opções de configuração. O 'false' diz que não precisamos do 'req'.
-    // O NestJS vai automaticamente injetar o método validate() ali em baixo no Passport
+    // We pass ONLY the configuration options. The 'false' says we do not need 'req'.
+    // NestJS automatically injects the validate() method below into Passport
     super({ header: API_KEY_HEADER, prefix: '' }, false);
   }
   async validate(apiKey: string) {
-    // Pode vir da cache curta do ApiKeyService (ate API_KEY_CACHE_TTL_MS):
-    // o ban abaixo continua a ser verificado em cada pedido.
+    // May come from the short ApiKeyService cache (up to API_KEY_CACHE_TTL_MS):
+    // the ban below is still checked on every request.
     const result = await this.authService.validateApiKey(apiKey);
 
     if (!result) {
       throw new UnauthorizedException('Invalid or revoked API key.');
     }
 
-    // Mesmo efeito imediato de ban/suspend que o JwtStrategy - uma API
-    // Key continua tecnicamente válida (não expira como o cookie), por
-    // isso sem isto seria uma forma de contornar um ban.
+    // Same immediate ban/suspend effect as JwtStrategy. An API Key
+    // remains technically valid (it does not expire like the cookie), so
+    // without this it would be a way to get around a ban.
     const { blocked, message } = this.accountStatus.isBlocked(result.user.id);
     if (blocked) {
       throw new UnauthorizedException(message);

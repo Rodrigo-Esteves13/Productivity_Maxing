@@ -19,7 +19,7 @@ interface QuizRichTextProps {
   className?: string;
 }
 
-// Texto do quiz como elementos React: nunca HTML vindo do ficheiro.
+// Quiz text as React elements: never HTML coming from the file.
 function QuizRichText({ text, className = '' }: QuizRichTextProps) {
   const blocks = useMemo(() => parseQuizMarkdown(text), [text]);
   return (

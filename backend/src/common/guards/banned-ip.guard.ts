@@ -7,11 +7,11 @@ import {
 import type { Request } from 'express';
 import { BannedIpsService } from '../../banned-ips/banned-ips.service';
 
-// Health check nunca pode ficar bloqueado por um ban - um uptime monitor
-// não tem IP fixo garantido em todos os provedores, e mesmo que tivesse,
-// bloquear o health check transformaria "banir um atacante" em "o Render
-// acha que o serviço caiu" - mesma exceção que o MaintenanceGuard já
-// tem.
+// Health check can never be blocked by a ban: an uptime monitor
+// does not have a guaranteed fixed IP on all providers, and even if it did,
+// blocking the health check would turn "ban an attacker" into "Render
+// thinks the service went down". Same exception MaintenanceGuard already
+// has.
 const ALWAYS_ALLOWED_PATHS = new Set([
   '/health',
   '/health/live',
@@ -19,11 +19,11 @@ const ALWAYS_ALLOWED_PATHS = new Set([
 ]);
 
 /**
- * Primeiro guard global (ver app.module.ts - regista-se antes até do
- * MaintenanceGuard): um IP banido nunca deve gastar tempo de
- * processamento nem ver seja o que for da API, nem sequer um 503 de
- * manutenção. A verificação em si (BannedIpsService.isBanned) é O(1) em
- * memória, não bate na base de dados a cada pedido.
+ * First global guard (see app.module.ts, registered even before
+ * MaintenanceGuard): a banned IP must never spend processing time or see
+ * anything of the API, not even a maintenance 503. The check itself
+ * (BannedIpsService.isBanned) is O(1) in memory, it does not hit the
+ * database on every request.
  */
 @Injectable()
 export class BannedIpGuard implements CanActivate {
@@ -33,12 +33,12 @@ export class BannedIpGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request>();
     if (ALWAYS_ALLOWED_PATHS.has(req.path)) return true;
 
-    // req.ip só é o IP real do cliente (não o do proxy do Render) com
-    // app.set('trust proxy', ...) ativo - já configurado em main.ts pelo
-    // mesmo motivo do LoggingThrottlerGuard. O Express tipa req.ip como
-    // opcional (falha rara de resolução do socket); nesse caso não há IP
-    // nenhum para comparar contra a cache de banidos, por isso não
-    // bloqueamos (fail-open aqui, nunca fail-closed num guard global).
+    // req.ip is only the real client IP (not the Render proxy one) with
+    // app.set('trust proxy', ...) active, already configured in main.ts for the
+    // same reason as LoggingThrottlerGuard. Express types req.ip as
+    // optional (rare socket resolution failure); in that case there is no IP
+    // at all to compare against the banned cache, so we do not
+    // block (fail-open here, never fail-closed in a global guard).
     if (req.ip && this.bannedIpsService.isBanned(req.ip)) {
       throw new ForbiddenException('Access denied.');
     }

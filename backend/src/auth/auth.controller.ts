@@ -85,11 +85,11 @@ import {
 } from '../common/throttle.util';
 import { refreshThrottleTracker } from './refresh-throttle.tracker';
 
-// Origem do frontend aceite no POST /auth/refresh (ver refresh-origin.util).
+// Frontend origin accepted on POST /auth/refresh (see refresh-origin.util).
 const FRONTEND_URL = getFrontendUrl();
 
-// Controller fino: as regras de sessao e cookies vivem no
-// SessionCookieService e a forma do perfil no ProfileService.
+// Thin controller: session and cookie rules live in SessionCookieService and
+// the profile shape in ProfileService.
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -100,14 +100,14 @@ export class AuthController {
   ) {}
 
   // EMAIL + PASSWORD
-  // Coexiste com o OAuth: cria/autentica um User com password local e
-  // estabelece a sessão via cookie HttpOnly (Design B) em vez de devolver o
-  // token no corpo da resposta.
+  // Coexists with OAuth: creates/authenticates a User with a local password and
+  // establishes the session via an HttpOnly cookie (Design B) instead of returning
+  // the token in the response body.
 
-  // O ThrottlerGuard global (100 pedidos/min por IP) não chega para
-  // proteger contra força bruta de credenciais - dá margem de sobra para
-  // testar wordlists pequenas. Estes limites mais apertados aplicam-se
-  // especificamente a estas rotas, por cima do guard global.
+  // The global ThrottlerGuard (100 requests/min per IP) is not enough to protect
+  // against credential brute force - it leaves plenty of room to test small
+  // wordlists. These tighter limits apply specifically to these routes, on top of
+  // the global guard.
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   @Throttle(perMinute(REGISTER_REQUESTS_PER_MINUTE))
@@ -117,25 +117,26 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const outcome = await this.authService.registerWithPassword(dto);
-    // Email de uma conta que ainda não tem password: o link para a juntar
-    // foi para a caixa do dono, aqui não há sessão nenhuma.
+    // Email of an account that does not have a password yet: the link to add one
+    // went to the owner's inbox, there is no session here.
     if (outcome.kind === 'password-link-sent') {
       return { passwordLinkSent: true as const, email: outcome.email };
     }
     const { user } = outcome;
-    // Com REQUIRE_EMAIL_VERIFICATION ligada não há sessão até o email estar
-    // verificado: o link já foi enviado (ver PasswordAuthService). Com a
-    // flag desligada isto nunca é true e o fluxo é o de sempre.
+    // With REQUIRE_EMAIL_VERIFICATION on there is no session until the email is
+    // verified: the link has already been sent (see PasswordAuthService). With the
+    // flag off this is never true and the flow is the usual one.
     if (this.authService.needsEmailVerification(user)) {
       return { requiresEmailVerification: true as const, email: user.email };
     }
     return this.sessionCookies.establishSession(user, req, res);
   }
 
-  // Link do email de verificação. Pública e SEM CSRF de propósito: o token
-  // assinado no corpo é a única credencial (não depende de nenhuma sessão por
-  // cookie, e quem clica no email pode nem ter sessão neste browser). Só
-  // marca o email do próprio token como verificado - nunca abre sessão.
+  // Link of the verification email. Public and WITHOUT CSRF on purpose: the signed
+  // token in the body is the only credential (it does not depend on any cookie
+  // session, and whoever clicks the email may not even have a session in this
+  // browser). Only marks the email of the token itself as verified - never opens a
+  // session.
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   @SkipCsrf()
@@ -145,10 +146,10 @@ export class AuthController {
     return { verified: true, email };
   }
 
-  // Link do email "adicionar password" (ver PasswordLinkService). Pública e
-  // SEM CSRF pelo mesmo motivo do verify-email: o token assinado no corpo é
-  // a única credencial. Cria a password mas não abre sessão (o login a
-  // seguir passa pelo 2FA como sempre).
+  // Link of the "add password" email (see PasswordLinkService). Public and WITHOUT
+  // CSRF for the same reason as verify-email: the signed token in the body is the
+  // only credential. Creates the password but does not open a session (the login
+  // that follows goes through 2FA as always).
   @Post('password-link')
   @HttpCode(HttpStatus.OK)
   @SkipCsrf()
@@ -161,7 +162,7 @@ export class AuthController {
     return { linked: true as const, email };
   }
 
-  // Reenvio do link. Resposta sempre genérica, exista a conta ou não.
+  // Link resend. Always a generic response, whether the account exists or not.
   @Post('resend-verification')
   @HttpCode(HttpStatus.OK)
   @SkipCsrf()
@@ -186,8 +187,9 @@ export class AuthController {
       dto.email,
       dto.password,
     );
-    // 2FA (só com TWO_FACTOR_ENABLED=true E a conta tê-lo ativado): em vez
-    // de sessão devolve um token curto; o código vai a POST /auth/2fa/login.
+    // 2FA (only with TWO_FACTOR_ENABLED=true AND the account having enabled it):
+    // instead of a session it returns a short token; the code goes to
+    // POST /auth/2fa/login.
     if (this.authService.requiresTwoFactor(user)) {
       return {
         requiresTwoFactor: true as const,
@@ -197,8 +199,8 @@ export class AuthController {
     return this.sessionCookies.establishSession(user, req, res);
   }
 
-  // Segundo passo do login com 2FA (email+password e OAuth). Pública e sem
-  // CSRF como o login: a credencial é o token do desafio + o código.
+  // Second login step with 2FA (email+password and OAuth). Public and without CSRF
+  // like login: the credential is the challenge token + the code.
   @Post('2fa/login')
   @HttpCode(HttpStatus.OK)
   @SkipCsrf()
@@ -256,21 +258,21 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    // Terminar sessao revoga a sessao DESTE dispositivo no servidor (nao so
-    // apaga os cookies do browser): um cookie copiado antes deixa de
-    // funcionar, e os outros dispositivos continuam com sessao (para os
-    // terminar ha "Sign out all other devices" na pagina Devices).
+    // Signing out revokes the session of THIS device on the server (it does not just
+    // delete the browser cookies): a cookie copied earlier stops working, and the
+    // other devices keep their session (to end those there is "Sign out all other
+    // devices" on the Devices page).
     await this.sessionCookies.endCurrentDevice(req, res);
     return { message: 'Logged out.' };
   }
 
-  // Renova a sessao: troca o refresh token (cookie restrito a esta rota) por
-  // um novo e emite um JWT de acesso novo. O token roda em todos os usos e
-  // a reutilizacao de um token antigo revoga a sessao (ver
-  // UserSessionsService.rotate). CSRF: ver refresh-origin.util.ts (o
-  // double-submit nao serve aqui, o frontend pode nao ter o token CSRF).
-  // Rate limit por sessao de dispositivo (cookie com HMAC valido; senao por
-  // IP), com um teto por IP largo: ver refresh-throttle.tracker.ts.
+  // Renews the session: swaps the refresh token (cookie restricted to this route)
+  // for a new one and issues a new access JWT. The token rotates on every use and
+  // reuse of an old token revokes the session (see UserSessionsService.rotate).
+  // CSRF: see refresh-origin.util.ts (double-submit does not work here, the
+  // frontend may not have the CSRF token).
+  // Rate limit per device session (cookie with a valid HMAC; otherwise per IP),
+  // with a wide per-IP ceiling: see refresh-throttle.tracker.ts.
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @SkipCsrf()
@@ -288,8 +290,8 @@ export class AuthController {
     return await this.sessionCookies.refreshSession(req, res);
   }
 
-  // SESSOES POR DISPOSITIVO (pagina Devices)
-  // Rotas literais antes de /sessions/:id.
+  // PER-DEVICE SESSIONS (Devices page)
+  // Literal routes before /sessions/:id.
 
   @Get('sessions')
   @UseGuards(JwtAuthGuard)
@@ -297,9 +299,8 @@ export class AuthController {
     return this.userSessions.list(user.id, user.sessionId);
   }
 
-  // Termina todas as outras sessoes: sobe a tokenVersion (o interruptor
-  // global, apanha tambem JWTs antigos sem `sid`) e este dispositivo
-  // continua com um token novo.
+  // Ends all other sessions: bumps tokenVersion (the global switch, which also
+  // catches old JWTs without `sid`) and this device continues with a new token.
   @Post('sessions/revoke-others')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -318,9 +319,9 @@ export class AuthController {
     return { message: 'Signed out of all other devices.' };
   }
 
-  // Revoga uma sessao do proprio utilizador. O userId vai no where (ver
-  // UserSessionsService.revoke): o id de outra pessoa da 404, igual a um id
-  // que nao existe, para nao confirmar que existe.
+  // Revokes a session of the user themselves. The userId goes in the where (see
+  // UserSessionsService.revoke): another person's id gives 404, the same as an id
+  // that does not exist, so as not to confirm that it exists.
   @Delete('sessions/:id')
   @UseGuards(JwtAuthGuard)
   @Throttle(perMinute(SESSION_REVOKE_REQUESTS_PER_MINUTE))
@@ -337,17 +338,16 @@ export class AuthController {
     if (!revoked) {
       throw new NotFoundException('Session not found.');
     }
-    // Revogar a propria sessao equivale a terminar sessao aqui.
+    // Revoking your own session is equivalent to signing out here.
     if (sessionId === user.sessionId) {
       this.sessionCookies.clearSessionCookies(res);
     }
     return { message: 'Session revoked.' };
   }
 
-  // Pública (não exige sessão) - pede ao Supabase para enviar o email de
-  // recuperação. A resposta é sempre a mesma mensagem genérica, quer o
-  // email exista ou não, para não dar pistas a quem esteja a tentar
-  // enumerar contas.
+  // Public (no session required) - asks Supabase to send the recovery email. The
+  // response is always the same generic message, whether the email exists or not,
+  // so as not to give hints to anyone trying to enumerate accounts.
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(FORGOT_PASSWORD_REQUESTS_PER_MINUTE))
@@ -359,9 +359,9 @@ export class AuthController {
     };
   }
 
-  // Pública: chamada pela página /reset-password com o access token da
-  // sessão de recovery do Supabase (validado no servidor). Muda a password e
-  // termina todas as sessões da conta, como o PATCH /auth/me/password (E-02).
+  // Public: called by the /reset-password page with the access token of the Supabase
+  // recovery session (validated on the server). Changes the password and ends all
+  // sessions of the account, like PATCH /auth/me/password (E-02).
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(RESET_PASSWORD_REQUESTS_PER_MINUTE))
@@ -370,15 +370,14 @@ export class AuthController {
     return { message: 'Password updated successfully.' };
   }
 
-  // Chamado pelo frontend logo a seguir a um redirect de OAuth (o cookie já
-  // foi definido pelo backend nesse redirect, mas o corpo de um redirect não
-  // consegue transportar o csrfToken - por isso o frontend pede-o aqui,
-  // já autenticado pelo cookie que acabou de chegar).
-  // Chamado pelo frontend logo a seguir a um redirect de OAuth, e também no
-  // arranque da app para verificar se a sessão ainda é válida. Devolve
-  // sempre 200 (nunca 401) - "não estás autenticado" é um estado normal
-  // aqui, não um erro, e um 401 fazia o DevTools mostrar uma linha vermelha
-  // sempre que a app arrancasse sem sessão.
+  // Called by the frontend right after an OAuth redirect (the cookie was already set
+  // by the backend on that redirect, but the body of a redirect cannot carry the
+  // csrfToken - so the frontend asks for it here, already authenticated by the
+  // cookie that just arrived).
+  // Called by the frontend right after an OAuth redirect, and also on app startup to
+  // check whether the session is still valid. Always returns 200 (never 401) - "you
+  // are not authenticated" is a normal state here, not an error, and a 401 made
+  // DevTools show a red line every time the app started without a session.
   @Get('csrf')
   refreshCsrf(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     return this.sessionCookies.resumeSession(req, res);
@@ -386,16 +385,16 @@ export class AuthController {
 
   // GOOGLE
 
-  // Login normal: redireciona para o consent screen do Google.
+  // Normal login: redirects to the Google consent screen.
   @Get('google')
   @UseGuards(GoogleAuthGuard)
   googleLogin() {
-    // nunca corre - o Guard intercepta e redireciona antes de chegar aqui
+    // never runs - the Guard intercepts and redirects before getting here
   }
 
-  // Callback do Google. A GoogleStrategy já decide sozinha, com base na
-  // presença (ou não) de ?state=, se isto é um login normal ou um link
-  // de conta, e devolve o User certo em req.user.
+  // Google callback. GoogleStrategy already decides on its own, based on the
+  // presence (or not) of ?state=, whether this is a normal login or an account
+  // link, and returns the right User in req.user.
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
   @UseFilters(OAuthConflictRedirectFilter)
@@ -403,26 +402,26 @@ export class AuthController {
     return this.sessionCookies.issueSessionAndRedirect(req, res);
   }
 
-  // Ligar conta Google a um utilizador já autenticado (precisa da sessão por
-  // cookie válida). O GoogleLinkGuard gera o state assinado e injeta-o no
-  // pedido de autorização ao Google.
+  // Link a Google account to an already authenticated user (needs a valid cookie
+  // session). GoogleLinkGuard generates the signed state and injects it into the
+  // authorization request to Google.
   @Get('google/link')
   @UseGuards(JwtAuthGuard, GoogleLinkGuard)
   googleLink() {
-    // idem, nunca corre
+    // same, never runs
   }
 
-  // Ligar (ou re-autorizar com scope extra) o acesso ao Google Calendar.
-  // Distinto de /auth/google/link: este pede também o scope
-  // calendar.app.created. Ver GoogleCalendarLinkGuard. (Issue #34)
+  // Link (or re-authorize with an extra scope) Google Calendar access. Distinct
+  // from /auth/google/link: this one also requests the calendar.app.created scope.
+  // See GoogleCalendarLinkGuard. (Issue #34)
   @Get('google/link-calendar')
   @UseGuards(JwtAuthGuard, GoogleCalendarLinkGuard)
   googleLinkCalendar() {
-    // nunca corre - o Guard intercepta e redireciona antes de chegar aqui
+    // never runs - the Guard intercepts and redirects before getting here
   }
 
-  // Issue #38: revoga o acesso ao Calendar (mantém o login com Google
-  // intacto, só remove o refreshToken/scope da Identity).
+  // Issue #38: revokes Calendar access (keeps Google login intact, only removes the
+  // refreshToken/scope from the Identity).
   @Delete('google/calendar')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -465,21 +464,20 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, DiscordLinkGuard)
   discordLink() {}
 
-  // SESSÃO ATUAL
+  // CURRENT SESSION
 
-  // Devolve o perfil do utilizador atual. Também serve para o frontend
-  // confirmar, no arranque da app, se o cookie de sessão ainda é válido
-  // (o cookie é HttpOnly, por isso o JS não o consegue verificar sozinho).
+  // Returns the profile of the current user. Also lets the frontend confirm, on app
+  // startup, whether the session cookie is still valid (the cookie is HttpOnly, so
+  // JS cannot check it on its own).
   @Get('me')
   @UseGuards(JwtAuthGuard)
   async me(@CurrentUser() user: AuthenticatedUser) {
     return this.profiles.build(user.id);
   }
 
-  // Atualiza campos de texto do perfil (por agora só o nome).
-  // O avatar tem endpoints próprios logo a seguir, porque é um upload
-  // de ficheiro e não faz sentido aceitar uma avatarUrl arbitrária vinda
-  // do cliente.
+  // Updates profile text fields (for now only the name). The avatar has its own
+  // endpoints right below, because it is a file upload and it makes no sense to
+  // accept an arbitrary avatarUrl coming from the client.
   @Patch('me')
   @UseGuards(JwtAuthGuard)
   async updateMe(
@@ -503,9 +501,10 @@ export class AuthController {
     return this.profiles.build(user.id);
   }
 
-  // Define ou muda a password da conta autenticada. Se a conta ja tem
-  // password, pede a atual (uma sessao roubada nao chega para tomar a conta);
-  // contas so-OAuth adicionam a primeira sem ela.
+  // Sets or changes the password of the authenticated account. If the account
+  // already has a password, it asks for the current one (a stolen session is not
+  // enough to take over the account); OAuth-only accounts add the first one without
+  // it.
   @Patch('me/password')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -521,8 +520,8 @@ export class AuthController {
       dto.password,
       dto.currentPassword,
     );
-    // Mudar a password termina todas as outras sessoes (quem tivesse o
-    // cookie antigo fica de fora); esta continua, com um token novo.
+    // Changing the password ends all other sessions (whoever had the old cookie is
+    // left out); this one continues, with a new token.
     await this.sessionCookies.keepOnlyCurrentDevice(
       user,
       req,
@@ -532,17 +531,16 @@ export class AuthController {
     return { message: 'Password updated successfully.' };
   }
 
-  // Upload da foto de perfil: recebe multipart/form-data com um campo
-  // "avatar", guarda no bucket do Supabase Storage, e grava o URL público
-  // resultante no User. Limite de 5MB para não abusarmos do storage.
+  // Profile photo upload: receives multipart/form-data with an "avatar" field,
+  // stores it in the Supabase Storage bucket, and saves the resulting public URL on
+  // the User. 5MB limit so that storage is not abused.
   @Post('me/avatar')
   @Throttle(perMinute(AVATAR_UPLOADS_PER_MINUTE))
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
-    // 1 ficheiro, 0 campos extra e profundidade de aninhamento limitada
-    // (mitigacao GHSA-72gw-mp4g-v24j, ver singleFileUpload): esta rota so
-    // espera o campo "avatar".
+    // 1 file, 0 extra fields and limited nesting depth (GHSA-72gw-mp4g-v24j
+    // mitigation, see singleFileUpload): this route only expects the "avatar" field.
     singleFileUpload('avatar', AVATAR_MAX_SIZE_BYTES),
   )
   async uploadAvatar(
@@ -561,7 +559,7 @@ export class AuthController {
     return this.profiles.build(user.id);
   }
 
-  // Remove a foto de perfil atual (volta a mostrar as iniciais no frontend).
+  // Removes the current profile photo (the frontend shows the initials again).
   @Delete('me/avatar')
   @UseGuards(JwtAuthGuard)
   async deleteAvatar(@CurrentUser() user: AuthenticatedUser) {
@@ -569,16 +567,16 @@ export class AuthController {
     return this.profiles.build(user.id);
   }
 
-  // Apaga a conta em definitivo (irreversível): remove o avatar do Storage,
-  // o User e tudo o que dependia dele (tasks, identities, api keys, via
-  // cascade no schema.prisma), e limpa a sessão atual.
+  // Permanently deletes the account (irreversible): removes the avatar from Storage,
+  // the User and everything that depended on it (tasks, identities, api keys, via
+  // cascade in schema.prisma), and clears the current session.
   @Delete('me')
   @UseGuards(JwtAuthGuard)
   async deleteAccount(
     @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) res: Response,
   ) {
-    // As sessoes de dispositivo vao com o User (onDelete: Cascade).
+    // Device sessions go away with the User (onDelete: Cascade).
     await this.authService.deleteAccount(user.id);
 
     this.sessionCookies.clearSessionCookies(res);
@@ -594,9 +592,9 @@ export class AuthController {
     return this.authService.listApiKeys(user.id);
   }
 
-  // Sem isto, um utilizador autenticado (ou uma conta comprometida) conseguia
-  // gerar API Keys em loop sem qualquer limite, o que não é um IDOR nem um
-  // leak, mas polui a tabela ApiKey e permite abuso do storage/BD.
+  // Without this, an authenticated user (or a compromised account) could generate
+  // API keys in a loop without any limit, which is neither an IDOR nor a leak, but
+  // pollutes the ApiKey table and allows storage/DB abuse.
   @Post('api-keys')
   @UseGuards(JwtAuthGuard)
   @Throttle(perMinute(API_KEY_CREATE_REQUESTS_PER_MINUTE))

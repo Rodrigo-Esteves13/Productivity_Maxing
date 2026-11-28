@@ -2,7 +2,8 @@ import { createContext } from 'react';
 
 export type ToastKind = 'success' | 'error' | 'info';
 
-// Botao opcional dentro da mensagem (ex: "Undo"). Clicar corre a acao e fecha a mensagem.
+// Optional button inside the message (e.g. "Undo"). Clicking runs the
+// action and closes the message.
 export interface ToastAction {
   label: string;
   onAction: () => void;
@@ -13,14 +14,14 @@ export interface ConfirmOptions {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  // 'danger' pinta o botao de confirmar a vermelho (apagar, revogar, limpar).
+  // 'danger' paints the confirm button red (delete, revoke, clear).
   tone?: 'default' | 'danger';
 }
 
 export interface FeedbackContextValue {
-  // Mostra uma mensagem curta que desaparece sozinha (substitui alert()).
+  // Shows a short message that disappears on its own (replaces alert()).
   notify: (message: string, kind?: ToastKind, action?: ToastAction) => void;
-  // Abre um dialogo de confirmacao e resolve true/false (substitui window.confirm()).
+  // Opens a confirmation dialog and resolves true/false (replaces window.confirm()).
   confirm: (options: ConfirmOptions) => Promise<boolean>;
 }
 

@@ -27,7 +27,7 @@ const ROW = {
   supabaseAuthId: 'supabase-1',
 };
 
-// Campos que nunca podem sair do backend no perfil.
+// Fields that can never leave the backend in the profile.
 const SECRET_FIELDS = [
   'supabaseAuthId',
   'tokenVersion',

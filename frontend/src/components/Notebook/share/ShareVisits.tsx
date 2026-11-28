@@ -1,7 +1,7 @@
 import { useI18n } from '../../../i18n/useI18n';
 import type { UseEntryShareResult } from '../../../hooks/useEntryShare';
 
-// Quem abriu o link.
+// Who opened the link.
 export default function ShareVisits({ share }: { share: UseEntryShareResult }) {
   const { t, lang } = useI18n();
   const { visits, visitsError } = share;

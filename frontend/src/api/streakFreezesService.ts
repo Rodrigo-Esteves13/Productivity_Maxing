@@ -23,15 +23,15 @@ export const getStreakFreezeStatus = async (): Promise<StreakFreezeStatus> => {
   return response.data;
 };
 
-// Sem dateKey o backend usa hoje (Lisboa); so aceita hoje ou ontem.
+// Without dateKey the backend uses today (Lisbon); only accepts today or yesterday.
 export const createStreakFreeze = async (dateKey?: string): Promise<StreakFreezeRow> => {
   const response = await api.post<StreakFreezeRow>('/streak-freezes', dateKey ? { dateKey } : {});
-  // A streak mostrada noutros cartoes (Dashboard, Focus) muda com o descanso.
+  // The streak shown in other cards (Dashboard, Focus) changes with the rest day.
   notifyDomainChanged('studySessions');
   return response.data;
 };
 
-// So o descanso de hoje pode ser desfeito.
+// Only today's rest day can be undone.
 export const deleteStreakFreeze = async (id: string): Promise<void> => {
   await api.delete(`/streak-freezes/${id}`);
   notifyDomainChanged('studySessions');

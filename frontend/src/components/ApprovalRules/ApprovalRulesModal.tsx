@@ -22,12 +22,12 @@ interface ApprovalRulesModalProps {
   isOpen: boolean;
   onClose: () => void;
   scope: ApprovalRulesScope;
-  // Id do programa ou da cadeira, conforme o scope.
+  // Id of the program or course, depending on scope.
   targetId: string;
-  // Nome mostrado junto ao titulo (programa ou cadeira).
+  // Name shown next to the title (program or course).
   targetName?: string;
-  // Modo em massa (scope 'area'): grava as regras so nestas cadeiras e nao
-  // carrega as regras de uma cadeira (targetId ignorado).
+  // Bulk mode (scope 'area'): saves the rules only on these courses and does not
+  // load the rules of one course (targetId ignored).
   bulkAreaIds?: string[];
   onBulkApplied?: () => void;
 }

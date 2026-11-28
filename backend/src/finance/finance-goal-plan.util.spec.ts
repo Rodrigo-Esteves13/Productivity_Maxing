@@ -71,7 +71,7 @@ describe('estimateSurplus', () => {
         flow('2026-09-20', FinanceEntryKind.EXPENSE, 20000, 'SAVINGS'),
         flow('2026-10-01', FinanceEntryKind.INCOME, 100000, 'SALARY'),
         flow('2026-10-10', FinanceEntryKind.EXPENSE, 80000),
-        // Fora da janela: nao conta.
+        // Outside the window: does not count.
         flow('2026-11-01', FinanceEntryKind.INCOME, 999999, 'SALARY'),
       ],
       months,

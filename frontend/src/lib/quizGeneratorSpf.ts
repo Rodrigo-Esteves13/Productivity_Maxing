@@ -1,4 +1,4 @@
-// Gerador do caminho SPF (com figura).
+// SPF path generator (with figure).
 
 import type { DiagramLabel, DiagramLink, DiagramNode, QuizDiagram } from './quizDiagram';
 import type { Translate, Rand } from './quizGeneratorIds';
@@ -6,8 +6,8 @@ import { HALF, randInt, shuffleWith } from './quizGeneratorRandom';
 import { type Generator, choice, typed } from './quizGeneratorDraft';
 import { DISTRACTORS } from './quizGeneratorSubnetting';
 
-// ---------------------------------------------------------------------------
-// spfPath: caminho de menor custo de A para F numa topologia com custos.
+// -------------------------------------------------------------------------
+// spfPath: lowest cost path from A to F in a topology with costs.
 type SpfNode = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 const SPF_START: SpfNode = 'A';
 const SPF_END: SpfNode = 'F';
@@ -29,12 +29,12 @@ export const SPF_EDGES: readonly [SpfNode, SpfNode][] = [
   ['E', 'F'],
   ['D', 'E'],
 ];
-// Custos do diagrama original (rede de seguranca se nenhuma tentativa servir).
+// Costs of the original diagram (safety net if no attempt works).
 const SPF_DEFAULT_WEIGHTS = [10, 2, 3, 4, 15, 3, 2, 2];
 const SPF_WEIGHT_MIN = 1;
 const SPF_WEIGHT_MAX = 15;
 const SPF_ATTEMPTS = 300;
-// Distratores tirados dos caminhos 2..10 (os mais parecidos com o melhor).
+// Distractors taken from paths 2..10 (the most similar to the best).
 const SPF_CANDIDATES = 10;
 const SPF_FIGURE_W = 620;
 const SPF_FIGURE_H = 300;
@@ -46,7 +46,7 @@ export interface SpfPath {
   cost: number;
 }
 
-// Todos os caminhos simples de A para F, do mais barato para o mais caro.
+// All simple paths from A to F, from cheapest to most expensive.
 export function spfPaths(weights: readonly number[]): SpfPath[] {
   const adj = new Map<string, [string, number][]>();
   SPF_EDGES.forEach(([a, b], i) => {
@@ -72,7 +72,7 @@ export function spfPaths(weights: readonly number[]): SpfPath[] {
   return out.sort((x, y) => x.cost - y.cost);
 }
 
-// Melhor caminho unico e 3 distratores com custos todos diferentes.
+// Unique best path and 3 distractors all with different costs.
 function pickSpf(r: Rand, weights: readonly number[]): { paths: SpfPath[]; wrong: SpfPath[] } | null {
   const paths = spfPaths(weights);
   if (paths[0].cost === paths[1].cost) return null;
@@ -124,7 +124,7 @@ export const genSpfPath: Generator = (r, t) => {
     if (picked) weights = tryWeights;
   }
   if (!picked) picked = pickSpf(r, SPF_DEFAULT_WEIGHTS);
-  // SPF_DEFAULT_WEIGHTS tem sempre melhor caminho unico (ver testes).
+  // SPF_DEFAULT_WEIGHTS always has a unique best path (see tests).
   const { paths, wrong } = picked as NonNullable<typeof picked>;
   const [best, second] = paths;
   const explanation = t('quizGen.spfPath.explain', { best: pathText(best), cost: best.cost, second: pathText(second), secondCost: second.cost });

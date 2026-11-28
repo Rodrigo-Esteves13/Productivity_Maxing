@@ -73,7 +73,7 @@ export interface EstimableTask {
   }[];
 }
 
-// Campos que qualquer consulta de tasks para estimativa tem de selecionar.
+// Fields that any task query for estimation has to select.
 export const ESTIMABLE_TASK_SELECT = {
   id: true,
   title: true,
@@ -122,19 +122,19 @@ type PlanDeadlineTask = {
   submissionDate?: Date | null;
 };
 
-// Dia em que o trabalho tem de estar pronto: a entrega num trabalho em duas
-// fases (com data marcada), senao a data da task.
+// Day on which the work has to be ready: the submission in a two-phase
+// assignment (with a scheduled date), otherwise the task date.
 function workDueKey(task: PlanDeadlineTask): string {
   return task.submissionDate && hasFirmDate(task.dateCertainty)
     ? toDateKey(task.submissionDate)
     : toDateKey(task.date);
 }
 
-// Ultimo dia para que o plano reparte o estudo. Numa avaliacao surpresa a
-// data e so o limite: o objetivo e estar pronto cedo, por isso usa-se o
-// mais cedo entre essa data e daqui a SURPRISE_READY_WITHIN_DAYS dias. Num
-// trabalho em duas fases o trabalho tem de estar pronto na entrega, nao na
-// apresentacao.
+// Last day over which the plan spreads the study. In a surprise assessment the
+// date is only the limit: the goal is to be ready early, so the
+// earlier of that date and SURPRISE_READY_WITHIN_DAYS days from now is used. In a
+// two-phase assignment the work has to be ready at submission, not at the
+// presentation.
 export function planningDeadlineKey(
   task: PlanDeadlineTask,
   today: Date,
@@ -174,8 +174,8 @@ export class StudyPlanService {
       user.dailyStudyLimitMinutes ?? DEFAULT_DAILY_STUDY_LIMIT_MINUTES;
 
     const { today, nowMinutes } = getLisbonNow();
-    // O plano olha sempre para ~4 semanas (para o ritmo e para avisar cedo),
-    // mas só devolve `days` dias de blocos.
+    // The plan always looks at ~4 weeks (for the pace and to warn early),
+    // but only returns `days` days of blocks.
     const horizonDays = Math.max(days, PLANNING_HORIZON_DAYS);
     const rangeEnd = addUtcDays(today, horizonDays - 1);
     const returnEndKey = toDateKey(addUtcDays(today, days - 1));
@@ -189,17 +189,17 @@ export class StudyPlanService {
         toDateKey(rangeEnd),
       ),
       this.studySessionsService.getHeatmap(userId),
-      // Tasks pendentes com prazo dentro da janela (ou já atrasadas).
-      // Períodos arquivados nunca geram sugestões; Task.periodId é
-      // opcional, por isso tasks sem período também entram (um filtro
-      // só por `period: { isArchived: false }` excluía-as).
+      // Pending tasks with a deadline inside the window (or already overdue).
+      // Archived periods never generate suggestions; Task.periodId is
+      // optional, so tasks without a period also get in (a filter
+      // only on `period: { isArchived: false }` excluded them).
       this.prisma.task.findMany({
         where: {
           userId,
           progressStatus: { not: 'COMPLETED' },
-          // Bloqueada sem data de abertura: nao ha nada que planear ainda.
+          // Locked without an opening date: there is nothing to plan yet.
           isBlocked: false,
-          // Também prazos longe: entram no ritmo de hoje (ver scheduler).
+          // Far deadlines too: they enter today's pace (see scheduler).
           date: { lte: lookaheadEnd },
           OR: [{ periodId: null }, { period: { isArchived: false } }],
         },
@@ -230,8 +230,8 @@ export class StudyPlanService {
 
     const estimates = await this.resolveEstimates(userId, tasks);
 
-    // dayOfWeek x hourBucket -> minutos, para preferir os slots livres
-    // nas horas onde o utilizador historicamente estuda mais.
+    // dayOfWeek x hourBucket -> minutes, to prefer free slots
+    // in the hours where the user historically studies the most.
     const heatmapScore = new Map<string, number>();
     for (const cell of heatmap) {
       heatmapScore.set(
@@ -240,8 +240,8 @@ export class StudyPlanService {
       );
     }
 
-    // Viagens decididas pelo itinerario (vai a casa entre duas coisas so se
-    // houver tempo; senao vai direto). Ocupam tempo como as aulas.
+    // Trips decided by the itinerary (goes home between two items only if there
+    // is time; otherwise goes straight). They take up time like classes.
     const legsByDate = await this.itineraryService.buildRange(
       userId,
       classes.map((c) => ({
@@ -336,7 +336,7 @@ export class StudyPlanService {
         title: task.title,
         areaName: task.area.name,
         areaColorHex: task.area.colorHex,
-        // O prazo que o plano usou (a entrega, num trabalho em duas fases).
+        // The deadline the plan used (the submission, in a two-phase assignment).
         deadline: workDueKey(task),
         estimateMinutes: resolved?.estimate.minutes ?? 0,
         estimateSource: resolved?.estimate.source ?? 'default',
@@ -348,8 +348,8 @@ export class StudyPlanService {
       };
     });
 
-    // Só os dias pedidos vão na resposta (o resto do horizonte serviu para
-    // calcular o ritmo e a capacidade).
+    // Only the requested days go in the response (the rest of the horizon served to
+    // compute the pace and the capacity).
     const returnedDays = schedulerDays.filter((d) => d.key <= returnEndKey);
     const planDays: StudyPlanDay[] = returnedDays.map((day, index) => {
       const dayResult = output.byDay[index];
@@ -364,8 +364,8 @@ export class StudyPlanService {
       };
     });
 
-    // O estado da capacidade só olha para o que tem de caber no horizonte:
-    // prazos mais longe ainda têm dias para estudar.
+    // The capacity status only looks at what has to fit within the horizon:
+    // farther deadlines still have days to study.
     const horizonEndKey = toDateKey(rangeEnd);
     const inHorizon = planTasks.filter((t) => t.deadline <= horizonEndKey);
     const totals = {
@@ -423,14 +423,14 @@ export class StudyPlanService {
   }
 
   /**
-   * Dados reais por cadeira: quanto já estudaste, quanto costumam pedir as
-   * tasks que já concluíste (com e sem peso na nota) e quanto ainda falta
-   * nas pendentes, com as mesmas estimativas do plano.
+   * Real data per course: how much you already studied, how much the
+   * tasks you completed usually require (graded and ungraded) and how much is still left
+   * on pending ones, with the same estimates as the plan.
    */
   /**
-   * Cadeiras "ativas" para a consolidação: as que têm tasks académicas
-   * recentes ou próximas (períodos não arquivados). Para cada uma, se há
-   * avaliação à vista e há quantos dias foi estudada pela última vez.
+   * "Active" courses for consolidation: those with recent or upcoming
+   * academic tasks (non-archived periods). For each one, whether there is
+   * an assessment in sight and how many days ago it was last studied.
    */
   private async loadReviewCourses(
     userId: string,
@@ -468,7 +468,7 @@ export class StudyPlanService {
         select: {
           startedAt: true,
           areaId: true,
-          task: { select: { areaId: true } },
+          task: { select: { areaId: true, deletedAt: true } },
         },
       }),
     ]);
@@ -492,7 +492,9 @@ export class StudyPlanService {
 
     const lastStudiedKey = new Map<string, string>();
     for (const session of sessions) {
-      const areaId = session.areaId ?? session.task?.areaId;
+      const areaId =
+        session.areaId ??
+        (session.task?.deletedAt ? undefined : session.task?.areaId);
       if (!areaId) continue;
       const key = toDateKey(session.startedAt);
       const previous = lastStudiedKey.get(areaId);
@@ -568,7 +570,7 @@ export class StudyPlanService {
       }
     }
 
-    // Cadeiras só com tasks concluídas (nada pendente) também interessam.
+    // Courses with only completed tasks (nothing pending) also matter.
     if (history.size > 0) {
       const missing = [...history.keys()].filter((id) => !byArea.has(id));
       if (missing.length > 0) {
@@ -585,10 +587,10 @@ export class StudyPlanService {
     );
   }
 
-  // Estimativa final de cada task: manual (corrigida pelo teu histórico),
-  // previsão, média da cadeira ou tabela por defeito. Partilhada pelo
-  // plano e pelo resumo por cadeira, para os dois nunca divergirem.
-  // Publico para o GradeProjectionService usar as MESMAS estimativas do plano.
+  // Final estimate of each task: manual (corrected by your history),
+  // prediction, course average or default table. Shared by the
+  // plan and the per-course summary, so the two never diverge.
+  // Public so GradeProjectionService uses the SAME estimates as the plan.
   async resolveEstimates(
     userId: string,
     tasks: EstimableTask[],
@@ -599,8 +601,8 @@ export class StudyPlanService {
   }> {
     const [calibrationFactor, prediction, history] = await Promise.all([
       this.predictionService.getCalibrationFactor(userId),
-      // Previsão só para tasks sem estimativa manual: o modelo foi treinado
-      // com estimatedMinutes = 0 nesses casos.
+      // Prediction only for tasks without a manual estimate: the model was trained
+      // with estimatedMinutes = 0 in those cases.
       this.predictionService.predictForTasks(
         userId,
         tasks
@@ -625,7 +627,7 @@ export class StudyPlanService {
           {
             manualMinutes: task.estimatedMinutes,
             predictedMinutes: prediction.minutesByTaskId.get(task.id) ?? null,
-            // Uma só tarefa feita é demasiado ruído para mandar no plano.
+            // A single finished task is too noisy to drive the plan.
             courseHistoryMinutes:
               bucket && bucket.count >= MIN_HISTORY_SAMPLES
                 ? averageOf(bucket)
@@ -651,12 +653,12 @@ export class StudyPlanService {
     return { byTaskId, calibrationFactor, predictionMethod: prediction.method };
   }
 
-  // Tempo real gasto nas tasks CONCLUÍDAS de cada cadeira, separado em
-  // com nota / sem nota (uma frequência não se compara a um exercício).
-  // B-34: o tempo de cada task vem somado do Postgres (sem carregar as
-  // sessões aninhadas). Sem janela de tempo de propósito: GET
-  // /study-plan/courses mostra "estudado até agora" e as tarefas concluídas
-  // por cadeira, que encolheriam com uma janela.
+  // Real time spent on the COMPLETED tasks of each course, split into
+  // graded / ungraded (a midterm does not compare to an exercise).
+  // B-34: the time of each task comes summed from Postgres (without loading the
+  // nested sessions). No time window on purpose: GET
+  // /study-plan/courses shows "studied so far" and the completed tasks
+  // per course, which would shrink with a window.
   private async loadCourseHistory(
     userId: string,
   ): Promise<Map<string, CourseHistory>> {
@@ -712,9 +714,9 @@ export class StudyPlanService {
     };
   }
 
-  // StudySessionsService.getHeatmap() deriva dayOfWeek/hourBucket em hora
-  // de Lisboa (toLisbonWeekdayHour), o mesmo relógio dos minutos dos slots
-  // aqui. É só um desempate entre slots, não um limite rígido.
+  // StudySessionsService.getHeatmap() derives dayOfWeek/hourBucket in Lisbon
+  // time (toLisbonWeekdayHour), the same clock as the slot minutes
+  // here. It is only a tiebreaker between slots, not a hard limit.
   private scoreSlot(
     dayOfWeek: number,
     slot: Interval,

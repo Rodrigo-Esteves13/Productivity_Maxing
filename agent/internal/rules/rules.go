@@ -1,6 +1,6 @@
-// Package rules avalia as TriggerRules (vindas de GET /agent/config)
-// contra as tasks devolvidas pela API, para decidir se o bloqueio deve
-// estar ativo neste ciclo de polling.
+// Package rules evaluates the TriggerRules (from GET /agent/config)
+// against the tasks returned by the API, to decide whether blocking must
+// be active in this polling cycle.
 package rules
 
 import (
@@ -9,30 +9,30 @@ import (
 	"pmaxing-agent/internal/apiclient"
 )
 
-// Snapshot junta o resultado das chamadas à API necessárias para avaliar
-// as regras. Mantemos isto separado do apiclient para o motor de regras
-// poder ser testado sem fazer pedidos HTTP.
+// Snapshot gathers the results of the API calls needed to evaluate
+// the rules. We keep this separate from apiclient so the rules engine
+// can be tested without making HTTP requests.
 type Snapshot struct {
 	Today           []apiclient.Task
 	OverdueCheckins []apiclient.Task
-	// All: só populado quando HasOverdueTasks ou MinProgressStatus estão
-	// ativas (ver main.go) - contém o resultado de GET /tasks sem filtro
-	// nenhum.
+	// All: only populated when HasOverdueTasks or MinProgressStatus are
+	// active (see main.go). Contains the result of GET /tasks with no filter
+	// at all.
 	All []apiclient.Task
-	// FocusActive: ha uma sessao de Focus a decorrer. So preenchido quando a
-	// regra BlockDuringFocus esta ligada (ver NeedsFocusState).
+	// FocusActive: a Focus session is running. Only filled in when the
+	// BlockDuringFocus rule is enabled (see NeedsFocusState).
 	FocusActive bool
 }
 
-// Decision é o resultado da avaliação: se deve bloquear, e uma explicação
-// legível para aparecer nos logs.
+// Decision is the result of the evaluation: whether to block, and a readable
+// explanation to show in the logs.
 type Decision struct {
 	ShouldBlock bool
 	Reason      string
 }
 
-// Evaluate aplica as TriggerRules (geridas na página /agent do site) a um
-// Snapshot de tasks.
+// Evaluate applies the TriggerRules (managed on the site's /agent page) to a
+// Snapshot of tasks.
 func Evaluate(rules apiclient.TriggerRules, snap Snapshot) Decision {
 	var (
 		results []bool
@@ -104,8 +104,8 @@ func Evaluate(rules apiclient.TriggerRules, snap Snapshot) Decision {
 	}
 
 	if len(results) == 0 {
-		// Nenhuma regra ativa na config - por segurança, não bloqueia
-		// nada (evita bloqueio permanente por config mal escrita).
+		// No active rule in the config: for safety, block
+		// nothing (avoids permanent blocking due to a badly written config).
 		return Decision{ShouldBlock: false, Reason: "no trigger rule is active in the configuration"}
 	}
 
@@ -121,25 +121,25 @@ func Evaluate(rules apiclient.TriggerRules, snap Snapshot) Decision {
 	return Decision{ShouldBlock: true, Reason: reason}
 }
 
-// hasPastDeadline ativa se existir alguma task não-completada cujo prazo
-// exato já passou - comparação direta de timestamps, sem conversão de
-// fuso horário nem noção de "dia de calendário". Uma task com deadline às
-// 23:00 UTC de ontem conta como overdue mal esse instante passe, mesmo
-// que localmente isso ainda caia "dentro do dia de hoje" - é assim que a
-// própria app já trata isto (ver o badge "Xh overdue" no dashboard).
+// hasPastDeadline triggers if there is any non-completed task whose exact
+// deadline has already passed: direct timestamp comparison, with no time zone
+// conversion and no notion of "calendar day". A task with a deadline at
+// 23:00 UTC yesterday counts as overdue as soon as that instant passes, even
+// if locally it still falls "within today". This is how the app
+// itself already treats it (see the "Xh overdue" badge on the dashboard).
 //
-// Exceção (E-12): uma task só com data (sem hora) é guardada às 00:00 UTC
-// do dia e o prazo é o FIM desse dia, como no frontend (getDeadlineMs /
-// isUtcMidnight em utils/taskDateStatus.ts). Sem isto o agente bloqueava
-// desde as 00:00 UTC do próprio dia do exame.
+// Exception (E-12): a date-only task (no time) is stored at 00:00 UTC
+// of the day and the deadline is the END of that day, as in the frontend (getDeadlineMs /
+// isUtcMidnight in utils/taskDateStatus.ts). Without this the agent would block
+// from 00:00 UTC on the very day of the exam.
 func hasPastDeadline(tasks []apiclient.Task) bool {
 	now := time.Now()
 	for _, t := range tasks {
 		if t.ProgressStatus == apiclient.Completed {
 			continue
 		}
-		// Bloqueada (ainda nao da para comecar) ou sem prazo real (data por
-		// marcar/surpresa): nunca esta em atraso.
+		// Blocked (cannot be started yet) or with no real deadline (date to be
+		// set/surprise): never overdue.
 		if t.IsBlocked || !t.DateCertainty.HasFirmDate() {
 			continue
 		}
@@ -150,7 +150,7 @@ func hasPastDeadline(tasks []apiclient.Task) bool {
 	return false
 }
 
-// deadlineOf devolve o instante em que a task passa a estar em atraso.
+// deadlineOf returns the instant at which the task becomes overdue.
 func deadlineOf(date time.Time) time.Time {
 	if isUtcMidnight(date) {
 		return date.Add(24 * time.Hour)
@@ -163,14 +163,14 @@ func isUtcMidnight(date time.Time) bool {
 	return u.Hour() == 0 && u.Minute() == 0 && u.Second() == 0 && u.Nanosecond() == 0
 }
 
-// NeedsAllTasks diz se a config atual precisa de GET /tasks (histórico
-// completo) para poder ser avaliada - usado pelo main.go para só fazer
-// esse pedido extra quando é mesmo preciso.
+// NeedsAllTasks says whether the current config needs GET /tasks (full
+// history) in order to be evaluated. Used by main.go to make
+// that extra request only when it is really needed.
 func NeedsAllTasks(rules apiclient.TriggerRules) bool {
 	return rules.HasOverdueTasks || rules.MinProgressStatus != nil
 }
 
-// NeedsFocusState diz se e preciso perguntar a API se ha uma sessao de Focus.
+// NeedsFocusState says whether the API must be asked if there is a Focus session.
 func NeedsFocusState(rules apiclient.TriggerRules) bool {
 	return rules.BlockDuringFocus
 }

@@ -10,10 +10,10 @@ import {
 import { PRIORITY_ORDER_MAX } from '../priorities.constants';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-// Sem "key" aqui de propósito, mesma razão que CreateTaskTypeDto: o admin
-// só escreve o nome, a key técnica é gerada automaticamente a partir dele
-// (ver utils/generate-key.ts, reaproveitado de task-types/utils) e nunca
-// é exposta para edição.
+// No "key" here on purpose, same reason as CreateTaskTypeDto: the admin
+// only writes the name, the technical key is generated automatically from it
+// (see utils/generate-key.ts, reused from task-types/utils) and is never
+// exposed for editing.
 export class CreatePriorityDto {
   @ApiProperty({
     example: 'Urgent',

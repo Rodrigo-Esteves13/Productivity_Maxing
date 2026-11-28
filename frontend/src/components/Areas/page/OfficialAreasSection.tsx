@@ -69,8 +69,8 @@ export default function OfficialAreasSection({ view }: { view: AreasViewState })
           ) : undefined
         }
       />
-      {/* Recolhe com grid-rows 1fr/0fr; fechada fica invisivel e inerte
-          (sem foco nem leitores de ecra) quando a animacao acaba. */}
+      {/* Collapses with grid-rows 1fr/0fr; closed it becomes invisible and inert
+          (no focus or screen readers) when the animation ends. */}
       <div
         id={officialListId}
         inert={!isOfficialOpen}
@@ -78,7 +78,7 @@ export default function OfficialAreasSection({ view }: { view: AreasViewState })
           isOfficialOpen ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'
         }`}
       >
-        {/* -m-1 p-1: o overflow-hidden nao corta aneis de foco nem de arrastar. */}
+        {/* -m-1 p-1: overflow-hidden does not clip focus or drag rings. */}
         <div className="-m-1 min-h-0 overflow-hidden p-1">
           <p className="mb-3 text-xs text-neutral-500">{t('ui.turnedOffAreasDisappearFrom')}</p>
           {officialTotal === 0 ? (

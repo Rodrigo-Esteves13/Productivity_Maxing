@@ -10,11 +10,11 @@ import type { FinanceImportError } from '../../utils/financeCsv';
 import type { TranslateVars } from '../../i18n/i18n-context';
 import { useI18n } from '../../i18n/useI18n';
 
-// Paleta de comandos: /finance?import=csv abre o modal uma vez.
+// Command palette: /finance?import=csv opens the modal once.
 const IMPORT_PARAM = 'import';
 const IMPORT_CSV_VALUE = 'csv';
 const ACCEPTED_FILES = '.csv,text/csv';
-// A lista de linhas com erro mostra no maximo estas; o resto vira "e mais N".
+// The list of rows with errors shows at most these; the rest becomes "and N more".
 const MAX_ERRORS_SHOWN = 50;
 const REASON_VARS: Partial<Record<FinanceImportError, TranslateVars>> = {
   NOTE: { max: FINANCE_NOTE_MAX_LENGTH },
@@ -22,12 +22,12 @@ const REASON_VARS: Partial<Record<FinanceImportError, TranslateVars>> = {
 };
 
 interface FinanceImportButtonProps {
-  /** Corre depois de pelo menos uma linha importada (recarrega a pagina). */
+  /** Runs after at least one row is imported (reloads the page). */
   onImported: () => void | Promise<void>;
 }
 
-// Importa o CSV do proprio export: le no browser, mostra a pre-visualizacao
-// (validas, duplicadas, com erro, teto) e so escreve depois de confirmar.
+// Imports the CSV of the app's own export: reads in the browser, shows the preview
+// (valid, duplicate, with error, cap) and only writes after confirmation.
 export default function FinanceImportButton({ onImported }: FinanceImportButtonProps) {
   const { t } = useI18n();
   const { stage, preview, progress, result, errorKey, pickFile, confirm, reset } = useFinanceImport();
@@ -73,7 +73,7 @@ export default function FinanceImportButton({ onImported }: FinanceImportButtonP
     if (file) startFile(file);
   };
 
-  // Arrastar e largar um CSV para a zona (o mesmo caminho do seletor).
+  // Drag and drop a CSV onto the zone (same path as the picker).
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragging(false);

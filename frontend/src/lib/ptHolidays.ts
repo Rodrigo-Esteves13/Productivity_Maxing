@@ -1,12 +1,12 @@
-// Feriados nacionais de Portugal, para os mostrar na grelha do horario.
-// Copia da regra do backend (common/pt-holidays.util.ts), que e quem tira
-// os turnos dos locais que nao trabalham em feriados; os dois testes
-// cobrem os mesmos anos.
+// Portuguese national holidays, to show them in the timetable grid.
+// Copy of the backend rule (common/pt-holidays.util.ts), which is the one that
+// removes shifts of places that do not work on holidays; both tests
+// cover the same years.
 
 export interface PtHoliday {
   /** YYYY-MM-DD */
   date: string;
-  /** Traduz-se por `holiday.<key>`. */
+  /** Translated through `holiday.<key>`. */
   key: string;
 }
 
@@ -26,7 +26,7 @@ const FIXED: ReadonlyArray<[month: number, day: number, key: string]> = [
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 
-/** Domingo de Pascoa (calendario gregoriano, algoritmo anonimo de Meeus). */
+/** Easter Sunday (Gregorian calendar, anonymous Meeus algorithm). */
 function easterSunday(year: number): Date {
   const a = year % 19;
   const b = Math.floor(year / 100);
@@ -61,7 +61,7 @@ export function ptHolidaysOfYear(year: number): PtHoliday[] {
   ].sort((x, y) => x.date.localeCompare(y.date));
 }
 
-/** Datas (YYYY-MM-DD) de feriado entre duas chaves, inclusive. */
+/** Holiday dates (YYYY-MM-DD) between two keys, inclusive. */
 export function ptHolidayKeysBetween(
   fromKey: string,
   toKey: string,
@@ -78,7 +78,7 @@ export function ptHolidayKeysBetween(
   return keys;
 }
 
-/** Feriado de um dia (YYYY-MM-DD), ou undefined. */
+/** Holiday of a day (YYYY-MM-DD), or undefined. */
 export function ptHolidayOn(dayKey: string): PtHoliday | undefined {
   return ptHolidaysOfYear(Number(dayKey.slice(0, 4))).find((h) => h.date === dayKey);
 }

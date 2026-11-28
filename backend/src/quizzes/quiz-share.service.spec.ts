@@ -27,7 +27,7 @@ const QUESTIONS = [
   },
 ];
 
-// Quiz de origem como esta na BD (com estatisticas e ligacoes do dono).
+// Source quiz as it is in the DB (with statistics and links of the owner).
 const SOURCE = {
   userId: OWNER,
   title: 'OSPF',
@@ -67,7 +67,7 @@ function setup(
 ) {
   const prisma = {
     quiz: {
-      // ownedQuiz e a copia existente usam findFirst; o mock distingue pelo where.
+      // ownedQuiz and the existing copy use findFirst; the mock tells them apart by the where.
       findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
         Promise.resolve(
           'sourceQuizId' in where
@@ -121,7 +121,7 @@ function setup(
   return { service, prisma };
 }
 
-// Partilha lida por token no add (so ids, sem perguntas).
+// Share read by token on add (ids only, no questions).
 const ADD_SHARE = { id: 'share-1', quizId: QUIZ_ID, quiz: { userId: OWNER } };
 
 describe('QuizShareService.add', () => {
@@ -155,7 +155,7 @@ describe('QuizShareService.add', () => {
       userId: 'u2',
       addedAt: null,
     });
-    // Tranca a linha do user antes de contar (como o import).
+    // Locks the user row before counting (like the import).
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
@@ -222,7 +222,7 @@ describe('QuizShareService.preview', () => {
       isOwner: false,
       addedQuizId: null,
     });
-    // Nem sequer le as perguntas ou figuras da BD.
+    // Does not even read the questions or figures from the DB.
     const select = (
       prisma.quizShare.findUnique.mock.calls[0] as [
         { select: { quiz: { select: Record<string, unknown> } } },

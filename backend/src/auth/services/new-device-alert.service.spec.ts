@@ -99,7 +99,7 @@ describe('NewDeviceAlertService.checkAndNotify', () => {
 
   it('does not alert for the same device (browser, system and network)', async () => {
     const { service, mail, push } = setup([PREVIOUS_CHROME_HOME]);
-    // So muda a versao do Chrome: continua a ser o mesmo dispositivo.
+    // Only the Chrome version changes: still the same device.
     await expect(
       service.checkAndNotify(session(CHROME_WIN_NEWER, IP_HOME)),
     ).resolves.toBe(false);
@@ -151,8 +151,8 @@ describe('NewDeviceAlertService.checkAndNotify', () => {
   });
 
   it('compares against revoked or expired sessions still stored', async () => {
-    // O findMany nao filtra por revokedAt/expiresAt: uma sessao antiga que
-    // ainda esta na BD conta como "ja vista".
+    // findMany does not filter by revokedAt/expiresAt: an old session still in the DB
+    // counts as "already seen".
     const { service, prisma, mail } = setup([PREVIOUS_CHROME_HOME]);
     await service.checkAndNotify(session(CHROME_WIN, IP_HOME));
     const where = (
@@ -275,9 +275,9 @@ describe('UserSessionsService alert wiring', () => {
     ).resolves.toBeDefined();
   });
 
-  // Regressao: a adocao de um JWT antigo (sem `sid`) depois do deploy nao e
-  // um login. Antes passava pelo create() e cada aparelho extra de um
-  // utilizador recebia um falso "novo inicio de sessao".
+  // Regression: adopting an old JWT (without `sid`) after the deploy is not a
+  // login. Before, it went through create() and each extra device of a user got a
+  // false "new sign-in".
   it('never alerts when adopting a legacy (pre-device-session) browser', async () => {
     const alerts = { checkAndNotify: jest.fn().mockResolvedValue(true) };
     const { service, prisma } = build(alerts);

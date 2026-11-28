@@ -5,7 +5,7 @@ import { owningPage, type SiteSection } from '../../lib/siteMap';
 
 export interface Crumb {
   label: string;
-  /** Sem `to` = pagina atual (ultimo elemento). */
+  /** Without `to` = current page (last element). */
   to?: string;
 }
 
@@ -15,12 +15,13 @@ const Separator = () => (
   </span>
 );
 
-// "Em conjunto / Social / Ana / Notas": onde estas e o caminho de volta,
-// num clique. A secao a frente vem do mapa (lib/siteMap.ts) e abre as
-// paginas irmas: pelo caminho atual (/classes/x e de Classes) ou, se o
-// mapa nao o tiver (/packs/x), pelo link mais fundo do trilho, que e o
-// pai mais proximo. section={null} tira-a.
-// className substitui a margem por omissao (mb-3).
+// "Em conjunto / Social / Ana / Notas": where you are and the way back,
+// in one click. The section at the front comes from the map
+// (lib/siteMap.ts) and opens the sibling pages: by the current path
+// (/classes/x belongs to Classes) or, if the map does not have it
+// (/packs/x), by the deepest link in the trail, which is the closest
+// parent. section={null} removes it.
+// className replaces the default margin (mb-3).
 export default function Breadcrumbs({
   items,
   className = 'mb-3',

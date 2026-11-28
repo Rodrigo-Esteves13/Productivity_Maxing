@@ -52,7 +52,7 @@ export interface MedicationView {
   schedule: MedicationSchedule;
 }
 
-// Resposta do botao "Tomei": nunca traz dados da toma nem do medicamento.
+// Response of the "Tomei" button: never carries intake or medication data.
 export interface DoseActionResult {
   status: 'taken' | 'already-taken';
 }
@@ -71,21 +71,21 @@ interface DueDose {
   slotMinutes: number;
 }
 
-// Dose a avisar com o dia (de Lisboa) a que pertence: perto da meia-noite
-// pode ser uma toma de ontem.
+// Dose to notify with the (Lisbon) day it belongs to: near midnight
+// it may be yesterday's intake.
 interface DatedDueDose extends DueDose {
   date: Date;
 }
 
-// Como esta execucao ficou com a toma: criou a linha, ou marcou a linha de
-// um "desmarcar". Diz como desfazer o claim se o push nao chegar.
+// How this run took hold of the intake: created the row, or marked the row of
+// an "unmark". Tells how to undo the claim if the push does not arrive.
 type ClaimKind = 'created' | 'updated';
 
 interface ClaimedDose extends DatedDueDose {
   how: ClaimKind;
 }
 
-// Chave de uma toma, sempre com o dono (userId).
+// Key of an intake, always with the owner (userId).
 function slotWhere(userId: string, d: DatedDueDose) {
   return {
     userId,
@@ -95,13 +95,13 @@ function slotWhere(userId: string, d: DatedDueDose) {
   };
 }
 
-// Horas sem repetidos e por ordem: o mesmo minuto duas vezes seria a
-// mesma toma (e o unique da dose nao deixaria marcar as duas).
+// Times without duplicates and in order: the same minute twice would be the
+// same intake (and the dose unique would not allow marking both).
 function normalizeTimes(times: number[]): number[] {
   return [...new Set(times)].sort((a, b) => a - b);
 }
 
-// "Se necessario" nao tem horas; diario precisa de pelo menos uma.
+// "As needed" has no times; daily needs at least one.
 function timesFor(schedule: MedicationSchedule, times: number[]): number[] {
   if (schedule === MedicationSchedule.AS_NEEDED) return [];
   const normalized = normalizeTimes(times);
@@ -113,10 +113,10 @@ function timesFor(schedule: MedicationSchedule, times: number[]): number[] {
   return normalized;
 }
 
-// Tomas a avisar agora: a hora ja passou, ha menos de
-// MEDICATION_REMINDER_WINDOW_MINUTES, e a dose ainda nao foi avisada nem
-// tomada (`doses` so traz essas). Para as tomas de ontem, `nowMinutes` vem
-// somado de MINUTES_PER_DAY.
+// Intakes to notify now: the time has passed, less than
+// MEDICATION_REMINDER_WINDOW_MINUTES ago, and the dose has not been notified or
+// taken yet (`doses` only brings those). For yesterday's intakes, `nowMinutes` comes
+// with MINUTES_PER_DAY added.
 export function findDueDoses(
   medications: {
     id: string;
@@ -145,10 +145,10 @@ export function findDueDoses(
   });
 }
 
-// Tomas a reavisar agora (segundo e ultimo aviso): ja avisadas ha pelo menos
-// MEDICATION_FOLLOW_UP_DELAY_MINUTES, ainda por tomar, sem segundo aviso, e
-// ainda dentro de MEDICATION_REMINDER_WINDOW_MINUTES depois da hora marcada.
-// `doses` traz as linhas do dia; `nowMinutes` como em findDueDoses.
+// Intakes to re-notify now (second and last notice): notified at least
+// MEDICATION_FOLLOW_UP_DELAY_MINUTES ago, still not taken, no second notice, and
+// still within MEDICATION_REMINDER_WINDOW_MINUTES after the scheduled time.
+// `doses` brings the day's rows; `nowMinutes` as in findDueDoses.
 export function findFollowUpDoses(
   medications: {
     id: string;
@@ -208,9 +208,9 @@ export interface MedicationReminderStatusView {
   medications: MedicationReminderStatus[];
 }
 
-// Estado de cada toma de hoje para o ecra de diagnostico. `doses` so deve
-// trazer as linhas de hoje. A janela e inclusiva: exatamente WINDOW minutos
-// depois ainda e "due".
+// State of each of today's intakes for the diagnostics screen. `doses` must only
+// bring today's rows. The window is inclusive: exactly WINDOW minutes
+// later is still "due".
 export function computeReminderSlotStates(
   times: number[],
   doses: {
@@ -248,19 +248,19 @@ export function computeReminderSlotStates(
     });
 }
 
-// Lembretes de medicacao e registo das tomas. Nao e conselho medico.
+// Medication reminders and intake logging. Not medical advice.
 @Injectable()
 export class MedicationsService {
   private readonly logger = new Logger(MedicationsService.name);
-  // Execucao de sendDueReminders em curso (single-flight).
+  // sendDueReminders run in progress (single-flight).
   private reminderRun: Promise<number> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly pushService: PushService,
     private readonly disclaimer: MedicationDisclaimerService,
-    // Sem dependencias proprias: o valor por omissao serve os testes que
-    // constroem o servico a mao; em runtime o Nest injeta o provider.
+    // No dependencies of its own: the default value serves the tests that
+    // build the service by hand; at runtime Nest injects the provider.
     private readonly doseActions: MedicationDoseActionTokenService = new MedicationDoseActionTokenService(),
   ) {}
 
@@ -340,14 +340,14 @@ export class MedicationsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    // deleteMany com userId: um id de outro utilizador e "nao existe".
+    // deleteMany with userId: another user's id is "does not exist".
     const { count } = await this.prisma.medication.deleteMany({
       where: { id, userId },
     });
     if (count === 0) throw this.notFound();
   }
 
-  // Checklist de um dia: cada toma de cada medicamento ativo, e se ja foi.
+  // Checklist of a day: each intake of each active medication, and whether it was done.
   async day(userId: string, dateKey?: string): Promise<MedicationDaySlot[]> {
     const date = dateKey ? parseDateKey(dateKey) : getLisbonNow().today;
     const [medications, doses] = await Promise.all([
@@ -379,8 +379,8 @@ export class MedicationsService {
       );
   }
 
-  // Diagnostico dos lembretes de hoje: so do proprio utilizador, so
-  // medicamentos diarios, ativos e com lembrete ligado.
+  // Diagnostics of today's reminders: only the user's own, only
+  // daily medications that are active and have the reminder on.
   async reminderStatus(userId: string): Promise<MedicationReminderStatusView> {
     const { today, nowMinutes } = getLisbonNow();
     const medications = await this.prisma.medication.findMany({
@@ -430,8 +430,8 @@ export class MedicationsService {
       );
     }
     const date = parseDateKey(dto.date);
-    // Da para marcar um dia que passou (esqueceu-se de registar), mas nao
-    // um dia futuro nem muito antigo.
+    // A past day can be marked (forgot to log it), but not a future
+    // or very old day.
     const daysAgo = diffUtcDays(date, getLisbonNow().today);
     if (
       Number.isNaN(daysAgo) ||
@@ -463,15 +463,15 @@ export class MedicationsService {
   }
 
   /**
-   * Chamado pelo cron dos lembretes (RemindersService.run) e pelo agendador
-   * interno (MedicationReminderSchedulerService). Um push por utilizador com
-   * as tomas a avisar agora, e outro (no maximo um por toma) com as tomas ja
-   * avisadas que continuam por tomar (ver findFollowUpDoses). Devolve
-   * quantos pushes chegaram a pelo menos um dispositivo.
+   * Called by the reminders cron (RemindersService.run) and by the internal
+   * scheduler (MedicationReminderSchedulerService). One push per user with
+   * the intakes to notify now, and another (at most one per intake) with the
+   * already notified intakes still not taken (see findFollowUpDoses). Returns
+   * how many pushes reached at least one device.
    *
-   * Single-flight: se ja ha uma execucao neste processo, devolve a mesma
-   * promessa (o cron e o agendador nunca correm por cima um do outro). Entre
-   * instancias, quem impede o envio a dobrar e o claim de cada toma (ver
+   * Single-flight: if a run is already active in this process, returns the same
+   * promise (cron and scheduler never run on top of each other). Across
+   * instances, what prevents double sending is the claim on each intake (see
    * claimSlot).
    */
   sendDueReminders(): Promise<number> {
@@ -485,9 +485,9 @@ export class MedicationsService {
 
   private async runDueReminders(): Promise<number> {
     const { today, nowMinutes } = getLisbonNow();
-    // O cron corre de 15 em 15 min (e o GitHub atrasa): uma toma as 23:50
-    // so fica "a horas" depois da meia-noite. Na primeira hora do dia
-    // revemos tambem as tomas de ontem, com o relogio de ontem (+1440).
+    // The cron runs every 15 min (and GitHub is late): a 23:50 intake
+    // only becomes "on time" after midnight. In the first hour of the day
+    // we also review yesterday's intakes, with yesterday's clock (+1440).
     const passes = [{ date: today, nowMinutes }];
     if (nowMinutes < MEDICATION_REMINDER_WINDOW_MINUTES) {
       passes.push({
@@ -522,9 +522,9 @@ export class MedicationsService {
 
     let usersPushed = 0;
     for (const [userId, due] of dueByUser) {
-      // Claim antes de enviar: so avisa as tomas que ESTA execucao marcou.
-      // Outra execucao (cron externo, agendador, outra instancia) que leu as
-      // mesmas tomas perde o claim e nao envia.
+      // Claim before sending: only notifies the intakes that THIS run marked.
+      // Another run (external cron, scheduler, another instance) that read the
+      // same intakes loses the claim and does not send.
       const remindedAt = new Date();
       const claimed: ClaimedDose[] = [];
       try {
@@ -533,14 +533,14 @@ export class MedicationsService {
           if (how) claimed.push({ ...d, how });
         }
       } catch (error) {
-        // Claims a meio sem push: desfaz para a proxima execucao avisar.
+        // Partial claims without a push: undo them so the next run notifies.
         await this.releaseClaims(userId, claimed, remindedAt);
         throw error;
       }
       if (claimed.length === 0) continue;
-      // Sem o nome do medicamento: a notificacao aparece no ecra bloqueado
-      // e o nome e dado de saude. O texto lembra de confirmar que ainda nao
-      // tomou, para evitar uma toma a dobrar.
+      // Without the medication name: the notification shows on the lock screen
+      // and the name is health data. The text reminds to confirm it has not been
+      // taken yet, to avoid a double intake.
       const medicationCount = new Set(claimed.map((d) => d.medicationId)).size;
       let delivered = 0;
       try {
@@ -550,7 +550,7 @@ export class MedicationsService {
           { url: MEDICATION_PATH, ...this.doseActionFor(userId, claimed) },
         );
       } finally {
-        // Sem dispositivo com push: liberta o claim, tenta na proxima execucao.
+        // No device with push: releases the claim, retries on the next run.
         if (delivered === 0) {
           await this.releaseClaims(userId, claimed, remindedAt);
         }
@@ -562,20 +562,20 @@ export class MedicationsService {
       if (await this.sendFollowUp(userId, due)) followUpsPushed += 1;
     }
     if (usersPushed > 0) {
-      this.logger.log(`Medicacao: ${usersPushed} utilizadores avisados`);
+      this.logger.log(`Medication: ${usersPushed} users notified`);
     }
     if (followUpsPushed > 0) {
-      this.logger.log(`Medicacao: ${followUpsPushed} utilizadores reavisados`);
+      this.logger.log(`Medication: ${followUpsPushed} users notified again`);
     }
     return usersPushed + followUpsPushed;
   }
 
   /**
-   * Segundo aviso de um utilizador. Mesmo padrao do primeiro: claim de cada
-   * toma (followUpRemindedAt, updateMany condicional: avisada, por tomar e
-   * sem segundo aviso), push so com o que ESTA execucao reclamou, e se nenhum
-   * dispositivo o recebeu liberta o claim para a proxima execucao tentar.
-   * Devolve true se o push chegou a algum dispositivo.
+   * Second notice for a user. Same pattern as the first: claim of each
+   * intake (followUpRemindedAt, conditional updateMany: notified, not taken and
+   * without a second notice), push only with what THIS run claimed, and if no
+   * device received it, releases the claim so the next run can retry.
+   * Returns true if the push reached any device.
    */
   private async sendFollowUp(
     userId: string,
@@ -601,7 +601,7 @@ export class MedicationsService {
       throw error;
     }
     if (claimed.length === 0) return false;
-    // Sem o nome do medicamento, como o primeiro aviso (ecra bloqueado).
+    // Without the medication name, like the first notice (lock screen).
     let delivered = 0;
     try {
       delivered = await this.pushService.notifyUser(
@@ -617,7 +617,7 @@ export class MedicationsService {
     return delivered > 0;
   }
 
-  // Desfaz so o segundo aviso reclamado por esta execucao.
+  // Undoes only the second notice claimed by this run.
   private async releaseFollowUps(
     userId: string,
     claimed: DatedDueDose[],
@@ -630,9 +630,9 @@ export class MedicationsService {
           data: { followUpRemindedAt: null },
         });
       } catch (error) {
-        // Sem libertar, a toma fica so sem segundo aviso (nunca a dobrar).
+        // Without releasing, the intake only misses the second notice (never doubled).
         this.logger.warn(
-          `Medicacao: falhou libertar um segundo aviso (${
+          `Medication: failed to release a second notice (${
             error instanceof Error ? error.name : 'erro'
           })`,
         );
@@ -640,18 +640,18 @@ export class MedicationsService {
     }
   }
 
-  // Medicamentos com lembrete e as doses desse dia que ja contam como
-  // tratadas. Uma linha com takenAt e remindedAt a null (marcou e desmarcou
-  // antes da hora) NAO cancela o lembrete. As linhas ja avisadas servem
-  // tambem para escolher o segundo aviso (findFollowUpDoses).
+  // Medications with reminders and the doses of that day that already count as
+  // handled. A row with takenAt and remindedAt null (marked and unmarked
+  // before the time) does NOT cancel the reminder. Already notified rows are also
+  // used to pick the second notice (findFollowUpDoses).
   private findReminderCandidates(date: Date) {
     return this.prisma.medication.findMany({
       where: {
         active: true,
         remindersEnabled: true,
         schedule: MedicationSchedule.DAILY,
-        // Sem dispositivo com push nunca ha aviso: sem isto o mesmo user era
-        // revisto (e o claim feito e desfeito) a cada minuto.
+        // Without a device with push there is never a notice: without this the same user was
+        // reviewed (and the claim made and undone) every minute.
         user: {
           status: { not: UserStatus.BANNED },
           pushSubscriptions: { some: {} },
@@ -679,14 +679,14 @@ export class MedicationsService {
   }
 
   /**
-   * Marca uma toma como avisada so se ainda ninguem a tratou. Atomico na BD:
-   * - linha de um "desmarcar" (takenAt e remindedAt a null): updateMany
-   *   condicional; o remindedAt tem de ficar gravado, senao o mesmo lembrete
-   *   repetia-se a cada execucao durante a janela;
-   * - sem linha: create; se outra execucao a criou primeiro (ou o user marcou
-   *   a toma entretanto), o unique [medicationId, date, slotMinutes] da P2002
-   *   e esta execucao nao avisa.
-   * Uma toma ja tomada (takenAt) nunca e reclamada.
+   * Marks an intake as notified only if nobody has handled it yet. Atomic in the DB:
+   * - row from an "unmark" (takenAt and remindedAt null): conditional
+   *   updateMany; remindedAt must be stored, otherwise the same reminder
+   *   would repeat on every run during the window;
+   * - no row: create; if another run created it first (or the user marked
+   *   the intake meanwhile), the unique [medicationId, date, slotMinutes] gives P2002
+   *   and this run does not notify.
+   * An already taken intake (takenAt) is never claimed.
    */
   private async claimSlot(
     userId: string,
@@ -715,8 +715,8 @@ export class MedicationsService {
     }
   }
 
-  // Desfaz so o claim desta execucao (mesmo remindedAt e ainda por tomar):
-  // a linha criada e apagada, a de um "desmarcar" volta a remindedAt null.
+  // Undoes only this run's claim (same remindedAt and still not taken):
+  // the created row is deleted, the one from an "unmark" goes back to remindedAt null.
   private async releaseClaims(
     userId: string,
     claimed: ClaimedDose[],
@@ -741,9 +741,9 @@ export class MedicationsService {
           });
         }
       } catch (error) {
-        // Sem libertar, a toma fica so por avisar (nunca a dobrar).
+        // Without releasing, the intake just stays unnotified (never doubled).
         this.logger.warn(
-          `Medicacao: falhou libertar um claim (${
+          `Medication: failed to release a claim (${
             error instanceof Error ? error.name : 'erro'
           })`,
         );
@@ -752,10 +752,10 @@ export class MedicationsService {
   }
 
   /**
-   * Botao "Tomei" do push: so quando o aviso e de UMA toma (sem ambiguidade
-   * sobre o que marcar). Varias tomas no mesmo aviso (medicationsDue, ou duas
-   * horas do mesmo medicamento) ficam sem botao: abrir a app e escolher.
-   * Uma falha a assinar nunca impede o lembrete, so tira o botao.
+   * "Tomei" (taken) button of the push: only when the notice is for ONE intake (no
+   * ambiguity about what to mark). Several intakes in the same notice (medicationsDue,
+   * or two times of the same medication) get no button: open the app and choose.
+   * A signing failure never blocks the reminder, it only removes the button.
    */
   private doseActionFor(
     userId: string,
@@ -773,7 +773,7 @@ export class MedicationsService {
       return { doseAction: { token } };
     } catch (error) {
       this.logger.warn(
-        `Medicacao: sem botao "Tomei" (${
+        `Medication: no "Tomei" button (${
           error instanceof Error ? error.name : 'erro'
         })`,
       );
@@ -782,12 +782,12 @@ export class MedicationsService {
   }
 
   /**
-   * POST /wellbeing/medications/dose-action (botao "Tomei" da notificacao).
-   * O token e a unica credencial: diz o dono, o medicamento, o dia e a hora.
-   * Nunca recebe userId de fora. Marca so essa toma como tomada:
-   * - token invalido, expirado, de outro tipo, ou toma que ja nao existe
-   *   (medicamento apagado/de outro user, hora mudada) -> 401 generico;
-   * - toma ja tomada ou token ja usado -> 200 sem escrever nada.
+   * POST /wellbeing/medications/dose-action (notification "Tomei" button).
+   * The token is the only credential: it states owner, medication, day and time.
+   * Never receives a userId from outside. Marks only that intake as taken:
+   * - invalid or expired token, wrong type, or intake that no longer exists
+   *   (medication deleted/of another user, time changed) -> generic 401;
+   * - intake already taken or token already used -> 200 without writing anything.
    */
   async takeDoseFromAction(token: string): Promise<DoseActionResult> {
     const claims = this.doseActions.verify(token);
@@ -818,7 +818,7 @@ export class MedicationsService {
     return { status };
   }
 
-  // Marca a toma so se ainda nao esta tomada (nunca muda um takenAt antigo).
+  // Marks the intake only if not taken yet (never changes an old takenAt).
   private async markSlotTaken(slot: {
     userId: string;
     medicationId: string;
@@ -837,7 +837,7 @@ export class MedicationsService {
       return 'taken';
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      // A linha ja existe: ou ja estava tomada, ou foi criada agora mesmo.
+      // The row already exists: either it was already taken, or it was just created.
       return (await setTaken()).count > 0 ? 'taken' : 'already-taken';
     }
   }

@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { getPushStatus, type PushStatus } from '../api/pushService';
 
 /**
- * Quantos dispositivos desta conta recebem push (GET /push/status). Serve
- * para avisar quando algo depende de push (lembretes de medicacao) e nenhum
- * aviso pode chegar. `null` enquanto carrega ou se o pedido falhou: na duvida
- * nao se mostra aviso nenhum.
+ * How many devices of this account receive push (GET /push/status). Serves
+ * to warn when something depends on push (medication reminders) and no
+ * notice can arrive. `null` while loading or if the request failed: when in
+ * doubt no warning is shown.
  */
 export function usePushDeviceStatus(enabled: boolean) {
   const [status, setStatus] = useState<PushStatus | null>(null);

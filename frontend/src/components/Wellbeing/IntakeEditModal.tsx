@@ -7,11 +7,11 @@ import { useI18n } from '../../i18n/useI18n';
 import type { MedicationIntakeChanges } from '../../api/wellbeingService';
 import type { MedicationIntake } from '../../types/models';
 
-// Iguais aos limites do backend (wellbeing.constants.ts).
+// Same as the backend limits (wellbeing.constants.ts).
 const MAX_DOSE_LENGTH = 60;
 const MAX_NOTE_LENGTH = 200;
 const MS_PER_MINUTE = 60_000;
-// "AAAA-MM-DDTHH:mm", o formato do datetime-local.
+// "AAAA-MM-DDTHH:mm", the datetime-local format.
 const INPUT_LENGTH = 16;
 
 interface IntakeEditModalProps {
@@ -44,7 +44,7 @@ function EditForm({ intake, isSaving, onSubmit, onClose }: IntakeEditModalProps 
     }
     setFormError('');
     busy.current = true;
-    // So manda a hora se mudou: reenviar uma hora antiga falharia a regra dos 30 dias.
+    // Only sends the time if it changed: resending an old time would fail the 30-day rule.
     const ok = await onSubmit(intake.id, {
       ...(takenAt !== initialTime && { takenAt: at.toISOString() }),
       dose: dose.trim(),
@@ -90,11 +90,12 @@ function EditForm({ intake, isSaving, onSubmit, onClose }: IntakeEditModalProps 
   );
 }
 
-// Corrigir hora, dose ou nota de uma toma ja registada (sem apagar e recriar).
+// Fix time, dose or note of an already recorded intake (without deleting
+// and recreating it).
 export default function IntakeEditModal(props: IntakeEditModalProps) {
   const { t } = useI18n();
   const { intake, onClose } = props;
-  // Guarda a ultima toma para o conteudo nao mudar durante a animacao de saida.
+  // Keeps the last intake so the content does not change during the exit animation.
   const [shown, setShown] = useState(intake);
   if (intake && intake !== shown) setShown(intake);
   return (

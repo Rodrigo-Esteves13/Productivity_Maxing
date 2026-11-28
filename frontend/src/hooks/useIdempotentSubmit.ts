@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { IdempotentAttempt, type SubmitOutcome } from '../lib/idempotency';
 
-// Envio de um formulario de criacao: bloqueio sincrono (um duplo clique rapido
-// nao dispara dois pedidos) e uma Idempotency-Key por tentativa. `isSubmitting`
-// serve para desativar o botao e mostrar o spinner.
+// Submit of a creation form: synchronous lock (a fast double click does not
+// fire two requests) and one Idempotency-Key per attempt. `isSubmitting`
+// serves to disable the button and show the spinner.
 export function useIdempotentSubmit() {
   const attemptRef = useRef<IdempotentAttempt | null>(null);
   attemptRef.current ??= new IdempotentAttempt();

@@ -5,7 +5,7 @@ import { Request } from 'express';
 import { AuthService } from '../auth.service';
 import { buildLinkAuthenticateOptions } from './oauth-guard.helpers';
 
-// Ver oauth-guard.helpers.ts para a lógica partilhada com os outros *LinkGuard.
+// See oauth-guard.helpers.ts for the logic shared with the other *LinkGuard.
 @Injectable()
 export class DiscordLinkGuard extends AuthGuard('discord') {
   constructor(private authService: AuthService) {

@@ -3,12 +3,12 @@ import { ensureFreshSession } from '../api/authService';
 import { rememberCurrentPage } from './postAuthRedirect';
 
 /**
- * Abre um fluxo do backend que exige sessao (ex: /auth/google/link-calendar)
- * por navegacao de pagina inteira. Nesse caso o cliente HTTP nao consegue
- * renovar o JWT de acesso (15 min) se ja tiver expirado, e o backend
- * respondia 401 numa pagina em branco. Por isso renova primeiro (um pedido
- * autenticado barato) e so depois navega. Usado como onClick de um <a href>:
- * sem JS, o link continua a funcionar como antes.
+ * Opens a backend flow that requires a session (e.g. /auth/google/link-calendar)
+ * by full page navigation. In that case the HTTP client cannot renew the
+ * access JWT (15 min) if it has already expired, and the backend
+ * answered 401 on a blank page. So it renews first (a cheap authenticated
+ * request) and only then navigates. Used as the onClick of an <a href>:
+ * without JS, the link keeps working as before.
  */
 export async function openAuthenticatedBackendFlow(event: MouseEvent<HTMLAnchorElement>): Promise<void> {
   const href = event.currentTarget.href;
@@ -17,8 +17,8 @@ export async function openAuthenticatedBackendFlow(event: MouseEvent<HTMLAnchorE
   try {
     await ensureFreshSession();
   } catch {
-    // Sem sessao valida o interceptor ja manda para o login; navegar na
-    // mesma deixa o backend decidir (como antes desta funcao existir).
+    // Without a valid session the interceptor already sends to login; navigating
+    // anyway lets the backend decide (as before this function existed).
   }
   window.location.href = href;
 }

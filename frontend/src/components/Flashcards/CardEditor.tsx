@@ -13,7 +13,7 @@ export const FLASHCARD_FRONT_MAX = 300;
 export const FLASHCARD_BACK_MAX = 2000;
 
 interface CardEditorProps {
-  // Sem cartao = criar. O pai remonta (key) a cada abertura.
+  // No card = create. The parent remounts (key) on each opening.
   card?: Flashcard;
   defaultAreaId?: string | null;
   areas: Area[];
@@ -29,11 +29,11 @@ export default function CardEditor({ card, defaultAreaId = null, areas, onSubmit
   const [isSaving, setIsSaving] = useState(false);
   const [reverse, setReverse] = useState(false);
   const frontId = useId();
-  // O inverso usa o verso como frente, que tem limite menor.
+  // The reverse uses the back as front, which has a lower limit.
   const reverseTooLong = !card && reverse && back.trim().length > FLASHCARD_FRONT_MAX;
   const canSave = front.trim() !== '' && back.trim() !== '' && !isSaving;
 
-  // `keepOpen` ("Guardar e novo"): limpa frente e verso, mantem cadeira e inverso.
+  // `keepOpen` ("Save and new"): clears front and back, keeps course and reverse.
   const save = async (keepOpen: boolean) => {
     if (!canSave) return;
     setIsSaving(true);

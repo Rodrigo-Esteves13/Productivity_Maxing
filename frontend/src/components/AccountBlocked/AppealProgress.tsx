@@ -8,10 +8,10 @@ interface AppealProgressProps {
   isBanned: boolean;
 }
 
-// Indicador visual de "quantos dos 3 appeals já foram usados" - o tipo de
-// stepper que a maioria dos ecrãs de suspensão/ban mostra (contagem
-// clara em vez de o utilizador ter de adivinhar quantas tentativas
-// ainda tem).
+// Visual indicator of "how many of the 3 appeals have been used": the kind of
+// stepper most suspension/ban screens show (a clear
+// count instead of the user having to guess how many attempts
+// are left).
 export default function AppealProgress({ availability, accentText, isBanned }: AppealProgressProps) {
   const { t } = useI18n();
   const filledClass = isBanned ? 'bg-red-600' : 'bg-amber-500';

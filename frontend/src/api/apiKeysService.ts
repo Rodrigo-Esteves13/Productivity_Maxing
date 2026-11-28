@@ -8,9 +8,9 @@ export const getApiKeys = async (): Promise<ApiKeySummary[]> => {
   return response.data;
 };
 
-// A resposta traz a raw key em texto - é a ÚNICA vez que ela existe em
-// texto simples, o backend só guarda o hash. Mostra-a uma vez ao user e
-// depois esquece.
+// The response carries the raw key in text: it is the ONLY time it exists in
+// plain text, the backend only stores the hash. Show it once to the user and
+// then forget it.
 // scope defaults to 'TASKS' - the backend refuses an 'ADMIN' request from
 // anyone whose own Role isn't already ADMIN (see AuthService.generateApiKey),
 // this is just what gets sent, not what's actually granted.

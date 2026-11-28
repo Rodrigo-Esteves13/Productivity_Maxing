@@ -11,8 +11,8 @@ import { useFeedback } from '../../context/useFeedback';
 import { ArrowDownIcon, ArrowUpIcon, TrashIcon } from '../UI/Icons';
 import { useI18n } from '../../i18n/useI18n';
 
-// Botoes de linha: escondidos ate hover/foco no rato, sempre visiveis em ecras
-// de toque, onde o alvo sobe para 44px.
+// Row buttons: hidden until hover/focus with mouse, always visible on touch
+// screens, where the target grows to 44px.
 const ROW_BUTTON_BASE =
   'inline-flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-neutral-500 transition-opacity disabled:cursor-not-allowed disabled:text-neutral-700 disabled:hover:text-neutral-700';
 const ROW_BUTTON_LINK = `${ROW_BUTTON_BASE} text-[11px] hover:text-violet-300`;
@@ -21,23 +21,23 @@ const ROW_BUTTON_ICON = `${ROW_BUTTON_BASE} hover:text-violet-300`;
 interface SubtaskChecklistProps {
   taskId: string;
   subtasks: Subtask[];
-  // Devolve a lista nova ao dono do estado (Tasks page), que a espalha pela
-  // lista de tasks e pelo detalhe aberto.
+  // Returns the new list to the state owner (Tasks page), which spreads it across the
+  // task list and the open detail.
   onChange: (subtasks: Subtask[]) => void;
-  // Passo promovido a task propria (a lista de tasks tem de a receber).
+  // Step promoted to its own task (the task list has to receive it).
   onConverted?: (task: Task) => void;
 }
 
-// Checklist leve: sem peso, sem nota, nao conta para medias. Atualiza a UI
-// logo (otimista) e reverte se a API falhar.
+// Light checklist: no weight, no grade, does not count toward averages. Updates the UI
+// immediately (optimistic) and reverts if the API fails.
 export default function SubtaskChecklist({ taskId, subtasks, onChange, onConverted }: SubtaskChecklistProps) {
   const { t } = useI18n();
   const { notify } = useFeedback();
   const [draft, setDraft] = useState('');
   const [isAdding, setIsAdding] = useState(false);
-  // Arrastar para reordenar (HTML5 drag and drop, sem dependencias).
+  // Drag to reorder (HTML5 drag and drop, no dependencies).
   const [draggedId, setDraggedId] = useState<string | null>(null);
-  // Edicao do titulo de um passo (duplo clique ou botao de editar).
+  // Editing a step title (double click or edit button).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const editingRef = useRef<string | null>(null);
@@ -78,7 +78,7 @@ export default function SubtaskChecklist({ taskId, subtasks, onChange, onConvert
   };
 
   const commitEdit = async (subtask: Subtask) => {
-    // Enter e o blur seguinte (desmontar o campo) nao gravam duas vezes.
+    // Enter and the following blur (field unmounting) do not save twice.
     if (editingRef.current !== subtask.id) return;
     editingRef.current = null;
     const title = editDraft.trim();
@@ -99,7 +99,7 @@ export default function SubtaskChecklist({ taskId, subtasks, onChange, onConvert
       e.preventDefault();
       void commitEdit(subtask);
     } else if (e.key === 'Escape') {
-      // Cancela so a edicao: nao deixa o Escape fechar o modal por baixo.
+      // Cancels only the edit: does not let Escape close the modal underneath.
       e.preventDefault();
       e.nativeEvent.stopImmediatePropagation();
       editingRef.current = null;
@@ -162,7 +162,7 @@ export default function SubtaskChecklist({ taskId, subtasks, onChange, onConvert
       e.preventDefault();
       void handleAdd();
     }
-    // Evita que atalhos da pagina (E, C, Del...) disparem enquanto se escreve.
+    // Prevents page shortcuts (E, C, Del...) from firing while typing.
     e.stopPropagation();
   };
 

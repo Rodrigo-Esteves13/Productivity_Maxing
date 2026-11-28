@@ -16,8 +16,8 @@ interface ClassGroupDirectInviteProps {
   classGroup: ClassGroupDetail;
 }
 
-// Convidar um amigo (qualquer membro) ou, sendo admin, qualquer conta por
-// email. O convite fica pendente na pagina das classGroups da pessoa.
+// Invite a friend (any member) or, as admin, any account by
+// email. The invite stays pending on the person's class groups page.
 export default function ClassGroupDirectInvite({ classGroup }: ClassGroupDirectInviteProps) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -28,7 +28,7 @@ export default function ClassGroupDirectInvite({ classGroup }: ClassGroupDirectI
   const [friendId, setFriendId] = useState('');
   const [email, setEmail] = useState('');
 
-  // Amigos que ainda nao estao na classGroup.
+  // Friends who are not in the classGroup yet.
   const candidates = useMemo(() => {
     const memberIds = new Set(classGroup.members.map((m) => m.userId));
     return (social?.friends ?? []).filter((f) => !memberIds.has(f.userId));

@@ -12,10 +12,10 @@ import {
 } from 'class-validator';
 import { PUSH_LANGUAGES } from '../push-messages';
 
-// Chaves de uma PushSubscription (RFC 8291), como as da PushSubscription.toJSON()
-// do browser: base64url, com ou sem padding.
-// p256dh = ponto P-256 nao comprimido (65 bytes, comeca por 0x04).
-// auth = segredo de 16 bytes.
+// Keys of a PushSubscription (RFC 8291), like those from the browser
+// PushSubscription.toJSON(): base64url, with or without padding.
+// p256dh = uncompressed P-256 point (65 bytes, starts with 0x04).
+// auth = 16 byte secret.
 export const PUSH_P256DH_BYTES = 65;
 export const PUSH_P256DH_UNCOMPRESSED_PREFIX = 0x04;
 export const PUSH_AUTH_BYTES = 16;

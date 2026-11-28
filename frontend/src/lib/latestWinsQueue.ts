@@ -1,7 +1,7 @@
-// Serializa escritas por chave (areaId + campo): corre uma de cada vez, pela
-// ordem de chegada, e salta as que ja foram substituidas por uma mais recente
-// antes de comecarem. Assim o servidor acaba sempre com o ultimo valor e uma
-// resposta antiga nunca chega depois de uma nova.
+// Serializes writes per key (areaId + field): runs one at a time, in arrival
+// order, and skips those already replaced by a more recent one before they
+// start. So the server always ends up with the last value and an old
+// response never arrives after a new one.
 export type QueueOutcome = 'done' | 'superseded';
 
 export function createLatestWinsQueue() {

@@ -1,13 +1,13 @@
 /*
- * Cor de destaque (Profile > Appearance > Accent color). Mesmo truque dos
- * temas: so redefine as variaveis --color-violet-* (e fuchsia-400), por isso
- * nenhuma classe muda. O violeta por defeito nao tem atributo data-accent.
- * Vem DEPOIS de themes.css (mesma especificidade, o ultimo ganha).
- * Escuros: escala normal. Tema claro: escala invertida como em themes.css.
- * Cyan e orange: 600/700 descem um degrau (texto branco sobre 600 ficava
- * abaixo de 4.5:1) e no tema claro 400/500 usam o 700.
- * Alto contraste: 400/500/600 clareados (tal como em index.css).
- * Ficheiro gerado a partir de escalas fixas - editar os valores a vontade.
+ * Accent color (Profile > Appearance > Accent color). Same trick as the
+ * themes: only redefines the --color-violet-* variables (and fuchsia-400), so
+ * no class changes. The default violet has no data-accent attribute.
+ * Comes AFTER themes.css (same specificity, the last one wins).
+ * Dark: normal scale. Light theme: inverted scale as in themes.css.
+ * Cyan and orange: 600/700 go down one step (white text on 600 was
+ * below 4.5:1) and in the light theme 400/500 use the 700.
+ * High contrast: 400/500/600 lightened (as in index.css).
+ * File generated from fixed scales: edit the values freely.
  */
 
 :root[data-accent='blue'] {

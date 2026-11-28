@@ -4,16 +4,16 @@ import { taskDayKey, todayKey as localTodayKey } from './dateKey';
 import { upcomingExams } from './examMode';
 import { MS_PER_DAY } from './timeConstants';
 
-// Resumo diario (uma vez por dia, no Dashboard). Tudo aqui e puro: o "agora"
-// entra por parametro para os testes fixarem o dia.
+// Daily digest (once a day, on the Dashboard). Everything here is pure: "now"
+// comes in as a parameter so tests can fix the day.
 
-/** Acima disto o proximo teste ja nao e noticia do dia. */
+/** Beyond this the next test is no longer news of the day. */
 export const EXAM_HORIZON_DAYS = 30;
 
 const SLOT_KEY_PREFIX = 'pm-daily-digest-';
 
 export interface DigestLine {
-  /** Chave i18n (namespace dailyDigest). */
+  /** i18n key (dailyDigest namespace). */
   key: string;
   params: Record<string, string | number>;
 }
@@ -22,13 +22,13 @@ export interface DigestInput {
   dueToday: number;
   overdue: number;
   classesToday: number;
-  /** Proximo teste/exame e quantos dias faltam (0 = hoje); null se nao houver. */
+  /** Next test/exam and how many days are left (0 = today); null if none. */
   exam: { title: string; days: number } | null;
 }
 
 const MAX_LINES = 3;
 
-/** Linhas do resumo por ordem fixa: tasks, teste, aulas. null = nada a dizer. */
+/** Digest lines in fixed order: tasks, test, classes. null = nothing to say. */
 export function buildDigest(input: DigestInput): DigestLine[] | null {
   const lines: DigestLine[] = [];
   const { dueToday, overdue, classesToday, exam } = input;
@@ -58,12 +58,12 @@ function dayNumber(key: string): number {
   return Math.round(Date.parse(`${key}T00:00:00Z`) / MS_PER_DAY);
 }
 
-/** Dias de calendario ate a data da task (chave local/UTC como o resto da app). */
+/** Calendar days until the task date (local/UTC key like the rest of the app). */
 export function daysUntilTask(task: Task, now: Date): number {
   return dayNumber(taskDayKey(new Date(task.date))) - dayNumber(localTodayKey(now));
 }
 
-/** Teste/exame mais proximo dentro do horizonte, ou null. */
+/** Closest test/exam within the horizon, or null. */
 export function nearestExam(tasks: Task[], now: Date): DigestInput['exam'] {
   const next = upcomingExams(tasks, localTodayKey(now))[0];
   if (!next) return null;
@@ -71,12 +71,12 @@ export function nearestExam(tasks: Task[], now: Date): DigestInput['exam'] {
   return days <= EXAM_HORIZON_DAYS ? { title: next.title, days } : null;
 }
 
-/** Tasks por fazer cujo dia ja passou. */
+/** Pending tasks whose day has already passed. */
 export function countOverdue(tasks: Task[], now: Date): number {
   return tasks.filter((task) => getDateStatus(task, now) === 'overdue').length;
 }
 
-// ---- Vaga diaria (localStorage, so deste dispositivo) ----
+// -- Daily slot (localStorage, this device only) ----
 
 function slotKey(dayKey: string): string {
   return `${SLOT_KEY_PREFIX}${dayKey}`;
@@ -90,7 +90,7 @@ export function isSlotUsed(dayKey: string): boolean {
   }
 }
 
-/** Marca o dia como usado e apaga as marcas de dias anteriores. */
+/** Marks the day as used and deletes the marks of previous days. */
 export function consumeSlot(dayKey: string): void {
   try {
     for (let i = localStorage.length - 1; i >= 0; i -= 1) {
@@ -99,7 +99,7 @@ export function consumeSlot(dayKey: string): void {
     }
     localStorage.setItem(slotKey(dayKey), '1');
   } catch {
-    // Sem storage: o resumo pode voltar a aparecer numa recarga; nada parte.
+    // No storage: the digest may show again on a reload; nothing breaks.
   }
 }
 

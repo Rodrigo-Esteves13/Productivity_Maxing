@@ -18,7 +18,7 @@ export interface FlashcardState {
   lapses: number;
 }
 
-// SM-2 simplificado: AGAIN volta a 10 min, GOOD/EASY crescem 1d, 3d, depois x ease.
+// Simplified SM-2: AGAIN goes back to 10 min, GOOD/EASY grow 1d, 3d, then x ease.
 export function scheduleReview(
   card: FlashcardState,
   grade: FlashcardGrade,

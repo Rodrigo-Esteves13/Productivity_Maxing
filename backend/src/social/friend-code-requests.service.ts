@@ -7,12 +7,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SocialService, type CodeChangeRequestView } from './social.service';
 import { MS_PER_DAY } from '../common/time.constants';
 
-/** Pedidos nos ultimos 30 dias (qualquer estado): evita pedir em ciclo. */
+/** Requests in the last 30 days (any status): prevents requesting in a loop. */
 const MAX_REQUESTS_PER_30_DAYS = 3;
 const THIRTY_DAYS_MS = 30 * MS_PER_DAY;
 
-// Codigos estaveis para o frontend mostrar a mensagem certa (sem depender do
-// texto da mensagem).
+// Stable codes so the frontend shows the right message (without depending on the
+// message text).
 export const CODE_REQUEST_PENDING = 'CODE_REQUEST_PENDING';
 export const CODE_REQUEST_LIMIT = 'CODE_REQUEST_LIMIT';
 
@@ -23,9 +23,9 @@ export interface FriendCodeRequestAdminRow {
   user: { id: string; name: string | null; email: string };
 }
 
-// O codigo de amigo nao se troca sozinho: o utilizador pede (com motivo) e um
-// admin decide. Aprovar gera o codigo novo; o antigo deixa de funcionar, mas as
-// amizades existentes ficam como estao.
+// The friend code is not changed on its own: the user requests it (with a reason) and
+// an admin decides. Approving generates the new code; the old one stops working, but
+// existing friendships stay as they are.
 @Injectable()
 export class FriendCodeRequestsService {
   constructor(
@@ -67,9 +67,9 @@ export class FriendCodeRequestsService {
     };
   }
 
-  /** Fila do admin: so pendentes, mais antigos primeiro. Limite de 200;
-   * o frontend (FRIEND_CODE_QUEUE_LIMIT em socialService.ts) avisa quando
-   * a fila chega a ele (E-14). */
+  /** Admin queue: pending only, oldest first. Limit of 200;
+   * the frontend (FRIEND_CODE_QUEUE_LIMIT in socialService.ts) warns when
+   * the queue reaches it (E-14). */
   async listPending(): Promise<FriendCodeRequestAdminRow[]> {
     const rows = await this.prisma.friendCodeChangeRequest.findMany({
       where: { status: 'PENDING' },
@@ -98,8 +98,8 @@ export class FriendCodeRequestsService {
     if (!request) throw new NotFoundException('Request not found.');
 
     const status = approve ? 'APPROVED' : 'REJECTED';
-    // Marca primeiro (so se continuar PENDING): dois admins a clicar ao mesmo
-    // tempo nao rodam o codigo duas vezes.
+    // Marks first (only if still PENDING): two admins clicking at the same
+    // time do not rotate the code twice.
     const claimed = await this.prisma.friendCodeChangeRequest.updateMany({
       where: { id: request.id, status: 'PENDING' },
       data: {

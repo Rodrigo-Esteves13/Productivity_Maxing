@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-// Sem estado React: cada scroll so agenda UM frame (rAF) que escreve
-// transform: scaleX() direto no elemento. Antes era um setState por evento
-// e uma transicao de `width` (relayout a cada frame do scroll); o scaleX
-// fica so no compositor e o resto da arvore nunca volta a renderizar.
+// No React state: each scroll only schedules ONE frame (rAF) that writes
+// transform: scaleX() directly on the element. Before it was a setState
+// per event and a `width` transition (relayout on every scroll frame);
+// scaleX stays only on the compositor and the rest of the tree never
+// re-renders.
 export default function ScrollProgressBar() {
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -33,8 +34,9 @@ export default function ScrollProgressBar() {
   return (
     <div
       ref={barRef}
-      // Sem a classe scale-x-0: no Tailwind 4 usa a propriedade `scale`, que
-      // se somava ao transform escrito acima e deixava a barra sempre a zero.
+      // Without the scale-x-0 class: in Tailwind 4 it uses the `scale`
+      // property, which added to the transform written above and left the bar
+      // always at zero.
       className="print-hide fixed top-0 left-0 h-0.5 w-full origin-left bg-violet-500 z-[60] will-change-transform"
       style={{ transform: 'scaleX(0)' }}
       aria-hidden="true"

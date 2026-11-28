@@ -14,8 +14,8 @@ const CODEC: PersistedCodec<SavedFilterView[]> = {
   parse: (raw) => {
     if (!raw) return NO_VIEWS;
     try {
-      // Vistas gravadas antes de existirem campos novos (esforco, prontidao)
-      // ficam sem eles: completa com os vazios.
+      // Views saved before new fields existed (effort, readiness) lack them:
+      // completes them with empty ones.
       const parsed = JSON.parse(raw) as SavedFilterView[];
       return parsed.map((view) => ({ ...view, filters: { ...EMPTY_DASHBOARD_FILTERS, ...view.filters } }));
     } catch {

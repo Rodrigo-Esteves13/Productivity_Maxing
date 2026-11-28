@@ -1,6 +1,6 @@
 import type { TaskPackItem, TaskPackItemEdit } from '../api/taskPackService';
 
-// Tamanho de AAAA-MM-DD no inicio de uma data ISO.
+// Length of YYYY-MM-DD at the start of an ISO date.
 export const ISO_DAY_LENGTH = 10;
 
 export interface PackItemDraft {
@@ -15,7 +15,7 @@ export const draftFromItem = (item: TaskPackItem): PackItemDraft => ({
   weight: item.weightPercentage === null ? '' : String(item.weightPercentage),
 });
 
-/** So os campos que mudaram. A hora original da data e mantida. */
+/** Only the fields that changed. The original time of the date is kept. */
 export function packItemChanges(item: TaskPackItem, draft: PackItemDraft): TaskPackItemEdit {
   const edit: TaskPackItemEdit = {};
   const title = draft.title.trim();

@@ -16,9 +16,9 @@ export default function RootRedirect() {
     return null;
   }
 
-  // Autenticado -> vai direto para o dashboard, como antes.
-  // Não autenticado -> mostra a homepage pública (conteúdo real em "/", não
-  // um redirect - necessário para o Google conseguir rastrear/verificar a
-  // homepage no processo de brand verification do OAuth).
+  // Authenticated -> goes straight to the dashboard, as before.
+  // Not authenticated -> shows the public homepage (real content at "/", not
+  // a redirect: required for Google to be able to crawl/verify the
+  // homepage in the OAuth brand verification process).
   return isAuthenticated ? <Navigate to="/dashboard" replace /> : <Home />;
 }

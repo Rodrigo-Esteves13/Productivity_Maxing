@@ -36,7 +36,7 @@ export class CreatePersonalNoteDto {
   @IsBoolean()
   pinned?: boolean;
 
-  // ISO com hora. null limpa o lembrete.
+  // ISO with time. null clears the reminder.
   @ApiPropertyOptional({ example: '2026-11-02T09:00:00.000Z', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -70,7 +70,7 @@ export class UpdatePersonalNoteDto {
   @IsDateString()
   remindAt?: string | null;
 
-  // Marcar como feito para de avisar (e arruma a nota no fim da lista).
+  // Marking as done stops the reminders (and moves the note to the end of the list).
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

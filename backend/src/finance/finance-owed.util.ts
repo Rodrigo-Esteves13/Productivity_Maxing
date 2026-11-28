@@ -1,6 +1,6 @@
-// "Devem-me dinheiro": juros e valor esperado de uma divida a favor da
-// pessoa. Puro (sem Prisma nem relogio). So aritmetica sobre os valores e a
-// estimativa de risco que a propria pessoa escreveu.
+// "Money owed to me": interest and expected value of a debt in the person's
+// favor. Pure (no Prisma or clock). Only arithmetic on the values and the
+// risk estimate that the person wrote themselves.
 
 import { FinanceInterestKind } from '@prisma/client';
 import { addUtcDays, diffUtcDays, toDateKey } from '../common/date-key.util';
@@ -11,20 +11,20 @@ import {
   PERCENT_SCALE,
 } from './finance.constants';
 
-// Fator de crescimento de 1 unidade em `days` dias a uma taxa anual (%).
+// Growth factor of 1 unit over `days` days at an annual rate (%).
 const GROWTH: Record<
   FinanceInterestKind,
   (rate: number, days: number) => number
 > = {
   NONE: () => 1,
   SIMPLE: (rate, days) => 1 + (rate / PERCENT_SCALE) * (days / DAYS_PER_YEAR),
-  // Capitaliza ao mes; meses fracionados (dias / dias medios por mes).
+  // Compounds monthly; fractional months (days / average days per month).
   MONTHLY_COMPOUND: (rate, days) =>
     (1 + rate / PERCENT_SCALE / MONTHS_PER_YEAR) **
     ((days * MONTHS_PER_YEAR) / DAYS_PER_YEAR),
 };
 
-/** Tipo efetivo: sem tipo mas com taxa = SIMPLE; sem taxa = NONE. */
+/** Effective type: no type but a rate = SIMPLE; no rate = NONE. */
 export function effectiveInterestKind(
   kind: FinanceInterestKind | null,
   ratePct: number | null,
@@ -33,7 +33,7 @@ export function effectiveInterestKind(
   return kind ?? FinanceInterestKind.SIMPLE;
 }
 
-/** Juros acumulados em [from, to] (0 se to <= from), arredondados ao centimo. */
+/** Interest accrued in [from, to] (0 if to <= from), rounded to the cent. */
 export function accruedInterestCents(
   principalCents: number,
   ratePct: number | null,
@@ -54,13 +54,13 @@ export interface OwedInput {
   amountCents: number;
   note: string | null;
   debtorName: string | null;
-  /** Dia em que o dinheiro foi emprestado (inicio dos juros). */
+  /** Day the money was lent (interest start). */
   date: Date;
   expectedDate: Date | null;
   latePaymentRiskPct: number | null;
   interestRatePct: number | null;
   interestKind: FinanceInterestKind | null;
-  /** Pagamentos parciais ja recebidos (o principal em divida ja os desconta). */
+  /** Partial payments already received (the owed principal already deducts them). */
   payments?: { id: string; amountCents: number; paidAt: Date }[];
 }
 
@@ -80,24 +80,24 @@ export interface OwedItem {
   interestKind: FinanceInterestKind;
   interestRatePct: number | null;
   latePaymentRiskPct: number;
-  /** Juros desde `since` ate hoje (continuam a contar depois do prazo). */
+  /** Interest from `since` until today (keeps counting after the due date). */
   interestToDateCents: number;
   /** principal + juros ate hoje. */
   valueTodayCents: number;
-  /** principal + juros ate ao prazo (ou ate hoje sem prazo). */
+  /** principal + interest up to the due date (or up to today without one). */
   dueValueCents: number;
-  /** dueValue x (1 - risco/100). O atraso ve-se em valueToday/lateScenario. */
+  /** dueValue x (1 - risk/100). The delay shows in valueToday/lateScenario. */
   expectedValueCents: number;
   overdue: boolean;
   daysLate: number;
-  /** Valor se pagar OWED_LATE_SCENARIO_DAYS depois do prazo (ou de hoje, se ja passou). */
+  /** Value if paid OWED_LATE_SCENARIO_DAYS after the due date (or today, if past). */
   lateScenario: { date: string; valueCents: number } | null;
-  /** Pagamentos parciais, do mais recente para o mais antigo. */
+  /** Partial payments, from most recent to oldest. */
   payments: OwedPaymentItem[];
   paidCents: number;
 }
 
-/** Uma divida vista hoje. */
+/** A debt seen today. */
 export function owedItem(o: OwedInput, today: Date): OwedItem {
   const kind = effectiveInterestKind(o.interestKind, o.interestRatePct);
   const value = (to: Date) =>
@@ -145,7 +145,7 @@ export function owedItem(o: OwedInput, today: Date): OwedItem {
   };
 }
 
-/** valor x (1 - risco/100), arredondado. */
+/** value x (1 - risk/100), rounded. */
 export function expectedValueCents(
   valueCents: number,
   riskPct: number,
@@ -153,7 +153,7 @@ export function expectedValueCents(
   return Math.round((valueCents * (PERCENT_SCALE - riskPct)) / PERCENT_SCALE);
 }
 
-/** Bloco `owed` do resumo. */
+/** `owed` block of the summary. */
 export function summarizeOwed(owed: OwedInput[], today: Date) {
   const items = owed.map((o) => owedItem(o, today));
   return {

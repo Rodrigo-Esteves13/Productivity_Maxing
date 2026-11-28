@@ -31,7 +31,7 @@ const NOTE_SELECT = {
   updatedAt: true,
 } satisfies Prisma.PersonalNoteSelect;
 
-// Notas soltas do proprio, com lembrete opcional (push a propria pessoa).
+// Own loose notes, with an optional reminder (push to the person themselves).
 @Injectable()
 export class PersonalNotesService {
   private readonly logger = new Logger(PersonalNotesService.name);
@@ -42,7 +42,7 @@ export class PersonalNotesService {
   ) {}
 
   list(userId: string) {
-    // Por fazer primeiro; dentro disso afixadas e as mais recentes.
+    // To do first; within that, pinned and most recent.
     return this.prisma.personalNote.findMany({
       where: { userId },
       orderBy: [
@@ -82,7 +82,7 @@ export class PersonalNotesService {
     if (dto.done !== undefined) data.doneAt = dto.done ? new Date() : null;
     if (dto.remindAt !== undefined) {
       data.remindAt = this.parseRemindAt(dto.remindAt);
-      // Hora nova: volta a poder avisar.
+      // New time: it can notify again.
       data.remindedAt = null;
     }
     const { count } = await this.prisma.personalNote.updateMany({
@@ -104,9 +104,9 @@ export class PersonalNotesService {
   }
 
   /**
-   * Chamado pelo cron dos lembretes. Um push por nota com hora vencida (ate
-   * um dia de atraso). So marca como avisada quando algum dispositivo
-   * recebeu; sem push, a pagina das notas mostra-a como vencida.
+   * Called by the reminders cron. One push per note with a due time (up to
+   * one day late). Only marks it as notified when some device
+   * received it; without push, the notes page shows it as overdue.
    */
   async sendDueReminders(now = new Date()): Promise<number> {
     const due = await this.prisma.personalNote.findMany({
@@ -123,8 +123,8 @@ export class PersonalNotesService {
       select: { id: true, userId: true, title: true },
     });
 
-    // Agrupa por user: as notas de cada um saem em sequencia e ficam
-    // marcadas com um unico UPDATE por user (em vez de um por nota).
+    // Groups by user: the notes of each one go out in sequence and are
+    // marked with a single UPDATE per user (instead of one per note).
     const byUser = new Map<string, typeof due>();
     for (const note of due) {
       const list = byUser.get(note.userId) ?? [];
@@ -149,7 +149,7 @@ export class PersonalNotesService {
       });
       sent += deliveredIds.length;
     }
-    if (sent > 0) this.logger.log(`Lembretes pessoais enviados: ${sent}`);
+    if (sent > 0) this.logger.log(`Personal reminders sent: ${sent}`);
     return sent;
   }
 

@@ -6,7 +6,7 @@ import type { topicMastery } from '../../../lib/quizSession';
 
 const PERCENT = 100;
 
-// Dominio por topico.
+// Mastery per topic.
 export default function QuizMasteryCard({ mastery }: { mastery: ReturnType<typeof topicMastery> }) {
   const { t } = useI18n();
   return (

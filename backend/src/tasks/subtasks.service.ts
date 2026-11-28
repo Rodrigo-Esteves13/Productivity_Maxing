@@ -6,9 +6,9 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { MAX_SUBTASKS_PER_TASK, UpdateSubtaskDto } from './dto/subtask.dto';
 
-// Checklist leve dentro de uma Task (ver model Subtask no schema). Todas as
-// operações validam primeiro que a task é do utilizador (defesa contra
-// IDOR, mesmo padrão do TasksService) - o subtaskId sozinho nunca basta.
+// Lightweight checklist inside a Task (see model Subtask in the schema). All
+// operations first validate that the task belongs to the user (defence against
+// IDOR, same pattern as TasksService). The subtaskId alone is never enough.
 @Injectable()
 export class SubtasksService {
   constructor(private readonly prisma: PrismaService) {}
@@ -56,8 +56,8 @@ export class SubtasksService {
     }
 
     const firstOrder = (last._max.sortOrder ?? -1) + 1;
-    // Transação: ou entram todas ou nenhuma (um duplicar a meio deixava a
-    // checklist da cópia incompleta).
+    // Transaction: either all go in or none (a duplicate failing halfway left the
+    // checklist of the copy incomplete).
     return this.prisma.$transaction(
       clean.map((title, i) =>
         this.prisma.subtask.create({
@@ -103,16 +103,16 @@ export class SubtasksService {
 
   async remove(userId: string, taskId: string, subtaskId: string) {
     await this.assertTaskOwned(userId, taskId);
-    // deleteMany com taskId no where: a condição de posse não depende só do
-    // assertTaskOwned acima, e um id de outra task simplesmente não apaga
-    // nada.
+    // deleteMany with taskId in where: the ownership condition does not depend only on
+    // assertTaskOwned above, and an id of another task simply deletes
+    // nothing.
     const result = await this.prisma.subtask.deleteMany({
       where: { id: subtaskId, taskId, task: { userId } },
     });
     if (result.count === 0) throw new NotFoundException('Subtask not found.');
   }
 
-  /** Aplica uma nova ordem manual; ids que não são desta task são ignorados. */
+  /** Applies a new manual order; ids that do not belong to this task are ignored. */
   async reorder(userId: string, taskId: string, subtaskIds: string[]) {
     await this.assertTaskOwned(userId, taskId);
     const owned = await this.prisma.subtask.findMany({
@@ -124,7 +124,7 @@ export class SubtasksService {
 
     await this.prisma.$transaction(
       ordered.map((id, index) =>
-        // Posse na propria escrita (B-43), nao so no assertTaskOwned.
+        // Ownership in the write itself (B-43), not only in assertTaskOwned.
         this.prisma.subtask.update({
           where: { id, taskId, task: { userId } },
           data: { sortOrder: index },

@@ -32,11 +32,11 @@ import {
   type SubjectAttendance,
 } from './attendance-summary.util';
 
-// Mesmo raciocínio do IMPORT_CREATE_CONCURRENCY em tasks.service.ts: N
-// upserts independentes, rápido o suficiente para não valer a pena uma
-// fila/queue a sério, mas devagar o suficiente sequencialmente (um
-// horário de semestre inteiro facilmente passa de 100 linhas) para
-// beneficiar de correr em paralelo controlado.
+// Same reasoning as IMPORT_CREATE_CONCURRENCY in tasks.service.ts: N
+// independent upserts, fast enough not to be worth a real
+// queue, but slow enough sequentially (a
+// whole semester timetable easily exceeds 100 rows) to
+// benefit from running in controlled parallel.
 const IMPORT_UPSERT_CONCURRENCY = 10;
 
 export interface ImportScheduleRowResult {
@@ -48,8 +48,8 @@ export interface ImportScheduleRowResult {
 export interface ImportScheduleResult {
   imported: number;
   failed: number;
-  // Aulas antigas no mesmo intervalo de datas que já não estão no ficheiro
-  // (substituídas) e foram apagadas.
+  // Old classes in the same date range that are no longer in the file
+  // (replaced) and were deleted.
   removed: number;
   results: ImportScheduleRowResult[];
 }
@@ -96,9 +96,9 @@ export class ScheduleService {
               professor: row.professor,
               externalUid: row.externalUid,
             },
-            // Reimportar atualiza tudo (a aula pode ter mudado de sala,
-            // hora, ou até de disciplina se a faculdade reaproveitar o
-            // mesmo UID entre semestres) - nunca só "criar se não existe".
+            // Reimporting updates everything (the class may have changed room,
+            // time, or even subject if the faculty reuses the
+            // same UID across semesters), never just "create if missing".
             update: {
               date: new Date(row.date),
               startMinutes: row.startMinutes,
@@ -111,7 +111,7 @@ export class ScheduleService {
           return { row: index + 1, success: true };
         } catch (error) {
           this.logger.error(
-            `Erro ao importar ocorrência (row ${index + 1})`,
+            `Error importing occurrence (row ${index + 1})`,
             error as Error,
           );
           return {
@@ -134,16 +134,16 @@ export class ScheduleService {
   }
 
   /**
-   * Importar SUBSTITUI: dentro do intervalo de datas do ficheiro, apaga as
-   * aulas que já lá estavam e que o ficheiro novo já não traz. Sem isto,
-   * uma aula que muda de 3h para 4h (a faculdade muda o UID/horas do
-   * evento) ficava duplicada: a antiga + a nova.
+   * Importing REPLACES: within the date range of the file, deletes the
+   * classes that were already there and that the new file no longer has. Without
+   * this, a class that moves from 3h to 4h (the faculty changes the event
+   * UID/times) ended up duplicated: the old one + the new one.
    *
-   * Só apaga as que NÃO estão no ficheiro (por externalUid) - as que
-   * continuam são atualizadas pelo upsert, mantendo o mesmo id (e assim a
-   * ligação aos apontamentos do caderno, que é SetNull ao apagar).
-   * Fora do intervalo do ficheiro nada é tocado: importar só novembro não
-   * mexe em outubro.
+   * Only deletes the ones NOT in the file (by externalUid). The ones that
+   * remain are updated by the upsert, keeping the same id (and thus the
+   * link to the notebook notes, which is SetNull on delete).
+   * Outside the file date range nothing is touched: importing only November
+   * does not affect October.
    */
   private async removeStaleOccurrences(
     userId: string,
@@ -165,30 +165,30 @@ export class ScheduleService {
         userId,
         date: { gte: from, lte: to },
         externalUid: { notIn: rows.map((row) => row.externalUid) },
-        // Aulas criadas a mao nao vem no .ics: nunca sao "antigas".
+        // Classes created by hand do not come in the .ics: they are never "old".
         NOT: { externalUid: { startsWith: MANUAL_CLASS_UID_PREFIX } },
       },
     });
     if (result.count > 0) {
       this.logger.log(
-        `Import substituiu o horário (user ${userId}): ${result.count} aulas antigas removidas`,
+        `Import replaced the timetable (user ${userId}): ${result.count} old classes removed`,
       );
     }
     return result.count;
   }
 
   /**
-   * Ocorrências entre duas datas (inclusive), para a vista semanal e para
-   * o StudyPlanService calcular os slots livres. `to` é sempre o fim do
-   * dia - um pedido "de segunda a domingo" tem de incluir a última aula
-   * de domingo, não parar à meia-noite desse dia.
+   * Occurrences between two dates (inclusive), for the weekly view and for
+   * StudyPlanService to compute free slots. `to` is always the end of the
+   * day: a "Monday to Sunday" request must include the last class
+   * on Sunday, not stop at midnight of that day.
    */
   async findRange(
     userId: string,
     from: Date,
     to: Date,
-    // Aulas que nao houve (professor faltou) so interessam a grelha, que as
-    // mostra riscadas; o plano de estudo e o Google Calendar ignoram-nas.
+    // Classes that did not happen (teacher absent) only matter to the grid, which
+    // shows them struck through; the study plan and Google Calendar ignore them.
     { includeCancelled = false }: { includeCancelled?: boolean } = {},
   ) {
     const endOfTo = new Date(to);
@@ -205,9 +205,9 @@ export class ScheduleService {
   }
 
   /**
-   * Marca presença numa aula (true/false) ou limpa a marcação (null).
-   * updateMany com { id, userId }: uma aula de outro user não bate e dá 404,
-   * sem nunca revelar se o id existe.
+   * Marks attendance for a class (true/false) or clears the mark (null).
+   * updateMany with { id, userId }: another user class does not match and gives 404,
+   * without ever revealing whether the id exists.
    */
   async setAttendance(
     userId: string,
@@ -223,9 +223,9 @@ export class ScheduleService {
   }
 
   /**
-   * Aula que nao houve (professor faltou, desmarcada) ou que afinal houve.
-   * A presenca fica guardada mas nao conta enquanto estiver cancelada (as
-   * contagens filtram cancelled), e volta tal como estava se afinal houve.
+   * Class that did not happen (teacher absent, cancelled) or that did happen after all.
+   * The attendance stays stored but does not count while cancelled (the
+   * counts filter out cancelled), and comes back as it was if it happened after all.
    */
   async setCancelled(
     userId: string,
@@ -244,7 +244,7 @@ export class ScheduleService {
     return { id, cancelled, attended: row?.attended ?? null };
   }
 
-  /** Cria uma aula a mao (sem .ics). */
+  /** Creates a class by hand (no .ics). */
   async createClass(userId: string, dto: CreateClassDto) {
     if (dto.startMinutes >= dto.endMinutes) {
       throw new BadRequestException('startMinutes must be before endMinutes.');
@@ -264,9 +264,9 @@ export class ScheduleService {
   }
 
   /**
-   * Edita uma aula (a mao ou importada). Reimportar o .ics repoe os campos
-   * de uma aula importada; as criadas a mao nunca sao tocadas. 404 se for de
-   * outro utilizador.
+   * Edits a class (manual or imported). Reimporting the .ics restores the fields
+   * of an imported class; manually created ones are never touched. 404 if it
+   * belongs to another user.
    */
   async updateClass(userId: string, id: string, dto: UpdateClassDto) {
     const current = await this.prisma.classOccurrence.findFirst({
@@ -297,7 +297,7 @@ export class ScheduleService {
     return this.prisma.classOccurrence.findFirst({ where: { id, userId } });
   }
 
-  /** Apaga uma aula so se for do utilizador. */
+  /** Deletes a class only if it belongs to the user. */
   async deleteClass(userId: string, id: string): Promise<{ deleted: number }> {
     const result = await this.prisma.classOccurrence.deleteMany({
       where: { id, userId },
@@ -306,7 +306,7 @@ export class ScheduleService {
     return { deleted: result.count };
   }
 
-  // Fim do dia de `to`, nunca depois de hoje (Lisboa): so uma copia do corte.
+  // End of the day of `to`, never after today (Lisbon): just a copy of the cap.
   private endOfDayCappedAtToday(to: Date): Date {
     const { today } = getLisbonNow();
     const capped = new Date(Math.min(to.getTime(), today.getTime()));
@@ -315,9 +315,9 @@ export class ScheduleService {
   }
 
   /**
-   * Presenças por disciplina entre duas datas (inclusive). `to` é cortado em
-   * hoje (Lisboa): aulas futuras ainda não podem ter presença e iam
-   * inflacionar o "por marcar".
+   * Attendance per subject between two dates (inclusive). `to` is capped at
+   * today (Lisbon): future classes cannot have attendance yet and would
+   * inflate the "unmarked" count.
    */
   async attendanceSummary(
     userId: string,
@@ -327,7 +327,7 @@ export class ScheduleService {
     const endOfTo = this.endOfDayCappedAtToday(to);
     const rows = await this.prisma.classOccurrence.groupBy({
       by: ['subject', 'attended'],
-      // Aula desmarcada nao conta nem como presenca nem como falta.
+      // A cancelled class counts neither as attendance nor as absence.
       where: { userId, date: { gte: from, lte: endOfTo }, cancelled: false },
       _count: { _all: true },
     });
@@ -335,9 +335,9 @@ export class ScheduleService {
   }
 
   /**
-   * Horas de estudo por cadeira vs horas de aula dadas, entre duas datas
-   * (inclusive). Aulas ligam-se a cadeira por AreaScheduleLink; sessoes de
-   * estudo pelo areaId. Tudo filtrado pelo dono.
+   * Study hours per course vs class hours held, between two dates
+   * (inclusive). Classes link to a course via AreaScheduleLink; study
+   * sessions via areaId. Everything filtered by owner.
    */
   async studyVsClass(
     userId: string,
@@ -377,10 +377,10 @@ export class ScheduleService {
   }
 
   /**
-   * Carga de trabalho por cadeira com creditos (ECTS): minutos de aula dados
-   * (nao canceladas, presenca != false) e de estudo terminado entre duas
-   * datas. `to` e cortado em hoje (hora de Lisboa): aulas futuras ainda nao
-   * foram dadas. Tudo filtrado pelo dono.
+   * Workload per course with credits (ECTS): minutes of classes held
+   * (not cancelled, attendance != false) and of finished study between two
+   * dates. `to` is capped at today (Lisbon time): future classes have not
+   * been held yet. Everything filtered by owner.
    */
   async ectsWorkload(
     userId: string,
@@ -401,7 +401,7 @@ export class ScheduleService {
       );
     }
 
-    // Periodo tem de ser do user (AcademicPeriod nao tem userId: via program).
+    // The period must belong to the user (AcademicPeriod has no userId: via program).
     if (periodId) {
       const period = await this.prisma.academicPeriod.findFirst({
         where: { id: periodId, program: { userId } },
@@ -456,8 +456,8 @@ export class ScheduleService {
           where: { userId },
           select: { areaId: true },
         }),
-        // Mesma regra de AreasService.findAll (usedInPeriod): a cadeira
-        // pertence ao periodo se o user tem uma task nele.
+        // Same rule as AreasService.findAll (usedInPeriod): the course
+        // belongs to the period if the user has a task in it.
         periodId
           ? this.prisma.task.findMany({
               where: { userId, periodId },
@@ -474,7 +474,7 @@ export class ScheduleService {
     );
     const hidden = new Set(hiddenRows.map((h) => h.areaId));
     const periodAreaIds = new Set(periodTasks.map((t) => t.areaId));
-    // Sem periodo: so cadeiras ligadas ao horario ou com estudo na janela.
+    // No period: only courses linked to the timetable or with study in the window.
     const activeAreaIds = new Set<string>([
       ...links.map((l) => l.areaId),
       ...sessions.flatMap((s) => (s.areaId ? [s.areaId] : [])),
@@ -495,15 +495,15 @@ export class ScheduleService {
   }
 
   /**
-   * Apaga aulas importadas do .ics do próprio utilizador. Sem `range`
-   * apaga TODAS; com `range` só as que caem entre as duas datas (inclusive).
-   * `where: { userId }` é sempre a primeira condição - nunca se apaga
-   * nada de outra pessoa.
+   * Deletes the user's own classes imported from .ics. Without `range`
+   * deletes ALL; with `range` only those between the two dates (inclusive).
+   * `where: { userId }` is always the first condition: nothing belonging
+   * to another person is ever deleted.
    *
-   * Não toca em turnos/locais (WorkShift/Commitment), nem em ligações
-   * disciplina->cadeira (AreaScheduleLink). Entradas do caderno criadas
-   * numa aula NÃO são apagadas: NotebookEntry.classOccurrenceId é SetNull,
-   * só perdem a ligação à aula.
+   * Does not touch shifts/workplaces (WorkShift/Commitment), nor
+   * subject->course links (AreaScheduleLink). Notebook entries created
+   * on a class are NOT deleted: NotebookEntry.classOccurrenceId is SetNull,
+   * they only lose the link to the class.
    */
   async deleteOccurrences(
     userId: string,
@@ -515,7 +515,7 @@ export class ScheduleService {
     } = { userId };
 
     if (range) {
-      // Mesmo cuidado do findRange: `to` é o fim do dia.
+      // Same care as findRange: `to` is the end of the day.
       const endOfTo = new Date(range.to);
       endOfTo.setUTCHours(23, 59, 59, 999);
       where.date = { gte: range.from, lte: endOfTo };
@@ -527,10 +527,10 @@ export class ScheduleService {
   }
 
   /**
-   * Calcula o tempo de viagem casa-campus via Google Maps Distance Matrix e
-   * grava homeAddress/campusAddress/commuteMinutes de uma vez no User. Sem
-   * GOOGLE_MAPS_API_KEY o DistanceMatrixService devolve 503 e o frontend
-   * deixa sempre o campo manual como caminho principal.
+   * Computes the home-campus travel time via Google Maps Distance Matrix and
+   * saves homeAddress/campusAddress/commuteMinutes at once on the User. Without
+   * GOOGLE_MAPS_API_KEY the DistanceMatrixService returns 503 and the frontend
+   * always keeps the manual field as the main path.
    */
   async estimateCommute(userId: string, dto: EstimateCommuteDto) {
     const commuteMinutes = await this.distanceMatrix.getTravelMinutes(

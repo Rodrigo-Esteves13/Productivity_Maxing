@@ -9,8 +9,8 @@ import type { MailService } from '../../mail/mail.service';
 import type { AccountGuardService } from './account-guard.service';
 import type { PasswordLinkService } from './password-link.service';
 
-// S-11: forgot-password com cooldown por email normalizado e o trabalho todo
-// em background (mesma resposta, no mesmo tempo, em todos os caminhos).
+// S-11: forgot-password with a cooldown per normalized email and all the work in
+// the background (same response, in the same time, on every path).
 const ACTION_LINK = 'https://example.test/recovery';
 
 function flushBackground(): Promise<void> {
@@ -52,7 +52,7 @@ describe('PasswordAuthService.forgotPassword', () => {
       id: 'u1',
       supabaseAuthId: 'sb-1',
     });
-    // A procura na BD nunca acaba: a resposta sai na mesma.
+    // The DB lookup never finishes: the response goes out anyway.
     prisma.user.findFirst.mockReturnValue(new Promise(() => undefined));
     await expect(
       service.forgotPassword('owner@example.test'),

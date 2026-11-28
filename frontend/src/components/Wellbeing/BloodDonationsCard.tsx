@@ -32,13 +32,13 @@ const TYPES: { value: BloodDonationType; labelKey: string }[] = [
 ];
 const TYPE_LABEL_KEY = Object.fromEntries(TYPES.map((t) => [t.value, t.labelKey])) as Record<BloodDonationType, string>;
 const LOCATION_MAX_LENGTH = 120;
-// Quantas dadivas se mostram de cada vez; "ver mais" mostra outras tantas.
+// How many donations are shown at a time; "see more" shows that many more.
 const DONATIONS_PAGE_SIZE = 10;
 const NOON_UTC_SUFFIX = 'T12:00:00Z';
 
-// Registo das dadivas de sangue: historico, quantas este ano e quando foi
-// a ultima. Quando se pode voltar a doar fica com o servico de
-// sangue (a app nao da conselhos medicos).
+// Blood donation log: history, how many this year and when the last one
+// was. When one can donate again is up to the blood service (the app
+// does not give medical advice).
 export default function BloodDonationsCard() {
   const { t, lang } = useI18n();
   const today = useLisbonToday();
@@ -48,7 +48,7 @@ export default function BloodDonationsCard() {
   const edit = useClassGroupAction(updateBloodDonation, t('wellbeing.blood.saveError'));
   const [editing, setEditing] = useState<BloodDonation | null>(null);
   const [visible, setVisible] = useState(DONATIONS_PAGE_SIZE);
-  // YYYY-MM-DD -> data na lingua da app (UTC, sem deslocar o dia).
+  // YYYY-MM-DD -> date in the app language (UTC, without shifting the day).
   const formatDay = (key: string) =>
     new Date(`${key.slice(0, 10)}${NOON_UTC_SUFFIX}`).toLocaleDateString(lang, { timeZone: 'UTC' });
   const confirm = useConfirmAction(t('wellbeing.blood.saveError'));

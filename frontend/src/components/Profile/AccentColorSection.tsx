@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { useAuth } from '../../context/useAuth';
 import { CheckIcon, UndoIcon } from '../UI/Icons';
 
-// Seletor da cor de destaque (Profile > Appearance). Guardado neste browser.
+// Accent color picker (Profile > Appearance). Saved in this browser.
 export default function AccentColorSection() {
   const { t } = useI18n();
   const { accent, setAccent, resetAccent, isDefault } = useAccentColor();

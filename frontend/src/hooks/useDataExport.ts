@@ -1,5 +1,5 @@
 import { useState } from 'react';
-// 1. Atualiza a importação aqui:
+// 1. Update the import here:
 import { exportMyData } from '../api/userService'; 
 import { downloadJson } from '../utils/downloadJson';
 import { todayKey } from '../lib/dateKey';
@@ -20,7 +20,7 @@ export function useDataExport(): UseDataExportReturn {
     setError(null);
 
     try {
-      // 2. Chama a nova função aqui:
+      // 2. Call the new function here:
       const data = await exportMyData();
       
       const dateStr = todayKey();

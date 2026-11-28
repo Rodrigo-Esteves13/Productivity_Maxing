@@ -1,18 +1,18 @@
-// Formatação de tempo partilhada pelo plano de estudo, horário e
-// dashboard. Antes havia uma cópia de formatMinutes() em cada componente.
+// Time formatting shared by the study plan, timetable and
+// dashboard. Before, each component had its own copy of formatMinutes().
 
 import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from './timeConstants';
 import { detectLanguage } from '../i18n/storage';
 import { isUtcMidnight } from './dateKey';
 
-/** Minutos desde a meia-noite -> "HH:MM". */
+/** Minutes since midnight -> "HH:MM". */
 export function formatClock(minutes: number): string {
   const h = Math.floor(minutes / MINUTES_PER_HOUR).toString().padStart(2, '0');
   const m = (minutes % MINUTES_PER_HOUR).toString().padStart(2, '0');
   return `${h}:${m}`;
 }
 
-/** Duração em minutos -> "2h 30m", "45m" ou "3h". */
+/** Duration in minutes -> "2h 30m", "45m" or "3h". */
 export function formatDuration(totalMinutes: number): string {
   const rounded = Math.max(0, Math.round(totalMinutes));
   const hours = Math.floor(rounded / MINUTES_PER_HOUR);
@@ -21,7 +21,7 @@ export function formatDuration(totalMinutes: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
-/** "HH:MM" (input type=time) -> minutos desde a meia-noite. */
+/** "HH:MM" (input type=time) -> minutes since midnight. */
 export function parseClock(value: string): number | null {
   const match = /^(\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;
@@ -29,7 +29,7 @@ export function parseClock(value: string): number | null {
   return minutes >= 0 && minutes <= MINUTES_PER_DAY ? minutes : null;
 }
 
-/** "YYYY-MM-DD" -> "Mon, 5 Oct" (sempre em UTC, sem deslocar o dia), na lingua da app. */
+/** "YYYY-MM-DD" -> "Mon, 5 Oct" (always in UTC, without shifting the day), in the app language. */
 export function formatDayLabel(dateKey: string): string {
   return new Date(`${dateKey}T00:00:00Z`).toLocaleDateString(detectLanguage(), {
     weekday: 'short',
@@ -39,28 +39,28 @@ export function formatDayLabel(dateKey: string): string {
   });
 }
 
-// Nome curto do dia na lingua da app (Intl), em vez de "Mon".."Sun" fixos.
-// 7 jan 2024 foi domingo, por isso 7 + dayOfWeek (0=Dom) da o dia certo.
+// Short day name in the app language (Intl), instead of fixed "Mon".."Sun".
+// 7 Jan 2024 was a Sunday, so 7 + dayOfWeek (0=Sun) gives the right day.
 export function weekdayLabel(dayOfWeek: number, locale: string = detectLanguage()): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2024, 0, 7 + dayOfWeek));
 }
 
-/** Nome curto do mes na lingua da app ("Sep", "9月", "set."). */
+/** Short month name in the app language ("Sep", "9月", "set."). */
 export function monthLabel(date: Date, locale: string = detectLanguage()): string {
   return new Intl.DateTimeFormat(locale, { month: 'short' }).format(date);
 }
 
 /**
- * Data de uma task na lingua da app. Uma task sem hora (meia-noite UTC) e
- * mostrada em UTC: com o fuso local, a oeste de Greenwich (ex: Brasil) o
- * prazo aparecia um dia antes. Uma task com hora usa o fuso local.
+ * Date of a task in the app language. A task without a time (UTC midnight) is
+ * shown in UTC: with the local time zone, west of Greenwich (e.g. Brazil) the
+ * deadline showed up a day early. A task with a time uses the local time zone.
  */
 export function formatTaskDate(value: string, locale: string = detectLanguage()): string {
   const date = new Date(value);
   return date.toLocaleDateString(locale, isUtcMidnight(date) ? { timeZone: 'UTC' } : undefined);
 }
 
-/** Data e hora curtas, na lingua da app (ex: avisos e notas da classGroup). */
+/** Short date and time, in the app language (e.g. class group announcements and notes). */
 export function formatDateTime(value: string, locale: string = detectLanguage()): string {
   return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }

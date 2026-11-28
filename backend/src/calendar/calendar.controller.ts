@@ -20,15 +20,15 @@ import { CALENDAR_TASK_SYNCS_PER_MINUTE } from './schedule-sync.constants';
 export class CalendarController {
   constructor(private calendarService: CalendarService) {}
 
-  // Issue #34: consultado pelo frontend antes de mostrar qualquer botão de
-  // sync (Dashboard) ou o CTA de connect (Profile).
+  // Issue #34: queried by the frontend before showing any sync button
+  // (Dashboard) or the connect CTA (Profile).
   @Get('status')
   getStatus(@CurrentUser() user: AuthenticatedUser) {
     return this.calendarService.getStatus(user.id);
   }
 
-  // Issues #35/#36/#37: cria ou atualiza o evento e grava o
-  // googleCalendarEventId de volta na Task.
+  // Issues #35/#36/#37: creates or updates the event and writes the
+  // googleCalendarEventId back to the Task.
   @Post('tasks/:taskId/sync')
   @Throttle(perMinute(CALENDAR_TASK_SYNCS_PER_MINUTE))
   syncTask(

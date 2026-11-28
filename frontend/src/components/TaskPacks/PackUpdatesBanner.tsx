@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/useI18n';
 import { usePackUpdates } from '../../hooks/usePackUpdates';
 
-// Aviso na pagina de tasks quando alguem atualizou um pacote que importaste.
-// So aparece com pedidos por responder; a revisao vive em /task-packs.
+// Notice on the tasks page when someone updated a pack you imported.
+// Only appears with unanswered requests; the review lives in /task-packs.
 export default function PackUpdatesBanner() {
   const { t } = useI18n();
   const { updates } = usePackUpdates();

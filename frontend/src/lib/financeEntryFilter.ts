@@ -1,10 +1,10 @@
 import type { FinanceOccurrence } from '../api/financeService';
 import { matchesQuery } from './listFilter';
 
-// Filtro da lista de movimentos do mes: texto livre, categoria e conta.
-// Puro, sem estado (a UI guarda os valores).
+// Filter of the month transaction list: free text, category and account.
+// Pure, stateless (the UI keeps the values).
 
-/** Valor do filtro que nao restringe nada. */
+/** Filter value that restricts nothing. */
 export const FINANCE_FILTER_ALL = '';
 
 export interface FinanceEntryFilter {
@@ -19,14 +19,14 @@ export const EMPTY_FINANCE_ENTRY_FILTER: FinanceEntryFilter = {
   accountId: FINANCE_FILTER_ALL,
 };
 
-/** true quando algum criterio esta ativo. */
+/** true when some criterion is active. */
 export function isFilteringEntries(filter: FinanceEntryFilter): boolean {
   return filter.query.trim() !== '' || filter.category !== FINANCE_FILTER_ALL || filter.accountId !== FINANCE_FILTER_ALL;
 }
 
 /**
- * Filtra as ocorrencias. `categoryLabel` e `accountName` dao o texto que a
- * pessoa ve (traduzido), para a pesquisa o encontrar.
+ * Filters the occurrences. `categoryLabel` and `accountName` give the text the
+ * person sees (translated), so the search can find it.
  */
 export function filterOccurrences(
   occurrences: readonly FinanceOccurrence[],
@@ -41,7 +41,7 @@ export function filterOccurrences(
   });
 }
 
-/** Categorias distintas das ocorrencias, pela ordem em que aparecem. */
+/** Distinct categories of the occurrences, in order of appearance. */
 export function distinctCategories(occurrences: readonly FinanceOccurrence[]): string[] {
   return [...new Set(occurrences.map((occ) => occ.category))];
 }

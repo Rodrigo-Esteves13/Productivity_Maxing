@@ -19,9 +19,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-// Resumo de dinheiro do mes atual. Sem dados de financas, ou se o pedido
-// falha, o cartao nao aparece. Valores passam sempre por <Money/> e o nome da
-// subscricao por <PrivateText/> (modo privacidade).
+// Money summary of the current month. With no finance data, or if the request
+// fails, the card does not appear. Values always go through <Money/> and the
+// subscription name through <PrivateText/> (privacy mode).
 export default function MoneySnapshotCard() {
   const { t } = useI18n();
   const { data, renewalOccurrences, isLoading, hasError } = useMoneySnapshot();

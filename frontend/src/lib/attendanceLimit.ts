@@ -1,17 +1,17 @@
 import { FULL_PERCENT } from './percent';
 import type { SubjectAttendance } from '../types/models';
 
-// Limite de faltas por omissao (muitas faculdades: no maximo 25% das aulas).
+// Default absence limit (many universities: at most 25% of classes).
 export const DEFAULT_ABSENCE_LIMIT_PCT = 25;
 export const MIN_ABSENCE_LIMIT_PCT = 1;
 export const MAX_ABSENCE_LIMIT_PCT = 100;
-// A partir desta fracao do limite a disciplina aparece como "perto".
+// From this fraction of the limit the subject shows as "close".
 export const NEAR_LIMIT_RATIO = 0.8;
 
 export type AbsenceRisk = 'none' | 'near' | 'over';
 
-// Faltas sobre as aulas ja dadas (presentes + faltas + por marcar): as por
-// marcar contam como aulas dadas, nao como faltas.
+// Absences over the classes already held (present + absences + unmarked): the
+// unmarked ones count as classes held, not as absences.
 export function absenceShare(row: SubjectAttendance): number | null {
   const held = row.attended + row.missed + row.unmarked;
   return held > 0 ? (row.missed / held) * FULL_PERCENT : null;

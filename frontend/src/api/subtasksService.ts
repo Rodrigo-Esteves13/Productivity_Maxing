@@ -24,13 +24,13 @@ export const updateSubtask = async (
   return response.data;
 };
 
-// Nova ordem manual: todos os ids da task, pela ordem desejada.
+// New manual order: all ids of the task, in the desired order.
 export const reorderSubtasks = async (taskId: string, subtaskIds: string[]): Promise<Subtask[]> => {
   const response = await api.patch<Subtask[]>(`${base(taskId)}/reorder`, { subtaskIds });
   return response.data;
 };
 
-// Promove o passo a task propria (herda Area, tipo, periodo e prazo).
+// Promotes the step to its own task (inherits Area, type, period and deadline).
 export const convertSubtaskToTask = async (taskId: string, subtaskId: string): Promise<Task> => {
   const response = await api.post<Task>(`${base(taskId)}/${subtaskId}/convert`);
   notifyDomainChanged('tasks');

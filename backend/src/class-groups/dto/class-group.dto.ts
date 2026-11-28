@@ -68,7 +68,8 @@ export class UpdateClassGroupDto {
   description?: string;
 
   @ApiPropertyOptional({
-    description: 'When false, only the class representative creates and edits class notes.',
+    description:
+      'When false, only the class representative creates and edits class notes.',
   })
   @IsOptional()
   @IsBoolean()
@@ -83,7 +84,7 @@ export class JoinClassGroupDto {
   code: string;
 }
 
-// Convite direto: um amigo por id; um admin pode usar o email de qualquer conta.
+// Direct invite: a friend by id; an admin can use the email of any account.
 export class InviteToClassGroupDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -99,7 +100,9 @@ export class InviteToClassGroupDto {
 }
 
 export class TransferRepresentativeDto {
-  @ApiProperty({ description: 'Member who becomes the new class representative.' })
+  @ApiProperty({
+    description: 'Member who becomes the new class representative.',
+  })
   @IsUUID()
   userId: string;
 }
@@ -197,8 +200,11 @@ export class SearchClassGroupNotesQueryDto {
   q: string;
 }
 
-// Prazos da classGroup: so os tipos academicos com data (sem tarefa secundaria).
-export const CLASS_GROUP_DEADLINE_KINDS = ['FREQUENCIA', 'TRABALHO_PRATICO'] as const;
+// Class group deadlines: only the academic types with a date (no side task).
+export const CLASS_GROUP_DEADLINE_KINDS = [
+  'FREQUENCIA',
+  'TRABALHO_PRATICO',
+] as const;
 
 export class CreateClassGroupDeadlineDto {
   @ApiProperty({ example: 'Midterm' })

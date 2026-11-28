@@ -15,19 +15,19 @@ import { SENT_NOTIFICATION_KIND } from './sent-notification.constants';
 
 const KIND = SENT_NOTIFICATION_KIND.STREAK_RISK;
 
-// So avisa quem ja tem uma sequencia que vale a pena salvar.
+// Only notifies those who already have a streak worth saving.
 export const STREAK_RISK_MIN_DAYS = 3;
-// Janela de envio (hora de Lisboa): noite, ainda a tempo de estudar antes da
-// meia-noite. O cron externo corre de 15 em 15 min
-// (docs/adr/0006-external-cron-for-reminders.md), por isso ha varias
-// execucoes dentro da janela e um envio falhado volta a tentar.
+// Sending window (Lisbon time): evening, still in time to study before
+// midnight. The external cron runs every 15 min
+// (docs/adr/0006-external-cron-for-reminders.md), so there are several
+// runs within the window and a failed send is retried.
 export const STREAK_RISK_WINDOW_START_MINUTES = 20 * MINUTES_PER_HOUR;
 export const STREAK_RISK_WINDOW_END_MINUTES = 22 * MINUTES_PER_HOUR;
-// Utilizadores processados por pagina (cursor por id, ordem estavel).
+// Users processed per page (cursor by id, stable order).
 export const STREAK_RISK_USER_BATCH_SIZE = 500;
 const STUDY_PATH = '/focus';
 
-/** 20:00-22:00 em Lisboa (`nowMinutes` = minutos desde a meia-noite). */
+/** 20:00-22:00 in Lisbon (`nowMinutes` = minutes since midnight). */
 export function isInStreakRiskWindow(nowMinutes: number): boolean {
   return (
     nowMinutes >= STREAK_RISK_WINDOW_START_MINUTES &&
@@ -42,28 +42,28 @@ interface CandidateUser {
 }
 
 /**
- * Aviso "a tua streak esta em risco": um unico push por user e por dia de
- * Lisboa, ao fim da tarde/noite, a quem tem streak de estudo >= minimo e
- * ainda nao estudou hoje (nem sessao terminada nem sessao a decorrer). Tasks
- * concluidas nao contam: a streak e so de sessoes de estudo.
+ * "Your streak is at risk" notification: a single push per user per Lisbon
+ * day, in the late afternoon/evening, to those with a study streak >= minimum who
+ * have not studied today yet (no finished session and no session in progress).
+ * Completed tasks do not count: the streak is only about study sessions.
  *
- * - A streak vem de walkStreak (a mesma do GET /study-sessions/streak). Hoje
- *   nunca e "falha"; se ha um freeze guardado, falhar hoje gasta o freeze e a
- *   streak sobrevive, por isso NAO e risco e nao se avisa.
- * - Quem pediu dia de descanso para hoje (StreakFreeze) nao e avisado; os
- *   dias de descanso passados fazem ponte na streak.
- * - Quem desligou as notificacoes (sem dispositivos push) nem entra na query;
- *   as horas de silencio do user sao respeitadas.
- * - Dedupe diario duravel em SentNotification (sobrevive a restarts). So
- *   fica marcado quando algum dispositivo recebeu.
- * - Quem nao precisa de aviso hoje (ja estudou, ou streak curta) e memorizado
- *   por dia (so em memoria: e uma otimizacao, nao o dedupe) e saltado nas
- *   execucoes seguintes, sem refazer as queries.
+ * - The streak comes from walkStreak (same as GET /study-sessions/streak). Today
+ *   is never a "miss"; if there is a stored freeze, missing today spends the freeze
+ *   and the streak survives, so it is NOT a risk and no notification is sent.
+ * - Whoever requested a rest day for today (StreakFreeze) is not notified; past
+ *   rest days bridge the streak.
+ * - Whoever turned off notifications (no push devices) is not even in the query;
+ *   the user quiet hours are respected.
+ * - Durable daily dedupe in SentNotification (survives restarts). It is only
+ *   marked when some device received it.
+ * - Whoever needs no notification today (already studied, or short streak) is
+ *   remembered per day (in memory only: it is an optimization, not the dedupe) and
+ *   skipped in later runs, without redoing the queries.
  */
 @Injectable()
 export class StreakRiskRemindersService {
   private readonly logger = new Logger(StreakRiskRemindersService.name);
-  // userId -> dia em que ficou provado que nao ha nada a avisar.
+  // userId -> day on which it was proven that there is nothing to notify.
   private readonly settledDay = new Map<string, string>();
 
   constructor(
@@ -72,12 +72,12 @@ export class StreakRiskRemindersService {
     private readonly sentNotifications: SentNotificationService,
   ) {}
 
-  // O relogio vem de getLisbonNow() (hora de Lisboa).
+  // The clock comes from getLisbonNow() (Lisbon time).
   async sendReminders(): Promise<number> {
     const { today, nowMinutes } = getLisbonNow();
     if (!isInStreakRiskWindow(nowMinutes)) return 0;
     const dayKey = toDateKey(today);
-    // Dia novo: esquece os anteriores (o mapa nao cresce sem fim).
+    // New day: forgets the previous ones (the map does not grow endlessly).
     for (const [userId, day] of this.settledDay) {
       if (day !== dayKey) this.settledDay.delete(userId);
     }
@@ -85,7 +85,7 @@ export class StreakRiskRemindersService {
     let sent = 0;
     let cursor: string | undefined;
     for (;;) {
-      // Pagina por `id > ultimo id` (ver AbsenceLimitRemindersService).
+      // Paginates by `id > last id` (see AbsenceLimitRemindersService).
       const users = await this.prisma.user.findMany({
         where: {
           status: { not: UserStatus.BANNED },
@@ -99,10 +99,10 @@ export class StreakRiskRemindersService {
       try {
         sent += await this.processPage(users, dayKey, nowMinutes);
       } catch (err) {
-        // Uma pagina que falha nao pode abortar as seguintes. Log so com o nome.
+        // A failing page must not abort the following ones. Log only the name.
         this.logger.error(
-          `Streak em risco: falhou uma pagina (${
-            err instanceof Error ? err.name : 'erro'
+          `Streak at risk: a page failed (${
+            err instanceof Error ? err.name : 'error'
           })`,
         );
       }
@@ -110,7 +110,7 @@ export class StreakRiskRemindersService {
       cursor = users[users.length - 1].id;
     }
     if (sent > 0) {
-      this.logger.log(`Streak em risco: ${sent} utilizadores avisados`);
+      this.logger.log(`Streak at risk: ${sent} users notified`);
     }
     return sent;
   }
@@ -126,7 +126,7 @@ export class StreakRiskRemindersService {
         !this.isQuietHour(u, nowMinutes),
     );
     if (unsettled.length === 0) return 0;
-    // 1 query: quem ja foi avisado hoje (marcador duravel).
+    // 1 query: who has already been notified today (durable marker).
     const notified = await this.sentNotifications.claimedUserIds(
       unsettled.map((u) => u.id),
       KIND,
@@ -135,13 +135,13 @@ export class StreakRiskRemindersService {
     const pending = unsettled.filter((u) => !notified.has(u.id));
     if (pending.length === 0) return 0;
 
-    // Passo 1 (1 query para a pagina toda): quem ja estudou hoje. So conta
-    // sessao de estudo, como a streak (getStreak/walkStreak): uma task
-    // concluida nao salva a streak, por isso nao cancela o aviso.
-    // - sessao terminada hoje: a streak esta salva, fica resolvido no dia;
-    // - sessao a decorrer (endedAt null, comecou hoje): esta a estudar agora,
-    //   nao se avisa nesta execucao, mas nao fica resolvido (pode descartar
-    //   a sessao e a streak volta a estar em risco).
+    // Step 1 (1 query for the whole page): who has already studied today. Only a
+    // study session counts, as in the streak (getStreak/walkStreak): a completed
+    // task does not save the streak, so it does not cancel the notification.
+    // - session finished today: the streak is saved, resolved for the day;
+    // - session in progress (endedAt null, started today): studying right now,
+    //   not notified in this run, but not resolved either (the session may be
+    //   discarded and the streak becomes at risk again).
     const { start, end } = lisbonDayBounds(dayKey);
     const ids = pending.map((u) => u.id);
     const sessionsToday = await this.prisma.studySession.findMany({
@@ -159,9 +159,9 @@ export class StreakRiskRemindersService {
     const idle = pending.filter((u) => !studyingToday.has(u.id));
     if (idle.length === 0) return 0;
 
-    // Passo 2 (1 query): dias de descanso pedidos (StreakFreeze). Quem
-    // descansa hoje nao esta em risco: fica resolvido no dia. Os outros dias
-    // de descanso entram no calculo da streak (fazem ponte).
+    // Step 2 (1 query): requested rest days (StreakFreeze). Whoever rests
+    // today is not at risk: resolved for the day. The other rest days
+    // enter the streak calculation (they bridge it).
     const freezes = await this.prisma.streakFreeze.findMany({
       where: { userId: { in: idle.map((u) => u.id) } },
       select: { userId: true, dateKey: true },
@@ -182,7 +182,7 @@ export class StreakRiskRemindersService {
     });
     if (restless.length === 0) return 0;
 
-    // Passo 3 (1 query): historico dos restantes, para calcular a streak.
+    // Step 3 (1 query): history of the remaining ones, to compute the streak.
     const history = await this.prisma.studySession.findMany({
       where: {
         userId: { in: restless.map((u) => u.id) },
@@ -200,7 +200,7 @@ export class StreakRiskRemindersService {
         daysByUser.set(row.userId, days);
       }
       days.add(key);
-      // Chaves ISO ordenam como texto: o primeiro dia e o menor.
+      // ISO keys sort as text: the first day is the smallest.
       const first = firstDayByUser.get(row.userId);
       if (first === undefined || key < first) {
         firstDayByUser.set(row.userId, key);
@@ -215,7 +215,7 @@ export class StreakRiskRemindersService {
         days && firstDay
           ? walkStreak(days, firstDay, dayKey, frozenByUser.get(user.id))
           : null;
-      // Com freeze guardado, falhar hoje nao parte a streak: nao e risco.
+      // With a stored freeze, missing today does not break the streak: not a risk.
       const atRisk =
         streak !== null &&
         streak.currentStreak >= STREAK_RISK_MIN_DAYS &&
@@ -224,7 +224,7 @@ export class StreakRiskRemindersService {
         this.settledDay.set(user.id, dayKey);
         continue;
       }
-      // Marcado ANTES do envio: uma execucao sobreposta ja o salta.
+      // Marked BEFORE sending: an overlapping run already skips it.
       if (!(await this.sentNotifications.claim(user.id, KIND, dayKey))) {
         continue;
       }
@@ -235,7 +235,7 @@ export class StreakRiskRemindersService {
           url: STUDY_PATH,
         });
       } finally {
-        // Sem dispositivo que tenha recebido: desmarca, tenta na proxima.
+        // No device received it: unmark, retry on the next one.
         if (delivered === 0) {
           await this.sentNotifications.release(user.id, KIND, dayKey);
         }

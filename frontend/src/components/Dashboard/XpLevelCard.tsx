@@ -6,7 +6,7 @@ import DashboardCard, { CardBody, CardHeading } from '../UI/DashboardCard';
 import { useI18n } from '../../i18n/useI18n';
 import { useDashboardCardData } from '../../context/useDashboardCardData';
 
-// Indicador divertido de XP a partir das tarefas concluidas; nao bloqueia nada.
+// Fun XP indicator based on completed tasks; blocks nothing.
 export default function XpLevelCard() {
   const { academicTasks: tasks } = useDashboardCardData();
   const { t } = useI18n();

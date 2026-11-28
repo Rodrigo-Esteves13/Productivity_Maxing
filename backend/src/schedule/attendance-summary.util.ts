@@ -12,9 +12,9 @@ export interface SubjectAttendance {
 }
 
 /**
- * Junta o groupBy [subject, attended] numa linha por disciplina, com as
- * faltas primeiro (é o que importa quando há limite de faltas) e depois
- * por nome.
+ * Merges the groupBy [subject, attended] into one row per subject, with
+ * absences first (what matters when there is an absence limit) and then
+ * by name.
  */
 export function summarizeAttendance(
   rows: AttendanceGroupRow[],

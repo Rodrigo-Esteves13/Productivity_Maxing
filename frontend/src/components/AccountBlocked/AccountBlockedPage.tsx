@@ -5,15 +5,15 @@ import { useAccountBlocked } from './useAccountBlocked';
 import { useI18n } from '../../i18n/useI18n';
 
 interface AccountBlockedPageProps {
-  // Só vem preenchido no caso "bloqueado logo no login" (ver Login.tsx) -
-  // não existe cookie de sessão nesse caso, este token de 15 min é o que
-  // autentica os pedidos abaixo em vez dele (ver JwtBlockedAwareStrategy
-  // no backend). Quando undefined (caso "bloqueado a meio de uma sessão",
-  // ver AccountBlockedGate.tsx), o cookie normal resolve sozinho.
+  // Only filled in the "blocked right at login" case (see Login.tsx):
+  // no session cookie exists in that case, this 15 min token is what
+  // authenticates the requests below instead (see JwtBlockedAwareStrategy
+  // in the backend). When undefined ("blocked in the middle of a session" case,
+  // see AccountBlockedGate.tsx), the normal cookie works on its own.
   bearerToken?: string;
-  // Mensagem curta já disponível de imediato (vem do próprio erro que
-  // disparou este ecrã) - mostrada enquanto o fetch de baixo carrega os
-  // detalhes completos, para o ecrã nunca ficar em branco.
+  // Short message already available immediately (comes from the very error that
+  // triggered this screen), shown while the fetch below loads the
+  // full details, so the screen is never blank.
   initialMessage?: string;
 }
 
@@ -38,9 +38,9 @@ export default function AccountBlockedPage({
     <div className="min-h-screen bg-black text-white flex flex-col">
       <AccountBlockedHero load={load} />
 
-      {/* Corpo - mesma largura de leitura confortável de um formulário
-          normal da app, só que agora claramente separado da faixa de
-          cima em vez de tudo espremido num único bloco centrado. */}
+      {/* Body: same comfortable reading width as a normal form
+          in the app, only now clearly separated from the top
+          banner instead of everything squeezed into one centered block. */}
       <div className="flex-1 flex justify-center px-6 py-10">
         <div className="max-w-lg w-full">
           {load.status === 'loading' && (

@@ -2,13 +2,13 @@ import { BadRequestException } from '@nestjs/common';
 import { fileTypeFromBuffer } from 'file-type';
 import { toUtf8TextBuffer } from './attachment-text.util';
 
-// Validacao de um ficheiro enviado como anexo, partilhada pelo Notebook e
-// pelos ficheiros da ClassGroup: mesmo bucket privado, mesmos tipos aceites.
+// Validation of a file uploaded as an attachment, shared by the Notebook and
+// the ClassGroup files: same private bucket, same accepted types.
 
-// Formatos com magic bytes reais - detetados pelo conteúdo do ficheiro,
-// nunca pela extensão que o cliente diz que é (mesmo critério das
-// fotos). DOCX/PPTX/XLSX são na prática ficheiros ZIP com uma estrutura
-// interna própria; a `file-type` já sabe distinguir isso do ZIP genérico.
+// Formats with real magic bytes, detected from the file content,
+// never from the extension the client claims (same criterion as
+// photos). DOCX/PPTX/XLSX are in practice ZIP files with their own internal
+// structure; `file-type` already knows how to tell that apart from a generic ZIP.
 const ATTACHMENT_BINARY_MIME_TO_EXT: Record<string, string> = {
   'application/pdf': 'pdf',
   'application/zip': 'zip',
@@ -19,38 +19,38 @@ const ATTACHMENT_BINARY_MIME_TO_EXT: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
 };
 
-// Formatos de texto puro - não têm magic bytes nenhuns para detetar (é
-// só texto), por isso a validação aqui é diferente: sem bytes binários +
-// extensão pedida nesta lista + limite de tamanho (ver
-// ATTACHMENT_MAX_SIZE_BYTES). Nunca são executados em lado nenhum do
-// servidor, só guardados e devolvidos como download.
+// Plain text formats have no magic bytes at all to detect (it is
+// just text), so validation here is different: no binary bytes +
+// requested extension in this list + size limit (see
+// ATTACHMENT_MAX_SIZE_BYTES). They are never executed anywhere on the
+// server, only stored and returned as a download.
 const ATTACHMENT_TEXT_EXTENSIONS = new Set(['py', 'txt', 'md', 'json', 'csv']);
 
-// Reexport: a constante vive agora em common/upload-limits.ts.
+// Reexport: the constant now lives in common/upload-limits.ts.
 export { ATTACHMENT_MAX_SIZE_BYTES } from '../common/upload-limits';
 
 export const ATTACHMENT_NAME_MAX_LENGTH = 200;
 
-// Só para o nome mostrado/descarregado depois - tira barras e
-// caracteres de controlo/aspas (evita confundir o cabeçalho
-// Content-Disposition do download). O caminho real no bucket nunca usa
-// este valor, é sempre um UUID gerado no servidor (ver `path` em
-// addAttachment), por isso isto não é uma defesa contra path traversal,
-// é só higiene do nome mostrado.
+// Only for the name shown/downloaded later: strips slashes and
+// control characters/quotes (avoids confusing the Content-Disposition
+// header of the download). The real path in the bucket never uses
+// this value, it is always a UUID generated on the server (see `path` in
+// addAttachment), so this is not a defense against path traversal,
+// it is only hygiene of the displayed name.
 function sanitizeFileName(name: string): string {
   return (
     name
       .replace(/[\\/]/g, '_')
-      // eslint-disable-next-line no-control-regex -- remover caracteres de controlo é o próprio objetivo desta regex, não uma apanhada sem querer.
+      // eslint-disable-next-line no-control-regex -- removing control characters is the very goal of this regex, not an accidental catch.
       .replace(/[\x00-\x1F\x7F"]/g, '')
       .trim()
   );
 }
 
-// Igual ao que createSignedUrl(path, ttl, { download: name }) devolve: o
-// `download` nao faz parte da assinatura, o storage-js so o junta ao fim
-// do URL (encodeURI de "&download=<nome>"). createSignedUrls so aceita um
-// nome para o lote inteiro, por isso cada anexo recebe o seu aqui.
+// Same as what createSignedUrl(path, ttl, { download: name }) returns: the
+// `download` is not part of the signature, storage-js just appends it to the end
+// of the URL (encodeURI of "&download=<name>"). createSignedUrls only accepts one
+// name for the whole batch, so each attachment gets its own here.
 export function withDownloadName(signedUrl: string, fileName: string): string {
   if (!fileName) return signedUrl;
   const query = new URLSearchParams({ download: fileName }).toString();
@@ -58,8 +58,8 @@ export function withDownloadName(signedUrl: string, fileName: string): string {
 }
 
 /**
- * Novo nome visivel de um anexo: mesma higiene do upload e a extensao real
- * sempre no fim (o download usa este nome). Vazio depois de limpo = null.
+ * New visible name of an attachment: same hygiene as upload and the real extension
+ * always at the end (the download uses this name). Empty after cleaning = null.
  */
 export function renamedFileName(name: string, ext: string): string | null {
   const suffix = `.${ext}`;
@@ -83,10 +83,10 @@ export interface ValidatedAttachment {
 export async function validateAttachmentUpload(
   file: Express.Multer.File,
 ): Promise<ValidatedAttachment> {
-  // Nome tal como o cliente mandou, só para mostrar/descarregar depois -
-  // nunca usado para o caminho no storage (isso é sempre um UUID, ver
-  // `path` abaixo). Cortado a 200 chars para nunca deixar um
-  // Content-Disposition com um nome descontrolado.
+  // Name exactly as the client sent it, only to show/download later,
+  // never used for the storage path (that is always a UUID, see
+  // `path` below). Cut at 200 chars so there is never a
+  // Content-Disposition with an out of control name.
   const originalFileName =
     sanitizeFileName(file.originalname || 'file').slice(
       0,
@@ -96,14 +96,14 @@ export async function validateAttachmentUpload(
     ? originalFileName.split('.').pop()!.toLowerCase()
     : '';
 
-  // Nunca confiar na extensão nem no mimetype declarados pelo cliente -
-  // para os formatos com magic bytes reais (PDF/DOCX/PPTX/XLSX/ZIP), o
-  // tipo detetado é que manda, mesmo que a extensão pedida diga outra
-  // coisa. Para texto puro (sem magic bytes), só aceite se a extensão
-  // pedida estiver na lista permitida E o conteúdo não parecer binário.
-  // Um tipo detetado fora da lista binaria (ex: "<?xml" no topo de um .md
-  // da como application/xml, UTF-16 da como audio) nao manda: cai para a
-  // validacao de texto, que e o que esses ficheiros sao.
+  // Never trust the extension or mimetype declared by the client:
+  // for formats with real magic bytes (PDF/DOCX/PPTX/XLSX/ZIP), the
+  // detected type rules, even if the requested extension says something
+  // else. For plain text (no magic bytes), accept only if the requested
+  // extension is in the allowed list AND the content does not look binary.
+  // A detected type outside the binary list (e.g. "<?xml" at the top of a .md
+  // yields application/xml, UTF-16 yields audio) does not rule: it falls through to
+  // text validation, which is what those files are.
   const detected = await fileTypeFromBuffer(file.buffer);
   const binaryExt = detected
     ? ATTACHMENT_BINARY_MIME_TO_EXT[detected.mime]
@@ -128,9 +128,9 @@ export async function validateAttachmentUpload(
     originalFileName,
     ext,
     content,
-    // Texto vai sempre como text/plain: esta na lista de MIME do bucket
-    // (application/octet-stream nao esta) e o browser nunca o interpreta
-    // como HTML, seja qual for o conteudo.
+    // Text always goes as text/plain: it is in the bucket MIME list
+    // (application/octet-stream is not) and the browser never interprets it
+    // as HTML, whatever the content.
     contentType: binaryExt && detected ? detected.mime : 'text/plain',
   };
 }

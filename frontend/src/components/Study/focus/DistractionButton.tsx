@@ -6,7 +6,7 @@ import { recordDistraction } from '../../../api/studySessionsService';
 import { useI18n } from '../../../i18n/useI18n';
 import { useActiveStudySession } from '../../../context/useActiveStudySession';
 
-// Mensagem de cada estado do pensamento (idle nao diz nada).
+// Message of each thought state (idle says nothing).
 const THOUGHT_STATE_KEY: Record<string, string | undefined> = {
   saved: 'focus.distractions.thoughtSaved',
   trimmed: 'focus.distractions.thoughtTrimmed',
@@ -19,9 +19,9 @@ interface Props {
   initialCount: number;
 }
 
-// "Got distracted": em vez de seguir a distracao, regista-a com um clique e
-// volta ao trabalho. Notar a distracao ja ajuda a resistir-lhe; o total fica
-// na sessao para veres quando te distrais mais. Remontado por sessao (key).
+// "Got distracted": instead of following the distraction, log it with one click and
+// get back to work. Noticing the distraction already helps resist it; the total is stored
+// in the session so you can see when you get distracted most. Remounted per session (key).
 export default function DistractionButton({ sessionId, initialCount }: Props) {
   const { t, lang } = useI18n();
   const [thought, setThought] = useState('');
@@ -35,7 +35,7 @@ export default function DistractionButton({ sessionId, initialCount }: Props) {
   const { setDistractionCount } = useActiveStudySession();
 
   const note = async () => {
-    // Otimista: o clique tem de parecer instantaneo.
+    // Optimistic: the click must feel instant.
     setCount((c) => c + 1);
     setJustNoted(true);
     setFailed(false);
@@ -43,7 +43,7 @@ export default function DistractionButton({ sessionId, initialCount }: Props) {
     setThoughtState('idle');
     try {
       const saved = await recordDistraction(sessionId);
-      // Cliques rapidos: uma resposta antiga nao pode baixar o contador.
+      // Quick clicks: an old response cannot lower the counter.
       setCount((c) => Math.max(c, saved));
       setDistractionCount(saved);
     } catch {
@@ -53,7 +53,7 @@ export default function DistractionButton({ sessionId, initialCount }: Props) {
     }
   };
 
-  // Guarda o pensamento na nota "Durante o foco" (uma linha por pensamento).
+  // Saves the thought in the "Durante o foco" note (one line per thought).
   const saveThought = async (event: FormEvent) => {
     event.preventDefault();
     if (!thought.trim() || savingThought.current) return;
@@ -64,7 +64,7 @@ export default function DistractionButton({ sessionId, initialCount }: Props) {
       setThought('');
       setShowThought(false);
       setThoughtState(dropped > 0 ? 'trimmed' : 'saved');
-      // O formulario desaparece: o foco volta ao botao em vez de se perder.
+      // The form disappears: focus returns to the button instead of getting lost.
       buttonRef.current?.focus();
     } catch (error) {
       setThoughtState(getHttpStatus(error) === HTTP_BAD_REQUEST ? 'full' : 'failed');

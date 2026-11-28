@@ -10,11 +10,11 @@ import { useFeedback } from '../../context/useFeedback';
 import { useI18n } from '../../i18n/useI18n';
 import IconButton from '../UI/IconButton';
 
-// Lazy e montado so quando aberto.
+// Lazy and mounted only when open.
 const ManagePeriodsModal = lazy(() => import('./ManagePeriodsModal'));
 const ApprovalRulesModal = lazy(() => import('../ApprovalRules/ApprovalRulesModal'));
 
-// Deep link usado pela paleta de comandos: /dashboard?approvalRules=on
+// Deep link used by the command palette: /dashboard?approvalRules=on
 const APPROVAL_RULES_PARAM = 'approvalRules';
 
 const CREATE_NEW_VALUE = '__create_new__';

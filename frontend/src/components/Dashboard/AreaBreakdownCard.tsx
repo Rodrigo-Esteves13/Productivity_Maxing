@@ -37,8 +37,8 @@ function computeAreaAverage(
   tasks: Task[],
   components: GradeComponent[],
 ): { average: number | null; gradedCount: number } {
-  // Componentes (seminarios, participacao...) entram como uma task com a
-  // nota agregada e o peso do componente - igual ao backend.
+  // Components (seminars, participation...) enter as one task with the
+  // aggregated grade and the component weight, same as the backend.
   const items = [
     ...tasks
       .filter((t) => t.realGrade !== null)
@@ -56,7 +56,7 @@ function computeAreaAverage(
   };
 }
 
-// Peso da cadeira ja atribuido: tasks (se todas tiverem peso) + componentes.
+// Course weight already assigned: tasks (if all have a weight) + components.
 function computeAreaCoverage(tasks: Task[], components: GradeComponent[]): number | null {
   const componentWeight = components.reduce((sum, c) => sum + c.weightPercentage, 0);
   if (tasks.length === 0) return components.length > 0 ? componentWeight : null;
@@ -106,8 +106,8 @@ export default function AreaBreakdownCard() {
       <ul className="space-y-3">
         {rows.map(({ area, average, weightCoveredPct, gradeHistory }) => (
           <li key={area.id}>
-            {/* Creditos e "% da nota" descem para baixo do nome quando nao
-                cabem (telemovel, linguas compridas), em vez de cortar o nome. */}
+            {/* Credits and "% of grade" move below the name when they do not
+                fit (phone, long languages), instead of cutting off the name. */}
             <div className="flex items-start justify-between gap-3 text-sm mb-1">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="flex min-w-0 items-center gap-2">

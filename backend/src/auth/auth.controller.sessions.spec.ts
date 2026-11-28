@@ -16,7 +16,7 @@ import {
 } from './cookie.config';
 import { getFrontendUrl } from '../config/app.config';
 
-// file-type e ESM puro (usado pelo AvatarService), o Jest nao o transforma.
+// file-type is pure ESM (used by AvatarService), Jest does not transform it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 const USER = {
@@ -63,8 +63,8 @@ function setup() {
     isActive: jest.fn().mockResolvedValue(true),
   };
   const prisma = { user: { findUnique: jest.fn().mockResolvedValue(USER) } };
-  // Services reais por cima dos mocks: o controller so delega, as regras de
-  // sessao e cookies testam-se aqui ponta a ponta (rota ate aos cookies).
+  // Real services on top of the mocks: the controller only delegates, the session
+  // and cookie rules are tested here end to end (route to cookies).
   const sessionCookies = new SessionCookieService(
     authService as unknown as AuthService,
     userSessions as unknown as UserSessionsService,
@@ -321,7 +321,7 @@ describe('AuthController sessions endpoints', () => {
       request(),
       res as unknown as Response,
     );
-    // Regressao: o browser ja tinha login, nao e um "novo dispositivo".
+    // Regression: the browser was already logged in, it is not a "new device".
     expect(userSessions.adoptLegacy).toHaveBeenCalledTimes(1);
     expect(userSessions.create).not.toHaveBeenCalled();
     expect(cookieNames(res)).toEqual(
@@ -409,8 +409,8 @@ describe('AuthController GET /auth/csrf', () => {
       res as unknown as Response,
     );
     expect(result).toEqual(expect.objectContaining({ authenticated: true }));
-    // Regressao: adotar a sessao antiga nunca passa pelo create() (que
-    // dispara o alerta de novo dispositivo); a cookie fica com a sessao nova.
+    // Regression: adopting the old session never goes through create() (which
+    // triggers the new device alert); the cookie gets the new session.
     expect(userSessions.adoptLegacy).toHaveBeenCalledTimes(1);
     expect(userSessions.create).not.toHaveBeenCalled();
     const accessCall = res.cookie.mock.calls.find(

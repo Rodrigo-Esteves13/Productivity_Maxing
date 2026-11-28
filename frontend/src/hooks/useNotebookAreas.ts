@@ -10,10 +10,10 @@ export interface UseNotebookAreasResult {
   reload: () => void;
 }
 
-// periodId: 'all' ou undefined devolve o catálogo global inteiro; um id
-// concreto filtra para as Areas que já têm alguma task do user nesse
-// período (ver AreasService.findAll) - é o que dá o "só as cadeiras
-// deste semestre" no seletor do Notebook.
+// periodId: 'all' or undefined returns the whole global catalog; a concrete
+// id filters to the Areas that already have some user task in that period
+// (see AreasService.findAll) - this is what gives "only this semester's
+// courses" in the Notebook selector.
 export function useNotebookAreas(periodId?: string): UseNotebookAreasResult {
   const [areas, setAreas] = useState<Area[]>([]);
   const [isLoading, setIsLoading] = useState(true);

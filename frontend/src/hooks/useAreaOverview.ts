@@ -11,9 +11,9 @@ import type { AreaTeacherNote, CourseRiskOverview, Task } from '../types/models'
 
 export type { AreaOverviewItem };
 
-// Resumo opcional por cadeira para a pagina Areas: um pedido por fonte (tarefas
-// do periodo, risco, docentes), sem pedidos por area. Qualquer falha vira
-// `failed` e a fonte fica vazia; a pagina funciona sem isto.
+// Optional per-course summary for the Areas page: one request per source
+// (period tasks, risk, teachers), without per-area requests. Any failure
+// becomes `failed` and the source stays empty; the page works without it.
 export function useAreaOverview(): {
   byAreaId: Map<string, AreaOverviewItem>;
   isLoading: boolean;
@@ -29,10 +29,11 @@ export function useAreaOverview(): {
   const [teachers, setTeachers] = useState<AreaTeacherNote[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  // Mudar o docente no modal, lancar uma nota ou mexer em tasks (aqui ou
-  // noutra pagina) refaz o resumo em silencio: cracha e filtro certos.
+  // Changing the teacher in the modal, entering a grade or touching tasks
+  // (here or on another page) redoes the summary silently: correct badge and
+  // filter.
   const dataKey = useDomainKey(AREA_OVERVIEW_DOMAINS);
-  // Periodo cujo resumo esta no ecra: so mostra "a carregar" se mudar.
+  // Period whose summary is on screen: only shows "loading" if it changes.
   const loadedForRef = useRef<string | null>(null);
 
   useEffect(() => {

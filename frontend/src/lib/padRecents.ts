@@ -1,15 +1,15 @@
 import { isValidPadSlug } from './padSlug';
 
-// Ultimos pads abertos neste browser (so os nomes, que ja sao publicos).
+// Last pads opened in this browser (only the names, which are already public).
 export const PAD_RECENTS_STORAGE_KEY = 'pmaxing-pad-recents';
 export const PAD_RECENTS_MAX = 8;
 
-/** Nome novo vai para a frente; repetido nao duplica; maximo PAD_RECENTS_MAX. */
+/** A new name goes to the front; a repeated one does not duplicate; maximum PAD_RECENTS_MAX. */
 export function addPadRecent(list: readonly string[], slug: string, max: number = PAD_RECENTS_MAX): string[] {
   return [slug, ...list.filter((s) => s !== slug)].slice(0, max);
 }
 
-/** Le a lista guardada: ignora lixo, nomes invalidos e repetidos. */
+/** Reads the stored list: ignores junk, invalid names and duplicates. */
 export function parsePadRecents(raw: string | null, max: number = PAD_RECENTS_MAX): string[] {
   if (!raw) return [];
   try {
@@ -37,7 +37,7 @@ function savePadRecents(list: readonly string[]): void {
   try {
     window.localStorage.setItem(PAD_RECENTS_STORAGE_KEY, JSON.stringify(list));
   } catch {
-    // Sem storage (modo privado): so perde o atalho.
+    // No storage (private mode): only the shortcut is lost.
   }
 }
 
@@ -50,7 +50,7 @@ export function clearPadRecents(): void {
   savePadRecents([]);
 }
 
-/** true quando colar `pasted` no texto (a substituir `selected` caracteres) passa o limite. */
+/** true when pasting `pasted` into the text (replacing `selected` characters) exceeds the limit. */
 export function pasteExceedsLimit(currentLength: number, selected: number, pasted: number, max: number): boolean {
   return currentLength - selected + pasted > max;
 }

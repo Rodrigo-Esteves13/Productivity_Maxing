@@ -1,9 +1,9 @@
 import { translateNow } from '../i18n/translate';
 
-// Junta data + horas dos campos do formulario numa janela [inicio, fim] em
-// ISO, com as mesmas regras que o servidor aplica (validateSessionWindow no
-// backend): fim depois do inicio, nao no futuro, no maximo 16 horas. Dar o
-// erro aqui poupa um pedido e uma mensagem menos clara.
+// Joins the date + times of the form fields into a [start, end] window in
+// ISO, with the same rules the server applies (validateSessionWindow in the
+// backend): end after start, not in the future, at most 16 hours. Raising the
+// error here saves a request and a less clear message.
 
 export const MAX_SESSION_HOURS = 16;
 
@@ -11,7 +11,7 @@ export type SessionWindowResult =
   | { ok: true; startedAt: string; endedAt: string }
   | { ok: false; error: string };
 
-// `new Date('YYYY-MM-DDTHH:mm')` le a data na hora LOCAL de quem escreve.
+// `new Date('YYYY-MM-DDTHH:mm')` reads the date in the LOCAL time of the writer.
 function parseLocal(date: string, time: string): Date | null {
   if (!date || !time) return null;
   const parsed = new Date(`${date}T${time}`);
@@ -30,7 +30,7 @@ export function buildSessionWindow(date: string, startTime: string, endTime: str
   return { ok: true, startedAt: start.toISOString(), endedAt: end.toISOString() };
 }
 
-/** Partes locais (data e hora) de um instante ISO, no formato dos <input type=date/time>. */
+/** Local parts (date and time) of an ISO instant, in the format of <input type=date/time>. */
 export function toLocalParts(iso: string): { date: string; time: string } {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');

@@ -1,7 +1,7 @@
 import { addUtcDays, startOfWeek } from './weekDates';
 import { toDateKey } from './dateKey';
-// Grelha mensal do horario: semanas completas (segunda a domingo) que
-// cobrem o mes todo. Tudo em UTC, mesma convencao de weekDates.ts.
+// Month grid of the timetable: full weeks (Monday to Sunday) that
+// cover the whole month. All in UTC, same convention as weekDates.ts.
 
 const DAYS_PER_WEEK = 7;
 
@@ -11,19 +11,19 @@ export interface MonthGridDay {
   inMonth: boolean;
 }
 
-/** Dia 1 do mes de `date` (meia-noite UTC). */
+/** Day 1 of the month of `date` (midnight UTC). */
 export function startOfMonth(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }
 
-/** Dia 1 do mes `months` meses depois (negativo = antes). */
+/** Day 1 of the month `months` months later (negative = earlier). */
 export function addUtcMonths(monthStart: Date, months: number): Date {
   return new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + months, 1));
 }
 
 /**
- * Dias da grelha: da segunda-feira da semana do dia 1 ao domingo da semana
- * do ultimo dia. Da 4 a 6 semanas (fevereiro a comecar numa segunda tem 4).
+ * Grid days: from the Monday of the week of day 1 to the Sunday of the week
+ * of the last day. Gives 4 to 6 weeks (February starting on a Monday has 4).
  */
 export function monthGridDays(monthStart: Date): MonthGridDay[] {
   const month = monthStart.getUTCMonth();

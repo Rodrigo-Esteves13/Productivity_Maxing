@@ -2,8 +2,8 @@ import type { Task } from '../types/models';
 import { hasFirmDate } from './taskReadiness';
 import { taskDayKey, todayKey } from './dateKey';
 
-// Matriz de Eisenhower: urgente (prazo em breve) x importante (prioridade alta
-// ou muito peso na nota). Puro e sem rede.
+// Eisenhower matrix: urgent (deadline soon) x important (high priority
+// or heavy grade weight). Pure, no network.
 export const URGENT_WITHIN_DAYS = 2;
 export const IMPORTANT_WEIGHT_PCT = 15;
 export const IMPORTANT_PRIORITY_KEYS: readonly string[] = ['HIGH'];
@@ -38,7 +38,7 @@ export function quadrantOf(task: Task, now: Date = new Date()): Quadrant {
   return 'later';
 }
 
-/** Tasks abertas e desbloqueadas por quadrante, cada lista pelo prazo. */
+/** Open and unblocked tasks per quadrant, each list by deadline. */
 export function groupByQuadrant(tasks: readonly Task[], now: Date = new Date()): Record<Quadrant, Task[]> {
   const groups: Record<Quadrant, Task[]> = { doFirst: [], schedule: [], quick: [], later: [] };
   for (const task of tasks) {

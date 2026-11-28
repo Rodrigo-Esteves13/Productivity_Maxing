@@ -6,8 +6,8 @@ import { useMonthChipLabel } from '../../hooks/useMonthChipLabel';
 import MonthChipPill from './MonthChipPill';
 import { ptHolidayOn } from '../../lib/ptHolidays';
 
-// Chips visiveis por dia antes do "+N". Prazos vem primeiro (ver
-// buildMonthAgenda), por isso um exame nunca fica escondido atras de aulas.
+// Visible chips per day before "+N". Deadlines come first (see
+// buildMonthAgenda), so an exam never hides behind classes.
 const MAX_VISIBLE_CHIPS = 3;
 
 interface MonthDayCellProps {
@@ -17,7 +17,7 @@ interface MonthDayCellProps {
   onOpenWeek: (date: Date) => void;
 }
 
-// Um dia da grelha mensal em ecras sm+. Clicar abre essa semana na vista semanal.
+// A day of the monthly grid on sm+ screens. Clicking opens that week in the weekly view.
 export default function MonthDayCell({ day, chips, isToday, onOpenWeek }: MonthDayCellProps) {
   const { t } = useI18n();
   const chipLabel = useMonthChipLabel();

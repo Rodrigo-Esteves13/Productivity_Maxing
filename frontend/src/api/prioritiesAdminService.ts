@@ -2,10 +2,10 @@
 import api from './client';
 import type { AdminPriority } from '../types/models';
 
-// ADMIN endpoints (todos exigem role ADMIN no backend, ver
-// priorities.controller.ts). Sem "key" no payload - o backend gera-a
-// sozinho a partir do label (ver priorities.service.ts), mesmo padrão que
-// taskTypesAdminService.ts já usa para TaskType.
+// ADMIN endpoints (all require the ADMIN role in the backend, see
+// priorities.controller.ts). No "key" in the payload: the backend generates it
+// on its own from the label (see priorities.service.ts), the same pattern
+// taskTypesAdminService.ts already uses for TaskType.
 
 export interface PriorityFormPayload {
   label: string;
@@ -34,7 +34,7 @@ export const updateAdminPriority = async (
   return response.data;
 };
 
-// Soft delete no backend (isActive: false) - nunca apaga a sério.
+// Soft delete in the backend (isActive: false), never really deletes.
 export const deactivateAdminPriority = async (id: string): Promise<AdminPriority> => {
   const response = await api.delete<AdminPriority>(`/admin/priorities/${id}`);
   return response.data;

@@ -12,7 +12,7 @@ import type { AuthenticatedUser } from '../interfaces/authenticated-user.interfa
 const USER_ID = 'user-1';
 const NOW = new Date('2026-11-09T12:00:00.000Z');
 
-// Campos que nunca podem sair no export, nem ser pedidos a BD.
+// Fields that can never go out in the export, nor be requested from the DB.
 const FORBIDDEN_FIELDS = [
   'refreshTokenHash',
   'tokenVersion',
@@ -27,8 +27,8 @@ const FORBIDDEN_FIELDS = [
   'path',
   'method',
 ];
-// Valores secretos que o mock da BD devolve de proposito: se o service
-// passar a linha inteira adiante, aparecem no JSON.
+// Secret values the DB mock returns on purpose: if the service passes the whole row
+// along, they show up in the JSON.
 const SECRET_VALUES = [
   'hash-secret-abc',
   'totp-secret-xyz',

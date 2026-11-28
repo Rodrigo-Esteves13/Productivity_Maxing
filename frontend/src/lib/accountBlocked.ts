@@ -1,19 +1,19 @@
-// Regras puras do ecra de conta bloqueada.
+// Pure rules of the blocked account screen.
 import { MINUTES_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE } from './timeConstants';
 import type { AccountStatusInfo } from '../types/models';
 
 export type BlockedSeverity = 'banned' | 'suspended' | 'lifted' | 'neutral';
 
-// null = ainda sem dados.
+// null = no data yet.
 export function blockedSeverity(status: AccountStatusInfo['status'] | null): BlockedSeverity {
   if (status === null) return 'neutral';
   if (status === 'BANNED') return 'banned';
   return status === 'SUSPENDED' ? 'suspended' : 'lifted';
 }
 
-// "3d 4h", "6h 12m", "12m" - usado tanto para o tempo até ao fim da
-// suspensão como para o cooldown até ao 3º appeal. Arredondado para
-// minutos: não vale a pena um timer a marcar segundos aqui.
+// "3d 4h", "6h 12m", "12m" - used both for the time until the end of the
+// suspension and for the cooldown until the 3rd appeal. Rounded to
+// minutes: a timer counting seconds is not worth it here.
 export function formatRemaining(targetIso: string, now: number = Date.now()): string {
   const ms = new Date(targetIso).getTime() - now;
   if (ms <= 0) return 'any moment now';
@@ -26,12 +26,12 @@ export function formatRemaining(targetIso: string, now: number = Date.now()): st
   return `${mins}m`;
 }
 
-// Um appeal "em vigor" é o que o backend já confirma como não resolvido
-// (data.appeal), com justSubmittedAt só como um fallback otimista para
-// a janela curta entre o submit e o refresh que o segue. Sem essa ordem
-// de prioridade, o poll em segundo plano nunca conseguiria mostrar uma
-// resolução: justSubmittedAt continuaria a "ganhar" para sempre depois
-// de o utilizador submeter uma vez.
+// An appeal "in force" is what the backend already confirms as unresolved
+// (data.appeal), with justSubmittedAt only as an optimistic fallback for
+// the short window between the submit and the refresh that follows it. Without
+// this priority order, the background poll could never show a
+// resolution: justSubmittedAt would keep "winning" forever after
+// the user submitted once.
 export function appealState(
   data: Pick<AccountStatusInfo, 'appeal' | 'appealAvailability'>,
   justSubmittedAt: string | null,

@@ -1,2 +1,2 @@
-// Limite superior da ordem de apresentacao nos selects.
+// Upper limit of the display order in the selects.
 export const TASK_TYPE_ORDER_MAX = 1000;

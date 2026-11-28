@@ -9,7 +9,7 @@ import { emptyMessageKey } from '../../lib/dashboardTaskFilter';
 import type { DashboardPageState } from '../../hooks/useDashboardPage';
 import { useI18n } from '../../i18n/useI18n';
 
-// Filtros, tabela e acoes em massa.
+// Filters, table and bulk actions.
 export default function DashboardTasksSection({ page }: { page: DashboardPageState }) {
   const { t } = useI18n();
   const { filteredTasks, selection } = page;
@@ -54,7 +54,7 @@ export default function DashboardTasksSection({ page }: { page: DashboardPageSta
             sort={sort}
             onSortColumn={toggleKey}
           />
-          {/* Depois da tabela: preso ao fundo do ecra enquanto ha selecao. */}
+          {/* After the table: pinned to the bottom of the screen while there is a selection. */}
           <BulkActionsBar
             selectedCount={selection.selectedIds.size}
             onMarkDone={selection.markSelectedDone}

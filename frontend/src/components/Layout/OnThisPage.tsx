@@ -3,15 +3,15 @@ import { useI18n } from '../../i18n/useI18n';
 import { prefersReducedMotion } from '../../lib/completionFeedback';
 
 export interface PageSectionLink {
-  /** id do elemento na pagina (com tabIndex={-1} para receber o foco). */
+  /** id of the element on the page (with tabIndex={-1} to receive focus). */
   id: string;
   label: string;
 }
 
-// A navbar e sticky: sem esta margem o titulo ficava escondido por baixo.
+// The navbar is sticky: without this margin the title was hidden underneath.
 const SECTION_ANCHOR_CLASS = 'scroll-mt-24 outline-none';
 
-/** Embrulha uma parte da pagina para o indice poder saltar para ela. */
+/** Wraps a part of the page so the index can jump to it. */
 export function SectionAnchor({ id, children }: { id: string; children: ReactNode }) {
   return (
     <div id={id} tabIndex={-1} className={SECTION_ANCHOR_CLASS}>
@@ -20,7 +20,7 @@ export function SectionAnchor({ id, children }: { id: string; children: ReactNod
   );
 }
 
-// Qual das secoes esta no topo do ecra, para a marcar no indice.
+// Which of the sections is at the top of the screen, to mark it in the index.
 function useActiveSection(ids: string[]): string | null {
   const [active, setActive] = useState<string | null>(null);
   const key = ids.join(',');
@@ -39,7 +39,7 @@ function useActiveSection(ids: string[]): string | null {
           if (entry.isIntersecting) visible.add(entry.target.id);
           else visible.delete(entry.target.id);
         }
-        // A primeira (pela ordem da pagina) das que estao na faixa de cima.
+        // The first (in page order) of those in the top band.
         const first = elements.find((element) => visible.has(element.id));
         if (first) setActive(first.id);
       },
@@ -57,15 +57,15 @@ function jumpTo(event: MouseEvent<HTMLAnchorElement>, id: string) {
   if (!target) return;
   event.preventDefault();
   target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-  // O foco vai junto, para quem usa teclado continuar a partir dali.
+  // Focus moves along, so keyboard users continue from there.
   target.focus({ preventScroll: true });
   window.history.replaceState(window.history.state, '', `#${id}`);
 }
 
-// "Nesta pagina": o mapa dentro de uma pagina longa (definicoes do perfil,
-// paginas legais), para saltar para uma parte sem fazer scroll as cegas.
-// 'row' e uma faixa de chips (desliza no telemovel, como os "Works with");
-// 'column' e uma lista para a lateral, com a secao atual marcada.
+// "On this page": the map within a long page (profile settings,
+// legal pages), to jump to a part without scrolling blindly.
+// 'row' is a strip of chips (swipes on phones, like "Works with");
+// 'column' is a list for the side, with the current section marked.
 export default function OnThisPage({
   items,
   layout = 'row',
@@ -78,7 +78,7 @@ export default function OnThisPage({
   const { t } = useI18n();
   const active = useActiveSection(items.map((item) => item.id));
 
-  // Abrir com #secao no endereco (link partilhado) leva logo la.
+  // Opening with #section in the address (shared link) goes straight there.
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });

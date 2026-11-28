@@ -11,8 +11,8 @@ interface StudyVsClassCardProps {
   refreshKey: number;
 }
 
-// Horas de estudo por cadeira vs horas de aula ja dadas no periodo ativo.
-// Sem aulas nem sessoes por cadeira o cartao nao aparece.
+// Study hours per course vs class hours already given in the active period.
+// With no classes or sessions per course the card does not appear.
 export default function StudyVsClassCard({ refreshKey }: StudyVsClassCardProps) {
   const { t } = useI18n();
   const { data, isLoading, hasError } = useStudyVsClass(refreshKey);

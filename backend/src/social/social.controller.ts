@@ -106,7 +106,7 @@ export class SocialController {
     return this.links.create(user.id);
   }
 
-  // Throttle apertado: sem ele dava para testar codigos as cegas.
+  // Tight throttle: without it codes could be tried blindly.
   @Get('friend-link/preview')
   @Throttle(perMinute(FRIEND_LINK_PREVIEWS_PER_MINUTE))
   @ApiOperation({
@@ -159,8 +159,8 @@ export class SocialController {
     return this.social.sendRequest(user.id, dto.friendCode);
   }
 
-  // Antes de requests/:id/accept: caminho literal no mesmo verbo. A
-  // resposta e sempre a mesma, exista a conta ou nao.
+  // Before requests/:id/accept: literal path on the same verb. The
+  // response is always the same, whether the account exists or not.
   @Post('requests/email')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(FRIEND_EMAIL_REQUESTS_PER_MINUTE))
@@ -175,7 +175,7 @@ export class SocialController {
     return this.links.requestByEmail(user.id, dto.email);
   }
 
-  // Antes de requests/:id/accept: caminho literal no mesmo verbo.
+  // Before requests/:id/accept: literal path on the same verb.
   @Post('requests/classmate')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(CLASSMATE_REQUESTS_PER_MINUTE))
@@ -186,7 +186,11 @@ export class SocialController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ClassmateFriendRequestDto,
   ): Promise<SendRequestResult> {
-    return this.social.sendRequestToClassmate(user.id, dto.classGroupId, dto.userId);
+    return this.social.sendRequestToClassmate(
+      user.id,
+      dto.classGroupId,
+      dto.userId,
+    );
   }
 
   @Post('requests/:id/accept')
@@ -198,7 +202,7 @@ export class SocialController {
     return this.social.accept(user.id, id);
   }
 
-  // Recusar, cancelar pedido enviado ou remover amigo.
+  // Reject, cancel a sent request or remove a friend.
   @Delete('friendships/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(

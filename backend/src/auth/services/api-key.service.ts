@@ -14,11 +14,11 @@ import {
   API_KEY_LAST_USED_DEBOUNCE_MS,
 } from '../dto/auth-limits';
 
-// Tamanho do hash scrypt guardado em ApiKey.keyHash, em bytes.
+// Size of the scrypt hash stored in ApiKey.keyHash, in bytes.
 const KEY_HASH_BYTES = 64;
-// Entropia da raw key gerada, em bytes.
+// Entropy of the generated raw key, in bytes.
 const RAW_KEY_BYTES = 32;
-// Chave da cache: HKDF-SHA256 da raw key com um salt aleatorio por processo.
+// Cache key: HKDF-SHA256 of the raw key with a random per-process salt.
 const CACHE_KEY_DIGEST = 'sha256';
 const CACHE_KEY_BYTES = 32;
 const CACHE_KEY_SALT_BYTES = 32;
@@ -29,18 +29,17 @@ interface CachedApiKey {
   user: User;
   scope: ApiKeyScope;
   expiresAt: number;
-  // Ultimo lastUsed conhecido (da BD ou escrito por esta instancia).
+  // Last known lastUsed (from the DB or written by this instance).
   lastUsedAt: number | null;
 }
 
-// scryptSync bloqueia a thread principal do event loop enquanto corre -
-// numa rota chamada em CADA pedido autenticado por API Key
-// (ApiKeyStrategy.validate -> validateApiKey), isso significa que pedidos
-// concorrentes de outros utilizadores ficam todos à espera atrás de um
-// único cálculo de hash. A versão assíncrona corre no thread pool do
-// libuv, sem bloquear o resto da app.
-// Wrapper manual em vez de promisify(): o promisify infere `unknown` a partir
-// do último overload de scrypt. Aqui o tipo de retorno é explícito (Buffer).
+// scryptSync blocks the main event loop thread while it runs - on a route called
+// on EVERY API key authenticated request
+// (ApiKeyStrategy.validate -> validateApiKey), that means concurrent requests from
+// other users all wait behind a single hash computation. The async version runs in
+// the libuv thread pool, without blocking the rest of the app.
+// Manual wrapper instead of promisify(): promisify infers `unknown` from the last
+// scrypt overload. Here the return type is explicit (Buffer).
 const scrypt = (
   password: string,
   salt: string,
@@ -56,30 +55,29 @@ const scrypt = (
     });
   });
 
-// Gestao de API Keys (para Postman/scripts externos) e a validacao feita em
-// cada pedido autenticado por x-api-key.
+// API key management (for Postman/external scripts) and the validation done on
+// every request authenticated by x-api-key.
 //
-// Cache (S-09): o agente faz poll e cada pedido pagava um scrypt e uma
-// leitura na BD. Uma key valida fica em memoria API_KEY_CACHE_TTL_MS,
-// indexada por HKDF-SHA256(raw key, salt aleatorio deste processo). A raw key
-// nunca fica guardada: tem 256 bits de entropia (nao e uma password), por isso
-// um KDF para material de chave de alta entropia (RFC 5869) e o adequado, e o
-// salt por processo faz com que a chave da cache nao sirva fora desta
-// instancia. So entram keys validas: uma key invalida nunca fica em cache
-// positiva. Ban/suspensao continua imediato porque a ApiKeyStrategy consulta
-// o AccountStatusService em cada pedido, com ou sem cache. Revogar invalida
-// logo nesta instancia; o TTL curto cobre o resto (conta apagada, mudanca de
-// role, outra instancia, ver S-34). As entradas expiradas saem em cada
-// escrita e num varrimento periodico (sem depender de uma leitura da mesma
-// key). As falhas por IP vivem em api-key-failure.tracker.ts.
+// Cache (S-09): the agent polls and each request paid a scrypt and a DB read. A
+// valid key stays in memory for API_KEY_CACHE_TTL_MS, indexed by
+// HKDF-SHA256(raw key, random salt of this process). The raw key is never stored:
+// it has 256 bits of entropy (it is not a password), so a KDF for high-entropy key
+// material (RFC 5869) is the right one, and the per-process salt means the cache
+// key is useless outside this instance. Only valid keys get in: an invalid key is
+// never positively cached. Ban/suspension is still immediate because
+// ApiKeyStrategy queries AccountStatusService on every request, with or without
+// cache. Revoking invalidates immediately on this instance; the short TTL covers
+// the rest (account deleted, role change, another instance, see S-34). Expired
+// entries leave on each write and on a periodic sweep (without depending on a read
+// of the same key). Per-IP failures live in api-key-failure.tracker.ts.
 @Injectable()
 export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ApiKeyService.name);
   private readonly cache = new Map<string, CachedApiKey>();
   private readonly cacheKeySalt = randomBytes(CACHE_KEY_SALT_BYTES);
   private sweepTimer: NodeJS.Timeout | null = null;
-  // Sobe a cada revoke: uma validacao que leu a BD antes do revoke nao pode
-  // voltar a meter a key revogada na cache depois de ele a limpar.
+  // Bumped on each revoke: a validation that read the DB before the revoke cannot
+  // put the revoked key back into the cache after the revoke cleared it.
   private cacheEpoch = 0;
 
   constructor(private prisma: PrismaService) {}
@@ -89,7 +87,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
       () => this.pruneExpired(Date.now()),
       API_KEY_CACHE_TTL_MS,
     );
-    // Nao segura o processo vivo (testes, shutdown).
+    // Does not keep the process alive (tests, shutdown).
     this.sweepTimer.unref();
   }
 
@@ -103,10 +101,10 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     return this.cache.size;
   }
 
-  // Nunca devolve keyHash - a raw key só existe uma vez, no momento da
-  // criação (ver generateApiKey), exatamente como o GitHub faz com os
-  // personal access tokens. Isto é só para o user ver o que já criou e
-  // decidir o que revogar.
+  // Never returns keyHash - the raw key only exists once, at creation time (see
+  // generateApiKey), exactly as GitHub does with personal access tokens. This is
+  // only for the user to see what they have already created and decide what to
+  // revoke.
   async listApiKeys(userId: string) {
     return this.prisma.apiKey.findMany({
       where: { userId },
@@ -137,13 +135,13 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
         ? 'ADMIN'
         : 'TASKS';
 
-    // 32 bytes de entropia pura
+    // 32 bytes of pure entropy
     const rawToken = randomBytes(RAW_KEY_BYTES).toString('base64url');
 
-    // Usamos o secret do servidor como "salt" para manter a segurança do ambiente.
-    // Sem fallback: se faltar em produção, é preferível a app não arrancar
-    // (ver validação em main.ts) do que assinar API Keys com um segredo
-    // público e previsível.
+    // We use the server secret as a "salt" to keep the environment secure.
+    // No fallback: if it is missing in production, it is better for the app not to
+    // start (see validation in main.ts) than to sign API keys with a public,
+    // predictable secret.
     const secret = this.requireApiKeySecret();
 
     const keyHash = (await scrypt(rawToken, secret, KEY_HASH_BYTES)).toString(
@@ -154,9 +152,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
       data: { userId, keyHash, name, scope },
     });
 
-    this.logger.log(
-      `API Key gerada para o utilizador: ${userId} (scope: ${scope})`,
-    );
+    this.logger.log(`API key generated for user: ${userId} (scope: ${scope})`);
     return { apiKey: rawToken };
   }
 
@@ -173,7 +169,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     }
 
     const epoch = this.cacheEpoch;
-    // Repetimos o mesmo cálculo (agora assíncrono) para verificar
+    // We repeat the same computation (now async) to verify
     const keyHash = (
       await scrypt(incomingToken, secret, KEY_HASH_BYTES)
     ).toString('hex');
@@ -184,7 +180,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (!apiKeyRecord) {
-      this.logger.warn('Tentativa falhada de uso de API Key.');
+      this.logger.warn('Failed attempt to use an API key.');
       return null;
     }
 
@@ -200,8 +196,8 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     return { user: entry.user, scope: entry.scope };
   }
 
-  // lastUsed e so informativo (lista de keys): uma escrita a cada
-  // API_KEY_LAST_USED_DEBOUNCE_MS chega, em vez de uma por pedido.
+  // lastUsed is informational only (key list): one write every
+  // API_KEY_LAST_USED_DEBOUNCE_MS is enough, instead of one per request.
   private touchLastUsed(entry: CachedApiKey): void {
     const now = Date.now();
     if (
@@ -211,7 +207,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     entry.lastUsedAt = now;
-    // updateMany: a key pode ter sido revogada entretanto (0 linhas, sem erro).
+    // updateMany: the key may have been revoked meanwhile (0 rows, no error).
     this.prisma.apiKey
       .updateMany({
         where: { id: entry.keyId },
@@ -219,7 +215,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
       })
       .catch((e: unknown) =>
         this.logger.error(
-          'Erro ao atualizar lastUsed da API Key',
+          'Error updating lastUsed of the API key',
           e instanceof Error ? e.message : String(e),
         ),
       );
@@ -237,8 +233,8 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     ).toString('hex');
   }
 
-  // LRU simples: o Map guarda a ordem de insercao, por isso reinserir no
-  // hit poe a entrada no fim e a primeira e sempre a menos usada.
+  // Simple LRU: the Map keeps insertion order, so reinserting on a hit puts the entry
+  // at the end and the first one is always the least used.
   private readCache(cacheKey: string): CachedApiKey | null {
     const entry = this.cache.get(cacheKey);
     if (!entry) return null;
@@ -258,7 +254,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  // No maximo API_KEY_CACHE_MAX_ENTRIES entradas: um varrimento linear chega.
+  // At most API_KEY_CACHE_MAX_ENTRIES entries: a linear sweep is enough.
   private pruneExpired(now: number): void {
     for (const [cacheKey, entry] of this.cache) {
       if (entry.expiresAt <= now) this.cache.delete(cacheKey);
@@ -275,9 +271,9 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
   private requireApiKeySecret(): string {
     const secret = process.env.API_KEY_SECRET;
     if (!secret) {
-      // Falha alto e a gritar em vez de assinar/verificar API Keys com um
-      // valor previsível - a validação de arranque em main.ts já devia ter
-      // impedido a app de chegar aqui, isto é uma segunda linha de defesa.
+      // Fail loudly instead of signing/verifying API keys with a predictable value - the
+      // startup validation in main.ts should already have prevented the app from getting
+      // here, this is a second line of defence.
       throw new Error(
         'API_KEY_SECRET is not defined. It is not safe to generate or validate API Keys without it.',
       );
@@ -285,7 +281,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     return secret;
   }
 
-  // So o nome: o hash e o scope nunca mudam (a cache nao guarda o nome).
+  // Name only: the hash and the scope never change (the cache does not store the name).
   async renameApiKey(userId: string, keyId: string, name: string) {
     const { count } = await this.prisma.apiKey.updateMany({
       where: { id: keyId, userId },
@@ -299,7 +295,7 @@ export class ApiKeyService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.apiKey.delete({
       where: { id: keyId, userId },
     });
-    // Imediato: a cache nao pode deixar a key viva nem mais um pedido.
+    // Immediate: the cache cannot keep the key alive for even one more request.
     this.invalidateKey(keyId);
     this.logger.log(`API Key revogada. KeyID: ${keyId}`);
   }

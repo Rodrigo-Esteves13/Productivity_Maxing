@@ -1,4 +1,4 @@
-// Estado dos blocos de salario e de dinheiro em divida do formulario de entradas.
+// State of the salary and money owed blocks of the entry form.
 import type { FinanceInterestKind } from '../api/financeService';
 
 export interface SalaryState {

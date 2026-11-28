@@ -14,9 +14,9 @@ export interface MedicationDisclaimerStatus {
   accepted: boolean;
 }
 
-// Aviso legal da medicacao: o utilizador tem de aceitar a versao atual
-// antes de adicionar medicamentos ou registar tomas. Fica guardado quando
-// e que versao aceitou.
+// Medication legal disclaimer: the user must accept the current version
+// before adding medications or logging intakes. Stores when
+// and which version was accepted.
 @Injectable()
 export class MedicationDisclaimerService {
   constructor(private readonly prisma: PrismaService) {}
@@ -40,8 +40,8 @@ export class MedicationDisclaimerService {
     };
   }
 
-  // So aceita a versao atual: um cliente antigo com outro texto tem de
-  // recarregar e ler o aviso novo.
+  // Only accepts the current version: an old client with other text must
+  // reload and read the new disclaimer.
   async accept(
     userId: string,
     version: number,

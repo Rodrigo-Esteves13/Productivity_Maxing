@@ -1,8 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { filterByQuery } from '../lib/listFilter';
 
-// Estado de pesquisa para uma lista local: o valor do campo atualiza ja, o
-// filtro corre com o valor diferido (nao trava a escrita em listas grandes).
+// Search state for a local list: the field value updates immediately, the
+// filter runs with the deferred value (does not stall typing on large lists).
 export function useListSearch<T>(
   items: readonly T[],
   getFields: (item: T) => ReadonlyArray<string | null | undefined>,
@@ -11,7 +11,7 @@ export function useListSearch<T>(
   const deferredQuery = useDeferredValue(query);
   const filtered = useMemo(
     () => filterByQuery(items, deferredQuery, getFields),
-    // getFields e normalmente uma funcao inline: so os dados e a pesquisa decidem.
+    // getFields is normally an inline function: only the data and the search decide.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, deferredQuery],
   );

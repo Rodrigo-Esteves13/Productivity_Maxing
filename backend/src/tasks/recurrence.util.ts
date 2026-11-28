@@ -1,10 +1,10 @@
 import type { RecurrenceFrequency } from '@prisma/client';
 
-// Cálculo PURO de recorrência (sem Prisma nem relógio) - tudo em UTC, como
-// o resto das datas das tasks. O tempo do dia (se a task tem hora) é
-// preservado porque só se mexe no dia/mês.
+// PURE recurrence calculation (no Prisma, no clock), all in UTC, like
+// the other task dates. The time of day (if the task has a time) is
+// preserved because only the day/month is changed.
 
-/** `date` + 1 passo (N dias/semanas/meses). Mês curto: o dia fica no último dia (31 jan -> 28/29 fev). */
+/** `date` + 1 step (N days/weeks/months). Short month: the day becomes the last day (31 Jan -> 28/29 Feb). */
 export function addRecurrence(
   date: Date,
   frequency: RecurrenceFrequency,
@@ -30,9 +30,9 @@ export function addRecurrence(
 }
 
 /**
- * Próxima ocorrência que NÃO cai antes de `notBefore` (início de hoje): uma
- * tarefa diária concluída com 3 dias de atraso não deve gerar outra já
- * vencida. null se passa do fim da série (`until`, inclusive).
+ * Next occurrence that does NOT fall before `notBefore` (start of today): a
+ * daily task completed 3 days late should not generate another one already
+ * overdue. null if past the end of the series (`until`, inclusive).
  */
 export function nextOccurrence(
   from: Date,
@@ -42,7 +42,7 @@ export function nextOccurrence(
   until: Date | null,
 ): Date | null {
   let next = addRecurrence(from, frequency, interval);
-  // Tecto de segurança (um DAILY de há 3 anos são ~1100 passos).
+  // Safety cap (a DAILY from 3 years ago is ~1100 steps).
   for (let i = 0; i < 2000 && next.getTime() < notBefore.getTime(); i++) {
     next = addRecurrence(next, frequency, interval);
   }

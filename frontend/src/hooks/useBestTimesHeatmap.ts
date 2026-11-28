@@ -6,9 +6,9 @@ import { useFetch } from './useFetch';
 const NO_CELLS: HeatmapCell[] = [];
 const fetchHeatmap = () => getStudyHeatmap();
 
-// `refreshKey`: quando muda (ex: a sessao ativa acabou), volta a pedir o
-// heatmap, para a sessao acabada de gravar aparecer sem recarregar a pagina.
-// O refetch e silencioso: o cartao mantem os dados.
+// `refreshKey`: when it changes (e.g. the active session ended), requests
+// the heatmap again, so the just saved session appears without reloading
+// the page. The refetch is silent: the card keeps its data.
 export function useBestTimesHeatmap(refreshKey?: string | null) {
   const { data, isLoading, hasError } = useFetch(fetchHeatmap, { refreshKey, clearErrorOnStart: true });
   const cells = data ?? NO_CELLS;

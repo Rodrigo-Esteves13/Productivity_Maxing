@@ -5,17 +5,17 @@ import {
   QUIZ_LOG_MAX_ANSWERS,
 } from './quizzes.constants';
 
-// Respostas de cada tentativa recente, guardadas dentro de Quiz.stats (sem
-// coluna nova) para se poderem descontar quando a tentativa e apagada. A chave
-// tem um "@", que nunca e valido num id de pergunta. Tentativas antigas (ou
-// que ja sairam do limite) nao estao aqui: apaga-las nao mexe nas estatisticas.
+// Answers of each recent attempt, stored inside Quiz.stats (no new
+// column) so they can be subtracted when the attempt is deleted. The key
+// has an "@", which is never valid in a question id. Old attempts (or
+// ones already past the limit) are not here: deleting them does not touch the statistics.
 
-/** [id da pergunta, certa (1/0), tempo em ms ou -1 se nao veio]. */
+/** [question id, correct (1/0), time in ms or -1 if not provided]. */
 export type LoggedAnswer = [string, 0 | 1, number];
 
 export interface LoggedAttempt {
   id: string;
-  /** Epoch ms do servidor: o mesmo valor que ficou em lastAt/wrongAt. */
+  /** Server epoch ms: the same value that went into lastAt/wrongAt. */
   at: number;
   a: LoggedAnswer[];
 }
@@ -29,7 +29,7 @@ const isAnswer = (v: unknown): v is LoggedAnswer =>
   Number.isSafeInteger(v[2]) &&
   (v[2] as number) >= NO_TIME;
 
-/** Le o registo sem confiar na forma do Json: o que nao bater certo sai. */
+/** Reads the log without trusting the Json shape: whatever does not match is dropped. */
 export function readAttemptLog(raw: Prisma.JsonValue): LoggedAttempt[] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
   const log: unknown = (raw as Record<string, unknown>)[QUIZ_ATTEMPT_LOG_KEY];
@@ -44,9 +44,9 @@ export function readAttemptLog(raw: Prisma.JsonValue): LoggedAttempt[] {
 }
 
 /**
- * Junta uma tentativa (a mais recente fica no fim) e corta as mais antigas ate
- * o total de respostas caber no limite. `dropped` sao tentativas que sairam do
- * historico.
+ * Adds an attempt (the most recent goes at the end) and trims the oldest until
+ * the total of answers fits the limit. `dropped` are attempts that left the
+ * history.
  */
 export function appendAttempt(
   log: LoggedAttempt[],
@@ -62,7 +62,7 @@ export function appendAttempt(
   return next;
 }
 
-// Resposta registada mais recente a uma pergunta (opcionalmente so as erradas).
+// Most recent recorded answer to a question (optionally only wrong ones).
 function latestAnswer(
   log: readonly LoggedAttempt[],
   questionId: string,
@@ -79,8 +79,8 @@ function latestAnswer(
 }
 
 /**
- * Desconta de `stats` (alterado no sitio) as respostas de `removed`.
- * `remaining` e o registo sem essa tentativa, da mais antiga para a mais nova.
+ * Subtracts the answers of `removed` from `stats` (changed in place).
+ * `remaining` is the log without that attempt, from oldest to newest.
  */
 export function subtractAttempt(
   stats: QuizStats,

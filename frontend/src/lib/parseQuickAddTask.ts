@@ -9,7 +9,7 @@
 
 const MAX_HOUR = 23;
 const MAX_MINUTE = 59;
-// "05/10/26" -> 2026: anos com 2 digitos assumem-se neste seculo.
+// "05/10/26" -> 2026: 2 digit years are assumed to be in this century.
 const TWO_DIGIT_YEAR_BASE = 2000;
 const TWO_DIGIT_YEAR_LENGTH = 2;
 
@@ -47,8 +47,8 @@ export interface QuickAddParseResult {
   title: string;
   date: string; // "YYYY-MM-DD", local calendar day
   time: string | null; // "HH:MM" (24h) or null when no time was typed
-  // Prioridade escrita ("alta"/"!high"...), ou null. Quem cria a task
-  // mapeia isto para a key real do catalogo de prioridades.
+  // Typed priority ("alta"/"!high"...), or null. Whoever creates the task
+  // maps this to the real key of the priority catalog.
   priority: QuickAddPriority | null;
 }
 
@@ -68,9 +68,9 @@ function normalizeText(value: string): string {
 }
 
 /**
- * Area cujo nome aparece como palavra inteira no texto (sem acentos nem
- * maiusculas); em caso de varias, a de nome mais longo. "Exame SO amanha" ->
- * area "SO". null se nenhuma bater.
+ * Area whose name appears as a whole word in the text (ignoring accents and
+ * case); if several, the one with the longest name. "Exame SO amanha" ->
+ * area "SO". null if none matches.
  */
 export function matchAreaInText<T extends { name: string }>(text: string, areas: T[]): T | null {
   const haystack = ` ${normalizeText(text).replace(/[^a-z0-9]+/g, ' ')} `;
@@ -164,9 +164,9 @@ export function parseQuickAddTask(raw: string, now: Date = new Date()): QuickAdd
     }
   }
 
-  // Prioridade: "!alta" em qualquer sitio, ou a palavra solta no FIM (depois
-  // de a data ter sido retirada) - assim "Exame SO 12/12 alta" funciona sem
-  // roubar palavras a meio de um titulo normal.
+  // Priority: "!alta" anywhere, or the loose word at the END (after
+  // the date has been removed). This way "Exame SO 12/12 alta" works without
+  // stealing words from the middle of a normal title.
   let priority: QuickAddPriority | null = null;
   const bangMatch = text.match(/(?:^|\s)!([\p{L}]+)(?=\s|$)/u);
   if (bangMatch && PRIORITY_WORDS[bangMatch[1].toLowerCase()]) {
@@ -175,7 +175,7 @@ export function parseQuickAddTask(raw: string, now: Date = new Date()): QuickAdd
   } else {
     const trailing = text.trim().match(/(?:^|\s)([\p{L}]+)$/u);
     const word = trailing?.[1].toLowerCase();
-    // So se sobrar mais texto (o titulo nunca pode ficar so "alta").
+    // Only if more text remains (the title can never end up as just "alta").
     if (word && PRIORITY_WORDS[word] && text.trim().split(/\s+/).length > 1) {
       priority = PRIORITY_WORDS[word];
       text = text.trim().slice(0, -trailing![1].length);

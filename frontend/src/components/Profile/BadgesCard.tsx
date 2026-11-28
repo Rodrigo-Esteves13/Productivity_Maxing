@@ -20,8 +20,8 @@ export default function BadgesCard({ stats }: BadgesCardProps) {
       }),
     [stats.completed, stats.streak, stats.projects],
   );
-  // Base de comparacao do aviso de conquista nova (ver BadgeUnlockWatcher).
-  // Enquanto os dados carregam nao se grava: 0 tasks nao e o estado real.
+  // Comparison base for the new achievement notice (see BadgeUnlockWatcher).
+  // While data is loading nothing is saved: 0 tasks is not the real state.
   useEffect(() => {
     if (stats.completed > 0 || stats.projects > 0) saveEarnedBadgeIds(earnedIds(badges));
   }, [badges, stats.completed, stats.projects]);

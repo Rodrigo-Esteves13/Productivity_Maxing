@@ -22,8 +22,8 @@ const OPTIONS = [
   },
 ] as const;
 
-// Dois botoes so com icone (a grelha de 7 colunas nao tem largura para
-// texto): fui / faltei. Carregar no que ja esta ativo limpa a marcacao.
+// Two icon-only buttons (the 7 column grid has no width for
+// text): attended / missed. Clicking the one already active clears the mark.
 export default function AttendanceToggle({ subject, attended, onChange }: AttendanceToggleProps) {
   const { t } = useI18n();
   return (

@@ -24,7 +24,7 @@ import type {
 import { translateNow } from '../i18n/translate';
 import { getApiCode } from '../lib/httpError';
 
-// 409 do convite com causa conhecida (notebook-invite.service.ts).
+// Invite 409 with a known cause (notebook-invite.service.ts).
 const INVITE_CONFLICT_KEY: Record<string, string> = {
   INVITE_NOTE_FULL: 'friend.share.noteFull',
   INVITE_DECLINED_RECENTLY: 'friend.share.declinedRecently',
@@ -56,8 +56,8 @@ export interface UseEntryShareResult {
   removeAccess: (requestId: string) => Promise<void>;
 }
 
-// O painel Share lembra-se de como o deixaste: depois de o abrires pela
-// primeira vez fica aberto em todas as entradas, até o fechares no X.
+// The Share panel remembers how you left it: after you open it the first
+// time it stays open on all entries, until you close it with the X.
 const PANEL_OPEN_KEY = 'pmaxing.sharePanelOpen';
 
 function readPanelPreference(): boolean {
@@ -72,23 +72,23 @@ function writePanelPreference(open: boolean): void {
   try {
     localStorage.setItem(PANEL_OPEN_KEY, open ? '1' : '0');
   } catch {
-    // sem storage: o painel só lembra-se durante a sessão
+    // no storage: the panel only remembers during the session
   }
 }
 
-/** Links diretos (?share=1, avisos push): a proxima entrada abre com o painel aberto. */
+/** Direct links (?share=1, push notices): the next entry opens with the panel open. */
 export function rememberSharePanelOpen(): void {
   writePanelPreference(true);
 }
 
-// Estado do painel "Share" de uma entrada. Vive NUM HOOK chamado pelo
-// wrapper do editor (NotebookEntryEditor), fora do formulario que remonta no
-// "Cancel" - antes o estado vivia dentro do painel, por isso cancelar uma
-// edicao (ou gravar) fechava o painel e perdia o link/pedidos carregados.
+// State of the "Share" panel of an entry. Lives IN A HOOK called by the
+// editor wrapper (NotebookEntryEditor), outside the form that remounts on
+// "Cancel" - before, the state lived inside the panel, so cancelling an edit
+// (or saving) closed the panel and lost the loaded link/requests.
 //
-// `onProposalApplied` avisa o editor quando uma proposta e aprovada: o
-// servidor mudou o titulo/notas, e o rascunho local tem de os receber - senao
-// o proximo auto save repunha o texto antigo por cima.
+// `onProposalApplied` notifies the editor when a proposal is approved: the
+// server changed the title/notes, and the local draft has to receive them -
+// otherwise the next auto save would put the old text back on top.
 export function useEntryShare(
   entryId: string,
   onProposalApplied?: (fields: ChangeProposalFields) => void,
@@ -106,8 +106,8 @@ export function useEntryShare(
   const [visits, setVisits] = useState<ShareVisits | null>(null);
   const [visitsError, setVisitsError] = useState(false);
 
-  // Repoe tudo ao trocar de entrada - o token de uma nao pode "vazar" para o
-  // painel de outra enquanto o estado carrega.
+  // Resets everything when switching entry - the token of one must not "leak"
+  // into the panel of another while the state loads.
   useEffect(() => {
     setIsOpen(false);
     setToken(null);
@@ -132,7 +132,7 @@ export function useEntryShare(
       setRequests(requestList);
       setProposals(proposalList);
     } catch {
-      // Painel secundario - um erro aqui nao deve esconder o link em si.
+      // Secondary panel - an error here must not hide the link itself.
     } finally {
       if (!silent) setIsRequestsLoading(false);
     }
@@ -157,8 +157,8 @@ export function useEntryShare(
       setToken(status.token);
       setVisibility(status.visibility);
       if (status.token) void loadVisits();
-      // Carrega mesmo em Publico: pedidos/propostas antigos continuam
-      // pendentes e contam nos badges, por isso tem de se poder decidir.
+      // Loads even when Public: old requests/proposals remain pending and count
+      // in the badges, so they must be decidable.
       if (status.token) await loadRequests();
     } catch {
       setError(translateNow('hook.couldNotCheckTheShareStatus'));
@@ -172,13 +172,13 @@ export function useEntryShare(
     setIsOpen(false);
   }, []);
 
-  // Abre sozinho nas entradas seguintes se foi assim que o deixaste.
+  // Opens by itself on the following entries if that is how you left it.
   useEffect(() => {
     if (readPanelPreference()) void open();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryId]);
 
-  // Novos pedidos/propostas aparecem sem F5 (push + polling de seguranca).
+  // New requests/proposals appear without F5 (push + safety polling).
   useLiveRefresh(() => void loadRequests(true), {
     enabled: isOpen && token !== null,
     intervalMs: 15000,
@@ -250,7 +250,7 @@ export function useEntryShare(
     [entryId],
   );
 
-  // Convida um amigo (ele tem de aceitar). Devolve true se o convite foi criado.
+  // Invites a friend (they have to accept). Returns true if the invite was created.
   const invite = useCallback(
     async (friendId: string, role: ShareAccessRole): Promise<boolean> => {
       setError('');

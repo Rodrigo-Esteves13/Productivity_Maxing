@@ -18,9 +18,9 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
-// Nota: a listagem "para uso normal" (só as ativas) já é servida por
-// GET /tasks/meta. Este controller serve só para o ADMIN gerir (ver tudo
-// incl. inativas, criar, editar, desativar) - mesmo padrão do
+// Note: the "normal use" listing (active ones only) is already served by
+// GET /tasks/meta. This controller only serves the ADMIN to manage (see everything
+// incl. inactive, create, edit, deactivate), same pattern as
 // TaskTypesController.
 @ApiTags('Priorities (Admin)')
 @UseGuards(JwtAuthGuard, RolesGuard)

@@ -20,7 +20,7 @@ import { SetAreaTeacherDto } from './dto/set-area-teacher.dto';
 import { AREA_TEACHER_WRITES_PER_MINUTE } from './area-teachers.constants';
 import { perMinute } from '../common/throttle.util';
 
-// Privado ao aluno: so devolve/escreve linhas do proprio user.
+// Private to the student: only returns/writes rows of the user themselves.
 @ApiTags('Area teachers')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)

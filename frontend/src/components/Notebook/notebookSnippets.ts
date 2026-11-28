@@ -1,23 +1,23 @@
-// Catálogo de referência para o painel de Ferramentas do Notebook
-// (NotebookToolsPanel). Cada item é um par (label curto mostrado no
-// botão, valor real inserido/copiado) - dados de conteúdo, não regras de
-// negócio, por isso vivem como constantes simples aqui em vez de virem
-// de uma tabela na base de dados (o Notebook é um caderno pessoal, isto
-// é o equivalente a um "teclado de símbolos", não uma entidade do
-// domínio da app).
+// Reference catalog for the Notebook Tools panel
+// (NotebookToolsPanel). Each item is a pair (short label shown on the
+// button, actual value inserted/copied). Content data, not business
+// rules, so they live as simple constants here instead of coming
+// from a database table (the Notebook is a personal notebook, this
+// is the equivalent of a "symbol keyboard", not an entity of the
+// app domain).
 
 export interface SnippetItem {
-  /** Texto curto mostrado no botão. */
+  /** Short text shown on the button. */
   label: string;
-  /** Texto realmente inserido/copiado quando o botão é usado. */
+  /** Text actually inserted/copied when the button is used. */
   value: string;
-  /** Chave i18n opcional da descrição, mostrada como title="" (tooltip) ao passar o rato. */
+  /** Optional i18n key of the description, shown as title="" (tooltip) on hover. */
   description?: string;
 }
 
 export interface SnippetSection {
   id: string;
-  /** Chave i18n do título da secção. */
+  /** i18n key of the section title. */
   title: string;
   items: SnippetItem[];
 }
@@ -55,10 +55,10 @@ const MATH_SYMBOLS: SnippetItem[] = [
   { label: '∩', value: '∩', description: 'snippet.intersection' },
 ];
 
-// Abreviaturas/comandos que aparecem constantemente em apontamentos de
-// redes (Cisco IOS-style, mas a maioria é padrão da indústria) - o
-// objetivo é poupar a escrita repetida destes tokens, não ser um
-// simulador de CLI.
+// Abbreviations/commands that show up constantly in networking
+// notes (Cisco IOS-style, but most are industry standard). The
+// goal is to spare retyping these tokens, not to be a
+// CLI simulator.
 const NETWORKING_SNIPPETS: SnippetItem[] = [
   { label: 'Gi0/0', value: 'GigabitEthernet0/0' },
   { label: 'Fa0/0', value: 'FastEthernet0/0' },
@@ -134,10 +134,10 @@ export const SNIPPET_SECTIONS: SnippetSection[] = [
   { id: 'programming', title: 'snippet.sectionProgramming', items: PROGRAMMING_SNIPPETS },
 ];
 
-// Templates de tabela em Markdown - inseridos como texto simples dentro
-// de textContent (o mesmo campo que já guarda o resto da entrada), sem
-// exigir nenhuma alteração ao schema/backend. `cols`/`rows` só definem a
-// grelha vazia gerada; o utilizador escreve o conteúdo por cima.
+// Markdown table templates, inserted as plain text inside
+// textContent (the same field that already holds the rest of the entry), without
+// requiring any schema/backend change. `cols`/`rows` only define the
+// generated empty grid; the user writes the content over it.
 export function buildMarkdownTable(rows: number, cols: number): string {
   const safeCols = Math.min(Math.max(cols, 1), 10);
   const safeRows = Math.min(Math.max(rows, 1), 20);

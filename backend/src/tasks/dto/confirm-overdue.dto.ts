@@ -8,11 +8,11 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-// Maximo de dias que a pergunta pode ser adiada (limite do DTO, nao so da UI).
+// Maximum number of days the question can be snoozed (DTO limit, not just the UI).
 export const OVERDUE_MAX_SNOOZE_DAYS = 30;
 
-// Resposta do user ao prompt de "overdue check-in": esta task, que já
-// passou o prazo, está de facto feita ou continua pendente?
+// User answer to the "overdue check-in" prompt: is this task, already
+// past its deadline, actually done or still pending?
 export class ConfirmOverdueDto {
   @ApiProperty({
     example: true,

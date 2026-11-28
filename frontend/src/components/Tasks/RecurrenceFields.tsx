@@ -7,7 +7,7 @@ interface RecurrenceFieldsProps {
   onChange: (value: RecurrenceValue) => void;
 }
 
-// "Repetir": ao concluir a task cria-se a proxima ocorrencia.
+// "Repeat": completing the task creates the next occurrence.
 export default function RecurrenceFields({ idPrefix, value, onChange }: RecurrenceFieldsProps) {
   const { t } = useI18n();
   const inputClass =

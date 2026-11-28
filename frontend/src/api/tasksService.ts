@@ -22,13 +22,13 @@ import type {
 } from '../types/models';
 
 // TASK ENDPOINTS
-// periodId: omitido = período ativo do user (default no backend); 'all' =
-// todos os períodos agregados ("Ver todos os períodos" no seletor); um
-// UUID = esse período específico.
-// Com cache por periodo e stale-while-revalidate (F-16, F-48, ver
-// catalogCache.ts). `signal` cancela so a espera deste chamador.
+// periodId: omitted = user's active period (backend default); 'all' =
+// all periods aggregated ("View all periods" in the selector); a
+// UUID = that specific period.
+// With per-period cache and stale-while-revalidate (F-16, F-48, see
+// catalogCache.ts). `signal` cancels only this caller's wait.
 export const getUserTasks = async (periodId?: string, signal?: AbortSignal): Promise<Task[]> => {
-  // Segue as paginas de cursor em vez do modo array, que corta em 1000.
+  // Follows the cursor pages instead of array mode, which cuts at 1000.
   return cachedQuery(
     tasksKey(periodId),
     (shared) => fetchAllPages<Task>('/tasks', periodId ? { periodId } : {}, shared),
@@ -37,16 +37,16 @@ export const getUserTasks = async (periodId?: string, signal?: AbortSignal): Pro
   );
 };
 
-// Escritas que corrigem o "ultimo conhecido" das tasks (conquistas, F-18)
-// em vez de o deitar fora. A cache normal e invalidada na mesma.
+// Writes that correct the tasks "last known" (achievements, F-18)
+// instead of throwing it away. The normal cache is invalidated anyway.
 const PATCHED = { cacheEffect: 'patched' } as const;
 
 export async function createTask(taskData: TaskWriteInput): Promise<Task> {
   const response = await api.post<Task>('/tasks', taskData, PATCHED);
-  // Noutro periodo que nao o ativo: nao se sabe se entra na lista.
+  // In a period other than the active one: unknown whether it enters the list.
   if (taskData.periodId) forgetKnownTasks();
   else rememberTasks([response.data]);
-  // Cartoes que buscam por conta propria (Dashboard, Focus) voltam a ler.
+  // Cards that fetch on their own (Dashboard, Focus) reload.
   notifyDomainChanged('tasks');
   return response.data;
 }
@@ -73,19 +73,19 @@ export async function deleteTask(id: string): Promise<void> {
   notifyDomainChanged('tasks');
 }
 
-// Drag-and-drop no TaskGrid - taskIds é a sequência completa tal como
-// deve passar a aparecer; o backend converte o índice de cada uma em
-// sortOrder (ver TasksService.reorder).
+// Drag-and-drop in TaskGrid: taskIds is the complete sequence as it
+// should now appear; the backend converts each one's index into
+// sortOrder (see TasksService.reorder).
 export async function reorderTasks(taskIds: string[]): Promise<void> {
   await api.patch('/tasks/reorder', { taskIds });
 }
 
 // BULK ACTIONS (multi-select on the Dashboard table)
-// O backend aceita no maximo 200 ids por pedido (@ArrayMaxSize nos DTOs de
-// bulk). "Selecionar tudo" numa tabela maior falhava sempre, por isso as
-// listas vao em lotes sequenciais e as contagens somam-se.
-// Espelha TASK_BULK_MAX (backend/src/tasks/tasks.constants.ts); o teste
-// bulkBatches.test.ts falha se os dois divergirem.
+// The backend accepts at most 200 ids per request (@ArrayMaxSize in the bulk
+// DTOs). "Select all" on a larger table always failed, so the
+// lists go in sequential batches and the counts are summed.
+// Mirrors TASK_BULK_MAX (backend/src/tasks/tasks.constants.ts); the
+// bulkBatches.test.ts test fails if the two diverge.
 export const BULK_TASK_BATCH_SIZE = 200;
 
 export function chunkIds(ids: string[], size = BULK_TASK_BATCH_SIZE): string[][] {
@@ -106,7 +106,7 @@ async function inBatches(
       remember?.(batch);
     }
   } finally {
-    // Mesmo com um lote falhado, os anteriores ja gravaram.
+    // Even with a failed batch, the previous ones are already saved.
     if (count > 0) notifyDomainChanged('tasks');
   }
   return { count };
@@ -140,8 +140,8 @@ export async function bulkSetTaskEffort(
   });
 }
 
-// "Mover para" da selecao: date em ISO (meia-noite UTC do dia escolhido).
-// Tasks ja concluidas ficam onde estao (ver bulk-reschedule.util.ts).
+// "Move to" of the selection: date in ISO (UTC midnight of the chosen day).
+// Already completed tasks stay where they are (see bulk-reschedule.util.ts).
 export async function bulkRescheduleTasks(ids: string[], date: string): Promise<{ count: number }> {
   return inBatches(ids, async (batch) => {
     const response = await api.patch<{ count: number }>('/tasks/bulk-reschedule', { ids: batch, date });
@@ -160,7 +160,7 @@ export async function bulkDeleteTasks(ids: string[]): Promise<{ count: number }>
   );
 }
 
-// "Anular" do apagar em massa: um lote por pedido (ver lib/restoreTask.ts).
+// "Undo" of bulk delete: one batch per request (see lib/restoreTask.ts).
 export async function restoreTasksBatch(tasks: RestoreTaskInput[]): Promise<RestoreTasksResult> {
   const response = await api.post<RestoreTasksResult>('/tasks/bulk-restore', { tasks });
   notifyDomainChanged('tasks');
@@ -177,17 +177,17 @@ export async function importTasks(rows: ImportTaskRow[]): Promise<ImportTasksRes
 }
 
 // OVERDUE CHECK-IN
-// Tasks fora de prazo, ainda não marcadas como COMPLETED, que ainda não
-// foram perguntadas hoje - alimenta o OverdueCheckinModal.
+// Overdue tasks, not yet marked as COMPLETED, that have not been
+// asked about today: feeds the OverdueCheckinModal.
 export const getOverdueCheckins = async (): Promise<Task[]> => {
   const response = await api.get<Task[]>('/tasks/overdue-checkins');
   return response.data;
 };
 
-// Regista a resposta do user a "esta task já está feita?" para uma task
-// fora de prazo. isCompleted=true marca-a como COMPLETED de verdade;
-// isCompleted=false só evita repetir a pergunta hoje (ou durante
-// `snoozeDays`). `realGrade` so conta quando isCompleted=true.
+// Records the user's answer to "is this task already done?" for an overdue
+// task. isCompleted=true really marks it as COMPLETED;
+// isCompleted=false only avoids repeating the question today (or during
+// `snoozeDays`). `realGrade` only counts when isCompleted=true.
 export interface OverdueAnswer {
   isCompleted: boolean;
   realGrade?: number;

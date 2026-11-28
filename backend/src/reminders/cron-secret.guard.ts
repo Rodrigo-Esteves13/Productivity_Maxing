@@ -10,9 +10,9 @@ import { safeEqual } from '../common/safe-equal.util';
 import { CRON_SECRET_HEADER } from './reminders.constants';
 
 /**
- * Protege as rotas chamadas pelo cron externo. Sem CRON_SECRET configurado a
- * rota "nao existe" (404); com segredo errado ou em falta, 401. Comparacao em
- * tempo constante.
+ * Protects the routes called by the external cron. Without CRON_SECRET configured the
+ * route "does not exist" (404); with a wrong or missing secret, 401. Constant
+ * time comparison.
  */
 @Injectable()
 export class CronSecretGuard implements CanActivate {

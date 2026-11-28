@@ -1,20 +1,20 @@
 import type { SecurityLogsQuery } from '../api/securityLogsService';
 import type { PaginatedSecurityLogs, SecurityLog } from '../types/models';
 
-// Maximo que o servidor aceita por pedido (PaginationDto).
+// Maximum the server accepts per request (PaginationDto).
 export const SECURITY_LOGS_EXPORT_PAGE_SIZE = 100;
-// Teto do CSV: 50 pedidos, abaixo do limite global de 100 por minuto.
+// CSV cap: 50 requests, below the global limit of 100 per minute.
 export const SECURITY_LOGS_EXPORT_MAX_ROWS = 5000;
 
 export interface SecurityLogsExport {
   logs: SecurityLog[];
-  // Total no servidor com estes filtros.
+  // Total on the server with these filters.
   total: number;
   isCapped: boolean;
 }
 
-// Todas as paginas que correspondem aos filtros e a ordem pedidos, ate ao
-// teto. Linhas novas entre pedidos empurram as outras: repetidas saem por id.
+// All pages matching the requested filters and order, up to the
+// cap. New rows between requests push the others: duplicates are removed by id.
 export async function fetchSecurityLogsForExport(
   fetchPage: (query: SecurityLogsQuery) => Promise<PaginatedSecurityLogs>,
   query: SecurityLogsQuery,

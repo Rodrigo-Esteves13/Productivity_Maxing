@@ -4,9 +4,9 @@ import { useActiveIndicator } from '../../hooks/useActiveIndicator';
 export interface TabBarItem<T extends string> {
   value: T;
   label: string;
-  /** Numero discreto ao lado ("Amigos 4"). */
+  /** Discreet number on the side ("Amigos 4"). */
   count?: number;
-  /** Numero destacado: coisas a espera de resposta. */
+  /** Highlighted number: things awaiting a response. */
   alert?: number;
   alertLabel?: string;
 }
@@ -19,9 +19,9 @@ interface TabBarProps<T extends string> {
   className?: string;
 }
 
-// Separadores de uma pagina (role=tablist). Em ecras estreitos desliza na
-// horizontal em vez de partir em varias linhas. O sublinhado do separador
-// ativo desliza entre separadores.
+// Tabs of a page (role=tablist). On narrow screens it scrolls
+// horizontally instead of wrapping into several lines. The underline of
+// the active tab slides between tabs.
 export default function TabBar<T extends string>({ items, value, onChange, label, className = '' }: TabBarProps<T>) {
   const { containerRef, rect } = useActiveIndicator<HTMLDivElement>(value);
   return (

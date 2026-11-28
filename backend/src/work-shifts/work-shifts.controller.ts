@@ -48,7 +48,7 @@ export class WorkShiftsController {
     return this.workShiftsService.list(user.id);
   }
 
-  // Rota literal declarada antes de qualquer rota com :id no mesmo verbo.
+  // Literal route declared before any :id route of the same verb.
   @Get('range')
   @ApiOperation({
     summary:
@@ -75,7 +75,7 @@ export class WorkShiftsController {
     return this.workShiftsService.createMany(user.id, dto);
   }
 
-  // Literal declarado antes de qualquer rota com :id no mesmo verbo.
+  // Literal declared before any :id route of the same verb.
   @Post('copy-week')
   @HttpCode(HttpStatus.OK)
   @Throttle(perMinute(WORK_SHIFT_COPIES_PER_MINUTE))

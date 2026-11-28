@@ -1,14 +1,14 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-// Estado guardado no localStorage (F-30). Todas as instancias da mesma chave,
-// nesta tab (listeners) e nas outras (evento `storage`), veem o mesmo valor.
-// So escreve quando alguem muda o valor, nunca ao montar. Se o storage
-// recusar a escrita (bloqueado, cheio), o valor fica em memoria nesta tab.
+// State saved in localStorage (F-30). All instances of the same key, in this
+// tab (listeners) and in the others (`storage` event), see the same value.
+// Only writes when someone changes the value, never on mount. If storage
+// refuses the write (blocked, full), the value stays in memory in this tab.
 
 export interface PersistedCodec<T> {
-  // Recebe o texto guardado (null se nao ha nada) e devolve um valor valido.
+  // Receives the stored text (null if there is nothing) and returns a valid value.
   parse: (raw: string | null) => T;
-  // Texto a guardar; null apaga a chave. Por omissao String(value).
+  // Text to store; null deletes the key. By default String(value).
   serialize?: (value: T) => string | null;
 }
 
@@ -18,7 +18,7 @@ interface CacheEntry {
   value: unknown;
 }
 
-// Mesmo texto guardado => mesmo objeto (o useSyncExternalStore exige-o).
+// Same stored text => same object (useSyncExternalStore requires it).
 const cache = new Map<string, CacheEntry>();
 const unsaved = new Map<string, unknown>();
 const listeners = new Map<string, Set<() => void>>();
@@ -29,7 +29,7 @@ export function readPersisted<T>(key: string, codec: PersistedCodec<T>): T {
   try {
     raw = localStorage.getItem(key);
   } catch {
-    // Sem storage: vale o valor por omissao.
+    // No storage: the default value applies.
   }
   const hit = cache.get(key);
   if (hit && hit.raw === raw && hit.codec === codec) return hit.value as T;
@@ -59,7 +59,7 @@ export function writePersisted<T>(key: string, codec: PersistedCodec<T>, value: 
 function subscribeToKey(key: string, listener: () => void): () => void {
   const forKey = listeners.get(key) ?? new Set<() => void>();
   listeners.set(key, forKey.add(listener));
-  // key null: outra tab fez localStorage.clear().
+  // key null: another tab called localStorage.clear().
   const onStorage = (event: StorageEvent) => {
     if (event.key !== null && event.key !== key) return;
     unsaved.delete(key);
@@ -72,7 +72,7 @@ function subscribeToKey(key: string, listener: () => void): () => void {
   };
 }
 
-// `codec` tem de ser uma constante de modulo (ou estavel entre renders).
+// `codec` must be a module constant (or stable between renders).
 export function usePersistedState<T>(key: string, codec: PersistedCodec<T>) {
   const subscribe = useCallback((listener: () => void) => subscribeToKey(key, listener), [key]);
   const value = useSyncExternalStore(
@@ -81,7 +81,7 @@ export function usePersistedState<T>(key: string, codec: PersistedCodec<T>) {
     () => codec.parse(null),
   );
 
-  // Como o setState: aceita o valor novo ou uma funcao sobre o atual.
+  // Like setState: accepts the new value or a function over the current one.
   const setValue = useCallback(
     (next: T | ((previous: T) => T)) => {
       const resolved =

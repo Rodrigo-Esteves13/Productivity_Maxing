@@ -1,10 +1,10 @@
-// Leitura do JSON (puro ou dentro de um bloco de chat) e limites de estrutura.
+// JSON reading (plain or inside a chat block) and structure limits.
 
 import { QUIZ_MAX_DEPTH } from './quizFormat';
 import { stripUnsafeChars } from './quizText';
 import { FORBIDDEN_KEYS, isObject } from './quizImportShared';
 
-// Bloco ```json de uma resposta de chat (procurado com indexOf, sem regex).
+// ```json block from a chat reply (found with indexOf, no regex).
 const FENCE = '```';
 const FENCE_LANG = 'json';
 const CLOSING_FENCE = `\n${FENCE}`;
@@ -23,19 +23,19 @@ export function hasForbiddenKey(value: unknown): boolean {
   return Object.keys(value).some((k) => FORBIDDEN_KEYS.has(k) || hasForbiddenKey(value[k]));
 }
 
-// Conteudo do primeiro bloco ```json (ou ```) com quebra de linha depois da
-// abertura, ate ao proximo "\n```". Linear: cada parte do texto e lida uma vez
-// (um regex com [\s\S]*? voltava a percorrer o texto a cada abertura).
+// Content of the first ```json (or ```) block with a line break after the
+// opening, up to the next "\n```". Linear: each part of the text is read once
+// (a regex with [\s\S]*? would walk the text again at every opening).
 function fencedBlock(text: string): string | null {
   for (let open = text.indexOf(FENCE); open !== -1; open = text.indexOf(FENCE, open + 1)) {
     let i = open + FENCE.length;
     const lang = text.slice(i, i + FENCE_LANG.length);
     if (lang.toLowerCase() === FENCE_LANG) i += FENCE_LANG.length;
-    // O conteudo comeca depois da ultima quebra de linha dos espacos seguintes.
+    // The content starts after the last line break of the following whitespace.
     let start = -1;
     for (; i < text.length && WHITESPACE.test(text[i]); i += 1) if (text[i] === '\n') start = i + 1;
     if (start !== -1) {
-      // Sem fecho depois desta abertura tambem nao ha depois das seguintes.
+      // No closing after this opening means none after the following ones either.
       const end = text.indexOf(CLOSING_FENCE, start);
       return end === -1 ? null : text.slice(start, end);
     }
@@ -43,7 +43,7 @@ function fencedBlock(text: string): string | null {
   return null;
 }
 
-// JSON puro, ou dentro de um bloco ```json (resposta colada de um chat).
+// Plain JSON, or inside a ```json block (reply pasted from a chat).
 export function parseQuizJson(text: string): unknown {
   const clean = stripUnsafeChars(text).trim();
   try {

@@ -6,7 +6,7 @@ const NOW = Date.parse('2026-01-01T00:00:00Z');
 const at = (iso: string) => formatRemaining(iso, NOW);
 
 describe('blockedSeverity', () => {
-  it('segue o estado da conta', () => {
+  it('follows the account status', () => {
     expect(blockedSeverity(null)).toBe('neutral');
     expect(blockedSeverity('BANNED')).toBe('banned');
     expect(blockedSeverity('SUSPENDED')).toBe('suspended');
@@ -15,7 +15,7 @@ describe('blockedSeverity', () => {
 });
 
 describe('formatRemaining', () => {
-  it('escolhe as unidades pelo tamanho', () => {
+  it('picks the units by size', () => {
     expect(at('2026-01-04T04:30:00Z')).toBe('3d 4h');
     expect(at('2026-01-01T06:12:00Z')).toBe('6h 12m');
     expect(at('2026-01-01T00:12:59Z')).toBe('12m');
@@ -30,20 +30,20 @@ describe('appealState', () => {
     ({ appeal, appealAvailability: availability }) as unknown as AccountStatusInfo;
   const sent = '2026-01-01T00:00:00Z';
 
-  it('sem appeal pode submeter', () => {
+  it('without an appeal can submit', () => {
     expect(appealState(data(null), null, NOW)).toMatchObject({ pendingAppeal: null, canSubmitNewAppeal: true });
   });
-  it('acabado de enviar conta como pendente ate o servidor responder', () => {
+  it('just sent counts as pending until the server responds', () => {
     expect(appealState(data(null), sent, NOW)).toMatchObject({
       pendingAppeal: { createdAt: sent },
       canSubmitNewAppeal: false,
     });
   });
-  it('a resolucao do servidor ganha ao envio local', () => {
+  it('the server resolution wins over the local submission', () => {
     const resolved = { createdAt: sent, resolvedAt: sent, resolution: 'DENIED' };
     expect(appealState(data(resolved), sent, NOW)).toMatchObject({ pendingAppeal: null, resolvedAppeal: resolved });
   });
-  it('espera e limite bloqueiam um novo', () => {
+  it('waiting period and limit block a new one', () => {
     const waiting = appealState(data(null, { nextAppealAllowedAt: '2026-01-02T00:00:00Z' }), null, NOW);
     expect(waiting).toMatchObject({ cooldownActive: true, canSubmitNewAppeal: false });
     expect(appealState(data(null, { appealsExhausted: true }), null, NOW).canSubmitNewAppeal).toBe(false);

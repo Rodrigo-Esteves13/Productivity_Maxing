@@ -8,8 +8,8 @@ import { AuthModule } from '../auth/auth.module';
   imports: [PrismaModule, AuthModule],
   controllers: [BannedIpsController],
   providers: [BannedIpsService],
-  // BannedIpGuard (common/guards) precisa disto para o check O(1) em
-  // memória em todos os pedidos - ver app.module.ts.
+  // BannedIpGuard (common/guards) needs this for the O(1) in-memory
+  // check on every request. See app.module.ts.
   exports: [BannedIpsService],
 })
 export class BannedIpsModule {}

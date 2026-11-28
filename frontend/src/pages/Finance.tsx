@@ -29,9 +29,9 @@ import { monthKey, shiftMonth } from '../lib/money';
 import { toLocalDateKey } from '../lib/dateKey';
 import { useI18n } from '../i18n/useI18n';
 
-// Atalhos (paleta de comandos): /finance?add=expense|income|holding|account.
+// Shortcuts (command palette): /finance?add=expense|income|holding|account.
 const ADD_PARAM = 'add';
-// Paleta de comandos: /finance?privacy=toggle liga ou desliga o modo privacidade.
+// Command palette: /finance?privacy=toggle turns privacy mode on or off.
 const PRIVACY_PARAM = 'privacy';
 const PRIVACY_TOGGLE_VALUE = 'toggle';
 const ADD_TARGETS: Record<string, { id: string; kind?: FinanceEntryKind }> = {
@@ -41,9 +41,9 @@ const ADD_TARGETS: Record<string, { id: string; kind?: FinanceEntryKind }> = {
   account: { id: 'finance-accounts' },
 };
 
-// Financas pessoais: saldos por tipo de conta, entradas e saidas, investimentos
-// com preco atualizado, analitica e objetivos. So regista e soma o que a
-// pessoa escreve: nao e aconselhamento.
+// Personal finance: balances by account type, income and expenses, investments
+// with up-to-date price, analytics and goals. Only records and adds up what the
+// person types: it is not advice.
 export default function Finance() {
   return (
     <PrivacyModeProvider>
@@ -68,7 +68,7 @@ function FinanceContent() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [initialKind, setInitialKind] = useState<FinanceEntryKind | undefined>();
 
-  // Atalho pedido: foca o campo certo e limpa o parametro.
+  // Requested shortcut: focuses the right field and clears the parameter.
   const addTarget = ADD_TARGETS[searchParams.get(ADD_PARAM) ?? ''];
   useEffect(() => {
     if (!addTarget || !data) return;
@@ -86,7 +86,7 @@ function FinanceContent() {
     return () => cancelAnimationFrame(frame);
   }, [addTarget, data, setSearchParams]);
 
-  // Atalho da paleta: alterna o modo uma vez e limpa o parametro.
+  // Palette shortcut: toggles the mode once and clears the parameter.
   const privacyRequested = searchParams.get(PRIVACY_PARAM) === PRIVACY_TOGGLE_VALUE;
   useEffect(() => {
     if (!privacyRequested) {
@@ -111,7 +111,7 @@ function FinanceContent() {
         confirmLabel: t('common.delete'),
         tone: 'danger',
         run: async () => {
-          // A falha ja deu toast no hook; aqui impede o dialogo de fechar como se tivesse corrido bem.
+          // The failure already showed a toast in the hook; here it stops the dialog from closing as if it had worked.
           if (!(await run())) throw new Error('finance write failed');
         },
       }),
@@ -165,7 +165,7 @@ function FinanceContent() {
 
   const [year, monthIndex] = month.split('-').map(Number);
   const monthLabel = new Date(year, monthIndex - 1, 1).toLocaleDateString(lang, { month: 'long', year: 'numeric' });
-  // Novas entradas: hoje no mes atual, dia 1 noutro mes.
+  // New entries: today in the current month, day 1 in another month.
   const defaultDate = month === currentMonth ? toLocalDateKey(new Date()) : `${month}-01`;
 
   return (

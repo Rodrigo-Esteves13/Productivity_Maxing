@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { searchNotebook } from '../api/notebookService';
 import type { NotebookSearchResult } from '../types/models';
 
-// Debounce simples da pesquisa - evita um pedido por tecla premida.
+// Simple search debounce - avoids one request per key pressed.
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Pesquisa global do caderno, com o atalho "/".
+// Global notebook search, with the "/" shortcut.
 export function useNotebookSearch() {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // "/" foca a pesquisa (como no GitHub/YouTube), se nao estiveres a escrever.
+  // "/" focuses the search (as on GitHub/YouTube), if you are not typing.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -25,7 +25,7 @@ export function useNotebookSearch() {
   const [searchResults, setSearchResults] = useState<NotebookSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
-  // Sobe para repetir a pesquisa depois de um erro (botao "Tentar de novo").
+  // Goes up to repeat the search after an error ("Tentar de novo" button).
   const [searchAttempt, setSearchAttempt] = useState(0);
 
   useEffect(() => {

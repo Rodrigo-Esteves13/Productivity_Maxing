@@ -1,6 +1,9 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import FormField from '../UI/FormField';
 import Input from '../UI/Input';
+import Select from '../UI/Select';
+import { BAN_DURATIONS, BAN_DURATION_LABEL_KEY, DEFAULT_BAN_DURATION, type BanDuration } from '../../api/bannedIpsService';
+import { formatDateTime } from '../../lib/timeFormat';
 import ErrorState from '../UI/ErrorState';
 import ActionButton from '../UI/ActionButton';
 import Button from '../UI/Button';
@@ -16,11 +19,11 @@ import ConfirmActionDialog from '../ClassGroup/ConfirmActionDialog';
 import type { BannedIp } from '../../types/models';
 
 interface BannedIpsCardProps {
-  // Estado partilhado com a tabela de logs (uma so instancia, em Security.tsx).
+  // State shared with the logs table (a single instance, in Security.tsx).
   banned: BannedIpsState;
-  // Preenchido pelo botao "Ban" numa linha da tabela de logs. Cada clique e um
-  // objeto novo: o efeito corre outra vez mesmo com o mesmo IP, sem remontar o
-  // cartao (remontar apagava o motivo que o admin ja tinha escrito).
+  // Filled by the "Ban" button on a row of the logs table. Each click is a
+  // new object: the effect runs again even with the same IP, without remounting the
+  // card (remounting erased the reason the admin had already typed).
   prefill: { ip: string };
 }
 
@@ -30,6 +33,7 @@ export default function BannedIpsCard({ banned, prefill }: BannedIpsCardProps) {
   const { bannedIps, isLoading, error, isSubmitting, ban, unban, refetch } = banned;
   const [ip, setIp] = useState('');
   const [reason, setReason] = useState('');
+  const [duration, setDuration] = useState<BanDuration>(DEFAULT_BAN_DURATION);
   const confirmAction = useConfirmAction(t('confirmGuard.error'));
   const search = useListSearch(bannedIps, (b: BannedIp) => [
     b.ip,
@@ -48,14 +52,17 @@ export default function BannedIpsCard({ banned, prefill }: BannedIpsCardProps) {
     if (!target) return;
     confirmAction.request({
       title: t('confirmGuard.banIp.title'),
-      message: t('confirmGuard.banIp.message', { ip: target }),
+      message: `${t('confirmGuard.banIp.message', { ip: target })} ${t('f8admin.ban.confirmDuration', {
+        duration: t(BAN_DURATION_LABEL_KEY[duration]),
+      })}`,
       confirmLabel: t('confirmGuard.banIp.confirm'),
       tone: 'danger',
       run: async () => {
-        const success = await ban(target, reason.trim() || undefined);
+        const success = await ban(target, duration, reason.trim() || undefined);
         if (success) {
           setIp('');
           setReason('');
+          setDuration(DEFAULT_BAN_DURATION);
           notify(t('ux4admin.banned.banned', { ip: target }), 'success');
         }
       },
@@ -63,13 +70,16 @@ export default function BannedIpsCard({ banned, prefill }: BannedIpsCardProps) {
   };
 
   const handleUnban = (entry: BannedIp) => {
+    const { isExpired } = entry;
     confirmAction.request({
-      title: t('ux4admin.banned.unbanTitle'),
-      message: t('ux4admin.banned.unbanMessage', { ip: entry.ip }),
-      confirmLabel: t('ui.unban'),
+      title: t(isExpired ? 'f8admin.ban.removeTitle' : 'ux4admin.banned.unbanTitle'),
+      message: t(isExpired ? 'f8admin.ban.removeMessage' : 'ux4admin.banned.unbanMessage', { ip: entry.ip }),
+      confirmLabel: t(isExpired ? 'f8admin.ban.remove' : 'ui.unban'),
       tone: 'danger',
       run: async () => {
-        if (await unban(entry.id)) notify(t('ux4admin.banned.unbanned', { ip: entry.ip }), 'success');
+        if (await unban(entry.id)) {
+          notify(t(isExpired ? 'f8admin.ban.removed' : 'ux4admin.banned.unbanned', { ip: entry.ip }), 'success');
+        }
       },
     });
   };
@@ -78,6 +88,12 @@ export default function BannedIpsCard({ banned, prefill }: BannedIpsCardProps) {
     const date = new Date(entry.createdAt).toLocaleDateString(lang, { dateStyle: 'medium' });
     const by = entry.bannedBy ? entry.bannedBy.name || entry.bannedBy.email : '';
     return by ? t('ux4admin.banned.onBy', { date, by }) : t('ux4admin.banned.on', { date });
+  };
+
+  const describeExpiry = (entry: BannedIp): string => {
+    if (!entry.expiresAt) return t('f8admin.ban.permanent');
+    const date = formatDateTime(entry.expiresAt, lang);
+    return t(entry.isExpired ? 'f8admin.ban.expiredOn' : 'f8admin.ban.expires', { date });
   };
 
   const hasQuery = search.isFiltering;
@@ -107,6 +123,15 @@ export default function BannedIpsCard({ banned, prefill }: BannedIpsCardProps) {
             placeholder={t('ui.whyIsThisIpBeing')}
             maxLength={500}
           />
+        </FormField>
+        <FormField label={t('f8admin.ban.duration')} htmlFor="ban-duration">
+          <Select id="ban-duration" value={duration} onChange={(e) => setDuration(e.target.value as BanDuration)}>
+            {BAN_DURATIONS.map((value) => (
+              <option key={value} value={value}>
+                {t(BAN_DURATION_LABEL_KEY[value])}
+              </option>
+            ))}
+          </Select>
         </FormField>
         <div className="flex items-end">
           <ActionButton type="submit" color="amber" disabled={isSubmitting || !ip.trim()}>
@@ -145,8 +170,18 @@ export default function BannedIpsCard({ banned, prefill }: BannedIpsCardProps) {
                   className="flex items-center justify-between gap-3 bg-neutral-800/60 rounded-lg px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="font-mono text-sm text-neutral-200">{b.ip}</p>
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className={`font-mono text-sm ${b.isExpired ? 'text-neutral-500' : 'text-neutral-200'}`}>
+                        {b.ip}
+                      </span>
+                      {b.isExpired && (
+                        <span className="rounded-full border border-neutral-700 px-2 py-0.5 text-xs text-neutral-400">
+                          {t('f8admin.ban.expiredBadge')}
+                        </span>
+                      )}
+                    </p>
                     <p className="text-xs text-neutral-500">{describeEntry(b)}</p>
+                    <p className="text-xs text-neutral-500">{describeExpiry(b)}</p>
                     {b.reason && (
                       <p className="text-xs text-neutral-500 truncate" title={b.reason}>
                         {b.reason}
@@ -159,7 +194,7 @@ export default function BannedIpsCard({ banned, prefill }: BannedIpsCardProps) {
                     onClick={() => handleUnban(b)}
                     className="w-auto px-3 py-1.5 text-xs shrink-0"
                   >
-                    {t('ui.unban')}
+                    {t(b.isExpired ? 'f8admin.ban.remove' : 'ui.unban')}
                   </Button>
                 </div>
               ))}

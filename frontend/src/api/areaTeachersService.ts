@@ -10,7 +10,7 @@ export const getAreaTeachers = async (): Promise<AreaTeacherNote[]> => {
 
 export const setAreaTeacher = async (areaId: string, teacherName: string): Promise<AreaTeacherNote> => {
   const response = await api.put<AreaTeacherNote>(`/area-teachers/${areaId}`, { teacherName });
-  // O cracha, a ordenacao e o filtro por docente da grelha de Areas voltam a ler.
+  // The badge, the sorting and the teacher filter of the Areas grid reload.
   notifyDomainChanged('areaTeachers');
   return response.data;
 };

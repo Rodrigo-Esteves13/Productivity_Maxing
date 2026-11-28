@@ -27,8 +27,8 @@ export class QueryBlockedSourcesDto {
   take?: number;
 }
 
-// GET /pads/admin/recent: sem parametros devolve o array de sempre; com
-// algum, { total, items } sobre todos os pads.
+// GET /pads/admin/recent: without parameters returns the usual array; with
+// any, { total, items } over all pads.
 export class QueryAdminPadsDto extends QueryBlockedSourcesDto {
   @ApiPropertyOptional({ description: 'Part of the pad name' })
   @IsOptional()

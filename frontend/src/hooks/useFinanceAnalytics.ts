@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { getFinanceAnalytics, type AnalyticsGranularity, type FinanceAnalytics } from '../api/financeService';
 import { monthsRange } from '../lib/money';
 
-// Analitica por semana ou mes. `refreshKey` muda quando os dados do mes foram
-// alterados, para os graficos acompanharem.
+// Analytics by week or month. `refreshKey` changes when the month data was
+// modified, so the charts keep up.
 export function useFinanceAnalytics(granularity: AnalyticsGranularity, months: number, refreshKey: number) {
   const [data, setData] = useState<FinanceAnalytics | null>(null);
   const [error, setError] = useState(false);

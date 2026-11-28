@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, Role, User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-// Quanto tempo o papel/versao de um utilizador ficam em memoria. E o maximo
-// que uma despromocao ou um logout feito noutra instancia demora a chegar
-// aqui; na MESMA instancia o efeito e imediato, porque quem altera chama
+// How long a user's role/version stay in memory. It is the maximum
+// time a demotion or a logout done on another instance takes to arrive
+// here; on the SAME instance the effect is immediate, because whoever changes it calls
 // invalidate() / bumpTokenVersion().
 const CACHE_TTL_MS = 30_000;
 const MAX_CACHED_USERS = 5_000;
@@ -25,26 +25,26 @@ interface CachedDeviceSession {
 }
 
 /**
- * O que o JwtStrategy precisa de saber a cada pedido e que NAO pode vir do
- * proprio JWT: o papel atual (para uma despromocao valer logo) e a versao
- * das sessoes (para um logout/troca de password invalidar tokens antigos).
- * Vive junto de AccountStatusService, pelo mesmo motivo (evita o ciclo
- * AuthModule <-> UsersModule).
+ * What JwtStrategy needs to know on each request and that can NOT come from the
+ * JWT itself: the current role (so a demotion applies immediately) and the
+ * session version (so a logout/password change invalidates old tokens).
+ * Lives next to AccountStatusService, for the same reason (avoids the
+ * AuthModule <-> UsersModule cycle).
  */
 @Injectable()
 export class SessionStateService {
   private cache = new Map<string, CachedState>();
-  // Estado de cada sessao de dispositivo (UserSession) referida pela claim
-  // `sid` do JWT. Mesmo TTL e mesmo limite da cache de utilizadores: revogar
-  // um dispositivo vale logo nesta instancia (invalidateDeviceSession) e em
-  // ate 30s nas outras.
+  // State of each device session (UserSession) referenced by the
+  // `sid` claim of the JWT. Same TTL and same limit as the user cache: revoking
+  // a device applies immediately on this instance (invalidateDeviceSession) and within
+  // 30s on the others.
   private deviceSessions = new Map<string, CachedDeviceSession>();
 
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * A sessao de dispositivo `sessionId` ainda vale para `userId`? Falso se
-   * nao existe, e de outro utilizador, foi revogada ou o refresh expirou.
+   * Is the device session `sessionId` still valid for `userId`? False if
+   * it does not exist, belongs to another user, was revoked or the refresh expired.
    */
   async isDeviceSessionActive(
     sessionId: string,
@@ -74,19 +74,19 @@ export class SessionStateService {
     return active && row?.userId === userId;
   }
 
-  /** Esquece o estado em cache de uma sessao (ex: acabou de ser revogada). */
+  /** Forgets the cached state of a session (e.g. it was just revoked). */
   invalidateDeviceSession(sessionId: string): void {
     this.deviceSessions.delete(sessionId);
   }
 
-  /** Idem para todas as sessoes de um utilizador (revogacao em bloco). */
+  /** Same for all sessions of a user (bulk revocation). */
   invalidateDeviceSessionsOfUser(userId: string): void {
     for (const [sessionId, entry] of this.deviceSessions) {
       if (entry.userId === userId) this.deviceSessions.delete(sessionId);
     }
   }
 
-  /** Estado atual do utilizador, ou null se a conta ja nao existe. */
+  /** Current user state, or null if the account no longer exists. */
   async get(
     userId: string,
     now: number = Date.now(),
@@ -105,26 +105,26 @@ export class SessionStateService {
       return null;
     }
 
-    // Limite simples: se encher (muitos utilizadores ativos), recomeca.
+    // Simple limit: if it fills up (many active users), start over.
     if (this.cache.size >= MAX_CACHED_USERS) this.cache.clear();
     this.cache.set(userId, { ...row, expiresAt: now + CACHE_TTL_MS });
     return row;
   }
 
-  /** Esquece o estado em cache (ex: o papel mudou ou a conta foi apagada). */
+  /** Forgets the cached state (e.g. the role changed or the account was deleted). */
   invalidate(userId: string): void {
     this.cache.delete(userId);
   }
 
   /**
-   * Invalida TODAS as sessoes do utilizador: sobe a versao na BD e devolve o
-   * utilizador atualizado, para quem chama poder emitir logo um token novo
-   * (com a versao nova) para a sessao que deve continuar.
+   * Invalidates ALL sessions of the user: bumps the version in the DB and returns the
+   * updated user, so the caller can immediately issue a new token
+   * (with the new version) for the session that should continue.
    *
-   * `client`: dentro de uma transacao (ver SessionTokenService.
-   * revokeAllSessions), quem chama tem de voltar a invalidar a cache DEPOIS
-   * do commit: a invalidacao daqui corre antes, e um pedido entretanto podia
-   * voltar a guardar a versao antiga.
+   * `client`: inside a transaction (see SessionTokenService.
+   * revokeAllSessions), the caller has to invalidate the cache again AFTER
+   * the commit: the invalidation here runs before it, and a request in the meantime could
+   * cache the old version again.
    */
   async bumpTokenVersion(
     userId: string,

@@ -16,7 +16,7 @@ import {
 } from '../cookie.config';
 import { getFrontendUrl } from '../../config/app.config';
 
-// file-type e ESM puro (usado pelo AvatarService), o Jest nao o transforma.
+// file-type is pure ESM (used by AvatarService), Jest does not transform it.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 const USER = {

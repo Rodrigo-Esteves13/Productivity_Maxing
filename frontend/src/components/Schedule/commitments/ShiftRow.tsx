@@ -12,16 +12,16 @@ import ConfirmActionDialog from '../../ClassGroup/ConfirmActionDialog';
 
 interface ShiftRowProps {
   shift: WorkShift;
-  // Folgas fixas do local deste turno.
+  // Fixed days off of this shift's place.
   daysOff?: number[];
   isSaving: boolean;
   onEdit: (id: string, changes: UpdateWorkShiftInput) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
-  // Copiar o turno para outros dias (mesmas horas).
+  // Copy the shift to other days (same times).
   onReplicate?: (shifts: CreateWorkShiftInput[]) => Promise<boolean>;
-  // Só para turnos soltos: permite movê-los para um local.
+  // Only for loose shifts: lets you move them to a place.
   moveTargets?: Commitment[];
-  // Mostra o titulo do turno (eventos soltos) acima da data e hora.
+  // Shows the shift title (loose events) above the date and time.
   showTitle?: boolean;
 }
 
@@ -40,13 +40,13 @@ export default function ShiftRow({
   const [isReplicating, setIsReplicating] = useState(false);
   const deleteConfirm = useConfirmAction(t('confirmGuard.error'));
   const isSkippedByDayOff = shift.dayOfWeek !== null && daysOff.includes(shift.dayOfWeek);
-  // Mover para um local em que este dia e folga deixaria o turno escondido.
+  // Moving to a place where this day is a day off would leave the shift hidden.
   const availableTargets = (moveTargets ?? []).filter(
     (c) => shift.dayOfWeek === null || !c.daysOff.includes(shift.dayOfWeek),
   );
 
   const handleSubmit = async (values: ShiftFormValues): Promise<boolean> => {
-    // Enviar dayOfWeek OU date troca a recorrência (o servidor anula o outro).
+    // Sending dayOfWeek OR date switches the recurrence (the server nulls the other).
     const ok = await onEdit(shift.id, {
       startMinutes: values.startMinutes,
       endMinutes: values.endMinutes,

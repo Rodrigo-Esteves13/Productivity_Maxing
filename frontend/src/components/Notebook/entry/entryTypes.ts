@@ -8,11 +8,11 @@ import type {
   UsefulLink,
 } from '../../../types/models';
 
-// O que o editor entrega a Notebook.tsx ao gravar uma entrada.
+// What the editor hands to Notebook.tsx when saving an entry.
 export interface NotebookEntrySavePayload {
   title: string;
   entryType: NotebookEntryType;
-  // null = sem numero (campo vazio ou tipo diferente de CLASS).
+  // null = no number (empty field or type other than CLASS).
   classNumber: number | null;
   textContent: string;
   drawingStrokes: Stroke[];

@@ -1,9 +1,9 @@
-// Geradores de perguntas de calculo (sub-redes, wildcards, OSPF). Codigo da
-// app, nunca texto de uma IA: cada pergunta e reconstruida de forma
-// deterministica a partir de (tipo, seed), como os GEN do quiz de exemplo
-// (ccna_ospf_quiz.html), portados e alargados. O quiz so guarda que tipos de
-// gerador estao ligados. Todo o texto passa por `t` (chaves quizGen.<tipo>.*).
-// Implementacao nos ficheiros quizGenerator*.ts reexportados abaixo.
+// Calculation question generators (subnets, wildcards, OSPF). App code,
+// never text from an AI: each question is rebuilt deterministically
+// from (type, seed), like the GEN of the example quiz
+// (ccna_ospf_quiz.html), ported and extended. The quiz only stores which generator
+// types are enabled. All text goes through `t` (keys quizGen.<type>.*).
+// Implementation in the quizGenerator*.ts files re-exported below.
 export type { GeneratorKind, Translate, Rand, GeneratedQuestion } from './quizGeneratorIds';
 export {
   GENERATOR_KINDS,

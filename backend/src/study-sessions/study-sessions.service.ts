@@ -51,38 +51,38 @@ import {
   type WeekdayHourRow,
 } from './study-sessions.sql';
 
-// B-46: o heatmap tinha uma cache em memoria por utilizador (Map sem
-// limite de tamanho, uma copia por instancia no Render). Saiu: a agregacao
-// passou para SQL (GROUP BY no Postgres, no maximo 7x24 linhas devolvidas),
-// por isso ja nao ha trabalho repetido que valha a pena guardar, e deixa de
-// haver resultados diferentes entre instancias ou invalidacoes esquecidas.
+// B-46: the heatmap had a per-user in-memory cache (Map with no
+// size limit, one copy per Render instance). Removed: the aggregation
+// moved to SQL (GROUP BY in Postgres, at most 7x24 rows returned),
+// so there is no longer repeated work worth storing, and there are no
+// longer different results between instances or forgotten invalidations.
 const ACTIVE_SESSION_MESSAGE =
   'You already have an active study session. Stop it before starting another one.';
 const NO_AREA_NAME = 'No area';
 
-// Uma sessão "ativa" sem heartbeat há mais tempo do que isto é tratada
-// como esquecida, não como a decorrer de facto - ver autoCloseIfStale()
-// mais abaixo. Deliberadamente bem maior do que HEARTBEAT_INTERVAL_MS do
-// frontend (60s, ver StudySessionProvider.tsx): um separador em
-// background chega a ter o setInterval do heartbeat estrangulado pelo
-// browser, e isto tem de tolerar perder alguns heartbeats seguidos sem
-// fechar uma sessão que ainda está genuinamente a decorrer.
+// An "active" session without a heartbeat for longer than this is treated
+// as forgotten, not as actually running, see autoCloseIfStale()
+// further below. Deliberately much larger than the frontend
+// HEARTBEAT_INTERVAL_MS (60s, see StudySessionProvider.tsx): a background
+// tab can have its heartbeat setInterval throttled by the
+// browser, and this has to tolerate losing a few heartbeats in a row without
+// closing a session that is genuinely still running.
 const STALE_SESSION_THRESHOLD_MS = 10 * 60 * 1000;
 
-// Bloco de foco mais longo que o frontend deixa planear (MAX_FOCUS_MINUTES
-// em lib/focusTimer.ts). O fim de bloco que o heartbeat traz nunca e aceite
-// para alem de startedAt + isto: e o proprio utilizador a dize-lo, mas um
-// valor absurdo nao pode manter uma sessao viva horas sem contacto.
+// Longest focus block the frontend lets you plan (MAX_FOCUS_MINUTES
+// in lib/focusTimer.ts). The block end sent by the heartbeat is never accepted
+// beyond startedAt + this: it is the user saying it, but an
+// absurd value must not keep a session alive for hours without contact.
 const MAX_PLANNED_FOCUS_MS = 240 * MS_PER_MINUTE;
 const MAX_SESSION_MS = MAX_SESSION_MINUTES * MS_PER_MINUTE;
 
-// Só usada quando a sessão fechada automaticamente não tinha nenhuma nota
-// já escrita pelo utilizador - nunca substitui uma nota real.
+// Only used when the automatically closed session had no note
+// already written by the user. Never replaces a real note.
 const AUTO_CLOSE_NOTE =
   'Auto-stopped: the app lost contact with this session (tab closed or device went to sleep).';
 
-// Teto do contador de distracoes de uma sessao (ninguem carrega 500 vezes
-// a serio; acima disto e um script).
+// Cap of the distraction counter of a session (nobody really clicks 500
+// times; above this it is a script).
 const MAX_DISTRACTIONS_PER_SESSION = 500;
 
 const SESSION_SELECT = {
@@ -103,14 +103,14 @@ type SessionWithRelations = Prisma.StudySessionGetPayload<{
   select: typeof SESSION_SELECT;
 }>;
 
-// Uma célula da grelha do heatmap: dia da semana (0=Domingo..6=Sábado) x
-// bloco de 4h do dia (0=00h-04h, 1=04h-08h, ..., 5=20h-24h). Um grid 7x6
-// em vez de 7x24 - com o volume de dados de um único utilizador, um
-// heatmap por hora exata ficaria demasiado esparso para ser legível;
-// blocos de 4h já mostram um padrão útil ("estudo melhor à tarde").
-// Exportado: StudyPlanService precisa de mapear um minuto-do-dia exato
-// para o mesmo bucket de 4h do heatmap, para preferir slots livres nas
-// horas onde o user historicamente estuda melhor.
+// One cell of the heatmap grid: weekday (0=Sunday..6=Saturday) x
+// 4h block of the day (0=00h-04h, 1=04h-08h, ..., 5=20h-24h). A 7x6 grid
+// instead of 7x24: with the data volume of a single user, an exact-hour
+// heatmap would be too sparse to be readable;
+// 4h blocks already show a useful pattern ("I study better in the afternoon").
+// Exported: StudyPlanService needs to map an exact minute of day
+// to the same 4h bucket of the heatmap, to prefer free slots in the
+// hours where the user historically studies best.
 export const HOUR_BUCKET_SIZE = 4;
 const HOUR_BUCKET_COUNT = 24 / HOUR_BUCKET_SIZE;
 
@@ -129,11 +129,11 @@ export interface StudyStreak {
   freezesAvailable: number;
   freezesUsedTotal: number;
   activeToday: boolean;
-  // true quando a streak existe (>0) mas ainda não há atividade hoje - dá
-  // ao frontend um sinal para mostrar "ainda podes salvar a streak de
-  // hoje" sem o backend decidir COMO mostrar isso.
+  // true when the streak exists (>0) but there is no activity today yet. Gives
+  // the frontend a signal to show "you can still save today's
+  // streak" without the backend deciding HOW to show it.
   atRisk: boolean;
-  // Hoje e um dia de descanso pedido (StreakFreeze): a streak nao corre risco.
+  // Today is a requested rest day (StreakFreeze): the streak is not at risk.
   restDayToday: boolean;
 }
 
@@ -161,16 +161,16 @@ export class StudySessionsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async start(userId: string, dto: StartStudySessionDto) {
-    // Antes de olhar para "já tens uma sessão ativa?": se essa sessão
-    // ativa está parada há mais do que STALE_SESSION_THRESHOLD_MS sem
-    // heartbeat, não é uma sessão a decorrer, é uma sessão esquecida -
-    // fecha-se sozinha aqui, para não bloquear Rodrigo de começar uma
-    // nova só porque ontem se esqueceu de parar a de ontem.
+    // Before looking at "do you already have an active session?": if that active
+    // session has been idle for more than STALE_SESSION_THRESHOLD_MS without a
+    // heartbeat, it is not a running session, it is a forgotten one.
+    // It closes itself here, so it does not block Rodrigo from starting a
+    // new one just because he forgot to stop yesterday's.
     await this.autoCloseIfStale(userId);
 
-    // Só uma sessão ativa de cada vez por utilizador - evita sobreposições
-    // que corromperiam o heatmap e o histórico (ex: começar 2 sessões em
-    // 2 separadores e só parar uma).
+    // Only one active session per user at a time. Avoids overlaps
+    // that would corrupt the heatmap and the history (e.g. starting 2 sessions in
+    // 2 tabs and stopping only one).
     const active = await this.prisma.studySession.findFirst({
       where: { userId, endedAt: null },
       select: { id: true },
@@ -194,21 +194,21 @@ export class StudySessionsService {
         data: {
           userId,
           taskId: dto.taskId ?? null,
-          // Sem area escolhida, usa a da task (ex: "Comecar" num bloco do plano).
+          // With no area chosen, uses the task's (e.g. "Start" on a plan block).
           areaId: dto.areaId ?? task?.areaId ?? null,
           note: dto.note ?? null,
-          // Começa já com um heartbeat "de origem" - evita que uma sessão
-          // parada nos primeiros segundos (antes do primeiro ping real do
-          // frontend) seja lida como "sem heartbeat" por autoCloseIfStale.
+          // Starts already with an "origin" heartbeat. Avoids a session
+          // idle in the first seconds (before the first real ping from the
+          // frontend) being read as "no heartbeat" by autoCloseIfStale.
           lastHeartbeatAt: new Date(),
         },
         select: SESSION_SELECT,
       });
     } catch (error) {
-      // B-23: dois start em paralelo passam ambos o findFirst acima. Com o
-      // indice unico parcial (userId WHERE endedAt IS NULL) o segundo falha
-      // com P2002; devolve o mesmo 409 do caminho normal. Sem o indice
-      // (antes da migracao) este ramo nunca corre.
+      // B-23: two parallel starts both pass the findFirst above. With the
+      // partial unique index (userId WHERE endedAt IS NULL) the second fails
+      // with P2002; returns the same 409 as the normal path. Without the index
+      // (before the migration) this branch never runs.
       if (isUniqueViolation(error))
         throw new ConflictException(ACTIVE_SESSION_MESSAGE);
       throw error;
@@ -218,9 +218,9 @@ export class StudySessionsService {
   }
 
   async stop(userId: string, id: string, dto: StopStudySessionDto) {
-    // where: { id, userId } - não confiar só num findFirst() prévio (defesa
-    // em profundidade contra IDOR, mesmo pouco provável aqui já que
-    // validamos posse antes).
+    // where: { id, userId }: do not rely only on a prior findFirst() (defence
+    // in depth against IDOR, even if unlikely here since
+    // ownership is validated first).
     const existing = await this.prisma.studySession.findFirst({
       where: { id, userId },
       select: { id: true, startedAt: true, endedAt: true },
@@ -234,11 +234,11 @@ export class StudySessionsService {
       throw new ConflictException('This session has already been stopped.');
     }
 
-    // endedAt opcional: "parei de estudar as 14:32 e so agora me lembrei".
-    // Validado contra o inicio real e nunca no futuro.
-    // Uma sessao esquecida aberta mais de MAX_SESSION_MINUTES (heartbeats a
-    // mante-la viva toda a noite) e fechada no limite em vez de dar 400 para
-    // sempre: antes nunca mais se conseguia parar.
+    // Optional endedAt: "I stopped studying at 14:32 and only remembered now".
+    // Validated against the real start and never in the future.
+    // A session forgotten open for more than MAX_SESSION_MINUTES (heartbeats
+    // keeping it alive all night) is closed at the limit instead of returning 400
+    // forever: before, it could never be stopped again.
     const now = new Date();
     const endedAt = clampToMaxSession(
       existing.startedAt,
@@ -262,7 +262,7 @@ export class StudySessionsService {
     return this.toResponse(session);
   }
 
-  /** Sessoes terminadas dos ultimos `days` dias, da mais recente para a mais antiga. */
+  /** Finished sessions of the last `days` days, from the most recent to the oldest. */
   async history(userId: string, days?: number) {
     const safeDays = Math.min(
       Math.max(Math.trunc(days ?? HISTORY_DEFAULT_DAYS), 1),
@@ -278,7 +278,7 @@ export class StudySessionsService {
     return rows.map((row) => this.toResponse(row));
   }
 
-  /** Regista uma sessao que nao foi cronometrada (esqueci-me de ligar). */
+  /** Logs a session that was not timed (forgot to start it). */
   async createManual(userId: string, dto: CreateManualSessionDto) {
     const start = new Date(dto.startedAt);
     const end = new Date(dto.endedAt);
@@ -307,7 +307,7 @@ export class StudySessionsService {
     return this.toResponse(session);
   }
 
-  /** Corrige tempos, nota ou concentracao de uma sessao ja terminada. */
+  /** Fixes times, note or concentration of an already finished session. */
   async update(userId: string, id: string, dto: UpdateStudySessionDto) {
     const existing = await this.prisma.studySession.findFirst({
       where: { id, userId },
@@ -344,9 +344,9 @@ export class StudySessionsService {
   }
 
   async remove(userId: string, id: string): Promise<{ ok: true }> {
-    // deleteMany com { id, userId, endedAt: not null }: nunca apaga uma
-    // sessao de outro utilizador, nem uma que ainda esta a decorrer (essa
-    // para-se, nao se apaga).
+    // deleteMany with { id, userId, endedAt: not null }: never deletes a
+    // session of another user, nor one still running (that one
+    // gets stopped, not deleted).
     const result = await this.prisma.studySession.deleteMany({
       where: { id, userId, endedAt: { not: null } },
     });
@@ -359,19 +359,19 @@ export class StudySessionsService {
   }
 
   /**
-   * Chamado pelo frontend a cada HEARTBEAT_INTERVAL_MS (ver
-   * StudySessionProvider.tsx) enquanto uma sessão está ativa - é só um
-   * "ainda aqui" que atualiza lastHeartbeatAt. Sempre filtrado por
-   * { id, userId, endedAt: null } (nunca toca numa sessão de outro
-   * utilizador nem reanima uma já fechada).
+   * Called by the frontend every HEARTBEAT_INTERVAL_MS (see
+   * StudySessionProvider.tsx) while a session is active. It is just a
+   * "still here" that updates lastHeartbeatAt. Always filtered by
+   * { id, userId, endedAt: null } (never touches another user's session
+   * and never revives a closed one).
    *
-   * Uma sessão já "esquecida" (sem contacto há mais do que
-   * STALE_SESSION_THRESHOLD_MS) NÃO é reanimada por um heartbeat atrasado:
-   * fecha-se aqui e responde 404, tal como getActive() faria. Antes o
-   * resultado dependia de qual dos dois pedidos chegava primeiro ao voltar
-   * de um telemóvel bloqueado. Exceção: se o frontend diz que ainda está
-   * dentro de um bloco de foco planeado (plannedEndAt, mais uma margem), a
-   * sessão continua - é o caso "liguei um Pomodoro e bloqueei o ecrã".
+   * An already "forgotten" session (no contact for longer than
+   * STALE_SESSION_THRESHOLD_MS) is NOT revived by a late heartbeat:
+   * it is closed here and answers 404, just as getActive() would. Previously the
+   * result depended on which of the two requests arrived first when coming back
+   * from a locked phone. Exception: if the frontend says it is still
+   * inside a planned focus block (plannedEndAt, plus a margin), the
+   * session continues. It is the "started a Pomodoro and locked the screen" case.
    */
   async heartbeat(
     userId: string,
@@ -411,15 +411,15 @@ export class StudySessionsService {
   }
 
   /**
-   * +1 distracao na sessao ATIVA do user. Atomico (increment) para dois
-   * cliques seguidos nunca se perderem; limite para um script nao encher o
-   * contador. Devolve o total novo.
+   * +1 distraction on the user's ACTIVE session. Atomic (increment) so two
+   * consecutive clicks are never lost; limit so a script does not fill the
+   * counter. Returns the new total.
    */
   async recordDistraction(
     userId: string,
     id: string,
   ): Promise<{ distractionCount: number }> {
-    // Nada atualizado com a sessao ativa = chegou ao teto: devolve o total.
+    // Nothing updated with the session active = cap reached: returns the total.
     await this.prisma.studySession.updateMany({
       where: {
         id,
@@ -442,10 +442,10 @@ export class StudySessionsService {
   }
 
   async getActive(userId: string) {
-    // Mesma razão que em start(): uma sessão "ativa" sem heartbeat há
-    // muito tempo não deve continuar a aparecer como ativa só porque
-    // ninguém a foi parar - ver o comentário grande em
-    // STALE_SESSION_THRESHOLD_MS acima.
+    // Same reason as in start(): an "active" session without a heartbeat for
+    // a long time must not keep showing as active just because
+    // nobody stopped it, see the long comment on
+    // STALE_SESSION_THRESHOLD_MS above.
     await this.autoCloseIfStale(userId);
 
     const session = await this.prisma.studySession.findFirst({
@@ -456,11 +456,11 @@ export class StudySessionsService {
   }
 
   /**
-   * Agrega TODAS as sessões terminadas do utilizador num grid 7 (dia da
-   * semana) x 6 (bloco de 4h), em hora de Lisboa. A soma por dia da semana
-   * x hora de inicio corre no Postgres (weekdayHourTotalsSql, no maximo 168
-   * linhas); aqui so se juntam as horas em blocos de HOUR_BUCKET_SIZE e se
-   * preenche o grid completo (celulas vazias a 0).
+   * Aggregates ALL finished sessions of the user into a 7 (weekday)
+   * x 6 (4h block) grid, in Lisbon time. The sum per weekday
+   * x start hour runs in Postgres (weekdayHourTotalsSql, at most 168
+   * rows); here the hours are only grouped into HOUR_BUCKET_SIZE blocks and the
+   * full grid is filled (empty cells at 0).
    */
   async getHeatmap(userId: string): Promise<HeatmapCell[]> {
     const rows = await this.prisma.$queryRaw<WeekdayHourRow[]>(
@@ -507,7 +507,7 @@ export class StudySessionsService {
    * reads the window's sessions and sums them in JS.
    */
   async getDailyTotals(userId: string, days: number) {
-    // Janela em dias de Lisboa (o servidor corre em UTC no Render).
+    // Window in Lisbon days (the server runs in UTC on Render).
     const firstDay = addUtcDays(getLisbonNow().today, -(days - 1));
     const since = lisbonDayBounds(toDateKey(firstDay)).start;
 
@@ -542,9 +542,9 @@ export class StudySessionsService {
   }
 
   /**
-   * Distracoes por hora do dia / Area / esforco da task, nas sessoes
-   * terminadas dos ultimos `days` dias (dias de Lisboa). Ver
-   * aggregateDistractionStats para as regras (amostra minima, denominadores).
+   * Distractions per hour of day / Area / task effort, over the finished
+   * sessions of the last `days` days (Lisbon days). See
+   * aggregateDistractionStats for the rules (minimum sample, denominators).
    */
   async getDistractionStats(
     userId: string,
@@ -628,7 +628,7 @@ export class StudySessionsService {
   async getStreak(userId: string): Promise<StudyStreak> {
     const [dayRows, freezes] = await Promise.all([
       this.prisma.$queryRaw<ActiveDayRow[]>(activeLisbonDaysSql(userId)),
-      // Dias de descanso pedidos (StreakFreeze): fazem ponte na streak.
+      // Requested rest days (StreakFreeze): they bridge the streak.
       this.prisma.streakFreeze.findMany({
         where: { userId },
         select: { dateKey: true },
@@ -638,9 +638,9 @@ export class StudySessionsService {
     const todayKey = toDateKey(getLisbonNow().today);
     const restDayToday = frozenDays.has(todayKey);
 
-    // Dias de Lisboa, nao de UTC: uma sessao as 00:30 de Lisboa no verao
-    // contava para o dia anterior e podia partir a sequencia. YYYY-MM-DD
-    // ordena como texto, por isso o primeiro e o dia da primeira sessao.
+    // Lisbon days, not UTC: a session at 00:30 Lisbon time in summer
+    // counted for the previous day and could break the streak. YYYY-MM-DD
+    // sorts as text, so the first one is the day of the first session.
     const dayKeys = dayRows.map((row) => row.dayKey).sort();
     const activeDays = new Set(dayKeys);
 
@@ -694,8 +694,8 @@ export class StudySessionsService {
     await this.closeStale(userId, active);
   }
 
-  // Sem contacto ha mais do que STALE_SESSION_THRESHOLD_MS e, se houver um
-  // bloco planeado, ja passou o fim dele mais a mesma margem.
+  // No contact for longer than STALE_SESSION_THRESHOLD_MS and, if there is a
+  // planned block, its end plus the same margin has already passed.
   private isStale(
     active: { startedAt: Date; lastHeartbeatAt: Date | null },
     plannedEnd: Date | null,
@@ -709,9 +709,9 @@ export class StudySessionsService {
     return true;
   }
 
-  // Fecha no ultimo instante em que se sabia que a sessao estava a correr
-  // (nao "agora", nem o fim do bloco planeado: esse so mantem a sessao viva),
-  // nunca alem do limite de MAX_SESSION_MINUTES das outras escritas.
+  // Closes at the last instant the session was known to be running
+  // (not "now", nor the end of the planned block: that only keeps the session alive),
+  // never beyond the MAX_SESSION_MINUTES limit of the other writes.
   private async closeStale(
     userId: string,
     active: {
@@ -731,8 +731,8 @@ export class StudySessionsService {
     });
   }
 
-  // Duas sessoes do mesmo utilizador nao se podem sobrepor (corromperia o
-  // heatmap e os totais). `ignoreId` exclui a propria sessao ao edita-la.
+  // Two sessions of the same user cannot overlap (it would corrupt the
+  // heatmap and the totals). `ignoreId` excludes the session itself when editing it.
   private async assertNoOverlap(
     userId: string,
     start: Date,
@@ -761,7 +761,7 @@ export class StudySessionsService {
     });
   }
 
-  // Area oficial OU privada deste user (ver areas/area-access.ts).
+  // Official Area OR private to this user (see areas/area-access.ts).
   private assertAreaExists(userId: string, areaId: string) {
     return assertAreaAccessible(this.prisma, userId, areaId);
   }
@@ -781,8 +781,8 @@ export class StudySessionsService {
   }
 }
 
-// Segundos vindos do $queryRaw (float8, ou BigInt/Decimal se o cast faltar)
-// para minutos em JS.
+// Seconds coming from $queryRaw (float8, or BigInt/Decimal if the cast is missing)
+// to minutes in JS.
 function secondsToMinutes(seconds: unknown): number {
   return (Number(seconds ?? 0) * MS_PER_SECOND) / MS_PER_MINUTE;
 }
@@ -793,8 +793,8 @@ function clampToMaxSession(startedAt: Date, endedAt: Date): Date {
   );
 }
 
-// Fim de bloco dito pelo frontend: invalido ou antes do inicio = ignorado;
-// nunca alem do bloco mais longo que se pode planear.
+// Block end given by the frontend: invalid or before the start = ignored;
+// never beyond the longest block that can be planned.
 function clampPlannedEnd(startedAt: Date, plannedEnd: Date): Date | null {
   if (Number.isNaN(plannedEnd.getTime())) return null;
   if (plannedEnd.getTime() <= startedAt.getTime()) return null;

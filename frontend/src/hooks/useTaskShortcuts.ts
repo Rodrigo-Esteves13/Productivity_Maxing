@@ -28,9 +28,9 @@ export function useTaskShortcuts(
   const { enabled } = usePaletteShortcutsPref();
   // `handlers` is a fresh object every render (the caller passes an
   // inline literal) - a ref keeps the listener itself stable across
-  // renders while still always calling the latest closures. Atualizado num
-  // efeito e nao no render: escrever num ref durante o render impede o React
-  // Compiler de otimizar o hook.
+  // renders while still always calling the latest closures. Updated in an
+  // effect and not during render: writing to a ref during render stops the React
+  // Compiler from optimizing the hook.
   const handlersRef = useRef(handlers);
   useEffect(() => {
     handlersRef.current = handlers;

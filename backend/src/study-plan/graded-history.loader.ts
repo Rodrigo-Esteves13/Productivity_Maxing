@@ -13,7 +13,7 @@ export interface HistorySession {
   focusRating: number | null;
 }
 
-/** Uma task ja avaliada com todo o estudo que lhe pertence. */
+/** A graded task with all the study that belongs to it. */
 export interface GradedTaskHistory {
   id: string;
   title: string;
@@ -28,9 +28,9 @@ export interface GradedTaskHistory {
 }
 
 /**
- * Tasks avaliadas (as mais recentes primeiro) com as sessoes atribuidas a
- * cada uma (ver session-attribution.util.ts). Fonte unica das previsoes de
- * nota, do efeito do foco e do grafico de pontos. Tres consultas, sem N+1.
+ * Graded tasks (most recent first) with the sessions attributed to
+ * each one (see session-attribution.util.ts). Single source of the grade
+ * predictions, the focus effect and the dot chart. Three queries, no N+1.
  */
 export async function loadGradedHistory(
   prisma: Pick<PrismaService, 'task' | 'studySession'>,
@@ -63,8 +63,8 @@ export async function loadGradedHistory(
   const to = new Date(Math.max(...times) + MS_PER_DAY);
 
   const [candidates, sessions] = await Promise.all([
-    // Avaliacoes das mesmas cadeiras no periodo: uma sessao so da cadeira
-    // vai para o prazo mais proximo, mesmo que esse ainda nao tenha nota.
+    // Assessments of the same courses in the period: a course-only session
+    // goes to the nearest deadline, even if that one has no grade yet.
     prisma.task.findMany({
       where: {
         userId,

@@ -1,12 +1,12 @@
-// Feriados nacionais de Portugal (a app vive em hora de Lisboa). Puro, sem
-// tabela na base de dados: os fixos mais os tres que dependem da Pascoa.
-// O frontend tem a mesma regra em lib/ptHolidays.ts (para os mostrar na
-// grelha); os dois testes cobrem os mesmos anos.
+// Portuguese national holidays (the app lives in Lisbon time). Pure, without a
+// database table: the fixed ones plus the three that depend on Easter.
+// The frontend has the same rule in lib/ptHolidays.ts (to show them on the
+// grid); both tests cover the same years.
 
 export interface PtHoliday {
   /** YYYY-MM-DD */
   date: string;
-  /** Nome em ingles; o frontend traduz pela chave `key`. */
+  /** English name; the frontend translates by the `key` key. */
   key: string;
 }
 
@@ -26,7 +26,7 @@ const FIXED: ReadonlyArray<[month: number, day: number, key: string]> = [
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 
-/** Domingo de Pascoa (calendario gregoriano, algoritmo anonimo de Meeus). */
+/** Easter Sunday (Gregorian calendar, anonymous Meeus algorithm). */
 function easterSunday(year: number): Date {
   const a = year % 19;
   const b = Math.floor(year / 100);
@@ -61,7 +61,7 @@ export function ptHolidaysOfYear(year: number): PtHoliday[] {
   ].sort((x, y) => x.date.localeCompare(y.date));
 }
 
-/** Datas (YYYY-MM-DD) de feriado entre duas chaves, inclusive. */
+/** Holiday dates (YYYY-MM-DD) between two keys, inclusive. */
 export function ptHolidayKeysBetween(
   fromKey: string,
   toKey: string,

@@ -34,9 +34,9 @@ const INITIAL_FILTERS: FeedbackAdminFilters = {
   language: ALL_FILTER,
 };
 
-// Dados e acoes da pagina de feedback (admin). Filtros, pesquisa e paginas sao
-// do servidor. As acoes devolvem true quando correram bem, para o item fechar o
-// formulario; a seguir a pagina volta a ser pedida.
+// Data and actions of the feedback page (admin). Filters, search and pages
+// are server-side. Actions return true when they went well, so the item
+// closes the form; afterwards the page is requested again.
 export function useFeedbackAdmin() {
   const { notify } = useFeedback();
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -61,13 +61,13 @@ export function useFeedbackAdmin() {
   );
   const { data, isLoading, hasError, reload } = useFetch(fetcher);
 
-  // Mudar um filtro volta sempre a primeira pagina.
+  // Changing a filter always goes back to the first page.
   const updateFilters = useCallback((patch: Partial<FeedbackAdminFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
     setSkip(0);
   }, []);
 
-  // A ultima pagina ficou vazia (o unico item mudou de estado): recua.
+  // The last page became empty (its only item changed status): goes back.
   useEffect(() => {
     if (data && data.items.length === 0 && data.total > 0 && skip >= data.total) {
       setSkip(Math.max(0, skip - FEEDBACK_PAGE_SIZE));
@@ -142,7 +142,7 @@ export function useFeedbackAdmin() {
     page: data,
     filters,
     updateFilters,
-    // A pesquisa que ja foi ao servidor (para a mensagem de "sem resultados").
+    // The search that already went to the server (for the "no results" message).
     search,
     skip,
     pageSize: FEEDBACK_PAGE_SIZE,

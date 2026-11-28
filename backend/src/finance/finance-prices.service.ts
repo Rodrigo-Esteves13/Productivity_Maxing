@@ -15,17 +15,17 @@ import {
 } from './finance.constants';
 
 export interface PriceRefreshResult {
-  /** Simbolos com preco atualizado (pedido novo ou cache recente). */
+  /** Symbols with an updated price (new request or recent cache). */
   updated: string[];
-  /** Simbolos em que o fornecedor falhou (fica o ultimo preco guardado). */
+  /** Symbols where the provider failed (the last stored price remains). */
   failed: string[];
 }
 
 /**
- * Precos das posicoes. O cron corre de hora a hora nesta instancia; o
- * refresh manual reaproveita a cache: cada simbolo vai ao fornecedor no
- * maximo uma vez por QUOTE_MIN_REFRESH_MS (sucesso ou falha). Nada aqui
- * lanca erro para fora: uma falha mantem o ultimo preco guardado.
+ * Holding prices. The cron runs hourly on this instance; the manual
+ * refresh reuses the cache: each symbol goes to the provider at most once
+ * per QUOTE_MIN_REFRESH_MS (success or failure). Nothing here throws
+ * outward: a failure keeps the last stored price.
  */
 @Injectable()
 export class FinancePricesService {
@@ -41,8 +41,8 @@ export class FinancePricesService {
   @Cron(CronExpression.EVERY_HOUR)
   async refreshAll(): Promise<PriceRefreshResult> {
     try {
-      // Job de sistema: precos sao publicos, por isso este e o unico sitio
-      // que le e escreve posicoes de todos os users (so campos de preco).
+      // System job: prices are public, so this is the only place
+      // that reads and writes holdings of all users (price fields only).
       const rows = await this.prisma.financeHolding.findMany({
         distinct: ['symbol'],
         select: { symbol: true },
@@ -62,7 +62,7 @@ export class FinancePricesService {
     }
   }
 
-  /** Refresh manual: so os simbolos e as linhas desta pessoa. */
+  /** Manual refresh: only the symbols and rows of this person. */
   async refreshForUser(userId: string): Promise<PriceRefreshResult> {
     const rows = await this.prisma.financeHolding.findMany({
       where: { userId },
@@ -76,7 +76,7 @@ export class FinancePricesService {
     );
   }
 
-  /** Quote em cache recente ou pedido novo (usado ao criar uma posicao). */
+  /** Recently cached quote or new request (used when creating a holding). */
   async quoteFor(symbol: string, force = false): Promise<Quote | null> {
     if (!isValidQuoteSymbol(symbol)) return null;
     const now = Date.now();
@@ -89,7 +89,7 @@ export class FinancePricesService {
       if (quote) this.cache.set(symbol, quote);
       return quote ?? cached ?? null;
     } catch (err) {
-      // O contrato diz que nunca rejeita; protege na mesma.
+      // The contract says it never rejects; protects anyway.
       this.logger.warn(
         `Quote ${symbol} threw: ${err instanceof Error ? err.message : 'unknown error'}`,
       );

@@ -46,7 +46,7 @@ const USER_ADMIN_SELECT = {
   statusReason: true,
   statusUpdatedAt: true,
   statusUpdatedBy: { select: { id: true, name: true, email: true } },
-  // O admin procura contas pelo codigo de amigo (ex.: denuncia de spam).
+  // The admin looks up accounts by friend code (e.g. spam report).
   friendCode: true,
 } as const;
 
@@ -56,19 +56,19 @@ type AdminUserRow = Prisma.UserGetPayload<{ select: typeof USER_ADMIN_SELECT }>;
 export class UsersService {
   constructor(
     private prisma: PrismaService,
-    // Reutilizado só para o apagar de contas (deleteAccount já trata do
-    // Supabase Auth + Storage + cascade) - evita duplicar essa lógica aqui.
+    // Reused only for account deletion (deleteAccount already handles
+    // Supabase Auth + Storage + cascade), avoids duplicating that logic here.
     private authService: AuthService,
-    // Cache de ban/suspend partilhada com o JwtStrategy - ver o
-    // comentário em AccountStatusService sobre porque vive num módulo à
-    // parte (evita um ciclo AuthModule <-> UsersModule).
+    // Ban/suspend cache shared with JwtStrategy, see the
+    // comment in AccountStatusService about why it lives in a separate
+    // module (avoids an AuthModule <-> UsersModule cycle).
     private accountStatus: AccountStatusService,
-    // Papel e versao das sessoes em cache: mudar o papel tem de valer logo.
+    // Cached role and session version: a role change must apply right away.
     private sessionState: SessionStateService,
   ) {}
 
-  // Ordem por nome (sem nome no fim, por email). O cursor do Prisma falha em
-  // colunas com null, por isso ordenam-se so os ids e corta-se a pagina aqui.
+  // Order by name (no name goes last, by email). The Prisma cursor fails on
+  // columns with null, so only the ids are sorted and the page is sliced here.
   private async findUsersByName(
     where: Prisma.UserWhereInput,
     direction: Prisma.SortOrder,
@@ -96,9 +96,9 @@ export class UsersService {
   }
 
   /**
-   * Lista de admin com pesquisa no servidor (q) e paginacao opcional.
-   * Sem cursor/paginated/limit devolve o array de sempre (teto em
-   * listOrPage); com cursor ou paginated=true devolve { items, nextCursor }.
+   * Admin list with server-side search (q) and optional pagination.
+   * Without cursor/paginated/limit it returns the usual array (capped in
+   * listOrPage); with cursor or paginated=true it returns { items, nextCursor }.
    */
   findAll(
     query: ListUsersQueryDto = {},
@@ -125,7 +125,7 @@ export class UsersService {
           : this.prisma.user.findMany({
               where,
               select: USER_ADMIN_SELECT,
-              // id no fim: desempate estavel exigido pelo cursor.
+              // id at the end: stable tiebreaker required by the cursor.
               orderBy: [{ createdAt: query.order ?? 'desc' }, { id: 'asc' }],
               ...args,
             }),
@@ -142,9 +142,9 @@ export class UsersService {
   }
 
   findOne(id: string) {
-    // Nunca devolver supabaseAuthId (id interno da credencial no Supabase
-    // Auth) nem qualquer outro campo sensível ao cliente, mesmo ao próprio
-    // dono - não há necessidade de o frontend o conhecer.
+    // Never return supabaseAuthId (internal id of the credential in Supabase
+    // Auth) or any other sensitive field to the client, even to the owner:
+    // the frontend has no need to know it.
     return this.prisma.user.findUnique({
       where: { id },
       select: USER_ADMIN_SELECT,
@@ -152,9 +152,9 @@ export class UsersService {
   }
 
   getProviders(id: string) {
-    // accessToken/refreshToken NUNCA saem da BD para uma resposta HTTP,
-    // nem para o próprio dono da conta - só expomos o suficiente para a UI
-    // mostrar "ligado a X desde Y".
+    // accessToken/refreshToken NEVER leave the DB in an HTTP response,
+    // not even to the account owner: we only expose enough for the UI
+    // to show "connected to X since Y".
     return this.prisma.identity.findMany({
       where: { userId: id },
       select: { provider: true, createdAt: true },
@@ -169,13 +169,13 @@ export class UsersService {
   }
 
   /**
-   * PATCH /users/:id (ADMIN only, ver users.controller para o guard e a
-   * proteção contra auto-lockout). De propósito só aceita name/role - ver
-   * o comentário no UpdateUserDto sobre o email ficar de fora.
+   * PATCH /users/:id (ADMIN only, see users.controller for the guard and the
+   * self-lockout protection). On purpose it only accepts name/role, see
+   * the comment in UpdateUserDto about email being left out.
    */
   async update(adminId: string, id: string, dto: UpdateUserDto) {
-    // Um admin nao se despromove a si proprio: podia deixar a plataforma
-    // sem nenhum admin ativo.
+    // An admin does not demote themselves: it could leave the platform
+    // without any active admin.
     if (adminId === id && dto.role !== undefined && dto.role !== Role.ADMIN) {
       throw new ForbiddenException(SELF_ROLE_CHANGE_MESSAGE);
     }
@@ -187,17 +187,17 @@ export class UsersService {
       },
       select: USER_ADMIN_SELECT,
     });
-    // Despromover (ou promover) tem efeito no pedido seguinte do
-    // utilizador, em vez de esperar que o token dele expire.
+    // Demoting (or promoting) takes effect on the user's next
+    // request, instead of waiting for their token to expire.
     if (dto.role !== undefined) this.sessionState.invalidate(id);
     return updated;
   }
 
   /**
-   * Suspensão temporária (sempre com data de fim) - ADMIN only, guard de
-   * auto-ação fica no controller (mesmo padrão de update/remove).
-   * `upsert`-like: reaplicar suspendUser a uma conta já suspensa só
-   * atualiza a data/motivo, não empilha suspensões.
+   * Temporary suspension (always with an end date), ADMIN only, the
+   * self-action guard is in the controller (same pattern as update/remove).
+   * `upsert`-like: reapplying suspendUser to an already suspended account only
+   * updates the date/reason, it does not stack suspensions.
    */
   async suspendUser(adminId: string, userId: string, dto: SuspendUserDto) {
     if (adminId === userId) {
@@ -225,7 +225,7 @@ export class UsersService {
     return updated;
   }
 
-  /** Banimento permanente - mesmas regras de acesso que suspendUser. */
+  /** Permanent ban, same access rules as suspendUser. */
   async banUser(adminId: string, userId: string, dto: BanUserDto) {
     if (adminId === userId) {
       throw new ForbiddenException(SELF_BAN_MESSAGE);
@@ -245,10 +245,10 @@ export class UsersService {
     return updated;
   }
 
-  /** Levanta um ban ou termina uma suspensão antes do tempo. */
-  // Os campos que "reativar" muda. Fonte unica: reactivateUser() e a
-  // aprovacao de appeals (AppealsService, dentro de uma transacao) usam a
-  // mesma definicao, por isso nunca divergem.
+  /** Lifts a ban or ends a suspension early. */
+  // The fields that "reactivate" changes. Single source: reactivateUser() and
+  // appeal approval (AppealsService, inside a transaction) use the
+  // same definition, so they never diverge.
   buildReactivationData(adminId: string): Prisma.UserUpdateInput {
     return {
       status: UserStatus.ACTIVE,
@@ -273,31 +273,31 @@ export class UsersService {
   }
 
   /**
-   * DELETE /users/:id (ADMIN only). Reaproveita o AuthService.deleteAccount
-   * já usado por DELETE /auth/me, mesma lógica de limpeza (Supabase Auth,
-   * avatar no Storage, cascade de Task/Identity/ApiKey), só que a apagar a
-   * conta de outra pessoa em vez da própria.
+   * DELETE /users/:id (ADMIN only). Reuses AuthService.deleteAccount,
+   * already used by DELETE /auth/me, same cleanup logic (Supabase Auth,
+   * avatar in Storage, cascade of Task/Identity/ApiKey), only deleting
+   * another person's account instead of one's own.
    */
   async remove(adminId: string, id: string): Promise<void> {
-    // Para apagar a propria conta existe DELETE /auth/me, que limpa a sessao.
+    // To delete one's own account there is DELETE /auth/me, which clears the session.
     if (adminId === id) throw new ForbiddenException(SELF_DELETE_MESSAGE);
     await this.authService.deleteAccount(id);
   }
 
   /**
-   * Export "portabilidade dos dados" (GDPR / Privacy Policy): tudo o que a
-   * plataforma guarda sobre este utilizador, num único JSON. Usado tanto
-   * pelo próprio (self, a partir do Profile) como por um ADMIN a pedido do
-   * utilizador, nunca inclui tokens OAuth em claro nem o hash da API Key,
-   * só metadados suficientes para a pessoa perceber o que existe.
+   * "Data portability" export (GDPR / Privacy Policy): everything the
+   * platform stores about this user, in a single JSON. Used both
+   * by the user (self, from the Profile) and by an ADMIN at the user's
+   * request, never includes plaintext OAuth tokens or the API Key hash,
+   * only enough metadata for the person to understand what exists.
    *
-   * Antes desta versão, faltava tudo o que a pessoa escreveu no Notebook
-   * (notas, desenhos, tabelas, links úteis, nomes de ficheiros anexados)
-   * e o resto dos dados académicos (Areas, Programs, StudySessions) - o
-   * export "de portabilidade" não era, de facto, tudo o que existia sobre
-   * o utilizador. Ficheiros em si (fotos/anexos) continuam fora do JSON de
-   * propósito (não fazia sentido embutir binários em base64 aqui); só os
-   * nomes/metadados dos ficheiros entram, para a pessoa saber o que existe.
+   * Before this version, everything the person wrote in the Notebook was
+   * missing (notes, drawings, tables, useful links, names of attached files)
+   * as well as the rest of the academic data (Areas, Programs, StudySessions):
+   * the "portability" export was not, in fact, everything that existed about
+   * the user. The files themselves (photos/attachments) are still left out of
+   * the JSON on purpose (embedding base64 binaries here made no sense); only the
+   * file names/metadata are included, so the person knows what exists.
    */
   async exportUserData(id: string) {
     const user = await this.prisma.user.findUniqueOrThrow({
@@ -309,8 +309,8 @@ export class UsersService {
         avatarUrl: true,
         role: true,
         createdAt: true,
-        // Definicoes guardadas no perfil (E-09). Nunca segredos (2FA,
-        // tokens de feed/sessao, supabaseAuthId).
+        // Settings stored in the profile (E-09). Never secrets (2FA,
+        // feed/session tokens, supabaseAuthId).
         status: true,
         suspendedUntil: true,
         statusReason: true,
@@ -337,9 +337,9 @@ export class UsersService {
       },
     });
 
-    // E-09: o resto do que esta pessoa criou ou configurou. Segredos de
-    // fora (tokens de partilha, chaves de push, codigos de pack so os que
-    // ela propria ve na app).
+    // E-09: the rest of what this person created or configured. Secrets
+    // left out (share tokens, push keys, pack codes only those the person
+    // already sees in the app).
     const [
       workShifts,
       commitments,
@@ -434,10 +434,12 @@ export class UsersService {
       classGroupSharedSubjects,
       classGroupSharedPacks,
     ] = await Promise.all([
-      // subtasks e anexos (so metadados, sem o caminho no bucket) vão
-      // dentro de cada task no export.
+      // subtasks and attachments (metadata only, without the bucket path) go
+      // inside each task in the export.
+      // deletedAt: undefined opts out of the soft delete filter: rows waiting
+      // for the purge are still the user's data.
       this.prisma.task.findMany({
-        where: { userId: id },
+        where: { userId: id, deletedAt: undefined },
         include: {
           subtasks: true,
           attachments: {
@@ -471,7 +473,7 @@ export class UsersService {
       }),
       this.prisma.studySession.findMany({ where: { userId: id } }),
       this.prisma.notebookEntry.findMany({
-        where: { userId: id },
+        where: { userId: id, deletedAt: undefined },
         include: {
           photos: { select: { id: true, position: true, createdAt: true } },
           attachments: {
@@ -485,13 +487,13 @@ export class UsersService {
           },
         },
       }),
-      // Bem-estar (dados de saude): tambem e do utilizador, entra no export.
+      // Wellbeing (health data): also belongs to the user, included in the export.
       this.prisma.moodLog.findMany({ where: { userId: id } }),
       this.prisma.medication.findMany({
         where: { userId: id },
         include: { doses: true },
       }),
-      // Tomas "se necessario" e registos de alcool.
+      // "As needed" intakes and alcohol records.
       this.prisma.medicationIntake.findMany({ where: { userId: id } }),
       this.prisma.bloodDonation.findMany({ where: { userId: id } }),
       this.prisma.personalNote.findMany({ where: { userId: id } }),
@@ -499,7 +501,7 @@ export class UsersService {
       this.prisma.financeSettings.findUnique({ where: { userId: id } }),
       this.prisma.financeEntry.findMany({ where: { userId: id } }),
       this.prisma.financeGoal.findMany({ where: { userId: id } }),
-      // Convites diretos pendentes que recebeu (classGroup e quem convidou).
+      // Pending direct invites received (classGroup and who invited).
       this.prisma.classGroupInvite.findMany({
         where: { userId: id },
         select: {
@@ -508,8 +510,8 @@ export class UsersService {
           invitedBy: { select: { name: true } },
         },
       }),
-      // Pads e classGroups: o que esta pessoa escreveu ou enviou. Pads so os que
-      // gravou por ultimo (um pad nao tem dono; o texto e de quem o escreve).
+      // Pads and classGroups: what this person wrote or sent. Only the pads they
+      // saved last (a pad has no owner; the text belongs to whoever writes it).
       this.prisma.pad.findMany({
         where: { updatedById: id },
         select: { slug: true, content: true, updatedAt: true },
@@ -564,9 +566,9 @@ export class UsersService {
       }),
     ]);
 
-    // N45: nomes de docentes que a pessoa anotou (privados, so dela) e N46:
-    // as regras de aprovacao que gravou (por programa ou por cadeira). N48:
-    // as avaliacoes pessoais de docente e cadeira.
+    // N45: teacher names the person noted down (private, theirs only) and N46:
+    // the passing rules they saved (per program or per course). N48:
+    // the personal teacher and course ratings.
     const [areaTeacherNotes, areaRatings, approvalRuleSets] = await Promise.all(
       [
         this.prisma.areaTeacherNote.findMany({
@@ -609,12 +611,12 @@ export class UsersService {
       ],
     );
 
-    // Area é um catálogo global (ver AreasService.findAll), não tem
-    // userId - não dá para filtrar diretamente. O relevante para o
-    // export de dados do utilizador são só as Areas que ele realmente
-    // usa (via Task/StudySession/NotebookEntry/nota de docente/regras),
-    // nunca o catálogo inteiro (que inclui cadeiras de outros
-    // utilizadores).
+    // Area is a global catalog (see AreasService.findAll), it has no
+    // userId, so it cannot be filtered directly. What matters for the
+    // user data export is only the Areas they actually
+    // use (via Task/StudySession/NotebookEntry/teacher note/rules),
+    // never the whole catalog (which includes other users'
+    // courses).
     const usedAreaIds = new Set<string>([
       ...tasks.map((t) => t.areaId),
       ...studySessions
@@ -627,8 +629,8 @@ export class UsersService {
         .map((r) => r.areaId)
         .filter((areaId): areaId is string => areaId !== null),
     ]);
-    // + as Areas privadas que a pessoa criou (Area.ownerId), mesmo sem
-    // tasks/sessoes/entradas.
+    // + the private Areas the person created (Area.ownerId), even without
+    // tasks/sessions/entries.
     for (const area of ownedAreas) usedAreaIds.add(area.id);
     const areas = await this.prisma.area.findMany({
       where: { id: { in: Array.from(usedAreaIds) } },

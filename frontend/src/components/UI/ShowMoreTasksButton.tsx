@@ -5,7 +5,7 @@ interface ShowMoreTasksButtonProps {
   onClick: () => void;
 }
 
-// Rodape das listas reveladas por blocos (ver useRevealedTasks).
+// Footer of the lists revealed in blocks (see useRevealedTasks).
 export default function ShowMoreTasksButton({ remaining, onClick }: ShowMoreTasksButtonProps) {
   const { t } = useI18n();
   if (remaining <= 0) return null;

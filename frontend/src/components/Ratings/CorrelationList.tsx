@@ -8,8 +8,8 @@ import {
 } from '../../lib/ratings';
 import { useI18n } from '../../i18n/useI18n';
 
-// Cada correlacao numa frase simples, com r e n; "dados insuficientes"
-// quando n < minSample.
+// Each correlation in a simple sentence, with r and n; "insufficient data"
+// when n < minSample.
 export default function CorrelationList({ stats }: { stats: RatingStats }) {
   const { t, lang } = useI18n();
   return (

@@ -23,11 +23,11 @@ interface EventFormProps {
   onCancel: () => void;
 }
 
-// Evento unico sem categoria (ir ao medico, uma entrevista...): so precisa
-// de um titulo, um dia e as horas. Guarda-se como um turno pontual sem
-// local, e sai da lista sozinho depois do dia. A morada (opcional) calcula a
-// viagem casa-evento e deixa o itinerario do dia ir direto de/para as aulas
-// ou o trabalho quando nao ha tempo de passar por casa.
+// Single event with no category (going to the doctor, an interview...): only needs
+// a title, a day and the times. Stored as a one-off shift with no
+// place, and leaves the list on its own after the day. The address (optional) computes the
+// home-event trip and lets the day itinerary go directly from/to classes
+// or work when there is no time to go home.
 export default function EventForm({ isSaving, onSubmit, onCancel }: EventFormProps) {
   const { t } = useI18n();
   const [title, setTitle] = useState('');

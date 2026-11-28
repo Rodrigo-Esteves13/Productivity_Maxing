@@ -12,7 +12,8 @@ const colorClasses: Record<StatusDotColor, string> = {
   neutral: 'bg-neutral-500',
 };
 
-// Um ponto com "halo" a pulsar - usado para indicadores de estado tipo "tudo a funcionar"
+// A dot with a pulsing "halo", used for status indicators such as
+// "everything is working"
 export default function StatusDot({ color = 'cyan', pulse = true }: StatusDotProps) {
   return (
     <span className="relative inline-flex h-2 w-2">

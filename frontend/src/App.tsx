@@ -15,9 +15,9 @@ import { LucideProvider } from 'lucide-react';
 import OnTimePrompt from './components/Tasks/OnTimePrompt';
 import BadgeUnlockWatcher from './components/Accessibility/BadgeUnlockWatcher';
 
-// Tamanho por defeito dos icones (ver components/UI/Icons.tsx).
+// Default icon size (see components/UI/Icons.tsx).
 const ICON_SIZE_PX = 16;
-// Um pouco mais fino que o 2 do lucide: equilibra com texto de peso normal.
+// Slightly thinner than lucide's 2: balances with normal weight text.
 const ICON_STROKE_WIDTH = 1.75;
 
 function App() {
@@ -37,8 +37,8 @@ function App() {
                 every page) and the Focus page's own widget share this
                 exact state instead of polling independently. */}
             <StudySessionProvider>
-              {/* Dono do audio do som de fundo (precisa da sessao ativa para
-                  parar quando ela acaba): fica montado ao mudar de pagina. */}
+              {/* Owner of the background sound audio (needs the active session to
+                  stop when it ends): stays mounted across page changes. */}
               <AmbientSoundProvider>
                 <AcademicProvider>
                   <AccessibilityEffects />

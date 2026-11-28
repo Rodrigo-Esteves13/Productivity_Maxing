@@ -1,13 +1,13 @@
-// Ruido de fundo gerado no browser (Web Audio), sem ficheiros nem servicos
-// externos: abafa o barulho a volta e da um sinal de "estou a estudar".
-// Brown e o mais grave (chuva/rio ao longe), pink e equilibrado, white e o
-// mais agudo (ventoinha).
+// Background noise generated in the browser (Web Audio), with no files or external
+// services: muffles surrounding noise and gives an "I am studying" signal.
+// Brown is the deepest (distant rain/river), pink is balanced, white is the
+// sharpest (fan).
 export type AmbientKind = 'brown' | 'pink' | 'white';
 export const AMBIENT_KINDS: readonly AmbientKind[] = ['brown', 'pink', 'white'];
 
-// Segundos de ruido gerados uma vez e repetidos em loop.
+// Seconds of noise generated once and repeated in a loop.
 const BUFFER_SECONDS = 4;
-// Rampa de volume ao ligar/desligar, para nao dar um estalo.
+// Volume ramp when turning on/off, to avoid a click.
 const FADE_SECONDS = 0.4;
 
 type Filler = (out: Float32Array) => void;
@@ -16,7 +16,7 @@ const fillWhite: Filler = (out) => {
   for (let i = 0; i < out.length; i++) out[i] = Math.random() * 2 - 1;
 };
 
-// Paul Kellet, versao economica: soma de ruido branco filtrado.
+// Paul Kellet, economy version: sum of filtered white noise.
 const fillPink: Filler = (out) => {
   let b0 = 0;
   let b1 = 0;
@@ -43,10 +43,10 @@ const fillBrown: Filler = (out) => {
 const FILLERS: Record<AmbientKind, Filler> = { white: fillWhite, pink: fillPink, brown: fillBrown };
 
 export interface AmbientEngine {
-  /** Comeca (ou troca para outro tipo de ruido). Tem de vir de um clique (autoplay); pode lancar. */
+  /** Starts (or switches to another noise type). Must come from a click (autoplay); may throw. */
   play: (kind: AmbientKind, volume: number) => void;
   setVolume: (volume: number) => void;
-  /** Desliga e fecha o AudioContext. Pode voltar a chamar play() depois. */
+  /** Turns off and closes the AudioContext. play() may be called again afterwards. */
   stop: () => void;
 }
 
@@ -55,9 +55,9 @@ interface Voice {
   gain: GainNode;
 }
 
-// Um unico AudioContext por sessao de som: so e criado no primeiro play()
-// (dentro do clique) e fechado no stop(). Trocar de tipo faz crossfade na
-// mesma context em vez de abrir outra.
+// A single AudioContext per sound session: only created on the first play()
+// (inside the click) and closed on stop(). Switching type crossfades in the
+// same context instead of opening another.
 export function createAmbientEngine(): AmbientEngine {
   let context: AudioContext | null = null;
   let master: GainNode | null = null;
@@ -73,8 +73,8 @@ export function createAmbientEngine(): AmbientEngine {
     return buffer;
   };
 
-  // Ancora a rampa no valor atual: depois de um setTargetAtTime a rampa
-  // partia do ultimo evento agendado e dava um estalo.
+  // Anchors the ramp at the current value: after a setTargetAtTime the ramp
+  // started from the last scheduled event and produced a click.
   const fadeOut = (ctx: AudioContext, target: Voice) => {
     const now = ctx.currentTime;
     target.gain.gain.cancelScheduledValues(now);

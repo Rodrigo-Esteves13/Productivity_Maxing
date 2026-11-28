@@ -14,10 +14,10 @@ import {
   type ItineraryStop,
 } from './itinerary.builder';
 
-// Nome usado nas viagens para as aulas ("Travel to campus").
+// Name used in trips for classes ("Travel to campus").
 const CAMPUS_LABEL = 'campus';
-// placeKey das aulas quando nao ha morada do campus: todas as aulas sao no
-// mesmo sitio, mesmo sem a morada exata.
+// placeKey of classes when there is no campus address: all classes are in the
+// same place, even without the exact address.
 const CAMPUS_PLACE_WITHOUT_ADDRESS = 'place:campus';
 const DEFAULT_SHIFT_LABEL = 'work';
 const DEFAULT_EVENT_LABEL = 'event';
@@ -31,15 +31,15 @@ export interface ItineraryClassInput {
 
 interface RoutedStop {
   stop: ItineraryStop;
-  // Morada normalizada (so quando se conhece) e meio para la chegar.
+  // Normalized address (only when known) and the means to get there.
   address: string | null;
   mode: CommuteMode;
 }
 
 /**
- * Viagens de cada dia a partir das aulas, turnos e eventos: carrega moradas e
- * tempos de deslocacao, pede os tempos entre sitios (com cache) e aplica a
- * regra do itinerario (itinerary.builder.ts). Devolve as viagens por dia.
+ * Trips for each day from classes, shifts and events: loads addresses and
+ * commute times, requests the times between places (cached) and applies the
+ * itinerary rule (itinerary.builder.ts). Returns the trips per day.
  */
 @Injectable()
 export class ItineraryService {
@@ -92,8 +92,8 @@ export class ItineraryService {
           key: `shift:${s.shiftId}`,
           start: s.startMinutes,
           end: s.endMinutes,
-          // Sem morada, os turnos do mesmo local continuam a ser "o mesmo
-          // sitio"; um evento sem morada nunca e igual a outro.
+          // Without an address, shifts at the same workplace are still "the same
+          // place"; an event without an address is never equal to another.
           placeKey:
             address ?? (s.commitmentId ? `commitment:${s.commitmentId}` : null),
           label:
@@ -105,8 +105,8 @@ export class ItineraryService {
       });
     }
 
-    // Pares de moradas seguidas no mesmo dia: os unicos tempos diretos
-    // que o itinerario pode precisar.
+    // Pairs of consecutive addresses on the same day: the only direct times
+    // the itinerary may need.
     const pairs: TravelPair[] = [];
     for (const list of byDate.values()) {
       list.sort((a, b) => a.stop.start - b.stop.start);

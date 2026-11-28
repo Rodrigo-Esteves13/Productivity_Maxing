@@ -6,13 +6,13 @@ import { getApiMessage } from '../../lib/httpError';
 import { useI18n } from '../../i18n/useI18n';
 
 interface TwoFactorCodeFormProps {
-  // Token curto devolvido pelo login (ou pelo redirect OAuth, no fragmento).
+  // Short token returned by the login (or by the OAuth redirect, in the fragment).
   token: string;
   onSuccess: (csrfToken: string) => void;
 }
 
-// Segundo passo do login: codigo da app autenticadora, ou um codigo de
-// recuperacao (xxxxx-xxxxx).
+// Second login step: code from the authenticator app, or a recovery
+// code (xxxxx-xxxxx).
 export default function TwoFactorCodeForm({ token, onSuccess }: TwoFactorCodeFormProps) {
   const { t } = useI18n();
   const [code, setCode] = useState('');

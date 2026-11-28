@@ -6,8 +6,8 @@ import type { PushService } from '../push/push.service';
 import type { SocialService } from '../social/social.service';
 import type { NotebookService } from './notebook.service';
 
-// `file-type` e so ESM e o Jest (CommonJS) nao a consegue carregar. Estes
-// testes nunca chegam a validar ficheiros, por isso basta um stub.
+// `file-type` is ESM only and Jest (CommonJS) cannot load it. These
+// tests never get to validate files, so a stub is enough.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
 type Mock = jest.Mock;
@@ -141,7 +141,7 @@ describe('NotebookViewGrantService', () => {
     );
   });
 
-  it('quem pediu nao consegue apagar uma recusa', async () => {
+  it('the requester cannot delete a refusal', async () => {
     const { service, prisma } = setup();
     (prisma.notebookViewGrant.deleteMany as Mock).mockResolvedValue({
       count: 0,

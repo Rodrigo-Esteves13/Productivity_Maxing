@@ -14,7 +14,7 @@ const DAYS_TODAY = 0;
 const DAYS_TOMORROW = 1;
 const SINGULAR_COUNT = 1;
 
-// Resumo em linguagem natural do estado atual, so com dados ja carregados.
+// Natural language summary of the current state, only with data already loaded.
 export default function StatusSummaryCard() {
   const { academicTasks: tasks, academicAreas: areas } = useDashboardCardData();
   const { t } = useI18n();

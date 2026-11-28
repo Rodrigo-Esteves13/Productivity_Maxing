@@ -23,8 +23,8 @@ import { DownloadIcon } from '../UI/Icons';
 
 const PAD_EXPORT_MIME = 'text/plain;charset=utf-8';
 
-// Um pad aberto: textarea que grava sozinha, como o dontpad. Sem conta da
-// para ler e escrever (com menos espaco); com conta da para trancar.
+// An open pad: textarea that saves itself, like dontpad. Without an account you can
+// read and write (with less space); with an account you can lock it.
 export default function PadEditor({ slug, onRetry }: { slug: string; onRetry?: () => void }) {
   const { t, lang } = useI18n();
   const pad = usePad(slug);
@@ -37,7 +37,7 @@ export default function PadEditor({ slug, onRetry }: { slug: string; onRetry?: (
   const [pasteTrimmed, setPasteTrimmed] = useState(false);
   const isLoaded = pad.doc !== null;
 
-  // Guarda o nome na lista dos ultimos pads abertos (so depois de abrir).
+  // Keeps the name in the list of recently opened pads (only after opening).
   useEffect(() => {
     if (isLoaded) rememberPad(slug);
   }, [isLoaded, slug]);
@@ -50,8 +50,8 @@ export default function PadEditor({ slug, onRetry }: { slug: string; onRetry?: (
   const maxLength = meta?.maxLength ?? PAD_MAX_CONTENT_LENGTH;
   const isReadOnly = Boolean(meta?.locked && !meta.lockedByMe);
 
-  // O browser corta em silencio o que passa do maxLength: avisa quando a
-  // colagem nao cabe toda.
+  // The browser silently cuts what exceeds maxLength: warns when the
+  // paste does not fully fit.
   const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     const target = e.currentTarget;
     const pasted = e.clipboardData.getData('text').length;
@@ -80,7 +80,7 @@ export default function PadEditor({ slug, onRetry }: { slug: string; onRetry?: (
             <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {t('ux4notes.pad.download')}
           </Button>
-          {/* Trancar e so de admin; quem trancou antes disso ainda destranca. */}
+          {/* Locking is admin only; whoever locked before that can still unlock. */}
           {isAuthenticated && meta && (isAdmin || (meta.locked && meta.lockedByMe)) && (
             <Button
               variant="secondary"

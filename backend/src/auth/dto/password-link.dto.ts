@@ -1,8 +1,8 @@
 import { IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './auth-limits';
 
-// POST /auth/password-link - o token vem do link enviado por email (ver
-// PasswordLinkService) e a password e escolhida nessa pagina.
+// POST /auth/password-link - the token comes from the link sent by email (see
+// PasswordLinkService) and the password is chosen on that page.
 export class CompletePasswordLinkDto {
   @IsString()
   @IsNotEmpty()
@@ -17,10 +17,10 @@ export class CompletePasswordLinkDto {
   password: string;
 }
 
-// POST /auth/reset-password - fim do "esqueci-me da password". O accessToken
-// e o da sessao de recovery que o Supabase abre no browser ao seguir o link
-// do email; o backend valida-o junto do Supabase antes de mudar a password
-// e de terminar as outras sessoes (E-02).
+// POST /auth/reset-password - end of "forgot my password". The accessToken is that
+// of the recovery session Supabase opens in the browser when following the email
+// link; the backend validates it with Supabase before changing the password and
+// ending the other sessions (E-02).
 export class CompletePasswordResetDto {
   @IsString()
   @IsNotEmpty()

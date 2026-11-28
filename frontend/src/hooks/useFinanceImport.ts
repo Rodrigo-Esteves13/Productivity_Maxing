@@ -11,19 +11,19 @@ import {
 import { chunkImportRows, countDuplicates, parseFinanceCsv, type FinanceImportParse } from '../utils/financeCsv';
 import { newRequestId } from '../lib/idempotency';
 
-// Ficheiro maior do que isto nem e lido (5000 linhas do export ficam longe).
+// A file larger than this is not even read (5000 export rows are far below it).
 export const FINANCE_IMPORT_MAX_FILE_MB = 2;
 const BYTES_PER_MB = 1024 * 1024;
-// Abaixo do teto de 100kb do body JSON no backend (Express), com folga.
+// Below the 100kb ceiling of the JSON body in the backend (Express), with margin.
 const IMPORT_MAX_BODY_BYTES = 90_000;
 
 export type FinanceImportStage = 'idle' | 'reading' | 'preview' | 'importing' | 'done' | 'error';
 
 export interface FinanceImportPreview extends FinanceImportParse {
   duplicates: number;
-  /** Linhas novas (validas e nao duplicadas). */
+  /** New rows (valid and not duplicated). */
   fresh: number;
-  /** Quantas entradas ainda cabem no teto por pessoa. */
+  /** How many entries still fit under the per-person ceiling. */
   room: number;
 }
 
@@ -32,7 +32,7 @@ export interface FinanceImportProgress {
   total: number;
 }
 
-// Chave i18n (financeImport.error.<chave>).
+// i18n key (financeImport.error.<key>).
 export type FinanceImportErrorKey = 'tooLarge' | 'read' | 'load' | 'import' | 'rateLimited';
 
 export function useFinanceImport() {
@@ -55,7 +55,7 @@ export function useFinanceImport() {
     setProgress({ sent: 0, total: 0 });
   }, []);
 
-  // Le o ficheiro e compara com o que ja existe (GET /finance/export).
+  // Reads the file and compares with what already exists (GET /finance/export).
   const pickFile = useCallback(
     async (file: File) => {
       reset();
@@ -80,9 +80,9 @@ export function useFinanceImport() {
     [reset, fail],
   );
 
-  // Manda todas as linhas validas (o backend volta a saltar os duplicados e
-  // corta no teto), em lotes sequenciais, cada um com a sua chave.
-  // Devolve o total (tambem parcial, se um lote falhar).
+  // Sends all valid rows (the backend again skips duplicates and cuts at the
+  // ceiling), in sequential batches, each with its own key.
+  // Returns the total (also partial, if a batch fails).
   const confirm = useCallback(async (): Promise<FinanceImportResult | null> => {
     if (!preview) return null;
     const chunks = chunkImportRows(preview.rows, FINANCE_IMPORT_MAX_ROWS, IMPORT_MAX_BODY_BYTES);

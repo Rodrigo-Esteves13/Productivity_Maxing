@@ -1,4 +1,4 @@
-// Baralhar e corrigir respostas por tipo de pergunta.
+// Shuffle and grade answers per question type.
 
 import type { QuizKind, QuizQuestion, QuizResponse } from './quizFormat';
 import { foldText } from './textSearch';
@@ -19,7 +19,7 @@ export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export const sameList = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 const sorted = (list: readonly number[]) => [...list].sort((x, y) => x - y);
 
-// Compara respostas escritas sem acentos, maiusculas, aspas nem ponto final.
+// Compares typed answers ignoring accents, case, quotes and final period.
 export function normalizeTyped(text: string): string {
   return foldText(text).replace(/["'“”‘’`]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!?;:,]+$/, '').trim();
 }

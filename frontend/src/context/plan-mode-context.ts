@@ -3,14 +3,14 @@ import type { GradeComponent } from '../types/models';
 
 export interface PlanModeContextValue {
   isPlanMode: boolean;
-  // Preenche os componentes que faltam (modo plano); identidade fora dele.
+  // Fills in the missing components (plan mode); identity outside it.
   planComponents: (components: GradeComponent[]) => GradeComponent[];
 }
 
 const identity = (components: GradeComponent[]) => components;
 
-// Fora do Dashboard o modo plano nunca esta ligado: os hooks que o leem
-// (usePeriodGradeComponents, medias do servidor) devolvem os dados reais.
+// Outside the Dashboard plan mode is never on: the hooks that read it
+// (usePeriodGradeComponents, server averages) return the real data.
 export const PlanModeContext = createContext<PlanModeContextValue>({
   isPlanMode: false,
   planComponents: identity,

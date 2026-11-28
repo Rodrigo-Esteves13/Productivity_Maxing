@@ -22,7 +22,7 @@ describe('computeStreak', () => {
   });
 
   it('weekends: Sat and Sun gap does not break nor count', () => {
-    // Sex 30/10 feito, Sab 31 e Dom 1 sem nada, Seg 2/11 feito.
+    // Fri 30/10 done, Sat 31 and Sun 1 with nothing, Mon 2/11 done.
     const done = keys([10, 29], [10, 30], [11, 2]);
     const r = computeStreak(done, 'weekends', at(11, 2));
     expect(r.streak).toBe(3);
@@ -84,9 +84,9 @@ describe('streakAtRisk', () => {
   });
 
   it('weeklyFreeze: safe while freeze unused, at risk after it is spent', () => {
-    // Seg e Ter feitos, hoje Qua por fazer: ainda ha congelamento.
+    // Mon and Tue done, today Wed still to do: the freeze is still available.
     expect(streakAtRisk(keys([10, 26], [10, 27]), 'weeklyFreeze', at(10, 28))).toBe(false);
-    // Seg feito, Ter perdido (gasta o congelamento), hoje Qua por fazer.
+    // Mon done, Tue missed (uses the freeze), today Wed still to do.
     expect(streakAtRisk(keys([10, 26]), 'weeklyFreeze', at(10, 28))).toBe(true);
   });
 });

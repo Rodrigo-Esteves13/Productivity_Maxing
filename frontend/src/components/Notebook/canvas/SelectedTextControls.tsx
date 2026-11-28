@@ -15,7 +15,7 @@ interface SelectedTextControlsProps {
   texts: UseCanvasTextsResult;
 }
 
-// Controlos do texto selecionado: editar, tamanho, cor e apagar.
+// Selected text controls: edit, size, color and delete.
 export default function SelectedTextControls({ item, texts }: SelectedTextControlsProps) {
   const { t } = useI18n();
   return (

@@ -1,5 +1,5 @@
-// Tipos e validacao das regras de aprovacao (espelha
-// backend/src/approval-rules/approval-rules.types.ts). Funcoes puras.
+// Types and validation of approval rules (mirrors
+// backend/src/approval-rules/approval-rules.types.ts). Pure functions.
 
 export type ApprovalRounding = 'NONE' | 'UP_TO_INTEGER_AT_HALF';
 
@@ -12,15 +12,15 @@ export const CUSTOM_RULE_KIND_LABEL_KEY: Record<CustomRuleKind, string> = {
   GROUP_AVG_MIN: 'approvalRules.custom.kind.GROUP_AVG_MIN',
 };
 
-// Iguais ao backend (custom-rules.constants.ts).
-/** Chave do preset neutro (igual ao backend); ponto de partida do modo em massa. */
+// Same as the backend (custom-rules.constants.ts).
+/** Key of the neutral preset (same as the backend); starting point of bulk mode. */
 export const GENERIC_PRESET_KEY = 'generic';
 
 export const CUSTOM_RULES_MAX = 10;
 export const CUSTOM_RULE_LABEL_MAX = 60;
 export const CUSTOM_RULE_MAX_BELOW_LIMIT = 20;
 
-/** Regra extra, somada as duas regras fixas. maxBelow so existe em MAX_BELOW. */
+/** Extra rule, added to the two fixed rules. maxBelow only exists in MAX_BELOW. */
 export interface CustomRule {
   kind: CustomRuleKind;
   threshold: number;
@@ -52,7 +52,7 @@ export const ROUNDING_LABEL_KEY: Record<ApprovalRounding, string> = {
 };
 
 export interface CustomRuleDraft {
-  // Chave estavel so para o React (nao vai para o servidor).
+  // Stable key only for React (does not go to the server).
   key: string;
   kind: CustomRuleKind;
   threshold: string;
@@ -77,7 +77,7 @@ export const emptyCustomRuleDraft = (): CustomRuleDraft => ({
   labelContains: '',
 });
 
-/** Todos os campos numericos como texto, para o utilizador poder escrever livremente. */
+/** All numeric fields as text, so the user can type freely. */
 export interface ApprovalRulesDraft {
   presetKey: string | null;
   scaleMin: string;
@@ -126,7 +126,7 @@ export function rulesToDraft(rules: ApprovalRules): ApprovalRulesDraft {
   };
 }
 
-/** Aceita virgula decimal. Vazio ou invalido devolve null. */
+/** Accepts a decimal comma. Empty or invalid returns null. */
 export function parseNumber(text: string): number | null {
   const trimmed = text.trim().replace(',', '.');
   if (trimmed === '') return null;
@@ -134,8 +134,8 @@ export function parseNumber(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-// Iguais ao backend (upsert-approval-rules.dto.ts): notas com no maximo 2
-// casas e escala entre 0 e 1000.
+// Same as the backend (upsert-approval-rules.dto.ts): grades with at most 2
+// decimal places and scale between 0 and 1000.
 const MAX_DECIMAL_PLACES = 2;
 const SCALE_LIMIT = 1000;
 
@@ -147,9 +147,9 @@ function hasTooManyDecimals(value: number): boolean {
 export interface ApprovalRulesValidation {
   errors: ApprovalRulesErrors;
   isValid: boolean;
-  /** Um item por regra extra (mesma ordem do rascunho). */
+  /** One item per extra rule (same order as the draft). */
   customErrors: CustomRuleErrors[];
-  /** Presente apenas quando isValid. */
+  /** Present only when isValid. */
   rules: ApprovalRules | null;
 }
 
@@ -259,7 +259,7 @@ export function validateApprovalRulesDraft(draft: ApprovalRulesDraft): ApprovalR
     customErrors,
     isValid: true,
     rules: {
-      // Com regras extra o resultado ja nao e um preset puro.
+      // With extra rules the result is no longer a pure preset.
       presetKey: draft.customRules.length > 0 ? null : draft.presetKey,
       scaleMin,
       scaleMax,

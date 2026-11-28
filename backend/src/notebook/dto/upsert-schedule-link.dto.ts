@@ -6,9 +6,9 @@ export class UpsertScheduleLinkDto {
   @IsUUID()
   areaId: string;
 
-  // Texto exato tal como aparece em ClassOccurrence.subject (vindo do
-  // .ics) - normalmente a sigla curta da faculdade (ex: "PC"), não o nome
-  // completo da cadeira. Ver ImportScheduleRowDto.subject.
+  // Exact text as it appears in ClassOccurrence.subject (coming from the
+  // .ics), normally the short faculty acronym (e.g. "PC"), not the full
+  // course name. See ImportScheduleRowDto.subject.
   @ApiProperty({ example: 'PC' })
   @IsString()
   @IsNotEmpty()

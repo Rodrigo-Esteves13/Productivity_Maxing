@@ -7,12 +7,12 @@ export interface PersonalNoteInput {
   title?: string;
   body?: string;
   pinned?: boolean;
-  // ISO com hora; null limpa o lembrete.
+  // ISO with time; null clears the reminder.
   remindAt?: string | null;
   done?: boolean;
 }
 
-// Uma nota so, da lista (nao ha rota GET /notes/:id).
+// A single note, from the list (there is no GET /notes/:id route).
 const getPersonalNote = async (id: string): Promise<PersonalNote | undefined> =>
   (await getPersonalNotes()).find((n) => n.id === id);
 
@@ -28,10 +28,10 @@ export const deletePersonalNote = async (id: string): Promise<void> => {
   await api.delete(`/notes/${encodeURIComponent(id)}`);
 };
 
-// Nota onde caem os pensamentos do foco: o id fica em memoria depois da
-// primeira vez (nao volta a listar as notas todas) e as gravacoes correm uma
-// de cada vez, mesmo vindas de varias instancias do botao, para nao se
-// perderem nem criarem duas notas.
+// Note where focus thoughts land: the id stays in memory after the
+// first time (does not list all notes again) and the saves run one
+// at a time, even when coming from several instances of the button, so they
+// are not lost and do not create two notes.
 let focusNoteId: string | null = null;
 let focusQueue: Promise<unknown> = Promise.resolve();
 onSessionReset(() => {
@@ -55,14 +55,14 @@ async function appendOnce(title: string, thought: string, stamp: string): Promis
   return dropped;
 }
 
-// Acrescenta um pensamento a nota do foco (cria-a se ainda nao existe).
-// Devolve quantas linhas antigas foram descartadas para caber.
+// Appends a thought to the focus note (creates it if it does not exist yet).
+// Returns how many old lines were discarded to fit.
 export const appendFocusThought = (title: string, thought: string, stamp: string): Promise<number> => {
   const run = focusQueue.then(async () => {
     try {
       return await appendOnce(title, thought, stamp);
     } catch (error) {
-      // O id guardado pode ja nao existir (nota apagada): tenta uma vez do zero.
+      // The stored id may no longer exist (note deleted): tries once from scratch.
       if (!focusNoteId) throw error;
       focusNoteId = null;
       return appendOnce(title, thought, stamp);

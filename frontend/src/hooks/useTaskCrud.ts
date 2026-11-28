@@ -12,7 +12,7 @@ import { useFeedback } from '../context/useFeedback';
 import { translateNow } from '../i18n/translate';
 import { askIfFinishedOnTime } from '../lib/onTimeQuestion';
 
-// /tasks?new=1 (atalho do icone da app) abre o formulario de criar task.
+// /tasks?new=1 (app icon shortcut) opens the create task form.
 const NEW_TASK_PARAM = 'new';
 
 interface TaskCrudOptions {
@@ -24,7 +24,7 @@ interface TaskCrudOptions {
   closeDetailModal: () => void;
 }
 
-// Criar, editar, apagar e duplicar tasks na pagina Tasks.
+// Create, edit, delete and duplicate tasks on the Tasks page.
 export function useTaskCrud({
   setTasks,
   taskTypes,
@@ -42,10 +42,10 @@ export function useTaskCrud({
   const closeCreateModal = useCallback(() => setIsCreateModalOpen(false), []);
 
   const handleCreateTask = useCallback(async (taskData: TaskFormSubmission | TaskWriteInput): Promise<Task> => {
-    // syncToCalendar é só de UI - o backend (whitelist: true,
-    // forbidNonWhitelisted: true) rejeitaria a criação se este campo fosse
-    // enviado no payload de Task.
-    // subtasks tambem e so de UI: vai a seguir por /subtasks/bulk.
+    // syncToCalendar is UI only. The backend (whitelist: true,
+    // forbidNonWhitelisted: true) would reject the creation if this field were
+    // sent in the Task payload.
+    // subtasks is also UI only: it goes afterwards through /subtasks/bulk.
     const { syncToCalendar, subtasks: subtaskTitles, ...taskPayload } = taskData as TaskWriteInput & {
       syncToCalendar?: boolean;
       subtasks?: string[];
@@ -71,9 +71,9 @@ export function useTaskCrud({
     return finalTask;
   }, [applyCalendarSync, notify, setTasks]);
 
-  // Atalho do icone da app (shortcuts do manifest em vite.config.ts):
-  // /tasks?new=1 abre logo o formulario de criar. Espera pelos tipos (o
-  // formulario escolhe o tipo a partir deles) e limpa o param como o ?open=.
+  // App icon shortcut (manifest shortcuts in vite.config.ts):
+  // /tasks?new=1 opens the create form right away. It waits for the types (the
+  // form picks the type from them) and clears the param like ?open=.
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     if (searchParams.get(NEW_TASK_PARAM) !== '1' || taskTypes.length === 0) return;
@@ -84,9 +84,9 @@ export function useTaskCrud({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskTypes, searchParams]);
 
-  // Concluir uma task pode criar outras no backend (proxima ocorrencia de
-  // uma recorrente, revisoes espacadas): vem em `spawnedTasks`. Tira-as da
-  // task, junta-as a lista e avisa. Devolve a task limpa.
+  // Completing a task can create others in the backend (next occurrence of a
+  // recurring one, spaced reviews): they come in `spawnedTasks`. Takes them off
+  // the task, adds them to the list and notifies. Returns the clean task.
   const absorbSpawnedTasks = useCallback(
     (updated: Task): Task => {
       const { spawnedTasks, ...task } = updated;
@@ -113,7 +113,7 @@ export function useTaskCrud({
       const { syncToCalendar, subtasks: ignoredSubtasks, ...taskPayload } = taskData;
       void ignoredSubtasks;
       const updated = absorbSpawnedTasks(await updateTask(selectedTask.id, taskPayload));
-      // Concluida a partir do formulario de edicao: a mesma pergunta.
+      // Completed from the edit form: the same question.
       if (selectedTask.progressStatus !== 'COMPLETED' && updated.progressStatus === 'COMPLETED') {
         askIfFinishedOnTime([updated]);
       }
@@ -138,10 +138,10 @@ export function useTaskCrud({
     });
     if (!confirmDelete) return;
 
-    // Só pergunta se a task estiver mesmo sincronizada - não faz sentido
-    // incomodar com uma pergunta sobre um evento que nunca existiu. "OK"
-    // fica como resposta por omissão (basta Enter) porque quem tem a task
-    // sincronizada normalmente quer os dois lados a condizer.
+    // Only asks if the task really is synced. It makes no sense to
+    // bother the user with a question about an event that never existed. "OK"
+    // is the default answer (Enter is enough) because whoever has the task
+    // synced normally wants both sides to match.
     const shouldRemoveFromCalendar =
       !!selectedTask.googleCalendarEventId &&
       (await confirm({
@@ -156,8 +156,8 @@ export function useTaskCrud({
         try {
           await unsyncTaskFromCalendar(selectedTask.id);
         } catch {
-          // Falha ao remover do Calendar não deve impedir apagar a task -
-          // fica um evento órfão na Google, mas apagável à mão.
+          // Failing to remove from the Calendar must not block deleting the task.
+          // An orphan event stays in Google, but it can be deleted by hand.
         }
       }
       const deleted = selectedTask;
@@ -177,7 +177,7 @@ export function useTaskCrud({
     }
   }, [selectedTask, setTasks, closeDetailModal, confirm, notify, offerUndoDelete]);
 
-  // Função de Duplicar corrigida!
+  // Duplicate function fixed!
   const handleDuplicateTask = useCallback(async () => {
     if (!selectedTask) return;
 
@@ -189,7 +189,7 @@ export function useTaskCrud({
     if (!confirmDuplicate) return;
 
     try {
-      // Usamos .type e .academicType para respeitar o model Task do frontend
+      // Uses .type and .academicType to respect the frontend Task model
       const newTaskData = {
         title: translateNow('hook.copySuffix', { title: selectedTask.title }),
         areaId: selectedTask.areaId,
@@ -201,32 +201,32 @@ export function useTaskCrud({
         difficulty: selectedTask.difficulty,
         referenceLink: selectedTask.referenceLink,
         targetGrade: selectedTask.targetGrade,
-        // Copia completa: tudo o que descreve a task em si. O que e estado
-        // (progresso, nota real, evento do Calendar, tempo ja estudado)
-        // fica de fora de proposito, para a copia comecar limpa.
+        // Full copy: everything that describes the task itself. What is state
+        // (progress, real grade, Calendar event, time already studied)
+        // is left out on purpose, so the copy starts clean.
         periodId: selectedTask.periodId ?? undefined,
         priority: selectedTask.priority ?? undefined,
         notes: selectedTask.notes ?? undefined,
         tags: selectedTask.tags,
         estimatedMinutes: selectedTask.estimatedMinutes ?? undefined,
         calendarDurationMinutes: selectedTask.calendarDurationMinutes ?? undefined,
-        // Prontidao e duas fases tambem descrevem a task (o mesmo que um
-        // pacote copia).
+        // Readiness and two phases also describe the task (the same that a
+        // pack copies).
         effort: selectedTask.effort ?? null,
         dateCertainty: selectedTask.dateCertainty,
         isBlocked: selectedTask.isBlocked,
         availableFrom: selectedTask.availableFrom ?? null,
         submissionDate: selectedTask.submissionDate ?? null,
-        // Copia a checklist (todos os passos voltam a "por fazer").
+        // Copies the checklist (all steps go back to "to do").
         subtasks: (selectedTask.subtasks ?? []).map((s) => s.title),
       };
 
       await handleCreateTask(newTaskData);
       closeDetailModal();
     } catch {
-      // Falha ao duplicar é sempre um erro de rede/API neste fluxo (a
-      // criação em si já trata os seus próprios erros de validação) - não
-      // precisamos do objeto de erro para dar uma mensagem útil aqui.
+      // Failing to duplicate is always a network/API error in this flow (the
+      // creation itself already handles its own validation errors), so we
+      // do not need the error object to give a useful message here.
       notify(translateNow('hook.couldNotDuplicateTheTaskPlease'), 'error');
     }
   }, [selectedTask, handleCreateTask, closeDetailModal, confirm, notify]);

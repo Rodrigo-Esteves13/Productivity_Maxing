@@ -12,8 +12,8 @@ import NotebookAreaOverview from '../NotebookAreaOverview';
 import NotebookEntryEditor from '../NotebookEntryEditor';
 import type { NotebookPageState } from '../../../hooks/useNotebookPage';
 
-// Coluna da direita: o editor da nota aberta, o seu estado de carga ou o
-// resumo da cadeira.
+// Right column: the editor of the open note, its loading state or the
+// course summary.
 export default function NotebookEntryPane({ page }: { page: NotebookPageState }) {
   const { t } = useI18n();
   const {
@@ -71,8 +71,8 @@ export default function NotebookEntryPane({ page }: { page: NotebookPageState })
         onExport={() => exportEntry(selectedEntry)}
         moveTargets={areas.filter((a) => a.id !== selectedEntry.areaId)}
         onMove={(areaId) => handleMoveEntry(selectedEntry.id, areaId)}
-        // patchEntry parte sempre da versao mais recente em memoria: um
-        // upload lento nao repoe o texto antigo nem perde outra foto.
+        // patchEntry always starts from the latest version in memory: a
+        // slow upload does not restore old text or lose another photo.
         onUploadPhoto={async (file) => {
           const photo = await uploadNotebookPhoto(selectedEntry.id, file);
           patchEntry(selectedEntry.id, (latest) => ({ ...latest, photos: [...latest.photos, photo] }));
@@ -103,7 +103,7 @@ export default function NotebookEntryPane({ page }: { page: NotebookPageState })
   }
 
   if (isLoadingEntry) {
-    // So a entrada aberta vem com o conteudo (ver useNotebookEntries).
+    // Only the open entry comes with the content (see useNotebookEntries).
     return (
       <div role="status" aria-label={t('notebook.entry.loading')} className="rounded-xl border border-neutral-800 p-5">
         <LinesSkeleton lines={6} />

@@ -1,6 +1,6 @@
 import type { PrismaService } from '../prisma/prisma.service';
 
-/** Amizade ACEITE entre duas pessoas (qualquer direcao). Fonte unica da regra. */
+/** ACCEPTED friendship between two people (either direction). Single source of the rule. */
 export async function areFriends(
   prisma: Pick<PrismaService, 'friendship'>,
   a: string,

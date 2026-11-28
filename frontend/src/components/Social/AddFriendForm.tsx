@@ -7,7 +7,7 @@ type Mode = 'code' | 'email';
 export type EmailFriendOutcome = 'SENT' | 'LIMIT' | 'ERROR';
 
 interface Props {
-  /** Codigo de amigo ou link de amizade colado. */
+  /** Friend code or pasted friendship link. */
   onAdd: (codeOrLink: string) => Promise<AddFriendOutcome>;
   onAddByEmail: (email: string) => Promise<EmailFriendOutcome>;
 }
@@ -27,8 +27,8 @@ const EMAIL_MESSAGE_KEY: Record<EmailFriendOutcome, string> = {
   ERROR: 'social.add.error',
 };
 
-// Dois caminhos para o mesmo pedido: o codigo (ou o link de amizade colado)
-// e o email. O email responde sempre igual, exista a conta ou nao.
+// Two paths for the same request: the code (or the pasted friendship link)
+// and the email. Email always responds the same, whether the account exists or not.
 export default function AddFriendForm({ onAdd, onAddByEmail }: Props) {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>('code');

@@ -10,7 +10,7 @@ import Skeleton from '../UI/Skeleton';
 
 const MAX_SHOWN = 3;
 
-// Rotulo (chave i18n) de cada campo que o dono pode ter mudado.
+// Label (i18n key) of each field the owner may have changed.
 const FIELD_LABEL: Record<keyof PackSharedFields, string> = {
   title: 'ui.title',
   date: 'ui.date',
@@ -22,9 +22,9 @@ const FIELD_LABEL: Record<keyof PackSharedFields, string> = {
   submissionDate: 'twoPhase.handInDate',
 };
 
-// Atualizacoes de pacotes importados por aprovar. Reutiliza usePackUpdates
-// (o mesmo pedido do aviso em Tasks e de /task-packs). Sem pedidos, ou se o
-// pedido falha, o cartao nao aparece: so mostra um esqueleto a carregar.
+// Updates of imported packs pending approval. Reuses usePackUpdates
+// (the same request as the notice in Tasks and in /task-packs). With no requests, or if the
+// request fails, the card does not appear: it only shows a loading skeleton.
 export default function PackUpdatesCard() {
   const { t } = useI18n();
   const { updates, isLoading, hasError, busyId, accept, reject } = usePackUpdates();

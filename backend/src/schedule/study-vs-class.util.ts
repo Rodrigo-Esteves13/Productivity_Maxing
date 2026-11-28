@@ -24,21 +24,21 @@ export interface StudyVsClassRow {
   colorHex: string;
   classMinutes: number;
   studyMinutes: number;
-  // Minutos de estudo por cada minuto de aula; null sem aulas dadas.
+  // Study minutes per class minute; null with no classes held.
   ratio: number | null;
 }
 
 export interface StudyVsClassResult {
   rows: StudyVsClassRow[];
-  // Disciplinas do horario sem cadeira ligada (AreaScheduleLink): as aulas
-  // delas nao entram em nenhuma linha, o UI sugere liga-las.
+  // Timetable subjects with no linked course (AreaScheduleLink): their classes
+  // do not go into any row, the UI suggests linking them.
   unlinkedSubjects: string[];
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-// Junta as aulas (via ligacao disciplina -> cadeira) e as sessoes de estudo
-// terminadas por cadeira. Cadeiras sem aula nem estudo nao aparecem.
+// Combines classes (via the subject -> course link) and finished study
+// sessions per course. Courses with no class and no study do not appear.
 export function buildStudyVsClass(
   classes: ClassSlice[],
   sessions: StudySlice[],

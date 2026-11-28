@@ -17,8 +17,8 @@ const SIZE_CLASS: Record<ToggleChipSize, string> = {
   md: 'px-3',
 };
 
-// Botao-pilula com estado ligado/desligado (dias da semana, modos...).
-// aria-pressed diz a leitores de ecra qual esta ativo.
+// Pill button with on/off state (weekdays, modes...).
+// aria-pressed tells screen readers which one is active.
 export default function ToggleChip({
   pressed,
   onClick,

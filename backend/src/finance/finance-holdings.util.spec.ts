@@ -8,7 +8,7 @@ import { parseChartQuote } from './finance-quote.provider';
 
 describe('holdings math', () => {
   it('derives a fractional quantity from the invested amount', () => {
-    // 112,18 EUR de VWCE.DE com uma unidade a 168,40 EUR.
+    // 112.18 EUR of VWCE.DE with one unit at 168.40 EUR.
     expect(quantityFromInvested(11218, 16840)).toBe('0.666152');
   });
 

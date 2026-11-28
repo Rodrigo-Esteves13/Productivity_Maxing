@@ -1,6 +1,6 @@
-// Lógica PURA do feed .ics (sem Prisma, sem rede, sem relógio): recebe
-// eventos já calculados e devolve o texto iCalendar (RFC 5545). O
-// CalendarFeedService carrega os dados; isto só os formata.
+// PURE logic of the .ics feed (no Prisma, no network, no clock): receives
+// already computed events and returns the iCalendar text (RFC 5545).
+// CalendarFeedService loads the data; this only formats it.
 
 import {
   ISO_DATE_KEY_LENGTH,
@@ -10,25 +10,25 @@ import {
 } from '../../common/time.constants';
 
 export interface FeedEvent {
-  // Estável entre pedidos (nunca muda para o mesmo evento) - é o que deixa o
-  // cliente de calendário atualizar um evento em vez de o duplicar.
+  // Stable across requests (never changes for the same event): it is what lets
+  // the calendar client update an event instead of duplicating it.
   uid: string;
   title: string;
   description?: string | null;
   location?: string | null;
-  // Categoria mostrada em alguns clientes (aula, trabalho, estudo, task...).
+  // Category shown in some clients (class, work, study, task...).
   category?: string | null;
-  // Evento com hora: instantes UTC já resolvidos.
+  // Timed event: already resolved UTC instants.
   start?: Date;
   end?: Date;
-  // Evento de dia inteiro: "YYYY-MM-DD" (fim exclusivo = dia seguinte).
+  // All-day event: "YYYY-MM-DD" (exclusive end = next day).
   allDayDate?: string;
 }
 
 const CRLF = '\r\n';
 const PRODUCT_ID = '-//Productivity Maxing//Calendar Feed//EN';
 
-/** Escapa texto de propriedade (RFC 5545 3.3.11). */
+/** Escapes property text (RFC 5545 3.3.11). */
 export function escapeIcsText(value: string): string {
   return value
     .replace(/\\/g, '\\\\')
@@ -38,16 +38,16 @@ export function escapeIcsText(value: string): string {
 }
 
 /**
- * Dobra uma linha a 75 octetos (RFC 5545 3.1). Conta BYTES UTF-8, não
- * caracteres - um título com acentos passava dos 75 octetos sem dar por
- * isso e alguns clientes rejeitam o feed inteiro.
+ * Folds a line at 75 octets (RFC 5545 3.1). Counts UTF-8 BYTES, not
+ * characters: a title with accents went past 75 octets without noticing
+ * and some clients reject the whole feed.
  */
 export function foldIcsLine(line: string): string {
   const MAX_OCTETS = 75;
   const chunks: string[] = [];
   let current = '';
   let currentBytes = 0;
-  // Continuações começam com 1 espaço, que também conta para o limite.
+  // Continuations start with 1 space, which also counts toward the limit.
   let limit = MAX_OCTETS;
 
   for (const char of line) {
@@ -86,8 +86,8 @@ function nextDayKey(dateKey: string): string {
   return d.toISOString().slice(0, ISO_DATE_KEY_LENGTH);
 }
 
-// Diferença Lisboa - UTC (em minutos) num instante concreto. O processo
-// corre em UTC no Render, por isso nunca se usa getHours() local.
+// Lisbon - UTC difference (in minutes) at a specific instant. The process
+// runs in UTC on Render, so local getHours() is never used.
 function lisbonOffsetMinutes(at: Date): number {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: APP_TIME_ZONE,
@@ -109,16 +109,16 @@ function lisbonOffsetMinutes(at: Date): number {
     get('minute'),
     get('second'),
   );
-  // `at` sem milissegundos para a diferença ser um número redondo de minutos.
+  // `at` without milliseconds so the difference is a round number of minutes.
   const atSeconds = Math.floor(at.getTime() / MS_PER_SECOND) * MS_PER_SECOND;
   return Math.round((asUtc - atSeconds) / MS_PER_MINUTE);
 }
 
 /**
- * "Dia + minutos desde a meia-noite, em hora de Lisboa" -> instante UTC.
- * É o formato em que a app guarda aulas/turnos/blocos de estudo. Faz uma
- * segunda passagem porque o offset pode mudar entre o palpite e o
- * resultado (noite da mudança de hora).
+ * "Day + minutes since midnight, in Lisbon time" -> UTC instant.
+ * It is the format in which the app stores classes/shifts/study blocks. Does a
+ * second pass because the offset may change between the guess and the
+ * result (clock change night).
  */
 export function lisbonWallClockToUtc(
   dateKey: string,
@@ -147,7 +147,7 @@ function eventLines(event: FeedEvent, stamp: string): string[] {
     lines.push(
       `DTEND;VALUE=DATE:${formatIcsDate(nextDayKey(event.allDayDate))}`,
     );
-    // Dia inteiro "livre": não deve marcar o dia como ocupado.
+    // "Free" all day: it must not mark the day as busy.
     lines.push('TRANSP:TRANSPARENT');
   } else if (event.start && event.end) {
     lines.push(`DTSTART:${formatIcsUtc(event.start)}`);
@@ -166,7 +166,7 @@ function eventLines(event: FeedEvent, stamp: string): string[] {
   return lines;
 }
 
-/** Texto completo do .ics (linhas dobradas, terminadas em CRLF). */
+/** Full .ics text (folded lines, terminated with CRLF). */
 export function buildIcsFeed(
   events: FeedEvent[],
   options: { calendarName: string; now?: Date },
@@ -180,7 +180,7 @@ export function buildIcsFeed(
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeIcsText(options.calendarName)}`,
     `X-WR-TIMEZONE:${APP_TIME_ZONE}`,
-    // Dicas de refresh (Apple/Outlook respeitam; o Google decide sozinho).
+    // Refresh hints (Apple/Outlook respect them; Google decides on its own).
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
   ];

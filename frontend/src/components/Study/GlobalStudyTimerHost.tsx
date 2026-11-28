@@ -7,9 +7,9 @@ import AmbientMiniControl from './focus/AmbientMiniControl';
 
 const GlobalStudyTimer = lazyWithPreload(() => import('./GlobalStudyTimer'));
 
-// O timer global e os avisos (inatividade, fim de bloco, pausa, foco por
-// classificar) so existem com uma sessao, uma pausa ou uma sessao acabada
-// de parar. Sem nada disso, o JS deles nem e descarregado.
+// The global timer and the warnings (inactivity, end of block, break, focus to
+// rate) only exist with a session, a break or a session just
+// stopped. Without any of that, their JS is not even downloaded.
 export default function GlobalStudyTimerHost() {
   const { isAuthenticated } = useAuth();
   const { activeSession, restBreak, justStopped } = useActiveStudySession();
@@ -24,8 +24,8 @@ export default function GlobalStudyTimerHost() {
           <GlobalStudyTimer />
         </Suspense>
       )}
-      {/* Sem sessao ativa o pill do timer nao existe: o som de fundo que
-          continua a tocar ganha o seu proprio pill, para se poder parar. */}
+      {/* Without an active session the timer pill does not exist: background sound that
+          keeps playing gets its own pill, so it can be stopped. */}
       {!activeSession && isPlaying && (
         <div className="print-hide fixed bottom-6 left-6 z-40 flex items-center rounded-full border border-violet-500/60 bg-neutral-900/95 p-2 shadow-lg">
           <AmbientMiniControl />

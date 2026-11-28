@@ -65,13 +65,13 @@ describe('normalizeLabel', () => {
 });
 
 describe('evaluateCustomRules: MAX_BELOW', () => {
-  it('sem regras custom (undefined ou []) nao ha violacoes', () => {
+  it('without custom rules (undefined or []) there are no violations', () => {
     const comps = [c('Teste 1', 0, 0.5)];
     expect(evaluateCustomRules(comps, BASE_RULES)).toEqual([]);
     expect(evaluateCustomRules(comps, withRules())).toEqual([]);
   });
 
-  it('conta so os componentes cujo nome contem o filtro (sem acentos/maiusculas)', () => {
+  it('counts only components whose name contains the filter (ignoring accents/case)', () => {
     const rule = maxBelow(8, 0, 'TESTÉ');
     const comps = [
       c('Teste 1', 7, 0.3),
@@ -83,7 +83,7 @@ describe('evaluateCustomRules: MAX_BELOW', () => {
     ]);
   });
 
-  it('dentro da quota nao viola; acima viola', () => {
+  it('within the quota does not violate; above it violates', () => {
     const comps = [c('A', 7, 0.3), c('B', 7.5, 0.3)];
     expect(evaluateCustomRules(comps, withRules(maxBelow(8, 2)))).toEqual([]);
     expect(evaluateCustomRules(comps, withRules(maxBelow(8, 1)))).toHaveLength(
@@ -91,21 +91,21 @@ describe('evaluateCustomRules: MAX_BELOW', () => {
     );
   });
 
-  it('epsilon: 7.9999999999 conta como 8 (nao abaixo)', () => {
+  it('epsilon: 7.9999999999 counts as 8 (not below)', () => {
     const comps = [c('A', 8 - 1e-11, 0.5)];
     expect(evaluateCustomRules(comps, withRules(maxBelow(8, 0)))).toEqual([]);
   });
 
-  it('threshold fora da escala ignora-se', () => {
+  it('threshold outside the scale is ignored', () => {
     const comps = [c('A', 5, 0.5)];
     expect(evaluateCustomRules(comps, withRules(maxBelow(25, 0)))).toEqual([]);
   });
 });
 
 describe('evaluateCustomRules: GROUP_AVG_MIN', () => {
-  it('media ponderada pelo peso dos componentes do grupo', () => {
+  it('average weighted by the weight of the group components', () => {
     const rule = groupAvg(10, 'teste');
-    // (6*0.1 + 12*0.3) / 0.4 = 10.5 -> passa; media simples daria 9.
+    // (6*0.1 + 12*0.3) / 0.4 = 10.5 -> passes; a simple average would give 9.
     const comps = [
       c('Teste 1', 6, 0.1),
       c('Teste 2', 12, 0.3),
@@ -120,19 +120,19 @@ describe('evaluateCustomRules: GROUP_AVG_MIN', () => {
     expect(violation.average).toBeCloseTo(7.5, 9);
   });
 
-  it('sem nenhum componente no grupo nao avalia', () => {
+  it('without any component in the group it is not evaluated', () => {
     const comps = [c('Trabalho', 0, 0.5)];
     expect(
       evaluateCustomRules(comps, withRules(groupAvg(10, 'exame'))),
     ).toEqual([]);
   });
 
-  it('epsilon: media exatamente no limiar passa', () => {
+  it('epsilon: average exactly at the threshold passes', () => {
     const comps = [c('A', 10 - 1e-11, 0.5), c('B', 10, 0.5)];
     expect(evaluateCustomRules(comps, withRules(groupAvg(10)))).toEqual([]);
   });
 
-  it('uma violacao por regra violada', () => {
+  it('one violation per violated rule', () => {
     const comps = [c('Teste', 5, 0.5)];
     const rules = withRules(maxBelow(8, 0), groupAvg(10), maxBelow(4, 0));
     expect(evaluateCustomRules(comps, rules)).toHaveLength(2);
@@ -140,7 +140,7 @@ describe('evaluateCustomRules: GROUP_AVG_MIN', () => {
 });
 
 describe('describeCustomRule', () => {
-  it('texto curto com o filtro original', () => {
+  it('short text with the original filter', () => {
     expect(describeCustomRule(maxBelow(8, 1, 'Teste'))).toBe(
       'max 1 < 8 "Teste"',
     );
@@ -149,13 +149,13 @@ describe('describeCustomRule', () => {
 });
 
 describe('sanitizeCustomRules', () => {
-  it('lixo que nao e array da []', () => {
+  it('garbage that is not an array yields []', () => {
     for (const value of [null, undefined, 'x', 3, {}, { kind: 'MAX_BELOW' }]) {
       expect(sanitizeCustomRules(value)).toEqual([]);
     }
   });
 
-  it('descarta itens malformados e normaliza os validos', () => {
+  it('drops malformed items and normalizes the valid ones', () => {
     const result = sanitizeCustomRules([
       null,
       'x',
@@ -192,7 +192,7 @@ describe('sanitizeCustomRules', () => {
     ]);
   });
 
-  it('corta o filtro ao maximo e limita o numero de regras', () => {
+  it('truncates the filter to the maximum and limits the number of rules', () => {
     const long = 'a'.repeat(CUSTOM_RULE_LABEL_MAX + 10);
     const many = Array.from({ length: CUSTOM_RULES_MAX + 5 }, () => ({
       kind: 'GROUP_AVG_MIN',
@@ -215,7 +215,7 @@ describe('modelPassPct: regras custom', () => {
     round: (value: number) => Math.floor(value + 0.5 + 1e-9),
   };
 
-  it('violacao nas notas tiradas zera a continua', () => {
+  it('a violation in obtained grades zeroes continuous assessment', () => {
     const graded = [{ grade: 15, share: 0.5, label: 'Teste 1' }];
     const free = modelPassPct({ ...baseInput, rules: BASE_RULES, graded });
     const blocked = modelPassPct({
@@ -227,7 +227,7 @@ describe('modelPassPct: regras custom', () => {
     expect(blocked).toBe(0);
   });
 
-  it('sem label e filtro por nome: o componente nao encaixa', () => {
+  it('without label and filtering by name: the component does not match', () => {
     const graded = [{ grade: 15, share: 0.5 }];
     const free = modelPassPct({ ...baseInput, rules: BASE_RULES, graded });
     const filtered = modelPassPct({

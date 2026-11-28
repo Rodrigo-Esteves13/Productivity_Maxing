@@ -2,9 +2,9 @@ export type LanguageCode = 'en' | 'pt' | 'es' | 'zh' | 'ja' | 'ko' | 'fr' | 'de'
 
 export interface LanguageOption {
   code: LanguageCode;
-  // Nome na propria lingua (e assim que o utilizador a reconhece).
+  // Name in the language itself (that is how the user recognizes it).
   label: string;
-  // Direcao do texto: pronto para idiomas RTL (ex: 'ar') - ver applyLanguage.
+  // Text direction: ready for RTL languages (e.g. 'ar'), see applyLanguage.
   dir: 'ltr' | 'rtl';
 }
 

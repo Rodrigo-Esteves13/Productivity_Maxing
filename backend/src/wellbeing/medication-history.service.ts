@@ -45,10 +45,10 @@ interface HistoryMedication {
 }
 
 /**
- * Quantas tomas estavam marcadas nesse dia: so diarios, a partir do dia em
- * que o medicamento foi criado e, se ja nao esta ativo, ate ao dia em que
- * foi desativado. Os horarios contam como os atuais (nao ha historico de
- * mudancas de horario).
+ * How many intakes were scheduled on that day: daily ones only, from the day
+ * the medication was created and, if no longer active, up to the day it was
+ * deactivated. Times count as the current ones (there is no history of
+ * schedule changes).
  */
 export function scheduledSlotsOn(
   m: HistoryMedication,
@@ -60,8 +60,8 @@ export function scheduledSlotsOn(
   return m.times.length;
 }
 
-// Resumo de adesao (tomas marcadas vs tomadas) e das tomas "se necessario"
-// num intervalo. So conta, nunca avalia se algo esta certo.
+// Adherence summary (scheduled vs taken intakes) and "as needed" intakes
+// over a range. It only counts, never judges whether something is right.
 @Injectable()
 export class MedicationHistoryService {
   constructor(private readonly prisma: PrismaService) {}
@@ -79,7 +79,7 @@ export class MedicationHistoryService {
         `The range must be between 1 and ${MAX_MEDICATION_HISTORY_DAYS} days.`,
       );
     }
-    // Dias futuros ainda nao contam como falhados.
+    // Future days do not count as missed yet.
     const { today } = getLisbonNow();
     const to = requestedTo > today ? today : requestedTo;
     const dayKeys: string[] = [];
@@ -108,7 +108,7 @@ export class MedicationHistoryService {
         },
         select: { medicationId: true, date: true },
       }),
-      // Intervalo todo no futuro: fica so o dia `from`, ainda sem tomas.
+      // Whole range in the future: only day `from` remains, with no intakes yet.
       this.prisma.medicationIntake.groupBy({
         by: ['medicationId'],
         where: {
@@ -122,15 +122,15 @@ export class MedicationHistoryService {
       }),
     ]);
 
-    // Tomas marcadas por medicamento e dia.
+    // Scheduled intakes by medication and day.
     const marked = new Map<string, number>();
     for (const dose of doses) {
       const key = `${dose.medicationId}|${toDateKey(dose.date)}`;
       marked.set(key, (marked.get(key) ?? 0) + 1);
     }
-    // Nunca mais tomadas do que planeadas nesse dia: depois de mudar o
-    // horario, uma toma marcada no horario antigo contava a mais e escondia
-    // um dia falhado.
+    // Never more taken than planned on that day: after changing the
+    // schedule, an intake marked at the old time was counted extra and hid
+    // a missed day.
     const takenOn = (m: HistoryMedication, date: string) =>
       Math.min(marked.get(`${m.id}|${date}`) ?? 0, scheduledSlotsOn(m, date));
     const asNeededByMedication = new Map(

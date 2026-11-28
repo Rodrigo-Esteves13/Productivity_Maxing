@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export const NOTEBOOK_SEARCH_MAX_LENGTH = 200;
 
-// forbidNonWhitelisted no ValidationPipe global: @Query() tem de declarar q.
+// forbidNonWhitelisted in the global ValidationPipe: @Query() has to declare q.
 export class SearchNotebookQueryDto {
   @ApiProperty({ example: 'derivadas', maxLength: NOTEBOOK_SEARCH_MAX_LENGTH })
   @Transform(({ value }: { value: unknown }) =>

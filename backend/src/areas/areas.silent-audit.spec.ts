@@ -16,7 +16,10 @@ describe('silent-audit b: AreasService.remove', () => {
       notebookEntry: { count: jest.fn().mockResolvedValue(12) },
       gradeComponent: { count: jest.fn().mockResolvedValue(3) },
     };
-    const service = new AreasService(prisma as unknown as PrismaService);
+    const service = new AreasService(
+      prisma as unknown as PrismaService,
+      {} as never,
+    );
     const user = { id: 'u1', role: 'USER' } as AuthenticatedUser;
 
     await expect(service.remove(user, 'a1')).rejects.toThrow();

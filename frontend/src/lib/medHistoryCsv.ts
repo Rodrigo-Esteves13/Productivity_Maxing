@@ -7,8 +7,8 @@ export interface MedHistoryCsvLabels {
   taken: string;
 }
 
-// CSV do historico diario de adesao: uma linha por dia (tomas planeadas e
-// tomadas). So conta, nao avalia. Campos escapados pela funcao partilhada.
+// CSV of the daily adherence history: one line per day (planned and taken
+// doses). It only counts, it does not evaluate. Fields escaped by the shared function.
 export function medHistoryToCsv(history: MedicationHistory, labels: MedHistoryCsvLabels): string {
   const lines = [[labels.date, labels.scheduled, labels.taken].map(escapeCsvField).join(',')];
   for (const day of history.days) {
@@ -17,7 +17,7 @@ export function medHistoryToCsv(history: MedicationHistory, labels: MedHistoryCs
   return lines.join('\n') + '\n';
 }
 
-// Percentagem de um dia para o rotulo da barra; null quando nao ha tomas planeadas.
+// Percentage of a day for the bar label; null when there are no planned doses.
 const PERCENT = 100;
 export function dayPercent(taken: number, scheduled: number): number | null {
   return scheduled === 0 ? null : Math.min(PERCENT, Math.round((taken / scheduled) * PERCENT));

@@ -10,12 +10,12 @@ describe('friend links', () => {
     expect(parseFriendInput(url)).toEqual({ friendCode: 'k3J9xQ2mVb', expires: 1793400000000, token: 'abc_DEF-123' });
   });
 
-  it('aceita so o codigo, e um link sem assinatura fica so com o codigo', () => {
+  it('accepts just the code, and an unsigned link keeps only the code', () => {
     expect(parseFriendInput('  k3J9xQ2mVb ')).toEqual({ friendCode: 'k3J9xQ2mVb' });
     expect(parseFriendInput('https://pmaxing.pt/social/add/k3J9xQ2mVb')).toEqual({ friendCode: 'k3J9xQ2mVb' });
   });
 
-  it('recusa outro texto', () => {
+  it('rejects other text', () => {
     expect(parseFriendInput('https://example.com/other/page')).toBeNull();
     expect(parseFriendInput('not a code!')).toBeNull();
   });

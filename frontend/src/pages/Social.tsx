@@ -25,9 +25,9 @@ import ToggleRow from '../components/UI/ToggleRow';
 const TABS: SocialTab[] = ['requests', 'friends', 'shared', 'mine'];
 const isSocialTab = (value: string | null): value is SocialTab => TABS.includes(value as SocialTab);
 
-// Social = pessoas + tudo o que partilham. Quatro separadores (com ?tab= no
-// URL, para os avisos push e os outros ecras abrirem o certo): Pedidos (o
-// que espera por ti), Amigos, Partilhado comigo e As minhas partilhas.
+// Social = people + everything they share. Four tabs (with ?tab= in the
+// URL, so push notifications and other screens open the right one): Requests (what
+// is waiting for you), Friends, Shared with me and My shares.
 export default function Social() {
   const { t } = useI18n();
   useDocumentTitle(t('nav.social'));
@@ -55,8 +55,8 @@ export default function Social() {
   const notesRequests = notes.incoming.grants.filter((g) => g.status === 'PENDING').length;
   const requestsCount = invitations.length + (data?.incoming.length ?? 0) + notesRequests;
 
-  // Sem ?tab: abre nos Pedidos se algo espera por ti, senao nos Amigos. So
-  // decide depois de carregar, para nao saltar de separador a meio.
+  // Without ?tab: opens on Requests if something is waiting for you, otherwise on Friends. Only
+  // decides after loading, so as not to jump tabs midway.
   const tabParam = searchParams.get('tab');
   const isReady = !isLoading && !shared.isLoading;
   const tab: SocialTab | null = isSocialTab(tabParam)
@@ -115,8 +115,8 @@ export default function Social() {
 
       {tab === 'requests' && (
         <div role="tabpanel" className="space-y-6">
-          {/* Convites para notas primeiro, mesmo que o resto do Social ainda
-              esteja a carregar ou falhe. */}
+          {/* Note invites first, even if the rest of Social is still
+              loading or fails. */}
           {invitations.length > 0 && (
             <section aria-label={t('sharedWithMe.invite.title')} className="space-y-3">
               <h2 className="text-sm font-semibold text-white">{t('sharedWithMe.invite.title')}</h2>
@@ -240,10 +240,10 @@ export default function Social() {
   );
 }
 
-// O backend devolve no maximo MAX_ITEMS (100) por lista
+// The backend returns at most MAX_ITEMS (100) per list
 // (notebook-social-hub.service.ts, notebook-shared-with-me.service.ts).
-// Chegando ao limite diz-se que ha mais, em vez de as mais antigas
-// desaparecerem sem aviso.
+// On reaching the limit it says there are more, instead of the oldest ones
+// disappearing without notice.
 const SOCIAL_LIST_LIMIT = 100;
 
 function ListLimitNote() {

@@ -7,7 +7,7 @@ import type { AccountGuardService } from './account-guard.service';
 import type { EmailVerificationService } from './email-verification.service';
 import type { PasswordLinkService } from './password-link.service';
 
-// Login com so a parte antes do @ (ex: numero de aluno).
+// Login with only the part before the @ (e.g. student number).
 function setup(emails: string[]) {
   const prisma = {
     user: {

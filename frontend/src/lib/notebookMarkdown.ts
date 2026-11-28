@@ -1,7 +1,7 @@
-// Exporta entradas do Notebook para Markdown (Obsidian, Notion, qualquer
-// editor). Texto, tabelas, links e o texto escrito no quadro vao inteiros;
-// fotos, ficheiros e desenhos nao (os links do Storage expiram numa hora),
-// por isso ficam so assinalados.
+// Exports Notebook entries to Markdown (Obsidian, Notion, any
+// editor). Text, tables, links and the text typed on the board go whole;
+// photos, files and drawings do not (Storage links expire in an hour),
+// so they are only marked.
 import type { NotebookEntry, NotebookEntryType, NotebookTable } from '../types/models';
 import { foldText } from './textSearch';
 
@@ -17,19 +17,19 @@ function heading(level: number, text: string): string {
   return `${'#'.repeat(Math.min(level, 6))} ${text}`;
 }
 
-// Uma celula nao pode ter "|" nem quebras de linha sem partir a tabela.
+// A cell cannot have "|" or line breaks without breaking the table.
 function cell(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
 }
 
-// Texto de um link: "\" tem de ser escapado junto com "[" e "]", senao um
-// "\" no fim do titulo comia o "]" e partia o link.
+// Text of a link: "\" must be escaped along with "[" and "]", otherwise a
+// "\" at the end of the title ate the "]" and broke the link.
 function linkLabel(value: string): string {
   return value.replace(/[\\[\]]/g, '\\$&').replace(/\r?\n/g, ' ');
 }
 
-// Destino entre < >: o CommonMark nao aceita "<", ">" nem quebras de linha
-// ai dentro; "\" tambem e escapado para nao virar escape de outra coisa.
+// Destination between < >: CommonMark does not accept "<", ">" or line breaks
+// inside; "\" is also escaped so it does not become an escape of something else.
 function linkDestination(url: string): string {
   return url.trim().replace(/[\\<>]/g, '\\$&').replace(/\r?\n/g, '');
 }
@@ -98,8 +98,8 @@ export function entryToMarkdown(entry: NotebookEntry, areaName: string, t: Trans
   return `${parts.join('\n\n')}\n`;
 }
 
-// A cadeira inteira num so ficheiro, pela ordem das aulas (mais antiga
-// primeiro), como um caderno se le.
+// The whole course in a single file, in class order (oldest first), the way
+// a notebook is read.
 export function courseToMarkdown(areaName: string, entries: NotebookEntry[], t: Translate): string {
   const ordered = [...entries].sort((a, b) => a.date.localeCompare(b.date));
   const body = ordered.map((entry) => entryToMarkdown(entry, areaName, t, 2).trimEnd()).join('\n\n---\n\n');

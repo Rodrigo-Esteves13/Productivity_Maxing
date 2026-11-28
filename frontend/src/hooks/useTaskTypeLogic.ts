@@ -24,16 +24,16 @@ export interface UseTaskTypeLogicResult {
 }
 
 /**
- * Deriva o estado de type/area do TaskForm:
- * - O tipo "académico" é identificado pela key estável, não pela label
- *   (a label pode ser editada pelo admin, a key não).
- * - Se a Area escolhida tiver um Type associado (ex: "CDR" -> Académico),
- *   o Type deixa de ser uma escolha manual, fica preenchido e trancado.
- *   Areas sem Type associado (ex: um hobby) continuam a pedir o Type à mão.
- * - filteredAreas: quando já há um Type escolhido, a lista de Areas
- *   mostrada só inclui Areas associadas a esse Type, mais as Areas sem
- *   Type fixo (hobbies), para não aparecerem Areas académicas quando o
- *   Type escolhido é, por exemplo, "Evento".
+ * Derives the type/area state of TaskForm:
+ * - The "academic" type is identified by the stable key, not by the label
+ *   (the label can be edited by the admin, the key cannot).
+ * - If the chosen Area has an associated Type (e.g. "CDR" -> Académico),
+ *   the Type stops being a manual choice, it gets filled in and locked.
+ *   Areas without an associated Type (e.g. a hobby) still ask for the Type by hand.
+ * - filteredAreas: when a Type is already chosen, the list of Areas
+ *   shown only includes Areas associated with that Type, plus the Areas without
+ *   a fixed Type (hobbies), so academic Areas do not show up when the
+ *   chosen Type is, for example, "Evento".
  */
 export function useTaskTypeLogic({
   type,
@@ -49,11 +49,11 @@ export function useTaskTypeLogic({
   const selectedArea = areas.find((a) => a.id === areaId);
   const isTypeLockedByArea = Boolean(selectedArea?.defaultTaskType);
 
-  // A Area já selecionada fica sempre na lista, mesmo que já não bata
-  // certo com o Type atual - sem isto, destrancar o Type manualmente
-  // (ver DifficultyTypeFields "Change") fazia a Area escolhida desaparecer
-  // do <select> a meio da edição, o que parece um bug mesmo sendo só o
-  // filtro a fazer o trabalho dele.
+  // The already selected Area always stays in the list, even if it no longer
+  // matches the current Type. Without this, manually unlocking the Type
+  // (see DifficultyTypeFields "Change") made the chosen Area vanish
+  // from the <select> mid-edit, which looks like a bug even though it is just
+  // the filter doing its job.
   const filteredAreas = type
     ? areas.filter(
         (a) => !a.defaultTaskType || a.defaultTaskType === type || a.id === areaId,

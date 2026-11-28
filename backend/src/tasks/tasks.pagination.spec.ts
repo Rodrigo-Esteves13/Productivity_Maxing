@@ -1,11 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 
-// file-type e ESM puro e o jest nao o carrega; aqui nao e usado.
+// file-type is pure ESM and jest does not load it; not used here.
 
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
 
-// So o findAll: os restantes colaboradores nao sao usados.
+// Only findAll: the other collaborators are not used.
 function setup(rows: Array<{ id: string }>, cursorFound = true) {
   const findMany = jest.fn().mockResolvedValue(rows);
   const findFirst = jest

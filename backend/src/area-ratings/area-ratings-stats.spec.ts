@@ -39,7 +39,7 @@ describe('averageRanks', () => {
   });
 
   it('treats values within EPSILON as ties', () => {
-    // 0.1 + 0.2 !== 0.3 em ponto flutuante
+    // 0.1 + 0.2 !== 0.3 in floating point
     expect(averageRanks([0.1 + 0.2, 0.3])).toEqual([1.5, 1.5]);
     expect(averageRanks([0.1 + 0.2, 0.3, 0.5])).toEqual([1.5, 1.5, 3]);
   });
@@ -66,7 +66,7 @@ describe('spearman', () => {
   });
 
   it('uses average ranks for ties', () => {
-    // ranks x = [1, 2.5, 2.5, 4]; Pearson sobre as ordens = 4.5/sqrt(22.5)
+    // ranks x = [1, 2.5, 2.5, 4]; Pearson over the ranks = 4.5/sqrt(22.5)
     expect(spearman(pairs([1, 2, 2, 3], [1, 2, 3, 4])).r).toBe(0.95);
   });
 
@@ -116,16 +116,16 @@ describe('spearman', () => {
 });
 
 describe('buildQuadrants', () => {
-  // Media das notas = (0.9 + 0.8 + 0.3 + 0.2 + 0.5 + 0.54) / 6 = 0.54
+  // Grade average = (0.9 + 0.8 + 0.3 + 0.2 + 0.5 + 0.54) / 6 = 0.54
   const rows = [
     row({ areaId: '1', courseLiking: 5, gradeFraction: 0.9 }),
     row({ areaId: '2', courseLiking: 4, gradeFraction: 0.3 }),
     row({ areaId: '3', courseLiking: 1, gradeFraction: 0.8 }),
     row({ areaId: '4', courseLiking: 2, gradeFraction: 0.2 }),
     row({ areaId: '5', courseLiking: 3, gradeFraction: 0.5 }),
-    // Sem avaliacao: entra na media, nao nos quadrantes.
+    // No rating: counts in the average, not in the quadrants.
     row({ areaId: '6', gradeFraction: 0.54 }),
-    // Sem nota: fora de tudo.
+    // No grade: excluded from everything.
     row({ areaId: '7', courseLiking: 5 }),
   ];
 
@@ -416,7 +416,7 @@ describe('AreaRatingsStatsService', () => {
       { teacherName: 'Rui', courses: 1, avgRating: 5, avgGradeFraction: 0.75 },
     ]);
 
-    // Nada de outros users: todas as leituras filtram pelo caller.
+    // Nothing from other users: all reads filter by the caller.
     const userScoped = [
       prisma.areaRating.findMany,
       prisma.areaTeacherNote.findMany,
@@ -477,16 +477,20 @@ describe('AreaRatingsStatsService', () => {
       const where = await whereFor(P1);
       expect(where.userId).toBe(USER);
       expect(where.OR[0].AND[0]).toEqual({
-        task: { periodId: { in: [P1] } },
+        task: { deletedAt: null, periodId: { in: [P1] } },
       });
     });
 
     it('task-less sessions are limited to the period dates (end inclusive)', async () => {
       const where = await whereFor(P1);
       const free = where.OR[1];
-      expect(free.taskId).toBeNull();
+      // No task, or a deleted one.
+      expect(free.AND[0].OR).toEqual([
+        { taskId: null },
+        { task: { deletedAt: { not: null } } },
+      ]);
       expect(free.areaId).toEqual({ in: ['a'] });
-      expect(free.OR).toEqual([
+      expect(free.AND[1].OR).toEqual([
         {
           startedAt: {
             gte: START,
@@ -498,9 +502,9 @@ describe('AreaRatingsStatsService', () => {
 
     it('an open-ended period has no upper date bound', async () => {
       const where = await whereFor(undefined, null);
-      expect(where.OR[1].OR).toEqual([{ startedAt: { gte: START } }]);
+      expect(where.OR[1].AND[1].OR).toEqual([{ startedAt: { gte: START } }]);
       expect(where.OR[0].AND[0]).toEqual({
-        task: { periodId: { in: [P1] } },
+        task: { deletedAt: null, periodId: { in: [P1] } },
       });
     });
   });

@@ -1,7 +1,7 @@
 import type { Difficulty, Task } from '../types/models';
 import { wasCompletedOnTime } from '../utils/deadlineCompliance';
 
-// Indicador divertido: nunca bloqueia nem decide nada na app.
+// Fun indicator: never blocks nor decides anything in the app.
 export const XP_BASE_PER_TASK = 10;
 export const XP_ON_TIME_BONUS = 5;
 
@@ -13,7 +13,7 @@ export const XP_DIFFICULTY_BONUS: Record<Difficulty, number> = {
   VERY_HARD: 12,
 };
 
-// XP total necessario para chegar ao nivel n: BASE * n^EXPONENT.
+// Total XP needed to reach level n: BASE * n^EXPONENT.
 export const XP_LEVEL_BASE = 40;
 export const XP_LEVEL_EXPONENT = 1.5;
 export const XP_FIRST_LEVEL = 1;
@@ -27,7 +27,7 @@ export interface XpLevelResult {
   percent: number;
 }
 
-// Nivel 1 comeca em 0 XP; o nivel n+1 exige xpForLevel(n) no total.
+// Level 1 starts at 0 XP; level n+1 requires xpForLevel(n) in total.
 export function xpForLevel(level: number): number {
   return Math.round(XP_LEVEL_BASE * Math.pow(Math.max(level, 0), XP_LEVEL_EXPONENT));
 }

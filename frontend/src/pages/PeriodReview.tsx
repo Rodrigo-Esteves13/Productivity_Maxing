@@ -89,8 +89,8 @@ function StatCard({ view }: { view: CardView }) {
   );
 }
 
-// "Spotify Wrapped" do periodo: um scroll de cartoes grandes, so com os
-// dados que existem (cartoes sem dados nao aparecem).
+// "Spotify Wrapped" of the period: a scroll of large cards, only with the
+// data that exists (cards without data do not appear).
 export default function PeriodReview() {
   const { t } = useI18n();
   useDocumentTitle(t('periodReview.title'));

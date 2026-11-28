@@ -1,12 +1,11 @@
-// Fotos de perfil que vêm dos providers OAuth (Google/GitHub/Discord).
+// Profile photos coming from the OAuth providers (Google/GitHub/Discord).
 //
-// Duas regras de segurança/consistência, sem precisar de coluna nova:
-//  1. Só se guardam URLs https de hosts conhecidos de cada provider - um
-//     `photo` vindo do provider nunca vira um URL arbitrário no <img> do
-//     cliente.
-//  2. Sincronizar a foto no login só substitui uma foto que JÁ veio do mesmo
-//     provider (host do mesmo provider). Uma foto carregada pelo utilizador
-//     (bucket próprio) ou vinda de outro provider nunca é sobrescrita.
+// Two security/consistency rules, without needing a new column:
+//  1. Only https URLs from known hosts of each provider are stored - a `photo`
+//     coming from the provider never becomes an arbitrary URL in the client <img>.
+//  2. Syncing the photo on login only replaces a photo that ALREADY came from the
+//     same provider (host of the same provider). A photo uploaded by the user
+//     (own bucket) or coming from another provider is never overwritten.
 
 export type ProviderAvatarOrigin = 'google' | 'github' | 'discord';
 
@@ -17,8 +16,8 @@ const HOST_MATCHERS: Record<ProviderAvatarOrigin, (host: string) => boolean> = {
   discord: (host) => host === 'cdn.discordapp.com',
 };
 
-// null = não é uma foto de provider conhecido (ex: o nosso bucket, ou um
-// URL inválido/http).
+// null = not a photo from a known provider (e.g. our bucket, or an invalid/http
+// URL).
 export function providerAvatarOrigin(
   url: string | null | undefined,
 ): ProviderAvatarOrigin | null {
@@ -37,18 +36,18 @@ export function providerAvatarOrigin(
   return null;
 }
 
-// A foto do provider só é aceite se for de um host conhecido.
+// The provider photo is only accepted if it is from a known host.
 export function trustedProviderAvatar(
   url: string | null | undefined,
 ): string | null {
   return providerAvatarOrigin(url) ? (url ?? null) : null;
 }
 
-// Decide se o login deve gravar `incoming` como avatar do utilizador:
-// - sem avatar atual: sim (se a foto nova for de confiança);
-// - avatar atual do MESMO provider e diferente: sim (a pessoa mudou a foto
-//   no Google/GitHub/Discord, acompanhamos);
-// - avatar carregado pelo utilizador ou de outro provider: nunca.
+// Decides whether login should save `incoming` as the user avatar:
+// - no current avatar: yes (if the new photo is trusted);
+// - current avatar from the SAME provider and different: yes (the person changed
+//   the photo on Google/GitHub/Discord, we follow);
+// - avatar uploaded by the user or from another provider: never.
 export function shouldSyncProviderAvatar(
   current: string | null | undefined,
   incoming: string | null | undefined,

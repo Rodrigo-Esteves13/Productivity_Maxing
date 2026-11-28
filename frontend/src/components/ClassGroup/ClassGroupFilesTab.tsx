@@ -26,8 +26,8 @@ interface ClassGroupFilesTabProps {
   isRepresentative: boolean;
 }
 
-// Pasta partilhada da classGroup: mesmos tipos e preview dos anexos do caderno.
-// Apaga quem enviou ou o representative.
+// Shared classGroup folder: same types and preview as notebook attachments.
+// Deleted by the uploader or the representative.
 export default function ClassGroupFilesTab({ classGroupId, isRepresentative }: ClassGroupFilesTabProps) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -36,7 +36,7 @@ export default function ClassGroupFilesTab({ classGroupId, isRepresentative }: C
   const [previewing, setPreviewing] = useState<PreviewableFile | null>(null);
   const confirm = useConfirmAction(t('classGroup.actionError'));
   const upload = useFileUpload({
-    // Sem limite por entrada aqui: o da classGroup (300) e o backend que aplica.
+    // No per-entry limit here: the backend enforces the classGroup one (300).
     validate: (file) => validateAttachment(file, 0),
     onUpload: async (file) => {
       await uploadClassGroupFile(classGroupId, file);

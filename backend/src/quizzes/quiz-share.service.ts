@@ -59,8 +59,8 @@ export interface MyQuizShareItem {
   createdAt: string;
 }
 
-// Estado da partilha visto pelo dono. So o nome de cada destinatario sai,
-// nunca o email.
+// Share state as seen by the owner. Only the name of each recipient is returned,
+// never the email.
 const STATUS_SELECT = {
   token: true,
   copyCount: true,
@@ -104,15 +104,15 @@ function toStatus(share: StatusRow | null): QuizShareStatus {
 }
 
 /**
- * Partilha de quizzes so dentro da app: o dono gera um link (token UUID do
- * servidor) e/ou manda-o a amigos. Quem o abre tem de ter sessao e recebe uma
- * COPIA no proprio perfil; as perguntas nunca saem por aqui (nem no preview).
+ * Quiz sharing only inside the app: the owner generates a link (server UUID
+ * token) and/or sends it to friends. Whoever opens it needs a session and receives a
+ * COPY in their own profile; questions never leave through here (not even in preview).
  */
 @Injectable()
 export class QuizShareService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Quiz do proprio user (404 para os outros), com o que a partilha precisa.
+  // Quiz of the user (404 for others), with what sharing needs.
   private async ownedQuiz(userId: string, quizId: string) {
     const quiz = await this.prisma.quiz.findFirst({
       where: { id: quizId, userId },
@@ -135,15 +135,15 @@ export class QuizShareService {
     return toStatus(share);
   }
 
-  /** Estado da partilha de um quiz meu (token null = nao partilhado). */
+  /** Share state of a quiz of mine (token null = not shared). */
   async status(userId: string, quizId: string): Promise<QuizShareStatus> {
     await this.ownedQuiz(userId, quizId);
     return this.readStatus(quizId);
   }
 
   /**
-   * Cria a partilha se ainda nao existir. Uma copia recebida nunca se
-   * partilha: so o autor decide quem fica com o quiz dele.
+   * Creates the share if it does not exist yet. A received copy can never be
+   * shared: only the author decides who gets their quiz.
    */
   async enable(userId: string, quizId: string): Promise<QuizShareStatus> {
     await this.ensureShare(userId, quizId);
@@ -156,7 +156,7 @@ export class QuizShareService {
       throw new ForbiddenException(COPY_NOT_SHAREABLE);
     }
     if (quiz.share) return quiz.share.id;
-    // upsert: dois pedidos ao mesmo tempo nao criam duas partilhas.
+    // upsert: two simultaneous requests do not create two shares.
     const share = await this.prisma.quizShare.upsert({
       where: { quizId },
       create: { quizId },
@@ -166,7 +166,7 @@ export class QuizShareService {
     return share.id;
   }
 
-  /** Desliga a partilha (o link deixa de abrir); as copias ja feitas ficam. */
+  /** Turns sharing off (the link stops opening); copies already made remain. */
   async revoke(userId: string, quizId: string): Promise<void> {
     await this.ownedQuiz(userId, quizId);
     await this.prisma.quizShare.deleteMany({
@@ -174,7 +174,7 @@ export class QuizShareService {
     });
   }
 
-  /** Manda o quiz a um amigo (amizade aceite). Idempotente. */
+  /** Sends the quiz to a friend (accepted friendship). Idempotent. */
   async addFriend(
     userId: string,
     quizId: string,
@@ -197,7 +197,7 @@ export class QuizShareService {
     return this.readStatus(quizId);
   }
 
-  /** Tira um amigo da lista (a copia que ele ja tenha fica com ele). */
+  /** Removes a friend from the list (any copy they already have stays with them). */
   async removeFriend(
     userId: string,
     quizId: string,
@@ -210,7 +210,7 @@ export class QuizShareService {
     if (count === 0) throw new NotFoundException('Recipient not found.');
   }
 
-  /** Quizzes meus com partilha ativa, mais recentes primeiro. */
+  /** My quizzes with an active share, most recent first. */
   async mine(userId: string): Promise<MyQuizShareItem[]> {
     const rows = await this.prisma.quizShare.findMany({
       where: { quiz: { userId } },
@@ -235,7 +235,7 @@ export class QuizShareService {
     }));
   }
 
-  // Copia minha de um quiz de origem (se ainda existir).
+  // My copy of a source quiz (if it still exists).
   private async myCopies(userId: string, sourceIds: string[]) {
     if (sourceIds.length === 0) return new Map<string, string>();
     const copies = await this.prisma.quiz.findMany({
@@ -251,7 +251,7 @@ export class QuizShareService {
     return out;
   }
 
-  /** Quizzes que amigos me mandaram, mais recentes primeiro. */
+  /** Quizzes that friends sent me, most recent first. */
   async sharedWithMe(userId: string): Promise<QuizSharedWithMeItem[]> {
     const rows = await this.prisma.quizShareRecipient.findMany({
       where: { userId },
@@ -291,8 +291,8 @@ export class QuizShareService {
   }
 
   /**
-   * Resumo de um quiz partilhado para decidir se se adiciona. Nunca devolve
-   * perguntas, respostas nem figuras: so titulo, dono e contagens.
+   * Summary of a shared quiz to decide whether to add it. Never returns
+   * questions, answers or figures: only title, owner and counts.
    */
   async preview(userId: string, token: string): Promise<QuizSharePreview> {
     const share = await this.prisma.quizShare.findUnique({
@@ -331,10 +331,10 @@ export class QuizShareService {
   }
 
   /**
-   * Cria (uma vez) a copia do quiz partilhado no perfil de quem pede. O dono
-   * recebe o proprio id; quem ja tem copia recebe-a de volta sem contar outra.
-   * A copia leva perguntas, figuras e geradores, mas nunca estatisticas,
-   * tentativas nem ligacoes a cadeira/task do dono.
+   * Creates (once) the copy of the shared quiz in the profile of the requester. The owner
+   * receives their own id; whoever already has a copy gets it back without counting another.
+   * The copy carries questions, figures and generators, but never statistics,
+   * attempts or links to the course/task of the owner.
    */
   add(userId: string, token: string): Promise<{ id: string }> {
     return this.prisma.$transaction(async (tx) => {
@@ -345,8 +345,8 @@ export class QuizShareService {
       if (!share) throw new NotFoundException(SHARE_NOT_FOUND);
       if (share.quiz.userId === userId) return { id: share.quizId };
 
-      // Tranca a linha do utilizador (como no import): pedidos em paralelo
-      // esperam aqui, por isso nunca nascem duas copias nem se passa o limite.
+      // Locks the user row (as in import): parallel requests
+      // wait here, so two copies are never created and the limit is never exceeded.
       await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
       const existing = await tx.quiz.findFirst({
         where: { userId, sourceQuizId: share.quizId },

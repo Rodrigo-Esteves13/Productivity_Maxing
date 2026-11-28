@@ -23,18 +23,18 @@ export interface SessionFormValues {
 }
 
 interface SessionFormProps {
-  // Sem `session` e uma sessao nova (escrita a mao); com `session` e uma correcao.
+  // Without `session` it is a new session (hand written); with `session` it is a correction.
   session?: StudySession;
   isSaving: boolean;
-  // Erro devolvido pelo servidor (ex: sobreposicao).
+  // Error returned by the server (e.g. overlap).
   serverError: string;
   onSubmit: (values: SessionFormValues) => Promise<void>;
   onCancel: () => void;
 }
 
-// So se carrega a lista de tasks quando se abre o formulario de nova sessao.
-// Agrupadas por cadeira e com a data, como no widget de sessao: duas
-// "Apresentacao 1" de cadeiras diferentes eram impossiveis de distinguir.
+// The task list is only loaded when the new session form opens.
+// Grouped by course and with the date, as in the session widget: two
+// "Apresentacao 1" from different courses were impossible to tell apart.
 function TaskPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { t } = useI18n();
   const { data: tasks } = useLoadOnce(getUserTasks);

@@ -27,7 +27,7 @@ interface ManagePeriodsModalProps {
 
 // Converts an ISO date string to the yyyy-mm-dd shape <input type="date">
 // expects.
-// Fim antes do inicio nao faz sentido; datas yyyy-mm-dd comparam-se como texto.
+// An end before the start makes no sense; yyyy-mm-dd dates compare as text.
 function isEndBeforeStart(start: string, end: string): boolean {
   return Boolean(start && end && end < start);
 }
@@ -124,8 +124,8 @@ export default function ManagePeriodsModal({ isOpen, onClose, program }: ManageP
         await archivePeriod(period.id, forceConfirm);
       }
       await loadPeriods();
-      // Arquivar o periodo ativo: o contexto passa para outro periodo ativo
-      // (se nao for o ativo, leavePeriodId nao muda nada).
+      // Archiving the active period: the context moves to another active period
+      // (if it is not the active one, leavePeriodId changes nothing).
       await refreshContext(period.isArchived ? undefined : { leavePeriodId: period.id });
     } catch (err: unknown) {
       const status = getHttpStatus(err);

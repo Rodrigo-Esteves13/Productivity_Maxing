@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
-// Checkbox + rotulo + texto de ajuda. Antes havia tres copias locais
-// (PreferencesCard, AccessibilitySettingsCard, TriggerRulesForm); cada uma
-// mantem o seu aspeto via `variant`.
+// Checkbox + label + help text. Before there were three local copies
+// (PreferencesCard, AccessibilitySettingsCard, TriggerRulesForm); each
+// one keeps its look via `variant`.
 export type ToggleRowVariant = 'list' | 'card' | 'inline';
 
 interface ToggleRowProps {
@@ -18,7 +18,7 @@ const VARIANT_CLASSES: Record<
   ToggleRowVariant,
   { wrapper: string; label: string; checkbox: string; title: string; help: string; checkboxFirst: boolean }
 > = {
-  // Lista de preferencias: texto a esquerda, checkbox a direita, separadores.
+  // Preference list: text on the left, checkbox on the right, separators.
   list: {
     wrapper: 'py-2.5 border-b border-neutral-800 last:border-b-0',
     label: 'flex items-start justify-between gap-4 cursor-pointer',
@@ -27,7 +27,7 @@ const VARIANT_CLASSES: Record<
     help: 'block text-xs text-neutral-500 mt-0.5',
     checkboxFirst: false,
   },
-  // Cartao com borda (regras do agente).
+  // Card with border (agent rules).
   card: {
     wrapper: '',
     label:
@@ -38,7 +38,7 @@ const VARIANT_CLASSES: Record<
     help: 'block text-sm text-neutral-500',
     checkboxFirst: true,
   },
-  // Checkbox junto ao rotulo, ajuda por baixo (acessibilidade).
+  // Checkbox next to the label, help below (accessibility).
   inline: {
     wrapper: 'mt-5',
     label: 'flex items-start gap-2 cursor-pointer select-none',

@@ -1,8 +1,8 @@
-// Textos do email de lembrete de prazos, por lingua. O User nao guarda a
-// lingua da app; a unica guardada e a das subscricoes push (a da app nesse
-// dispositivo, ver push-messages.ts). Sem subscricao ou lingua desconhecida
-// -> ingles. Os outros emails (reset, verificacao, link de password) ainda
-// sao so em ingles: sao pedidos sem sessao e nao ha lingua de confianca.
+// Texts of the deadline reminder email, per language. User does not store the
+// app language; the only stored one is that of the push subscriptions (the app
+// language on that device, see push-messages.ts). No subscription or unknown language
+// -> English. The other emails (reset, verification, password link) are still
+// English only: they are requested without a session and there is no trusted language.
 import { PUSH_LANGUAGES, type PushLanguage } from '../push/push-messages';
 
 export type MailLanguage = PushLanguage;
@@ -22,7 +22,7 @@ interface DeadlineEmailText {
   dueInHours: string;
 }
 
-// Locale do Intl para a data "due Mon 3 Nov" em cada lingua.
+// Intl locale for the date "due Mon 3 Nov" in each language.
 export const MAIL_DATE_LOCALE: Record<MailLanguage, string> = {
   en: 'en-GB',
   pt: 'pt-PT',
@@ -139,7 +139,7 @@ export function deadlineEmailText(
   return DEADLINE_EMAIL[resolveMailLanguage(lang)];
 }
 
-// Email de alerta de novo dispositivo (ver NewDeviceAlertService).
+// New device alert email (see NewDeviceAlertService).
 interface NewDeviceEmailText {
   subject: string;
   title: string;
@@ -149,7 +149,7 @@ interface NewDeviceEmailText {
   deviceLabel: string;
   networkLabel: string;
   timeLabel: string;
-  /** Mostrado quando o navegador, o sistema ou o IP nao foram reconhecidos. */
+  /** Shown when the browser, the system or the IP were not recognized. */
   unknown: string;
   button: string;
   footer: string;
@@ -272,8 +272,8 @@ export function newDeviceEmailText(
   return NEW_DEVICE_EMAIL[resolveMailLanguage(lang)];
 }
 
-// Resumo mensal por email (ver MonthlyDigestService). Usa a mesma
-// preferencia dos lembretes de prazos por email (deadlineEmailReminders).
+// Monthly email digest (see MonthlyDigestService). Uses the same
+// preference as the email deadline reminders (deadlineEmailReminders).
 interface MonthlyDigestEmailText {
   /** {month} */
   subject: string;
@@ -413,8 +413,8 @@ export function monthlyDigestEmailText(
   return MONTHLY_DIGEST_EMAIL[resolveMailLanguage(lang)];
 }
 
-// Substitui {nome} pelos valores dados (texto simples; o HTML e escapado
-// por quem monta o email).
+// Replaces {name} with the given values (plain text; the HTML is escaped
+// by whoever builds the email).
 export function fillMailTemplate(
   template: string,
   vars: Record<string, string | number>,

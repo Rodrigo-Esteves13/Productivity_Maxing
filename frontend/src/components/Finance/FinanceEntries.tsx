@@ -31,9 +31,9 @@ import { useI18n } from '../../i18n/useI18n';
 
 interface FinanceEntriesProps {
   summary: FinanceSummary;
-  /** YYYY-MM-DD sugerido para novas entradas (hoje, ou dia 1 de outro mes). */
+  /** YYYY-MM-DD suggested for new entries (today, or day 1 of another month). */
   defaultDate: string;
-  /** Tipo pedido por um atalho (paleta); muda para recriar o formulario. */
+  /** Type requested by a shortcut (palette); changes to recreate the form. */
   initialKind?: FinanceEntryKind;
   onAdd: (input: FinanceEntryInput, key: string) => Promise<SubmitOutcome>;
   onUpdate: (id: string, changes: Partial<FinanceEntryInput>) => Promise<boolean>;
@@ -41,8 +41,8 @@ interface FinanceEntriesProps {
   onRemoveMany: (entries: FinanceEntry[]) => void;
 }
 
-// Formulario + lista das ocorrencias do mes (as futuras marcadas como
-// previstas) + gastos por categoria.
+// Form + list of the month occurrences (future ones marked as
+// forecast) + spending per category.
 export default function FinanceEntries({ summary, defaultDate, initialKind, onAdd, onUpdate, onRemove, onRemoveMany }: FinanceEntriesProps) {
   const { t, lang } = useI18n();
   const { currency } = summary.settings;
@@ -62,7 +62,7 @@ export default function FinanceEntries({ summary, defaultDate, initialKind, onAd
         (category) => t(`finance.cat.${category}`),
         (accountId) => (accountId ? accountNames.get(accountId) : undefined),
       ),
-    // accountNames e t mudam com summary/lingua; o filtro e a lista decidem.
+    // accountNames and t change with summary/language; the filter and the list decide.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [summary.occurrences, summary.accounts, filter.category, filter.accountId, deferredQuery, t],
   );
@@ -71,8 +71,8 @@ export default function FinanceEntries({ summary, defaultDate, initialKind, onAd
     () => sortOccurrences(visible, sort, (category) => t(`finance.cat.${category}`), lang),
     [visible, sort, t, lang],
   );
-  // A selecao e por movimento (uma regra repetida tem varias linhas) e so
-  // conta o que esta a vista: o que o filtro esconde nunca e apagado.
+  // Selection is per entry (a repeated rule has several rows) and only
+  // counts what is visible: what the filter hides is never deleted.
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const visibleIds = [...new Set(sorted.map((o) => o.entryId))].filter((id) => entriesById.has(id));
   const selectedIds = visibleIds.filter((id) => selected.has(id));

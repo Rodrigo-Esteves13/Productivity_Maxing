@@ -13,11 +13,11 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 export const CURSOR_MAX_LIMIT = 200;
 export const CURSOR_MAX_LENGTH = 64;
 
-// Paginação por cursor (id da última linha). Diferente de PaginationDto
-// (skip/take, usado no admin): cursor não degrada em páginas fundas e não
-// salta/repete linhas se entrarem registos novos entre pedidos.
-// Todos os campos são opcionais: sem nenhum, o endpoint devolve o mesmo
-// array de sempre (ver listOrPage em common/pagination.util.ts).
+// Cursor pagination (id of the last row). Unlike PaginationDto
+// (skip/take, used in admin): a cursor does not degrade on deep pages and does
+// not skip/repeat rows if new records arrive between requests.
+// All fields are optional: with none, the endpoint returns the same
+// array as always (see listOrPage in common/pagination.util.ts).
 export class CursorPaginationDto {
   @ApiPropertyOptional({
     example: 50,

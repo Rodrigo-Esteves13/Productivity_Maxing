@@ -18,7 +18,7 @@ import type { SecurityLogsService } from '../../security-logs/security-logs.serv
 process.env.JWT_SECRET = 'user-sessions-spec-secret';
 
 const NOW = new Date('2026-10-31T12:00:00.000Z');
-// Um instante depois da janela de tolerancia de uma rotacao feita em NOW.
+// An instant after the grace window of a rotation made at NOW.
 const AFTER_GRACE = new Date(NOW.getTime() + GRACE_WINDOW_MS + 1);
 const CLIENT = {
   ip: '203.0.113.42',
@@ -71,10 +71,10 @@ function matches(row: Row, where: Where): boolean {
   return true;
 }
 
-// Prisma em memoria com a semantica que interessa: updateMany condicional
-// (compare-and-swap) e leituras que devolvem uma copia (como uma leitura
-// real, nao ve escritas posteriores). `readBarrier` deixa um teste forcar
-// duas leituras antes de qualquer escrita (corrida).
+// In-memory Prisma with the semantics that matter: conditional updateMany
+// (compare-and-swap) and reads that return a copy (like a real read, it does not
+// see later writes). `readBarrier` lets a test force two reads before any write
+// (race).
 function fakePrisma(users: Record<string, { tokenVersion: number }>) {
   const rows = new Map<string, Row>();
   let readBarrier: {
@@ -191,7 +191,7 @@ interface RotationMemoryView {
   graceSpent: boolean;
 }
 
-// A memoria privada da tolerancia (sessionId -> ultima rotacao).
+// The private grace memory (sessionId -> last rotation).
 function rotationMemory(service: UserSessionsService) {
   return (
     service as unknown as { lastRotations: Map<string, RotationMemoryView> }
@@ -252,7 +252,7 @@ describe('UserSessionsService.rotate', () => {
     );
     const rotated = await service.rotate(issued.refreshToken, CLIENT, NOW);
 
-    // Fora da janela de tolerancia: e reutilizacao, nao um retry.
+    // Outside the grace window: it is reuse, not a retry.
     await expect(
       service.rotate(issued.refreshToken, CLIENT, AFTER_GRACE),
     ).rejects.toBeInstanceOf(UnauthorizedException);
@@ -284,7 +284,7 @@ describe('UserSessionsService.rotate', () => {
       CLIENT,
       NOW,
     );
-    // As duas leituras acontecem antes de qualquer escrita.
+    // Both reads happen before any write.
     db.barrier(2);
 
     const results = await Promise.allSettled([
@@ -297,7 +297,7 @@ describe('UserSessionsService.rotate', () => {
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
     expect(rejected[0].reason).toBeInstanceOf(UnauthorizedException);
-    // O vencedor continua valido: a corrida nao revogou a sessao.
+    // The winner stays valid: the race did not revoke the session.
     const row = db.rows.get(issued.sessionId)!;
     expect(row.revokedAt).toBeNull();
     const winner = (
@@ -428,8 +428,8 @@ describe('UserSessionsService.rotate (adversarial)', () => {
     await expect(
       service.rotate(foreign.token, CLIENT, NOW),
     ).rejects.toBeInstanceOf(UnauthorizedException);
-    // Sem mac valido nao ha "reutilizacao": ninguem consegue revogar a sessao
-    // de outra pessoa so por saber o id dela.
+    // Without a valid mac there is no "reuse": nobody can revoke another person's
+    // session just by knowing its id.
     expect(db.prisma.$transaction).not.toHaveBeenCalled();
     expect(db.rows.get(issued.sessionId)!.revokedAt).toBeNull();
   });
@@ -462,7 +462,7 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
   });
   afterEach(() => warn.mockRestore());
 
-  // T0 -> T1 em NOW, mas a resposta com T1 "perdeu-se": o cliente so tem T0.
+  // T0 -> T1 at NOW, but the response with T1 "got lost": the client only has T0.
   async function lostResponse(s: ReturnType<typeof setup>) {
     const issued = await s.service.create(user, CLIENT, NOW);
     const lost = await s.service.rotate(issued.refreshToken, CLIENT, NOW);
@@ -552,7 +552,7 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
   it('after a restart (empty memory) the previous token is reuse', async () => {
     const s = setup();
     const { issued } = await lostResponse(s);
-    // Instancia nova sobre a mesma BD = processo reiniciado.
+    // New instance over the same DB = restarted process.
     const restarted = new UserSessionsService(
       s.db.prisma as unknown as PrismaService,
       s.sessionState as unknown as SessionStateService,
@@ -568,7 +568,7 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
 
   it('cannot chain: one grace rotation per real rotation (stolen previous token)', async () => {
     const s = setup();
-    // Legitimo: T0 -> T1 (recebido). Ladrao com T0 usa-o dentro da janela.
+    // Legitimate: T0 -> T1 (received). A thief with T0 uses it inside the window.
     const { issued, lost: legit } = await lostResponse(s);
     const stolen = await s.service.rotate(
       issued.refreshToken,
@@ -576,8 +576,8 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
       at(30_000),
     );
 
-    // O browser legitimo (T1) apresenta agora um token "anterior" que veio de
-    // uma rotacao por tolerancia: e reutilizacao, mata a familia toda.
+    // The legitimate browser (T1) now presents a "previous" token that came from a
+    // grace rotation: it is reuse, kills the whole family.
     await expect(
       s.service.rotate(legit.refreshToken, CLIENT, at(60_000)),
     ).rejects.toBeInstanceOf(UnauthorizedException);
@@ -727,7 +727,7 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
 
   it('a grace retry racing the current-token rotation: one winner, no revoke, and the loser is caught next time', async () => {
     const s = setup();
-    // T0 (anterior, dentro da janela) e T1 (atual) apresentados ao mesmo tempo.
+    // T0 (previous, inside the window) and T1 (current) presented at the same time.
     const { issued, lost } = await lostResponse(s);
     s.db.barrier(2);
     const tokens = [issued.refreshToken, lost.refreshToken];
@@ -746,8 +746,8 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
     );
     expect(s.securityLogs.recordEvent).not.toHaveBeenCalled();
 
-    // Quem perdeu volta a tentar com o token que tinha: ja nao e o atual nem
-    // um anterior com tolerancia livre, por isso e reutilizacao.
+    // The loser retries with the token it had: it is no longer the current one nor a
+    // previous one with grace available, so it is reuse.
     const loserToken = tokens[1 - winners[0].i];
     await expect(
       s.service.rotate(loserToken, CLIENT, at(2_000)),
@@ -755,8 +755,8 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
     expect(row.revokedReason).toBe(SessionRevokeReason.TOKEN_REUSE);
   });
 
-  // A proxima chamada a $transaction corre a transacao real e, ja com o
-  // compare-and-swap feito, deixa o teste agir antes do "commit" acabar.
+  // The next call to $transaction runs the real transaction and, with the
+  // compare-and-swap already done, lets the test act before the "commit" finishes.
   function beforeCommitOnce(
     s: ReturnType<typeof setup>,
     hook: () => Promise<void>,
@@ -771,8 +771,8 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
     );
   }
 
-  // A proxima transacao faz o compare-and-swap e depois falha no commit: a
-  // linha volta ao que era (rollback) e o erro sobe.
+  // The next transaction does the compare-and-swap and then fails on commit: the row
+  // goes back to what it was (rollback) and the error bubbles up.
   function rollbackOnce(s: ReturnType<typeof setup>, sessionId: string) {
     const realTx = s.db.prisma.$transaction.getMockImplementation()!;
     s.db.prisma.$transaction.mockImplementationOnce(
@@ -824,7 +824,7 @@ describe('UserSessionsService.rotate (lost-response grace window)', () => {
 
     expect(memory.has(issued.sessionId)).toBe(false);
     expect(warn).not.toHaveBeenCalled();
-    // O token continua a ser o atual na BD e roda normalmente.
+    // The token is still the current one in the DB and rotates normally.
     await expect(
       s.service.rotate(issued.refreshToken, CLIENT, at(1_000)),
     ).resolves.toMatchObject({ sessionId: issued.sessionId });

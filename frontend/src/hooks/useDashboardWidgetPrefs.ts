@@ -42,7 +42,7 @@ export type DashboardWidgetKey =
   | 'typeBalance'
   | 'ectsWorkload';
 
-// Chaves i18n (traduzidas com t() em DashboardWidgetToggles).
+// i18n keys (translated with t() in DashboardWidgetToggles).
 export const WIDGET_LABELS: Record<DashboardWidgetKey, string> = {
   today: 'widget.today',
   programsOverview: 'widget.programsOverview',
@@ -125,7 +125,7 @@ const DEFAULT_VISIBLE: Record<DashboardWidgetKey, boolean> = {
   planScenario: true,
   ratingsSummary: true,
   packUpdates: true,
-  // Dados novos no ecra (dinheiro): desligado ate a pessoa ligar.
+  // New data on screen (money): off until the person turns it on.
   moneySnapshot: false,
   weeklyChallenge: true,
   statusSummary: true,

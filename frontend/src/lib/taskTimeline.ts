@@ -1,12 +1,12 @@
 import type { Task } from '../types/models';
 
-// Vista Timeline (Gantt simples): uma barra por task aberta, de quando abre
-// (availableFrom, ou hoje) ate ao prazo. Puro e sem DOM, testavel a parte.
+// Timeline view (simple Gantt): one bar per open task, from when it opens
+// (availableFrom, or today) to the deadline. Pure and DOM-free, testable on its own.
 export const TIMELINE_WINDOW_DAYS = 56;
 export const TIMELINE_WEEK_DAYS = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const PERCENT = 100;
-// Barra de um so dia continua visivel.
+// A single-day bar is still visible.
 const MIN_BAR_PCT = 1.5;
 const FIRM_CERTAINTIES = ['EXACT', 'APPROXIMATE'];
 
@@ -15,7 +15,7 @@ export interface TimelineRow {
   leftPct: number;
   widthPct: number;
   overdue: boolean;
-  // O prazo cai depois da janela: a barra vai ate ao fim e o resto fica cortado.
+  // The deadline falls after the window: the bar runs to the end and the rest is clipped.
   clippedEnd: boolean;
 }
 
@@ -44,7 +44,7 @@ export function buildTimeline(tasks: Task[], now: Date = new Date()): TimelineMo
     if (!FIRM_CERTAINTIES.includes(task.dateCertainty)) continue;
     const endDay = dayIndex(task.date, origin);
     const overdue = endDay < 0;
-    // Em atraso mostra-se uma barra de um dia no inicio, nao desaparece.
+    // When overdue a one-day bar is shown at the start, it does not disappear.
     const rawStart = task.availableFrom ? dayIndex(task.availableFrom, origin) : 0;
     const start = Math.min(Math.max(rawStart, 0), total - 1);
     const end = Math.min(Math.max(endDay, start), total - 1);

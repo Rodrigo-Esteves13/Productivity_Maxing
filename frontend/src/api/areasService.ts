@@ -6,9 +6,9 @@ import { notifyDomainChanged } from '../lib/domainEvents';
 import type { Area, AreaProposal } from '../types/models';
 
 // AREA ENDPOINTS
-// includeHidden: só a página Áreas o usa, para poder voltar a ligar as oficiais
-// desligadas. Os seletores (tasks, caderno...) não o passam e não as veem.
-// Com cache (F-16, ver catalogCache.ts): invalidada por qualquer escrita.
+// includeHidden: only the Areas page uses it, to be able to turn the disabled
+// official ones back on. The selectors (tasks, notebook...) do not pass it and do not see them.
+// Cached (F-16, see catalogCache.ts): invalidated by any write.
 export const getUserAreas = async (periodId?: string, includeHidden = false): Promise<Area[]> => {
   const params: Record<string, string> = {};
   if (periodId) params.periodId = periodId;
@@ -30,7 +30,7 @@ export async function createArea(areaData: { name: string; colorHex: string; def
   return response.data;
 }
 
-// Só admin: área OFICIAL (visível a todos).
+// Admin only: OFFICIAL area (visible to all).
 export async function createOfficialArea(areaData: { name: string; colorHex: string; defaultTaskType?: string | null; credits?: number | null }): Promise<Area> {
   const response = await api.post<Area>('/areas/official', areaData);
   return response.data;
@@ -61,7 +61,7 @@ export async function rejectAreaProposal(id: string, note?: string): Promise<voi
 
 export async function deleteArea(id: string): Promise<void> {
   await api.delete(`/areas/${id}`);
-  // As tasks da Area apagada saem dos resumos (Areas, Dashboard).
+  // The tasks of the deleted Area leave the summaries (Areas, Dashboard).
   notifyDomainChanged('tasks');
 }
 export async function updateArea(id: string, areaData: { name?: string; colorHex?: string; defaultTaskType?: string | null; credits?: number | null }): Promise<Area> {

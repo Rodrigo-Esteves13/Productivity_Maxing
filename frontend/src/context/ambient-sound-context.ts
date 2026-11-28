@@ -1,16 +1,16 @@
 import { createContext } from 'react';
 import type { AmbientKind } from '../lib/ambientNoise';
 
-// Som de fundo partilhado app-wide: o motor de audio vive no provider (montado
-// uma vez), por isso continua a tocar ao mudar de pagina.
+// Background sound shared app-wide: the audio engine lives in the provider
+// (mounted once), so it keeps playing when switching pages.
 export interface AmbientSoundContextType {
   kind: AmbientKind;
   // 0 a 1.
   volume: number;
   isPlaying: boolean;
-  // O browser nao conseguiu tocar (Web Audio indisponivel ou bloqueado).
+  // The browser could not play (Web Audio unavailable or blocked).
   failed: boolean;
-  // Tem de ser chamado a partir de um clique (autoplay). Sem `kind` usa o guardado.
+  // Must be called from a click (autoplay). Without `kind` uses the saved one.
   play: (kind?: AmbientKind) => void;
   stop: () => void;
   toggle: () => void;

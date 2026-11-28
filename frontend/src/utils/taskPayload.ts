@@ -3,31 +3,31 @@ import type { TaskFormSubmission } from '../types/models';
 import { DEFAULT_DATE_CERTAINTY, hasFirmDate } from '../lib/taskReadiness';
 import type { DateCertainty } from '../types/models';
 
-// TaskForm (criação) e TaskEditForm (edição) tinham a mesma conversão de
-// formData -> payload da API copiada nos dois sítios (parse de números,
-// campos vazios -> null, date -> ISO).
+// TaskForm (creation) and TaskEditForm (editing) had the same conversion of
+// formData -> API payload copied in both places (number parsing,
+// empty fields -> null, date -> ISO).
 //
-// Campos opcionais vazios vão como `null`, nunca `undefined`: o JSON.stringify
-// deita fora o undefined e o PATCH do TaskEditForm tratava um campo esvaziado
-// como "não mexer" (a nota real/peso antigos ficavam gravados). O backend
-// trata null como "limpar" e, na criação, como "sem valor". Centralizado aqui para os dois deixarem de poder
-// divergir sem querer - ex: se um dia se mudar como um número vazio é
-// tratado, só há um sítio para corrigir.
+// Empty optional fields go as `null`, never `undefined`: JSON.stringify
+// throws undefined away and the TaskEditForm PATCH treated an emptied field
+// as "do not touch" (the old actual grade/weight stayed saved). The backend
+// treats null as "clear" and, on creation, as "no value". Centralized here so the two can no longer
+// diverge by accident, e.g. if one day the handling of an empty number
+// changes, there is only one place to fix.
 //
-// `includeRealGrade` existe porque só o TaskEditForm tem esse campo (uma
-// task só ganha nota real depois de já existir); o TaskForm de criação
-// nunca o envia.
+// `includeRealGrade` exists because only TaskEditForm has that field (a
+// task only gets an actual grade after it already exists); the creation TaskForm
+// never sends it.
 export function buildTaskPayload(
   formData: TaskFormFieldValues,
   { includeRealGrade = false }: { includeRealGrade?: boolean } = {},
 ): TaskFormSubmission {
-  // syncToCalendar e calendarTime são campos só de UI - o backend
-  // (whitelist: true, forbidNonWhitelisted: true) rejeitaria o pedido se
-  // fossem enviados como estão. calendarTime já foi absorvido no `date`
-  // combinado abaixo; syncToCalendar é extraído à parte em
-  // useTasksPage.ts (decide se se chama o endpoint de sync a seguir).
-  // realGrade, progressStatus e os campos numéricos saem de `rest` porque
-  // chegam como string e são convertidos abaixo.
+  // syncToCalendar and calendarTime are UI-only fields: the backend
+  // (whitelist: true, forbidNonWhitelisted: true) would reject the request if
+  // they were sent as they are. calendarTime has already been absorbed into the combined
+  // `date` below; syncToCalendar is extracted separately in
+  // useTasksPage.ts (decides whether to call the sync endpoint next).
+  // realGrade, progressStatus and the numeric fields are taken out of `rest` because
+  // they arrive as strings and are converted below.
   const {
     syncToCalendar,
     calendarTime,
@@ -54,9 +54,9 @@ export function buildTaskPayload(
     ...rest,
     syncToCalendar,
     date: buildTaskDate(formData.date, calendarTime),
-    // Só faz sentido gravar duração quando há mesmo uma hora definida -
-    // um evento dia inteiro não tem "fim" configurável, e mandar um
-    // número aqui sem hora só poluiria a BD sem propósito nenhum.
+    // Only makes sense to save a duration when there really is a time set:
+    // an all-day event has no configurable "end", and sending a
+    // number here without a time would only pollute the DB for no purpose.
     calendarDurationMinutes: calendarTime ? parseInt(calendarDurationMinutes, 10) : null,
     targetGrade: targetGrade ? parseFloat(targetGrade) : null,
     weightPercentage: weightPercentage ? parseFloat(weightPercentage) : null,
@@ -70,11 +70,11 @@ export function buildTaskPayload(
     academicType: academicType || null,
     effort: (effort || null) as TaskFormSubmission['effort'],
     dateCertainty: (dateCertainty || DEFAULT_DATE_CERTAINTY) as TaskFormSubmission['dateCertainty'],
-    // "YYYY-MM-DD" isolado = meia-noite UTC desse dia (mesma regra do `date`
-    // sem hora, ver buildTaskDate). Vazio = ja disponivel.
+    // Lone "YYYY-MM-DD" = UTC midnight of that day (same rule as `date`
+    // without a time, see buildTaskDate). Empty = already available.
     availableFrom: availableFrom ? new Date(availableFrom).toISOString() : null,
     blockedByTaskId: blockedByTaskId || null,
-    // Uma data so tem sentido com prazo marcado; num palpite volta a uma fase.
+    // A date only makes sense with a set deadline; on a guess it goes back to one phase.
     submissionDate:
       submissionDate && hasFirmDate({ dateCertainty: (dateCertainty || DEFAULT_DATE_CERTAINTY) as DateCertainty })
         ? new Date(submissionDate).toISOString()
@@ -82,16 +82,16 @@ export function buildTaskPayload(
   };
 }
 
-// Sem hora (calendarTime vazio): mantém o comportamento antigo - parse do
-// "YYYY-MM-DD" isolado, que o JS interpreta sempre como meia-noite UTC,
-// independentemente do timezone do browser. É esse UTC-meia-noite exato
-// que o CalendarService (backend) usa como sinal de "sem hora -> evento
-// dia inteiro".
+// Without a time (calendarTime empty): keeps the old behaviour, parsing the
+// lone "YYYY-MM-DD", which JS always interprets as UTC midnight,
+// regardless of the browser time zone. That exact UTC midnight is
+// what CalendarService (backend) uses as the signal for "no time -> all-day
+// event".
 //
-// Com hora (calendarTime "HH:MM"): construído a partir dos componentes
-// locais (ano/mês/dia/hora/minuto), para o navegador aplicar o timezone
-// real do utilizador (Europe/Lisbon, com DST correto) em vez de forçar
-// UTC - assim a hora que a pessoa escreve é a hora que aparece no Google
+// With a time (calendarTime "HH:MM"): built from the local
+// components (year/month/day/hour/minute), so the browser applies the user's real
+// time zone (Europe/Lisbon, with correct DST) instead of forcing
+// UTC. This way the time the person types is the time that appears in Google
 // Calendar.
 function buildTaskDate(dateStr: string, calendarTime: string): string {
   if (!calendarTime) {

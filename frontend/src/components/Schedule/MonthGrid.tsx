@@ -14,12 +14,12 @@ import AgendaLegend from './AgendaLegend';
 import Card from '../UI/Card';
 import ToolbarButton from '../UI/ToolbarButton';
 
-// getUTCDay() de segunda a domingo, pela ordem das colunas.
+// getUTCDay() from Monday to Sunday, in column order.
 const WEEKDAY_COLUMNS = [1, 2, 3, 4, 5, 6, 0];
 const NO_CHIPS: MonthChip[] = [];
 
-// Numero do dia na grelha de pontos: dia com exame vai a cheio (o destaque
-// que interessa na epoca de exames), hoje so muda de cor.
+// Day number in the dot grid: a day with an exam is filled (the highlight
+// that matters in exam season), today only changes color.
 function dayNumberClass(hasExam: boolean, isToday: boolean): string {
   if (hasExam) return 'bg-violet-600 font-semibold text-white';
   if (isToday) return 'font-semibold text-violet-300';
@@ -27,20 +27,20 @@ function dayNumberClass(hasExam: boolean, isToday: boolean): string {
 }
 
 interface MonthGridProps {
-  // Mesmo sinal do WeekGrid: muda depois de um import ou de mexer em turnos.
+  // Same signal as WeekGrid: changes after an import or editing shifts.
   refreshKey: number;
-  // Dia que decide o mes mostrado ao abrir a vista.
+  // Day that decides the month shown when the view opens.
   initialDate: Date;
-  // Botao Semana/Mes, desenhado no cabecalho ao lado da navegacao.
+  // Week/Month button, drawn in the header next to navigation.
   viewToggle: ReactNode;
   onOpenWeek: (date: Date) => void;
-  // Prazos das tasks, carregados uma vez pela pagina.
+  // Task deadlines, loaded once by the page.
   scheduleTasks: ScheduleTasksState;
 }
 
-// Vista mensal do Schedule: prazos (exames em destaque), aulas e turnos.
-// Em ecras sm+ cada dia mostra chips com "+N"; no telemovel a grelha so
-// tem pontos por tipo e a lista do dia escolhido aparece por baixo.
+// Monthly view of Schedule: deadlines (exams highlighted), classes and shifts.
+// On sm+ screens each day shows chips with "+N"; on phones the grid only
+// has dots per type and the list of the chosen day appears below.
 export default function MonthGrid({ refreshKey, initialDate, viewToggle, onOpenWeek, scheduleTasks }: MonthGridProps) {
   const { t, lang } = useI18n();
   const {
@@ -53,22 +53,22 @@ export default function MonthGrid({ refreshKey, initialDate, viewToggle, onOpenW
     goToNextMonth,
     goToCurrentMonth,
   } = useMonthAgenda(initialDate, refreshKey, scheduleTasks);
-  // Dia tocado no telemovel, preso ao mes em que foi tocado: ao mudar de
-  // mes volta a hoje (ou ao dia 1) em vez de ficar num dia da orla.
+  // Day tapped on the phone, tied to the month where it was tapped: on changing
+  // month it goes back to today (or day 1) instead of staying on an edge day.
   const [picked, setPicked] = useState<{ monthKey: string; dayKey: string } | null>(null);
 
   const todayKey = toDateKey(todayUtcAnchored());
   const monthKey = toDateKey(monthStart);
   const pickedKey = picked?.monthKey === monthKey ? picked.dayKey : null;
   const monthDays = days.filter((day) => day.inMonth);
-  // Dia escolhido no telemovel: o tocado, senao hoje, senao o dia 1.
+  // Day chosen on the phone: the tapped one, else today, else day 1.
   const selectedDay =
     days.find((day) => day.key === pickedKey) ??
     monthDays.find((day) => day.key === todayKey) ??
     monthDays[0];
   const isMonthEmpty = monthDays.every((day) => !chipsByDay.has(day.key));
-  // "outubro de 2026" -> "Outubro de 2026". So a primeira letra: o
-  // `capitalize` do CSS tambem poria "De" em maiuscula.
+  // "outubro de 2026" -> "Outubro de 2026". Only the first letter:
+  // CSS `capitalize` would also capitalize "De".
   const monthName = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     monthStart,
   );
@@ -77,7 +77,7 @@ export default function MonthGrid({ refreshKey, initialDate, viewToggle, onOpenW
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        {/* O titulo "Schedule" ja esta no cabecalho da pagina: aqui so o mes. */}
+        {/* The "Schedule" title is already in the page header: here only the month. */}
         <h2 className="text-lg font-semibold capitalize text-white">{monthTitle}</h2>
         <div className="flex flex-wrap items-center gap-2">
           {viewToggle}

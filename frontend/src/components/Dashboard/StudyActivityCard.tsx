@@ -18,10 +18,10 @@ import { useStudyDataKey } from '../../hooks/useSessionEndKey';
 
 const WINDOW_DAYS = 84; // ~12 weeks, GitHub-contributions-style grid
 const DEFAULT_GOAL_MINUTES = 60;
-// Fracao do dia mais estudado a partir da qual o quadrado do heatmap sobe de
-// intensidade.
+// Fraction of the most studied day from which the heatmap square goes up in
+// intensity.
 const INTENSITY_STEPS = { low: 0.25, medium: 0.5, high: 0.75 };
-// Dias que contam como uma semana na comparacao com a anterior.
+// Days that count as a week in the comparison with the previous one.
 const DAYS_PER_WEEK = 7;
 
 function intensityClass(minutes: number, maxMinutes: number): string {
@@ -65,8 +65,8 @@ export default function StudyActivityCard() {
   const [streak, setStreak] = useState<StudyStreak | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [goalMinutes, setGoalMinutes] = useState(DEFAULT_GOAL_MINUTES);
-  // Muda ao parar uma sessao, ao mexer no historico de sessoes ou ao usar um
-  // dia de descanso (aqui ou no Focus): totais e streak voltam a ler em silencio.
+  // Changes when a session is stopped, the session history is edited or a rest
+  // day is used (here or in Focus): totals and streak reload silently.
   const studyKey = useStudyDataKey();
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function StudyActivityCard() {
   if (!hasAnyData) return null;
 
   const maxMinutes = Math.max(0, ...days.map((d) => d.totalMinutes));
-  // Os totais diarios vem do backend por dia de Lisboa (regra 2 em lib/dateKey.ts).
+  // Daily totals come from the backend per Lisbon day (rule 2 in lib/dateKey.ts).
   const today = lisbonTodayKey();
   const todayMinutes = days.find((d) => d.date === today)?.totalMinutes ?? 0;
   const goalPct = Math.min((todayMinutes / goalMinutes) * FULL_PERCENT, FULL_PERCENT);

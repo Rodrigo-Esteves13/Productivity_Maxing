@@ -1,9 +1,9 @@
 import { onSessionReset } from './sessionReset';
 import type { CanvasLink, CanvasShape, CanvasTextItem, Stroke } from '../types/models';
 
-// Selecao por caixa no quadro: o que fica todo dentro do retangulo arrastado
-// (tracos a mao, formas e textos) e seleccionado; depois copia, cola,
-// duplica, move ou apaga tudo junto. Funcoes puras para serem testaveis.
+// Box selection on the board: whatever is entirely inside the dragged rectangle
+// (freehand strokes, shapes and texts) is selected; then it copies, pastes,
+// duplicates, moves or deletes everything together. Pure functions to be testable.
 
 export interface Rect {
   x: number;
@@ -13,7 +13,7 @@ export interface Rect {
 }
 
 export interface CanvasSelection {
-  // Tracos nao tem id: seleccionam-se pela posicao na lista.
+  // Strokes have no id: they are selected by position in the list.
   strokes: number[];
   shapes: string[];
   texts: string[];
@@ -30,9 +30,9 @@ export type CanvasClipboard = CanvasContent;
 
 export const EMPTY_SELECTION: CanvasSelection = { strokes: [], shapes: [], texts: [] };
 
-// Distancia dos colados em relacao ao original (para nao ficarem por cima).
+// Distance of pasted items from the original (so they do not sit on top).
 export const PASTE_OFFSET = 24;
-// Largura aproximada de um caracter de texto, em fracao do tamanho da letra.
+// Approximate width of a text character, as a fraction of the font size.
 const TEXT_CHAR_WIDTH_RATIO = 0.6;
 const DEFAULT_TEXT_SIZE = 14;
 
@@ -58,7 +58,7 @@ function boundsOfPoints(points: { x: number; y: number }[]): Rect | null {
 
 function textRect(item: CanvasTextItem): Rect {
   const size = item.fontSize ?? DEFAULT_TEXT_SIZE;
-  // y do texto e a linha de base (SVG): a caixa fica acima dela.
+  // The text y is the baseline (SVG): the box sits above it.
   return {
     x: item.x,
     y: item.y - size,
@@ -94,8 +94,8 @@ export function selectInRect(rect: Rect, content: Omit<CanvasContent, 'links'>):
   };
 }
 
-// Caixa a volta de tudo o que esta seleccionado (para a desenhar e para
-// saber se um clique e "dentro da selecao", para a arrastar).
+// Box around everything selected (to draw it and to know whether a click is
+// "inside the selection", to drag it).
 export function selectionBounds(selection: CanvasSelection, content: Omit<CanvasContent, 'links'>): Rect | null {
   const shapeIds = new Set(selection.shapes);
   const textIds = new Set(selection.texts);
@@ -119,8 +119,8 @@ export function pointInRect(point: { x: number; y: number }, rect: Rect): boolea
   return point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
 }
 
-// Copia o que esta seleccionado. Ligacoes so entram quando as duas formas
-// das pontas tambem vao.
+// Copies what is selected. Connectors only go in when both end shapes
+// go too.
 export function copySelection(selection: CanvasSelection, content: CanvasContent): CanvasClipboard {
   const shapeIds = new Set(selection.shapes);
   const textIds = new Set(selection.texts);
@@ -132,8 +132,8 @@ export function copySelection(selection: CanvasSelection, content: CanvasContent
   };
 }
 
-// Copia nova (ids novos) deslocada (dx, dy). As ligacoes passam a apontar
-// para as formas novas.
+// New copy (new ids) offset by (dx, dy). Connectors now point
+// to the new shapes.
 export function offsetClipboard(
   clipboard: CanvasClipboard,
   dx: number,
@@ -157,10 +157,10 @@ export function offsetClipboard(
   };
 }
 
-// Area de transferencia do quadro, partilhada por todas as entradas abertas
-// nesta tab (copiar numa nota e colar noutra). So em memoria.
+// Board clipboard, shared by all entries open in this tab
+// (copy in one note and paste in another). In memory only.
 let clipboardStore: CanvasClipboard | null = null;
-// Outra conta nesta tab nao pode colar o que a anterior copiou.
+// Another account in this tab cannot paste what the previous one copied.
 onSessionReset(() => {
   clipboardStore = null;
 });

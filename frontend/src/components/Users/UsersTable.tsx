@@ -10,7 +10,7 @@ interface UsersTableProps extends UserRowHandlers {
   reactivatingId: string | null;
 }
 
-// Cartoes em ecras estreitos, tabela a partir de md. As acoes sao as mesmas.
+// Cards on narrow screens, table from md up. The actions are the same.
 export default function UsersTable({ users, currentUserId, reactivatingId, ...handlers }: UsersTableProps) {
   return (
     <>

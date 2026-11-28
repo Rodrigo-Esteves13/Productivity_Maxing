@@ -1,4 +1,4 @@
-// Tipos de gerador, ids "gen-<tipo>-<seed>" e seeds.
+// Generator types, "gen-<type>-<seed>" ids and seeds.
 
 import type { QuizQuestion } from './quizFormat';
 import type { QuizDiagram } from './quizDiagram';
@@ -37,7 +37,7 @@ export const isGeneratorKind = (v: unknown): v is GeneratorKind =>
 export const generatedId = (kind: GeneratorKind, seed: number) => `${GENERATED_ID_PREFIX}-${kind}-${seed}`;
 export const generatorStatKey = (kind: GeneratorKind) => `${GENERATED_ID_PREFIX}-${kind}`;
 
-// Estrito: so aceita exatamente o que generatedId produz.
+// Strict: only accepts exactly what generatedId produces.
 export function parseGeneratedId(id: string): { kind: GeneratorKind; seed: number } | null {
   const m = GENERATED_ID.exec(id);
   if (!m || !isGeneratorKind(m[1])) return null;
@@ -46,7 +46,7 @@ export function parseGeneratedId(id: string): { kind: GeneratorKind; seed: numbe
   return generatedId(m[1], seed) === id ? { kind: m[1], seed } : null;
 }
 
-// gen-<tipo>-<seed> -> gen-<tipo> (estatisticas por gerador); outro id fica igual.
+// gen-<type>-<seed> -> gen-<type> (stats per generator); another id stays as is.
 export const statKeyOf = (questionId: string): string => {
   const parsed = parseGeneratedId(questionId);
   return parsed ? generatorStatKey(parsed.kind) : questionId;

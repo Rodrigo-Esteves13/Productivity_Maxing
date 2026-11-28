@@ -7,7 +7,7 @@ import { formatDateTime } from '../../lib/timeFormat';
 import { adminUserPath } from '../../lib/appLinks';
 import type { AdminBlockedPadSource } from '../../types/models';
 
-// Primeiros caracteres do hash do IP (o hash inteiro fica no title).
+// First characters of the IP hash (the full hash is in the title).
 const ANON_HASH_SHOWN = 8;
 
 interface BlockedPadSourcesProps {
@@ -22,8 +22,8 @@ interface BlockedPadSourcesProps {
   onUnblock: (ipHash: string) => void;
 }
 
-// Todas as origens bloqueadas. Sem nenhuma (ou ainda a carregar) nao ocupa
-// espaco na pagina.
+// All blocked sources. With none (or still loading) it takes no
+// space on the page.
 export default function BlockedPadSources({
   sources,
   skip,

@@ -1,5 +1,5 @@
-// Os services que o StudyPlanService injeta puxam dependencias ESM que o jest
-// nao transforma; aqui so interessa a funcao pura.
+// The services StudyPlanService injects pull in ESM dependencies that jest
+// does not transform; only the pure function matters here.
 jest.mock('../push/push.service', () => ({ PushService: class {} }));
 
 import { DateCertainty } from '@prisma/client';
@@ -9,7 +9,7 @@ const today = new Date('2026-11-01T00:00:00.000Z');
 const presentation = new Date('2026-11-20T00:00:00.000Z');
 
 describe('planningDeadlineKey', () => {
-  it('num trabalho em duas fases planeia ate a entrega', () => {
+  it('in a two-phase assignment plans up to the submission', () => {
     expect(
       planningDeadlineKey(
         {
@@ -22,7 +22,7 @@ describe('planningDeadlineKey', () => {
     ).toBe('2026-11-18');
   });
 
-  it('sem entrega (ou com data por marcar) usa a data da task', () => {
+  it('without a submission (or with an unscheduled date) uses the task date', () => {
     expect(
       planningDeadlineKey(
         { date: presentation, dateCertainty: DateCertainty.EXACT },

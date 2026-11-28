@@ -65,7 +65,7 @@ describe('restore payloads', () => {
   it('rebuilds a holding input with its quantity and cost basis', () => {
     const holding = { id: 'h', accountId: 'a', symbol: 'VWCE.DE', name: 'World', quantity: '1.500000', costBasisCents: 999 } as FinanceHolding;
     expect(holdingToInput(holding)).toEqual({ symbol: 'VWCE.DE', name: 'World', accountId: 'a', quantity: '1.500000', costBasisCents: 999 });
-    // Preco escrito a mao (sem moeda) tambem volta.
+    // A hand typed price (without currency) also comes back.
     expect(holdingToInput({ ...holding, priceCurrency: null, lastPriceCents: 250 }).priceCents).toBe(250);
     expect(holdingToInput({ ...holding, priceCurrency: 'EUR', lastPriceCents: 250 }).priceCents).toBeUndefined();
   });

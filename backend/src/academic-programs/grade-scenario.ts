@@ -13,15 +13,15 @@ import { loadComponentGradedItems } from '../grade-components/grade-component-it
 import type { GradeAggregationKind } from '../grade-components/grade-components.constants';
 import { median } from '../study-plan/plan-scenario.util';
 
-// Cenario das medias: 'real' (so notas lancadas, o de sempre) ou 'plan'
-// ("se tudo correr como planeado": o modo plano do Dashboard). As regras do
-// plano sao as do cartao "If all goes according to plan" (ver
+// Averages scenario: 'real' (entered grades only, the usual one) or 'plan'
+// ("if everything goes as planned": the Dashboard plan mode). The plan
+// rules are those of the "If all goes according to plan" card (see
 // study-plan/plan-scenario.util.ts):
-// - avaliacao com peso e sem nota: conta a nota-alvo; sem alvo, a mediana
-//   das tuas notas nessa cadeira (no periodo); sem nenhuma, a do periodo;
-// - componentes (participacao, presencas...): as entradas que faltam valem
-//   essa mesma mediana;
-// - periodos arquivados nunca sao "preenchidos" (ja acabaram).
+// - assessment with weight and no grade: the target grade counts; without a target, the median
+//   of your grades in that course (in the period); with none, that of the period;
+// - components (participation, attendance...): the missing entries are worth
+//   that same median;
+// - archived periods are never "filled in" (they are already over).
 export const GRADE_SCENARIOS = ['real', 'plan'] as const;
 export type GradeScenario = (typeof GRADE_SCENARIOS)[number];
 
@@ -64,10 +64,10 @@ const areaKey = (areaId: string, periodId: string | null) =>
   `${areaId}|${periodId ?? ''}`;
 
 /**
- * Logica pura do cenario 'plan' (sem BD), testavel a parte.
- * roundInterimGrades (opcao do programa) so arredonda notas reais lancadas:
- * alvos, medianas e componentes completados com valores do plano ficam
- * como estao (sao hipoteticos).
+ * Pure logic of the 'plan' scenario (no DB), testable separately.
+ * roundInterimGrades (program option) only rounds entered real grades:
+ * targets, medians and components completed with plan values stay
+ * as they are (they are hypothetical).
  */
 export function applyPlanScenario(
   tasks: PlanTaskRow[],
@@ -130,7 +130,7 @@ export function applyPlanScenario(
     items.push({
       areaId: c.areaId,
       periodId: c.periodId,
-      // So a nota real (sem entradas do plano) e arredondada.
+      // Only the real grade (without plan entries) is rounded.
       realGrade:
         fill === null ? roundInterimGrade(grade, roundInterimGrades) : grade,
       weightPercentage: c.weightPercentage,
@@ -140,9 +140,9 @@ export function applyPlanScenario(
 }
 
 /**
- * Itens avaliados (tasks + componentes) para as contas de media, no cenario
- * pedido. Os `where` vem ja restritos a um periodo/programa do proprio user
- * (o chamador valida a posse antes).
+ * Assessed items (tasks + components) for the average calculations, in the
+ * requested scenario. The `where` clauses arrive already restricted to a period/program
+ * of the user (the caller validates ownership first).
  */
 export async function loadScenarioGradedItems(
   prisma: PrismaService,

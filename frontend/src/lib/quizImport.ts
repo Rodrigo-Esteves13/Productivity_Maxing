@@ -1,14 +1,14 @@
-// Verificacao de seguranca e normalizacao de um quiz em JSON (vindo de um
-// ficheiro ou colado). Nunca avalia codigo: so JSON.parse, depois uma
-// lista branca de campos, limites de tamanho e texto limpo (sem HTML; so
-// o markdown minimo que o QuizRichText desenha como texto). Figuras so como
-// dados (ver quizDiagram.ts): a app desenha-as, nunca SVG nem HTML do JSON.
+// Security check and normalization of a quiz in JSON (coming from a
+// file or pasted). Never evaluates code: only JSON.parse, then an
+// allowlist of fields, size limits and clean text (no HTML; only
+// the minimal markdown that QuizRichText renders as text). Figures only as
+// data (see quizDiagram.ts): the app draws them, never SVG or HTML from the JSON.
 //
-// A saida (quiz canonico) e um ponto fixo: verifica-la outra vez da o mesmo
-// quiz e todos os checks em 'pass'. O servidor so aceita isso (recheckCanonicalQuiz).
+// The output (canonical quiz) is a fixed point: checking it again gives the same
+// quiz and every check as 'pass'. The server only accepts that (recheckCanonicalQuiz).
 //
-// Implementacao em quizImport{Types,Shared,Json,Meta,Question,Check}.ts; o
-// backend tem uma copia em quizzes/quiz-check.ts.
+// Implemented in quizImport{Types,Shared,Json,Meta,Question,Check}.ts; the
+// backend has a copy in quizzes/quiz-check.ts.
 export type {
   QuizCheckId,
   QuizCheckStatus,

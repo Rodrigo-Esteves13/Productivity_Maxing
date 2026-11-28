@@ -11,10 +11,10 @@ import { getFrontendUrl } from '../../config/app.config';
 
 const FRONTEND_URL = getFrontendUrl();
 
-// Mesmo code que o AccountGuardService devolve a uma conta banida/suspensa.
+// Same code that AccountGuardService returns to a banned/suspended account.
 const ACCOUNT_BLOCKED_CODE = 'ACCOUNT_BLOCKED';
 
-// Token de recurso (appeal) de uma conta bloqueada, se for esse o erro.
+// Appeal token of a blocked account, if that is the error.
 function blockedAppealToken(exception: unknown): string | null {
   if (!(exception instanceof HttpException)) return null;
   const body = exception.getResponse();
@@ -26,20 +26,20 @@ function blockedAppealToken(exception: unknown): string | null {
 }
 
 /**
- * Sem este filtro, qualquer exceção lançada dentro de uma Passport strategy
- * (durante /auth/google|github|discord/callback) sobe pelo AuthGuard e o
- * NestJS devolve o JSON cru da exceção diretamente na página - porque esta
- * rota é uma navegação GET normal do browser (o utilizador foi
- * redirecionado para aqui pelo Google/GitHub/Discord), não um pedido
- * fetch/XHR que o frontend possa apanhar e tratar.
+ * Without this filter, any exception thrown inside a Passport strategy (during
+ * /auth/google|github|discord/callback) bubbles up through the AuthGuard and
+ * NestJS returns the raw exception JSON directly on the page - because this
+ * route is a normal browser GET navigation (the user was redirected here by
+ * Google/GitHub/Discord), not a fetch/XHR request that the frontend can catch
+ * and handle.
  *
- * @Catch() sem argumentos apanha QUALQUER exceção nestas rotas (não só
- * OAuthAccountConflictException) - antes só o conflito tinha tratamento
- * bonito e qualquer outro erro (ex: falha real na BD durante um link de
- * conta) caía num 500 genérico e mudo, sem sequer aparecer no terminal.
- * Agora: conflito continua a dar a mensagem específica; qualquer outra
- * coisa fica registada no terminal (Logger) e redireciona com um erro
- * genérico, para o AuthCallback.tsx mostrar algo em vez do JSON cru.
+ * @Catch() without arguments catches ANY exception on these routes (not only
+ * OAuthAccountConflictException) - before, only the conflict had nice handling
+ * and any other error (e.g. a real DB failure during an account link) ended in
+ * a generic, silent 500, without even showing in the terminal. Now: the
+ * conflict still gives the specific message; anything else is logged to the
+ * terminal (Logger) and redirects with a generic error, so that AuthCallback.tsx
+ * shows something instead of the raw JSON.
  */
 @Catch()
 export class OAuthConflictRedirectFilter implements ExceptionFilter {
@@ -49,8 +49,8 @@ export class OAuthConflictRedirectFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
 
     if (exception instanceof OAuthAccountConflictException) {
-      // O email vai no fragmento (#): nao fica no historico, nos logs de
-      // acesso nem no Referer (S-35).
+      // The email goes in the fragment (#): it does not stay in history, access logs or
+      // the Referer (S-35).
       const fragment = new URLSearchParams({ email: exception.conflictEmail });
       response.redirect(
         `${FRONTEND_URL}/auth/callback?error=account_conflict#${fragment.toString()}`,
@@ -58,10 +58,9 @@ export class OAuthConflictRedirectFilter implements ExceptionFilter {
       return;
     }
 
-    // Conta banida/suspensa (E-06): o mesmo ecra de bloqueio + recurso do
-    // login por password, em vez de um "algo correu mal". O token vai no
-    // fragmento (#), que o browser nunca manda a nenhum servidor nem fica
-    // nos logs de acesso.
+    // Banned/suspended account (E-06): the same block screen + appeal as password
+    // login, instead of a "something went wrong". The token goes in the fragment (#),
+    // which the browser never sends to any server and does not stay in access logs.
     const appealToken = blockedAppealToken(exception);
     if (appealToken) {
       const fragment = new URLSearchParams({ appeal: appealToken });
@@ -71,9 +70,9 @@ export class OAuthConflictRedirectFilter implements ExceptionFilter {
       return;
     }
 
-    // Qualquer outra coisa (falha de BD, erro de rede a falar com o
-    // provider, bug genuíno) - fica no terminal com o stack trace completo
-    // para se conseguir diagnosticar, e o browser só vê um redirect limpo.
+    // Anything else (DB failure, network error talking to the provider, genuine bug) -
+    // stays in the terminal with the full stack trace so it can be diagnosed, and the
+    // browser only sees a clean redirect.
     this.logger.error(
       'Unhandled error in an OAuth callback',
       exception as Error,

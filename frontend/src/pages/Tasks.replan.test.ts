@@ -53,7 +53,7 @@ import ReplanOverdueModal from '../components/Tasks/ReplanOverdueModal';
 
 type Element = ReactElement<Record<string, unknown>>;
 
-// Percorre os elementos, incluindo os passados em props (ex.: action do cabecalho).
+// Walks the elements, including those passed in props (e.g. header action).
 function find(node: unknown, match: (element: Element) => boolean): Element | undefined {
   if (Array.isArray(node)) {
     for (const child of node) {

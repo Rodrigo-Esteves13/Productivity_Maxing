@@ -1,9 +1,9 @@
-// Ocorrencias de entradas que se repetem (salario, renda, subscricoes).
-// Puro: sem Prisma nem relogio. Todas as datas sao meia-noite UTC do dia de
-// Lisboa (o mesmo formato de FinanceEntry.date, ver common/date-key.util).
+// Occurrences of repeating entries (salary, rent, subscriptions).
+// Pure: no Prisma or clock. All dates are midnight UTC of the Lisbon day
+// (the same format as FinanceEntry.date, see common/date-key.util).
 //
-// Dias uteis = segunda a sexta. NAO ha calendario de feriados: um salario
-// "primeiro dia util" que caia num feriado nacional aparece nesse feriado.
+// Business days = Monday to Friday. There is NO holiday calendar: a "first
+// business day" salary that falls on a national holiday shows on that holiday.
 
 import { FinanceFrequency, FinancePayDayRule } from '@prisma/client';
 import { addUtcDays } from '../common/date-key.util';
@@ -18,22 +18,22 @@ export interface RecurrenceRule {
   /** Primeira ocorrencia possivel. */
   date: Date;
   frequency: FinanceFrequency | null;
-  /** Legado: true sem frequency = MONTHLY no dia de `date`. */
+  /** Legacy: true without frequency = MONTHLY on the day of `date`. */
   recurring?: boolean;
   payDayRule: FinancePayDayRule | null;
   payDay: number | null;
-  /** Ultimo dia (inclusive) com ocorrencias (da ancora, ver abaixo). */
+  /** Last day (inclusive) with occurrences (of the anchor, see below). */
   endDate: Date | null;
-  /** As primeiras N ocorrencias (contadas desde `date`) nao contam. */
+  /** The first N occurrences (counted from `date`) do not count. */
   skipFirstOccurrences?: number;
-  /** So MONTHLY: o mes M (ancora) paga no mes M+N. */
+  /** MONTHLY only: month M (anchor) pays in month M+N. */
   paidInArrearsMonths?: number;
 }
 
-/** Regra com valor e retencao, para materializar ocorrencias. */
+/** Rule with value and withholding, to materialize occurrences. */
 export interface ScheduleRule extends RecurrenceRule {
   amountCents: number;
-  /** Retido na primeira ocorrencia e devolvido em endDate (so com repeticao). */
+  /** Withheld on the first occurrence and returned at endDate (repetition only). */
   withheldCents?: number | null;
 }
 
@@ -66,11 +66,11 @@ function walk(start: Date, step: number, accept: (d: Date) => boolean): Date {
 const firstOfMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 1));
 const lastOfMonth = (y: number, m: number) =>
   new Date(Date.UTC(y, m, daysInMonth(y, m)));
-// Dia `day` do mes, cortado ao ultimo dia (31 em abril = 30, 29 fev = 28).
+// Day `day` of the month, clipped to the last day (31 in April = 30, Feb 29 = 28).
 const clampedDay = (y: number, m: number, day: number) =>
   new Date(Date.UTC(y, m, Math.min(day, daysInMonth(y, m))));
 
-/** Dia de pagamento dentro do mes (y, m) para cada regra. */
+/** Pay day within the month (y, m) for each rule. */
 const PAY_DAY_RULES: Record<
   FinancePayDayRule,
   (y: number, m: number, rule: RecurrenceRule) => Date
@@ -78,7 +78,7 @@ const PAY_DAY_RULES: Record<
   FIXED_DAY: (y, m, rule) =>
     clampedDay(y, m, rule.payDay ?? rule.date.getUTCDate()),
   FIRST_BUSINESS_DAY: (y, m) => walk(firstOfMonth(y, m), 1, isBusinessDay),
-  // O mes "ancora" e o do trabalho; o dinheiro chega no mes seguinte.
+  // The "anchor" month is the work month; the money arrives the following month.
   FIRST_BUSINESS_DAY_NEXT_MONTH: (y, m) =>
     walk(firstOfMonth(y, m + 1), 1, isBusinessDay),
   LAST_BUSINESS_DAY: (y, m) => walk(lastOfMonth(y, m), -1, isBusinessDay),
@@ -94,9 +94,9 @@ export function resolveFrequency(rule: {
   return rule.frequency ?? (rule.recurring ? FinanceFrequency.MONTHLY : null);
 }
 
-// Uma ocorrencia tem uma ancora (o dia "de trabalho", que `date`, endDate e
-// skipFirstOccurrences filtram) e o dia em que o dinheiro chega. So diferem
-// com paidInArrearsMonths.
+// An occurrence has an anchor (the "work" day, which `date`, endDate and
+// skipFirstOccurrences filter) and the day the money arrives. They only differ
+// with paidInArrearsMonths.
 interface Slot {
   anchor: Date;
   pay: Date;
@@ -112,14 +112,14 @@ const sameDay = (d: Date): Slot => ({ anchor: d, pay: d });
 const anchorAllowed = (rule: RecurrenceRule, d: Date) =>
   d >= rule.date && (!rule.endDate || d <= rule.endDate);
 
-// Candidatos aproximados; scheduleInRange filtra por intervalo e fim.
+// Approximate candidates; scheduleInRange filters by range and end.
 type Candidates = (rule: RecurrenceRule, from: Date, to: Date) => Slot[];
 
 const monthlyCandidates: Candidates = (rule, from, to) => {
   const pick = PAY_DAY_RULES[rule.payDayRule ?? FinancePayDayRule.FIXED_DAY];
   const lag = arrearsOf(rule);
   const at = (i: number) => pick(Math.floor(i / MONTHS), i % MONTHS, rule);
-  // -1: com NEXT_MONTH a ocorrencia do mes anterior cai dentro de `from`.
+  // -1: with NEXT_MONTH the previous month's occurrence falls within `from`.
   const first = Math.max(monthIndex(rule.date), monthIndex(from) - 1 - lag);
   const last = Math.min(monthIndex(to) - lag, first + MAX_OCCURRENCES_PER_RULE);
   const out: Slot[] = [];
@@ -161,16 +161,16 @@ const CANDIDATES: Record<FinanceFrequency, Candidates> = {
   YEARLY: yearlyCandidates,
 };
 
-// Teto de dias de um periodo: chega para a janela da n-esima ocorrencia.
+// Cap of days of a period: enough for the window of the nth occurrence.
 const PERIOD_MAX_DAYS: Record<FinanceFrequency, number> = {
   WEEKLY: DAYS_PER_WEEK,
   MONTHLY: 31,
   YEARLY: 366,
 };
-// Folga de periodos na janela (o primeiro mes pode nao contar).
+// Slack of periods in the window (the first month may not count).
 const SLOT_WINDOW_SLACK = 2;
 
-/** n-esima ocorrencia (0 = primeira) contada desde `date`, ou null. */
+/** nth occurrence (0 = first) counted from `date`, or null. */
 function nthSlot(rule: RecurrenceRule, n: number): Slot | null {
   const frequency = resolveFrequency(rule);
   if (!frequency)
@@ -185,19 +185,19 @@ function nthSlot(rule: RecurrenceRule, n: number): Slot | null {
   return slots[n] ?? null;
 }
 
-/** Dia em que chega a primeira ocorrencia da regra (ignora o skip). */
+/** Day the first occurrence of the rule arrives (ignores the skip). */
 export function firstPayDate(rule: RecurrenceRule): Date | null {
   return nthSlot(rule, 0)?.pay ?? null;
 }
 
 /**
- * Ocorrencias de uma regra com o dia de pagamento em [from, to) (to
- * exclusivo), por ordem. A ancora nunca e antes de `date` nem depois de
- * `endDate` (inclusive); as primeiras skipFirstOccurrences nao contam.
- * Retencao (withheldCents, so com repeticao): a primeira ocorrencia da
- * regra (mesmo que saltada) paga amountCents - withheldCents (minimo 0) e
- * em endDate ha uma ocorrencia extra de withheldCents. Sem endDate nada e
- * devolvido. Uma entrada sem frequencia tem uma so ocorrencia, em `date`.
+ * Occurrences of a rule with pay day in [from, to) (to
+ * exclusive), in order. The anchor is never before `date` or after
+ * `endDate` (inclusive); the first skipFirstOccurrences do not count.
+ * Withholding (withheldCents, repetition only): the first occurrence of the
+ * rule (even if skipped) pays amountCents - withheldCents (minimum 0) and
+ * at endDate there is an extra occurrence of withheldCents. Without endDate
+ * nothing is returned. An entry without frequency has a single occurrence, at `date`.
  */
 export function scheduleInRange(
   rule: ScheduleRule,
@@ -248,7 +248,7 @@ export function scheduleInRange(
   return out.sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
-/** So as datas das ocorrencias normais (sem a devolucao da retencao). */
+/** Only the dates of the normal occurrences (without the withholding release). */
 export function occurrencesInRange(
   rule: RecurrenceRule,
   from: Date,

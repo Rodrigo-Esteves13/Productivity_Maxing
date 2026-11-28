@@ -10,8 +10,9 @@ import {
   telHref,
 } from '../../lib/supportLines';
 
-// Numeros de emergencia e de apoio do pais escolhido (por defeito, o da
-// regiao do browser). Sempre com o diretorio internacional para outros paises.
+// Emergency and support numbers of the chosen country (by default, that
+// of the browser region). Always with the international directory for
+// other countries.
 export default function SupportLinesPanel() {
   const { t, lang } = useI18n();
   const [country, setCountry] = useState(() => guessSupportCountry(lang, navigator.languages ?? []));

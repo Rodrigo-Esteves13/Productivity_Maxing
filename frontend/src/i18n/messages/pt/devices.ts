@@ -1,4 +1,4 @@
-// Pagina Devices (sessoes por dispositivo).
+// Devices page (sessions per device).
 export const devices: Record<string, string> = {
   "devices.title": "Dispositivos",
   "devices.description": "Browsers e telemóveis com sessão iniciada na tua conta.",

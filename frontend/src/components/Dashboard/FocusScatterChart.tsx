@@ -5,14 +5,14 @@ import { FULL_PERCENT } from '../../lib/percent';
 import { RATING_MAX, RATING_MIN, RATING_VALUES } from '../../lib/rating';
 import type { FocusScatterPoint } from '../../types/models';
 
-// Poucas bolinhas nao mostram nada: espera por algumas tasks.
+// A few dots show nothing: wait for some tasks.
 const MIN_POINTS = 4;
 const CHART_HEIGHT_CLASS = 'h-40';
 const POINT_COLOR = 'var(--color-violet-400)';
 const GRID_COLOR = 'var(--color-neutral-800)';
 const AXIS_COLOR = 'var(--color-neutral-500)';
 const AXIS_TICKS = [0, 50, 100];
-// Folga nos lados do eixo do foco para as bolinhas dos extremos nao cortarem.
+// Padding on the sides of the focus axis so the dots at the extremes are not cut.
 const FOCUS_AXIS_PADDING = 0.3;
 
 interface TooltipProps {
@@ -34,9 +34,9 @@ function PointTooltip({ active, payload }: TooltipProps) {
   );
 }
 
-// Uma bolinha por task avaliada: foco medio das sessoes nos dias antes do
-// prazo (X) contra a nota (Y). Ancora o estudo a cada teste, ao contrario
-// do grafico semanal que mistura semanas.
+// One dot per assessed task: average focus of the sessions in the days before the
+// deadline (X) against the grade (Y). Anchors study to each test, unlike
+// the weekly chart which mixes weeks.
 export default function FocusScatterChart() {
   const { t } = useI18n();
   const { points, isLoading, error } = useFocusScatter();

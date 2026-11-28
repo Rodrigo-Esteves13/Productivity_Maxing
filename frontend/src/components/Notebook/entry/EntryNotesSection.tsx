@@ -22,9 +22,9 @@ interface EntryNotesSectionProps {
   onAddTable: (rows: number, cols: number) => void;
 }
 
-// Notas em texto + ferramentas (tabelas/simbolos, maiusculas/minusculas) +
-// tabelas da entrada. O texto lido e escrito na mesma serifa, para a folha
-// parecer papel e nao um formulario.
+// Text notes + tools (tables/symbols, upper/lowercase) +
+// entry tables. Text is read and written in the same serif, so the sheet
+// looks like paper and not a form.
 export default function EntryNotesSection({
   isEditing,
   textContent,

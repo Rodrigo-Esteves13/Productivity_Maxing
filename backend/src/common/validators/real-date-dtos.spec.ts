@@ -19,8 +19,8 @@ import {
   UpdateOwnFeedbackDto,
 } from '../../feedback/dto/create-feedback.dto';
 
-// Datas que a regex YYYY-MM-DD deixava passar: 2026-02-31 virava 3 de marco
-// e 2026-13-01 dava uma Date invalida (500 no Prisma).
+// Dates the YYYY-MM-DD regex let through: 2026-02-31 became March 3
+// and 2026-13-01 gave an invalid Date (500 in Prisma).
 const IMPOSSIBLE_DATES = ['2026-02-31', '2026-13-01', '2026-00-10'];
 
 async function errorsOn(

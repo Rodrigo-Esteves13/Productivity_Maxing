@@ -1,25 +1,25 @@
-// Logica PURA do itinerario de um dia (sem Prisma, sem rede): dado o que a
-// pessoa tem marcado (aulas, turnos, eventos), decide as viagens. Entre duas
-// coisas seguidas so volta a casa se houver tempo para la chegar, ficar pelo
-// menos HOME_MARGIN_MINUTES e voltar a tempo; senao vai direto de um sitio
-// para o outro. Usado pelo sync com o Google Calendar, pelo feed .ics e pelo
-// plano de estudo (ItineraryService).
+// PURE logic of a day itinerary (no Prisma, no network): given what the
+// person has scheduled (classes, shifts, events), decides the trips. Between two
+// consecutive items it only goes home if there is time to get there, stay at
+// least HOME_MARGIN_MINUTES and be back in time; otherwise it goes straight from one
+// place to the other. Used by the Google Calendar sync, the .ics feed and the
+// study plan (ItineraryService).
 
-// Tempo minimo em casa que justifica a ida (abaixo disto fica-se por la).
+// Minimum time at home that justifies going (below this one stays there).
 export const HOME_MARGIN_MINUTES = 30;
 
 export interface ItineraryStop {
-  // Identidade estavel (ex: "class:<id>", "shift:<id>"): entra na chave das
-  // viagens, para o sync reconhecer o mesmo evento de um dia para o outro.
+  // Stable identity (e.g. "class:<id>", "shift:<id>"): goes into the trip
+  // key, so the sync recognizes the same event from one day to the next.
   key: string;
-  start: number; // minutos desde a meia-noite
+  start: number; // minutes since midnight
   end: number;
-  // Sitio onde a coisa acontece. Iguais = mesmo sitio (ficar entre as duas).
-  // null = sitio desconhecido (nunca e "o mesmo" que outro).
+  // Place where the item happens. Equal = same place (stay between the two).
+  // null = unknown place (never "the same" as any other).
   placeKey: string | null;
-  // Nome curto do sitio, para os titulos das viagens ("Travel to <label>").
+  // Short name of the place, for trip titles ("Travel to <label>").
   label: string;
-  // Minutos de viagem casa-sitio (um sentido). 0 = nao ha viagem a contar.
+  // Home-place travel minutes (one way). 0 = no travel to count.
   fromHome: number;
 }
 
@@ -31,11 +31,11 @@ export interface ItineraryLeg {
   start: number;
   end: number;
   toLabel: string;
-  // Viagem direta que nao cabe no intervalo: chega-se atrasado.
+  // Direct trip that does not fit in the gap: arrival is late.
   late: boolean;
 }
 
-// Minutos de viagem direta entre dois sitios (null = desconhecido).
+// Direct travel minutes between two places (null = unknown).
 export type BetweenResolver = (
   fromPlace: string,
   toPlace: string,
@@ -63,8 +63,8 @@ function legToHome(stop: ItineraryStop): ItineraryLeg {
   };
 }
 
-// Sem estimativa direta: usa a viagem casa-destino (o que a app ja fazia
-// antes), ou a de volta a casa se o destino nao tiver viagem.
+// No direct estimate: uses the home-destination trip (what the app already did
+// before), or the trip back home if the destination has no trip.
 function directMinutes(
   prev: ItineraryStop,
   next: ItineraryStop,
@@ -82,7 +82,7 @@ export function buildDayItinerary(
   between: BetweenResolver,
   homeMarginMinutes = HOME_MARGIN_MINUTES,
 ): ItineraryLeg[] {
-  // Coisas sem sitio nem viagem (ex: evento online) nao mexem com o trajeto.
+  // Items with no place and no trip (e.g. online event) do not affect the route.
   const routed = stops
     .filter((s) => s.placeKey !== null || s.fromHome > 0)
     .sort((a, b) => a.start - b.start || a.end - b.end);
@@ -96,7 +96,7 @@ export function buildDayItinerary(
     const prev = routed[i - 1];
     const next = routed[i];
     const gap = next.start - prev.end;
-    // Sobrepostos: nao ha viagem a meio.
+    // Overlapping: no trip in between.
     if (gap < 0) continue;
 
     const homeRoundTrip = prev.fromHome + homeMarginMinutes + next.fromHome;
@@ -126,7 +126,7 @@ export function buildDayItinerary(
   return legs;
 }
 
-// Mapa dia -> viagens numa lista plana (formato do sync/feed).
+// Map day -> trips into a flat list (sync/feed format).
 export function flattenItinerary(
   byDate: Map<string, ItineraryLeg[]>,
 ): { date: string; leg: ItineraryLeg }[] {

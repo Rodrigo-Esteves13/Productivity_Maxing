@@ -50,8 +50,8 @@ export class SubtasksController {
     return this.subtasksService.create(user.id, taskId, dto.title);
   }
 
-  // Rotas literais ("bulk", "reorder") antes de ":subtaskId" - mesma razão
-  // do resto do projeto, senão seriam lidas como um id.
+  // Literal routes ("bulk", "reorder") before ":subtaskId", for the same reason
+  // as the rest of the project, otherwise they would be read as an id.
   @Post('bulk')
   createBulk(
     @CurrentUser() user: AuthenticatedUser,
@@ -70,7 +70,7 @@ export class SubtasksController {
     return this.subtasksService.reorder(user.id, taskId, dto.subtaskIds);
   }
 
-  // Passo -> task própria (ver TasksService.createFromSubtask).
+  // Step -> its own task (see TasksService.createFromSubtask).
   @Post(':subtaskId/convert')
   convertToTask(
     @CurrentUser() user: AuthenticatedUser,

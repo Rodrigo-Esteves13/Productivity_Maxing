@@ -5,22 +5,22 @@ import { todayKey } from '../lib/dateKey';
 import { readOverdueCheckDay, writeOverdueCheckDay } from '../lib/overdueCheckKey';
 import { askIfFinishedOnTime } from '../lib/onTimeQuestion';
 
-// O backend e sempre quem decide quais tasks ainda faltam confirmar
-// (lastOverdueCheckAt). A marca do dia em localStorage (por utilizador) so
-// evita pedir outra vez depois de a fila ficar respondida ou adiada hoje.
-// So e gravada nesse momento: antes era gravada mal chegava a resposta
-// (mesmo com o pedido cancelado por mudar de pagina) e o resto da fila
-// desaparecia ate ao dia seguinte.
+// The backend always decides which tasks are still to be confirmed
+// (lastOverdueCheckAt). The day mark in localStorage (per user) only avoids
+// requesting again after the queue has been answered or postponed today. It
+// is only saved at that moment: before, it was saved as soon as the response
+// arrived (even with the request cancelled by switching page) and the rest
+// of the queue disappeared until the next day.
 
 interface UseOverdueCheckinsReturn {
   pendingTasks: Task[];
   currentTask: Task | null;
   isAnswering: boolean;
-  // true quando a ultima resposta falhou (offline, erro do servidor).
+  // true when the last response failed (offline, server error).
   hasError: boolean;
   answer: (response: OverdueAnswer) => Promise<void>;
-  // "Perguntar mais tarde": fecha a fila por hoje neste browser. As tasks
-  // continuam por responder no backend e voltam amanha.
+  // "Perguntar mais tarde": closes the queue for today in this browser. The
+  // tasks remain unanswered in the backend and come back tomorrow.
   dismiss: () => void;
 }
 
@@ -41,12 +41,12 @@ export function useOverdueCheckins(userId: string | null | undefined): UseOverdu
       .then((tasks) => {
         if (cancelled) return;
         setPendingTasks(tasks);
-        // Nada a perguntar: nao vale a pena pedir de novo hoje.
+        // Nothing to ask: not worth requesting again today.
         if (tasks.length === 0) writeOverdueCheckDay(userId, todayKey());
       })
       .catch((error: unknown) => {
-        // Falhar aqui nunca deve impedir o resto da app de funcionar -
-        // tenta outra vez na proxima pagina.
+        // Failing here must never stop the rest of the app from working - tries again
+        // on the next page.
         console.error('Failed to load overdue check-ins:', error);
       });
 
@@ -64,16 +64,16 @@ export function useOverdueCheckins(userId: string | null | undefined): UseOverdu
       try {
         await confirmOverdueTask(current.id, response);
         setHasError(false);
-        // "Ja esta feita" numa task fora de prazo: pode ter sido a tempo
-        // (so faltou marcar).
+        // "Ja esta feita" on an overdue task: it may have been on time (only not
+        // marked).
         if (response.isCompleted) askIfFinishedOnTime([current]);
         const rest = pendingTasks.slice(1);
         setPendingTasks(rest);
         if (rest.length === 0 && userId) writeOverdueCheckDay(userId, todayKey());
       } catch (error: unknown) {
         console.error('Failed to confirm overdue task:', error);
-        // Mantemos a task na fila e mostramos o erro no modal (com a
-        // opcao "Perguntar mais tarde" para nao ficar preso).
+        // We keep the task in the queue and show the error in the modal (with the
+        // "Perguntar mais tarde" option so one does not get stuck).
         setHasError(true);
       } finally {
         setIsAnswering(false);

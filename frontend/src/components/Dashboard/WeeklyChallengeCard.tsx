@@ -10,7 +10,7 @@ import DashboardCard, { CardBody, CardHeading } from '../UI/DashboardCard';
 import { useI18n } from '../../i18n/useI18n';
 import { useDashboardCardData } from '../../context/useDashboardCardData';
 
-// Meta semanal gerada a partir do ritmo das ultimas semanas.
+// Weekly goal generated from the pace of the last weeks.
 export default function WeeklyChallengeCard() {
   const { academicTasks: tasks } = useDashboardCardData();
   const { t } = useI18n();

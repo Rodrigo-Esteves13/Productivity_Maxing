@@ -1,22 +1,23 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NOT_DELETED } from '../prisma/soft-delete';
 
 export type HubShareRole = 'VIEWER' | 'EDITOR' | 'CO_OWNER';
 export type HubGrantStatus = 'NONE' | 'PENDING' | 'APPROVED';
 
-/** Uma nota do amigo a que tens acesso (ou para a qual ele te convidou). */
+/** A note of the friend that you have access to (or that they invited you to). */
 export interface HubSharedWithMe {
   token: string;
   title: string;
   areaName: string;
   areaColor: string | null;
   role: HubShareRole;
-  /** Convite a espera da tua resposta (requestId para aceitar/recusar). */
+  /** Invite waiting for your response (requestId to accept/decline). */
   invited: boolean;
   requestId: string | null;
 }
 
-/** Uma nota tua a que o amigo tem acesso (ou para a qual o convidaste). */
+/** A note of yours that the friend has access to (or that you invited them to). */
 export interface HubSharedByMe {
   entryId: string;
   requestId: string;
@@ -24,7 +25,7 @@ export interface HubSharedByMe {
   areaName: string;
   areaColor: string | null;
   role: HubShareRole;
-  /** true = convite ainda sem resposta do amigo. */
+  /** true = invite not yet answered by the friend. */
   pending: boolean;
 }
 
@@ -38,11 +39,11 @@ export interface FriendHub {
   };
   sharedWithMe: HubSharedWithMe[];
   sharedByMe: HubSharedByMe[];
-  /** Tu a ler o caderno dele. Recusado aparece como PENDING (igual a outgoing). */
+  /** You reading their notebook. Declined shows as PENDING (same as outgoing). */
   theirNotebook: {
     status: HubGrantStatus;
     areaCount: number;
-    /** Pedido/acesso do viewer (cancelar ou deixar de ver). null se nao ha ou foi recusado. */
+    /** Request/access of the viewer (cancel or stop viewing). null if none or declined. */
     grantId: string | null;
   };
   /** Ele a ler o teu caderno. */
@@ -51,11 +52,11 @@ export interface FriendHub {
     areaCount: number;
     grantId: string | null;
   };
-  /** ClassGroups onde estao os dois (liga o perfil do amigo as ClassGroups). */
+  /** ClassGroups where both are (links the friend profile to the ClassGroups). */
   commonClassGroups: { id: string; name: string }[];
 }
 
-/** Uma nota tua com link de partilha, com quem a ve e o que espera por ti. */
+/** A note of yours with a share link, with who sees it and what is waiting for you. */
 export interface MyShare {
   entryId: string;
   title: string;
@@ -63,13 +64,13 @@ export interface MyShare {
   areaName: string;
   areaColor: string | null;
   visibility: 'PUBLIC' | 'AUTHORIZED';
-  /** Pessoas com acesso aprovado. */
+  /** People with approved access. */
   peopleCount: number;
-  /** Pedidos de acesso pelo link a espera da tua decisao. */
+  /** Access requests through the link waiting for your decision. */
   pendingRequests: number;
-  /** Convites teus ainda sem resposta. */
+  /** Your invites still unanswered. */
   pendingInvites: number;
-  /** Propostas de editores a espera de aprovacao. */
+  /** Editor proposals waiting for approval. */
   pendingProposals: number;
   createdAt: string;
 }
@@ -84,10 +85,10 @@ const ENTRY_SELECT = {
 } as const;
 
 /**
- * Junta o Social e as partilhas de notas: o que partilhas com cada amigo (nos
- * dois sentidos) e a lista das tuas notas partilhadas. So contagens e
- * metadados que cada lado ja podia ver noutro sitio - nunca emails, nem
- * conteudo de notas a que nao tens acesso.
+ * Joins Social and note sharing: what you share with each friend (in
+ * both directions) and the list of your shared notes. Only counts and
+ * metadata that each side could already see elsewhere: never emails, nor
+ * content of notes you do not have access to.
  */
 @Injectable()
 export class NotebookSocialHubService {
@@ -105,7 +106,7 @@ export class NotebookSocialHubService {
       },
       select: { id: true, createdAt: true, decidedAt: true },
     });
-    // Nao amigo (ou bloqueado, que apaga a amizade): 404 igual a "nao existe".
+    // Not a friend (or blocked, which deletes the friendship): 404, same as "does not exist".
     if (!friendship) throw new NotFoundException();
 
     const [friend, withMe, byMe, theirGrant, myGrant, commonClassGroups] =
@@ -117,7 +118,10 @@ export class NotebookSocialHubService {
         this.prisma.notebookShareAccessRequest.findMany({
           where: {
             requestingUserId: userId,
-            notebookShare: { createdByUserId: friendId },
+            notebookShare: {
+              createdByUserId: friendId,
+              notebookEntry: NOT_DELETED,
+            },
             OR: [
               { status: 'APPROVED' },
               { status: 'PENDING', invitedByOwner: true },
@@ -141,7 +145,10 @@ export class NotebookSocialHubService {
         this.prisma.notebookShareAccessRequest.findMany({
           where: {
             requestingUserId: friendId,
-            notebookShare: { createdByUserId: userId },
+            notebookShare: {
+              createdByUserId: userId,
+              notebookEntry: NOT_DELETED,
+            },
             OR: [
               { status: 'APPROVED' },
               { status: 'PENDING', invitedByOwner: true },
@@ -215,11 +222,11 @@ export class NotebookSocialHubService {
       }),
       theirNotebook: theirGrant
         ? {
-            // Quem pede nao fica a saber que foi recusado.
+            // The requester does not find out they were declined.
             status: theirGrant.status === 'APPROVED' ? 'APPROVED' : 'PENDING',
             areaCount:
               theirGrant.status === 'APPROVED' ? theirGrant.areaIds.length : 0,
-            // Um pedido recusado aparece como PENDING mas nao pode ser removido.
+            // A declined request shows as PENDING but cannot be removed.
             grantId: theirGrant.status === 'DENIED' ? null : theirGrant.id,
           }
         : { status: 'NONE', areaCount: 0, grantId: null },
@@ -238,7 +245,7 @@ export class NotebookSocialHubService {
 
   async myShares(userId: string): Promise<MyShare[]> {
     const shares = await this.prisma.notebookShare.findMany({
-      where: { createdByUserId: userId },
+      where: { createdByUserId: userId, notebookEntry: NOT_DELETED },
       orderBy: { createdAt: 'desc' },
       take: MAX_ITEMS,
       select: {

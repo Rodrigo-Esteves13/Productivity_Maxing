@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 
 interface LegendItemProps {
-  // Classe de fundo do ponto (ex: 'bg-violet-500'), igual a da barra/serie.
+  // Background class of the dot (e.g. 'bg-violet-500'), same as the bar/series.
   dotClassName: string;
   children: ReactNode;
 }
 
-// Linha de legenda de graficos: ponto de cor + texto.
+// Chart legend row: color dot + text.
 export default function LegendItem({ dotClassName, children }: LegendItemProps) {
   return (
     <span className="flex items-center gap-1.5">

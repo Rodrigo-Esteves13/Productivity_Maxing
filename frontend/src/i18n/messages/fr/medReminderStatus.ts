@@ -1,4 +1,4 @@
-// Estado dos lembretes de medicacao de hoje.
+// Status of today's medication reminders.
 export const medReminderStatus: Record<string, string> = {
   'medReminderStatus.taken': "Prise effectuée",
   'medReminderStatus.reminded': "Rappel envoyé à {time}",

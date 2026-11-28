@@ -3,9 +3,9 @@ import { AuthGuard } from '@nestjs/passport';
 import type { Request, Response } from 'express';
 import { buildLoginAuthenticateOptions } from './oauth-guard.helpers';
 
-// Usado tanto para /auth/google (início do login) como para
-// /auth/google/callback, a GoogleStrategy trata da distinção internamente.
-// Ver oauth-guard.helpers.ts para a explicação da proteção de login CSRF.
+// Used both for /auth/google (login start) and for /auth/google/callback,
+// GoogleStrategy handles the distinction internally.
+// See oauth-guard.helpers.ts for the explanation of the login CSRF protection.
 @Injectable()
 export class GoogleAuthGuard extends AuthGuard('google') {
   getAuthenticateOptions(context: ExecutionContext) {

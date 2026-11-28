@@ -7,8 +7,8 @@ interface AreaInterestPickerProps {
   area: Area;
 }
 
-// "Quanto gostas desta cadeira?" (1 a 5). Privado: so serve para medir,
-// nos teus dados, quanto o interesse pesa nas notas (cartao do Dashboard).
+// "How much do you like this course?" (1 to 5). Private: only used to measure,
+// in your data, how much interest weighs on grades (Dashboard card).
 export default function AreaInterestPicker({ area }: AreaInterestPickerProps) {
   const { t } = useI18n();
   const { rating, isLoading, error, change } = useAreaInterest(area.id);

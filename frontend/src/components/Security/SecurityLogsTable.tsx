@@ -8,7 +8,7 @@ import { useI18n } from '../../i18n/useI18n';
 import type { SecurityLogSort, SecurityLogSortKey } from '../../lib/securityLogSort';
 
 interface SecurityLogsTableProps {
-  // Ja vem ordenados do servidor.
+  // Already sorted by the server.
   logs: SecurityLog[];
   sort: SecurityLogSort;
   onSort: (key: SecurityLogSortKey) => void;

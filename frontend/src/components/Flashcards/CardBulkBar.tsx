@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { BULK_ACTION_MAX } from '../../lib/batch';
 import type { Area } from '../../types/models';
 
-// Valores do select que nao sao um id de cadeira.
+// Select values that are not a course id.
 const PLACEHOLDER = '';
 const NO_AREA = '-';
 
@@ -21,7 +21,7 @@ interface CardBulkBarProps {
   onDelete: () => Promise<unknown>;
 }
 
-// Selecionar varios cartoes da lista visivel: mudar de cadeira ou apagar.
+// Select several cards from the visible list: change course or delete.
 export default function CardBulkBar({
   selectedCount,
   listCount,

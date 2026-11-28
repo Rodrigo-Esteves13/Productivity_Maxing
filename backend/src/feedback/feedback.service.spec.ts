@@ -56,7 +56,7 @@ describe('FeedbackService', () => {
       { where: unknown; select: { user?: unknown } },
     ];
     expect(args.where).toEqual({ userId: AUTHOR_ID });
-    // Nunca expor dados do autor/moderador ao proprio.
+    // Never expose author/moderator data to the author themselves.
     expect(args.select.user).toBeUndefined();
   });
 
@@ -186,10 +186,84 @@ describe('FeedbackService', () => {
   });
 });
 
+describe('FeedbackService user reply', () => {
+  type UpdateArgs = [{ data: Record<string, unknown> }];
+
+  it('only answers own feedback that has an admin reply', async () => {
+    const { service, prisma } = setup();
+    const result = await service.replyAsAuthor(AUTHOR_ID, 'f1', {
+      message: '  Thanks!  ',
+    });
+    const [{ where, data }] = prisma.feedback.updateMany.mock.calls[0] as [
+      { where: unknown; data: { userReply: string; userRepliedAt: Date } },
+    ];
+    expect(where).toEqual({
+      id: 'f1',
+      userId: AUTHOR_ID,
+      adminReply: { not: null },
+    });
+    expect(data.userReply).toBe('Thanks!');
+    expect(data.userRepliedAt).toBeInstanceOf(Date);
+    expect(result).toEqual({ id: 'f1', ...data });
+  });
+
+  it('is a 404 on someone else feedback', async () => {
+    const { service, prisma } = setup();
+    prisma.feedback.updateMany.mockResolvedValue({ count: 0 });
+    prisma.feedback.count.mockResolvedValue(0);
+    await expect(
+      service.replyAsAuthor(AUTHOR_ID, 'other', { message: 'hi' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.feedback.count).toHaveBeenCalledWith({
+      where: { id: 'other', userId: AUTHOR_ID },
+    });
+  });
+
+  it('is a 409 while there is no admin reply', async () => {
+    const { service, prisma } = setup();
+    prisma.feedback.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      service.replyAsAuthor(AUTHOR_ID, 'f1', { message: 'hi' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('refuses a muted user', async () => {
+    const { service, prisma } = setup({ mutedAt: new Date() });
+    await expect(
+      service.replyAsAuthor(AUTHOR_ID, 'f1', { message: 'hi' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.feedback.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('a new admin reply clears the previous user reply', async () => {
+    const { service, prisma } = setup();
+    await service.reply('f1', { message: 'Second answer' });
+    await service.reject('f1', 'Out of scope');
+    const calls = prisma.feedback.update.mock.calls as UpdateArgs[];
+    expect(calls).toHaveLength(2);
+    for (const [{ data }] of calls) {
+      expect(data).toMatchObject({ userReply: null, userRepliedAt: null });
+    }
+  });
+
+  it('closing without a reason keeps the user reply', async () => {
+    const { service, prisma } = setup();
+    await service.reject('f1');
+    await service.setResolved('f1', true);
+    for (const [{ data }] of prisma.feedback.update.mock
+      .calls as UpdateArgs[]) {
+      expect(data).not.toHaveProperty('userReply');
+    }
+  });
+});
+
 describe('FeedbackService.listPage', () => {
   it('applies status, category, language and search on the server', async () => {
     const { service, prisma } = setup();
-    prisma.feedback.count.mockResolvedValueOnce(3).mockResolvedValueOnce(2);
+    prisma.feedback.count
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(1);
     prisma.feedback.findMany
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ language: 'en' }, { language: 'pt' }]);
@@ -217,8 +291,20 @@ describe('FeedbackService.listPage', () => {
     expect(page).toEqual({
       total: 2,
       items: [],
-      counts: { open: 3, closed: 2, all: 5 },
+      counts: { open: 3, closed: 2, answered: 1, all: 5 },
       languages: ['en', 'pt'],
     });
+    expect(args.where.OR).toContainEqual({
+      userReply: { contains: 'crash', mode: 'insensitive' },
+    });
+  });
+
+  it('answered filter lists feedback with a user reply, open or closed', async () => {
+    const { service, prisma } = setup();
+    await service.listPage({ status: 'answered' });
+    const [args] = prisma.feedback.findMany.mock.calls[0] as [
+      { where: Record<string, unknown> },
+    ];
+    expect(args.where).toEqual({ userReply: { not: null } });
   });
 });

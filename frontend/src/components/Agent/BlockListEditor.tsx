@@ -9,7 +9,7 @@ interface BlockListEditorProps {
   placeholder: string;
   items: string[];
   onChange: (items: string[]) => void;
-  // Validação simples opcional (ex: para domínios, rejeitar espaços).
+  // Optional simple validation (e.g. for domains, reject spaces).
   normalize?: (raw: string) => string | null;
 }
 
@@ -18,9 +18,9 @@ const REJECT_KEY: Record<BlockListReject['reason'], string> = {
   duplicate: 'ux4admin.blockList.duplicate',
 };
 
-// Editor de lista tipo "tags" - usado tanto para a lista de processos como
-// para a lista de domínios no formulário do agente. Mantém-se genérico de
-// propósito, para não teres dois componentes quase iguais.
+// "Tags" style list editor, used both for the process list and
+// for the domain list in the agent form. Kept generic on
+// purpose, so you do not have two nearly identical components.
 export default function BlockListEditor({
   label,
   placeholder,
@@ -32,8 +32,8 @@ export default function BlockListEditor({
   const [draft, setDraft] = useState('');
   const [rejected, setRejected] = useState<BlockListReject[]>([]);
 
-  // Aceita um valor ou varios (virgula / uma por linha). O que ficou de fora
-  // (duplicado ou invalido) fica no campo e e explicado por baixo.
+  // Accepts one value or several (comma / one per line). What was left out
+  // (duplicate or invalid) stays in the field and is explained below.
   const addFrom = (raw: string) => {
     if (!raw.trim()) return;
     const result = addToBlockList(items, raw, normalize);

@@ -6,9 +6,9 @@ interface NotebookTableCellProps {
   onChange: (value: string) => void;
 }
 
-// Celula de tabela que cresce com o texto (quebra de linha) em vez de
-// cortar numa linha unica como um <input>. Altura recalculada a cada
-// mudanca de valor.
+// Table cell that grows with the text (line wrap) instead of
+// cutting to a single line like an <input>. Height recomputed on every
+// value change.
 export default function NotebookTableCell({ value, readOnly, onChange }: NotebookTableCellProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
 

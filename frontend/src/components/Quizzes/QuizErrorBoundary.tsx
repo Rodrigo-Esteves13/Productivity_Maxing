@@ -12,13 +12,13 @@ interface QuizErrorBoundaryProps {
 
 interface QuizErrorBoundaryState {
   hasError: boolean;
-  // Muda a cada recuperacao: remonta a pagina com o estado limpo.
+  // Changes on each recovery: remounts the page with clean state.
   attempt: number;
 }
 
-// Rede de seguranca da pagina do quiz: se uma tentativa guardada rebentar a
-// renderizacao, apaga-a do dispositivo (para nao voltar a rebentar) e mostra
-// um erro com "tentar de novo", sem derrubar a app inteira.
+// Safety net of the quiz page: if a saved attempt blows up
+// rendering, deletes it from the device (so it does not blow up again) and shows
+// an error with "try again", without taking down the whole app.
 export default class QuizErrorBoundary extends Component<QuizErrorBoundaryProps, QuizErrorBoundaryState> {
   state: QuizErrorBoundaryState = { hasError: false, attempt: 0 };
 

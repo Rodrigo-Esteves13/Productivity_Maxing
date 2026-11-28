@@ -14,8 +14,8 @@ import { centsToInput, parseMoneyInput } from '../lib/money';
 import { escapeCsvField } from './taskExportFormats';
 import { parseCsv, unneutralizeFormulaPrefix } from './csvParse';
 
-// Ordem das colunas do CSV. Os cabecalhos sao traduzidos, por isso a
-// importacao le por posicao e nao pelo nome.
+// Order of the CSV columns. The headers are translated, so the
+// import reads by position and not by name.
 export const FINANCE_CSV_COLUMNS = ['date', 'kind', 'category', 'amount', 'note', 'account', 'repeats', 'isOwed', 'debtor', 'received'] as const;
 type FinanceCsvColumn = (typeof FINANCE_CSV_COLUMNS)[number];
 const COL = Object.fromEntries(FINANCE_CSV_COLUMNS.map((key, i) => [key, i])) as Record<FinanceCsvColumn, number>;
@@ -62,26 +62,26 @@ export function financeToCsv(data: FinanceExport, labels: FinanceCsvLabels): str
   return UTF8_BOM + lines.join('\n') + '\n';
 }
 
-// ---------------------------------------------------------------------------
-// Importacao (o inverso de financeToCsv)
+// -------------------------------------------------------------------------
+// Import (the inverse of financeToCsv)
 
-// Ate a coluna Amount e obrigatorio; as seguintes podem faltar.
+// Everything up to the Amount column is required; the following ones may be missing.
 const MIN_IMPORT_COLUMNS = COL.amount + 1;
 const DATE_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const IMPORT_KINDS: readonly string[] = ['INCOME', 'EXPENSE'] satisfies FinanceEntryKind[];
 const CATEGORIES: readonly string[] = FINANCE_CATEGORIES;
 const FREQUENCIES: readonly string[] = FINANCE_FREQUENCIES;
 
-/** Motivo de uma linha rejeitada (chave i18n financeImport.reason.<motivo>). */
+/** Reason for a rejected row (i18n key financeImport.reason.<reason>). */
 export const FINANCE_IMPORT_ERRORS = ['COLUMNS', 'DATE', 'KIND', 'CATEGORY', 'AMOUNT', 'NOTE', 'REPEATS', 'ACCOUNT'] as const;
 export type FinanceImportError = (typeof FINANCE_IMPORT_ERRORS)[number];
 
 export interface FinanceImportParse {
-  /** Linhas validas, pela ordem do ficheiro. */
+  /** Valid rows, in file order. */
   rows: FinanceImportRow[];
-  /** row = numero da linha no ficheiro (1 = cabecalho). */
+  /** row = line number in the file (1 = header). */
   errors: { row: number; error: FinanceImportError }[];
-  /** Linhas OWED_PAYMENT: so informativas, saltadas. */
+  /** OWED_PAYMENT rows: informational only, skipped. */
   informational: number;
   /** Linhas validas marcadas "devem-me": entram como entradas simples. */
   owedAsPlain: number;
@@ -124,8 +124,8 @@ function readRow(cells: string[]): FinanceImportRow | FinanceImportError {
 }
 
 /**
- * Le o CSV do export: a primeira linha e o cabecalho quando a primeira
- * celula nao e uma data. Linhas OWED_PAYMENT sao saltadas (informativas).
+ * Reads the export CSV: the first line is the header when the first
+ * cell is not a date. OWED_PAYMENT rows are skipped (informational).
  */
 export function parseFinanceCsv(text: string): FinanceImportParse {
   const result: FinanceImportParse = { rows: [], errors: [], informational: 0, owedAsPlain: 0 };
@@ -147,15 +147,15 @@ export function parseFinanceCsv(text: string): FinanceImportParse {
   return result;
 }
 
-/** Mesma chave de duplicado do backend (importDedupeKey): dia, tipo, categoria, valor e nota. */
+/** Same duplicate key as the backend (importDedupeKey): day, type, category, amount and note. */
 export function financeDedupeKey(row: { date: string; kind: string; category: string; amountCents: number; note?: string | null }): string {
   return JSON.stringify([row.date, row.kind, row.category, row.amountCents, row.note ?? '']);
 }
 
 /**
- * Quantas linhas ja existem (multiconjunto: duas linhas iguais no ficheiro
- * contra uma na base contam uma como duplicada). So para a pre-visualizacao:
- * o backend volta a fazer a mesma conta.
+ * How many rows already exist (multiset: two equal rows in the file
+ * against one in the database count one as duplicate). Preview only:
+ * the backend does the same count again.
  */
 export function countDuplicates(rows: FinanceImportRow[], existing: FinanceExportEntry[]): number {
   const left = new Map<string, number>();
@@ -176,14 +176,14 @@ export function countDuplicates(rows: FinanceImportRow[], existing: FinanceExpor
 }
 
 const encoder = new TextEncoder();
-// +1 pela virgula entre linhas no JSON do pedido.
+// +1 for the comma between rows in the request JSON.
 const rowBytes = (row: FinanceImportRow) => encoder.encode(JSON.stringify(row)).length + 1;
 
 /**
- * Parte as linhas em pedidos (teto de linhas e de bytes do body). Linhas
- * iguais vao no mesmo pedido: o backend conta duplicados contra o que ja
- * existe, e um lote anterior com a mesma linha fazia saltar a segunda.
- * So um grupo maior do que um pedido inteiro e partido.
+ * Splits the rows into requests (cap on rows and body bytes). Equal rows
+ * go in the same request: the backend counts duplicates against what already
+ * exists, and an earlier batch with the same row would make the second be skipped.
+ * Only a group larger than a whole request is split.
  */
 export function chunkImportRows(rows: FinanceImportRow[], maxRows: number, maxBytes: number): FinanceImportRow[][] {
   const groups = new Map<string, FinanceImportRow[]>();

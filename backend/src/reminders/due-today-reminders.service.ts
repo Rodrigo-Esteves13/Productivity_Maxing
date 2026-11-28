@@ -19,7 +19,7 @@ import { SENT_NOTIFICATION_KIND } from './sent-notification.constants';
 
 const KIND = SENT_NOTIFICATION_KIND.DUE_TODAY_DIGEST;
 
-/** 08:00-12:00 em Lisboa (`nowMinutes` = minutos desde a meia-noite). */
+/** 08:00-12:00 in Lisbon (`nowMinutes` = minutes since midnight). */
 export function isInDueTodayDigestWindow(nowMinutes: number): boolean {
   return (
     nowMinutes >= DUE_TODAY_DIGEST_START_MINUTES &&
@@ -34,20 +34,20 @@ interface CandidateUser {
 }
 
 /**
- * Resumo da manha: um unico push por user e por dia de Lisboa, "N tasks para
- * hoje", sem titulos nem nomes de cadeiras (o ecra de bloqueio e publico).
- * Conta as tasks pendentes (nao concluidas) com prazo firme hoje, seja a data
- * (apresentacao) ou a entrega (submissionDate).
+ * Morning summary: a single push per user and per Lisbon day, "N tasks for
+ * today", without titles or course names (the lock screen is public).
+ * Counts pending tasks (not completed) with a firm deadline today, either the date
+ * (presentation) or the submission (submissionDate).
  *
- * - So entra quem tem dispositivos push e ligou os avisos de prazos
- *   (deadlinePushReminders, o mesmo interruptor do lembrete "falta 1 dia");
- *   as horas de silencio do user sao respeitadas.
- * - Tasks bloqueadas ou com data por marcar/surpresa nao contam (so prazos
- *   reais que da para cumprir, como o "Hoje").
- * - Dedupe diario duravel em SentNotification (sobrevive a restarts). So
- *   fica marcado quando algum dispositivo recebeu.
- * - Quem tem 0 tasks hoje nao e marcado: uma task criada mais tarde, ainda
- *   dentro da janela, passa a contar na execucao seguinte.
+ * - Only includes users with push devices who enabled deadline notifications
+ *   (deadlinePushReminders, the same switch as the "1 day left" reminder);
+ *   user quiet hours are respected.
+ * - Blocked tasks or ones with a date to be set/surprise do not count (only real
+ *   deadlines that can be met, like "Today").
+ * - Durable daily dedupe in SentNotification (survives restarts). Only
+ *   marked when some device received it.
+ * - Users with 0 tasks today are not marked: a task created later, still
+ *   within the window, counts in the following run.
  */
 @Injectable()
 export class DueTodayRemindersService {
@@ -59,7 +59,7 @@ export class DueTodayRemindersService {
     private readonly sentNotifications: SentNotificationService,
   ) {}
 
-  // O relogio vem de getLisbonNow() (hora de Lisboa).
+  // The clock comes from getLisbonNow() (Lisbon time).
   async sendReminders(): Promise<number> {
     const { today, nowMinutes } = getLisbonNow();
     if (!isInDueTodayDigestWindow(nowMinutes)) return 0;
@@ -68,7 +68,7 @@ export class DueTodayRemindersService {
     let sent = 0;
     let cursor: string | undefined;
     for (;;) {
-      // Pagina por `id > ultimo id` (ver AbsenceLimitRemindersService).
+      // Pages by `id > last id` (see AbsenceLimitRemindersService).
       const users = await this.prisma.user.findMany({
         where: {
           status: { not: UserStatus.BANNED },
@@ -83,9 +83,9 @@ export class DueTodayRemindersService {
       try {
         sent += await this.processPage(users, dayKey, nowMinutes);
       } catch (err) {
-        // Uma pagina que falha nao pode abortar as seguintes. Log so com o nome.
+        // A failing page must not abort the following ones. Log only the name.
         this.logger.error(
-          `Resumo do dia: falhou uma pagina (${
+          `Day summary: a page failed (${
             err instanceof Error ? err.name : 'erro'
           })`,
         );
@@ -94,7 +94,7 @@ export class DueTodayRemindersService {
       cursor = users[users.length - 1].id;
     }
     if (sent > 0) {
-      this.logger.log(`Resumo do dia: ${sent} utilizadores avisados`);
+      this.logger.log(`Day summary: ${sent} users notified`);
     }
     return sent;
   }
@@ -106,7 +106,7 @@ export class DueTodayRemindersService {
   ): Promise<number> {
     const awake = users.filter((u) => !this.isQuietHour(u, nowMinutes));
     if (awake.length === 0) return 0;
-    // 1 query: quem ja foi avisado hoje (marcador duravel).
+    // 1 query: who was already notified today (durable marker).
     const notified = await this.sentNotifications.claimedUserIds(
       awake.map((u) => u.id),
       KIND,
@@ -115,8 +115,8 @@ export class DueTodayRemindersService {
     const pending = awake.filter((u) => !notified.has(u.id));
     if (pending.length === 0) return 0;
 
-    // 1 query para a pagina toda: quantas tasks pendentes vencem hoje, por
-    // user. O userId vai sempre no filtro (so tasks do proprio user).
+    // 1 query for the whole page: how many pending tasks are due today, per
+    // user. userId is always in the filter (only tasks of the user).
     const { start, end } = lisbonDayBounds(dayKey);
     const todayWindow = { gte: start, lt: end };
     const rows = await this.prisma.task.groupBy({
@@ -136,7 +136,7 @@ export class DueTodayRemindersService {
     for (const user of pending) {
       const count = countByUser.get(user.id) ?? 0;
       if (count === 0) continue;
-      // Marcado ANTES do envio: uma execucao sobreposta ja o salta.
+      // Marked BEFORE sending: an overlapping run already skips it.
       if (!(await this.sentNotifications.claim(user.id, KIND, dayKey))) {
         continue;
       }
@@ -148,7 +148,7 @@ export class DueTodayRemindersService {
           { count, url: DUE_TODAY_DIGEST_PATH },
         );
       } finally {
-        // Sem dispositivo que tenha recebido: desmarca, tenta na proxima.
+        // No device received it: unmark, try in the next one.
         if (delivered === 0) {
           await this.sentNotifications.release(user.id, KIND, dayKey);
         }

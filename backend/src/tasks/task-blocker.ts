@@ -2,18 +2,18 @@ import { BadRequestException } from '@nestjs/common';
 import { ProgressStatus } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// Dependencias entre tasks: uma task pode esperar por OUTRA task do mesmo
-// user (Task.blockedByTaskId). Enquanto a outra nao estiver concluida a task
-// fica bloqueada (isBlocked); ao concluir a outra, desbloqueia sozinha.
+// Task dependencies: a task can wait for ANOTHER task of the same
+// user (Task.blockedByTaskId). While the other is not completed the task
+// stays locked (isBlocked); completing the other unlocks it automatically.
 
-// Quantos elos da cadeia se seguem a procurar ciclos (cadeias reais sao
-// curtas; o limite impede um ciclo ja gravado de prender o pedido).
+// How many links of the chain are followed looking for cycles (real chains are
+// short; the limit keeps an already stored cycle from hanging the request).
 export const MAX_BLOCKER_CHAIN = 25;
 
 /**
- * Valida o bloqueador escolhido para `taskId` (undefined em tasks novas):
- * tem de ser uma task do user, nao a propria e nao pode fechar um ciclo.
- * Devolve se o bloqueador ainda esta por concluir.
+ * Validates the blocker chosen for `taskId` (undefined for new tasks):
+ * it must be a task of the user, not itself, and must not close a cycle.
+ * Returns whether the blocker is still not completed.
  */
 export async function assertBlockerValid(
   prisma: PrismaService,
@@ -45,8 +45,8 @@ export async function assertBlockerValid(
 }
 
 /**
- * Ao concluir uma ou varias tasks, desbloqueia as tasks do user que
- * esperavam por elas.
+ * When one or several tasks are completed, unlocks the user tasks that
+ * were waiting for them.
  */
 export async function unblockDependents(
   prisma: PrismaService,

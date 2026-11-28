@@ -14,8 +14,8 @@ import {
 
 const entryCountKey = (userId: string, areaId: string) => `${userId}|${areaId}`;
 
-// Cadeiras do caderno que um membro publica na classGroup. Os outros membros leem
-// as entradas (nunca as privadas: privateFromFriends), sem editar.
+// Notebook courses that a member publishes to the class group. The other members
+// read the entries (never the private ones: privateFromFriends), without editing.
 @Injectable()
 export class ClassGroupLinkedAreasService {
   constructor(
@@ -49,7 +49,7 @@ export class ClassGroupLinkedAreasService {
     }));
   }
 
-  /** Um so groupBy para todas as cadeiras partilhadas (so entradas nao privadas). */
+  /** A single groupBy for all shared courses (non-private entries only). */
   private async countEntriesPerLink(
     links: { userId: string; areaId: string }[],
   ): Promise<Map<string, number>> {
@@ -76,9 +76,11 @@ export class ClassGroupLinkedAreasService {
   async link(userId: string, classGroupId: string, areaId: string) {
     await this.access.requireMember(userId, classGroupId);
     await assertAreaAccessible(this.prisma, userId, areaId);
-    const where = { classGroupId_userId_areaId: { classGroupId, userId, areaId } };
-    // Religar uma cadeira ja partilhada nao ocupa lugar: o teto so conta
-    // para ligacoes novas.
+    const where = {
+      classGroupId_userId_areaId: { classGroupId, userId, areaId },
+    };
+    // Relinking an already shared course takes no slot: the cap only counts
+    // new links.
     const existing = await this.prisma.classGroupLinkedArea.findUnique({
       where,
       select: { id: true },
@@ -141,7 +143,7 @@ export class ClassGroupLinkedAreasService {
   ) {
     await this.access.requireMember(userId, classGroupId);
     const link = await this.findLinkOrThrow(classGroupId, linkId);
-    // Entrada privada = 404, igual a uma que nao existe.
+    // Private entry = 404, same as one that does not exist.
     const entry = await this.prisma.notebookEntry.findFirst({
       where: {
         id: entryId,

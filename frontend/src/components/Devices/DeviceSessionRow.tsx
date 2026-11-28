@@ -21,9 +21,9 @@ function formatDateTime(iso: string, locale: string): string {
   return new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-// Uma sessao: aparelho (icone + browser/sistema), IP mascarado, ultima
-// atividade e o botao de terminar. A sessao deste browser tem o selo
-// "This device" e nao tem botao (para sair daqui ha o logout normal).
+// One session: device (icon + browser/system), masked IP, last
+// activity and the end button. The session of this browser has the
+// "This device" badge and has no button (to leave here there is the normal logout).
 function DeviceSessionRow({ session, isRevoking, onRevoke }: DeviceSessionRowProps) {
   const { t, lang } = useI18n();
   const parsed = parseUserAgent(session.userAgent);

@@ -1,11 +1,11 @@
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './auth-limits';
 
-// Usado por PATCH /auth/me/password. Serve tanto para "adicionar" password a
-// uma conta só-OAuth como para mudar a password de uma conta que já tinha
-// uma. Se a conta já tem password, a atual é obrigatória (ver
-// PasswordAuthService.setPassword): uma sessão roubada não chega para tomar
-// a conta trocando a password.
+// Used by PATCH /auth/me/password. Serves both to "add" a password to an
+// OAuth-only account and to change the password of an account that already had one.
+// If the account already has a password, the current one is required (see
+// PasswordAuthService.setPassword): a stolen session is not enough to take over
+// the account by changing the password.
 export class SetPasswordDto {
   @IsString()
   @MinLength(PASSWORD_MIN_LENGTH, {

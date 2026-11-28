@@ -6,10 +6,10 @@ import { SearchNotebookQueryDto } from './dto/search-notebook-query.dto';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { PushService } from '../push/push.service';
 
-// file-type e ESM puro e o jest nao o carrega; aqui nao e usado.
+// file-type is pure ESM and jest does not load it; it is not used here.
 jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }));
-// O cliente real do Supabase arranca o Realtime, que exige WebSocket nativo
-// (Node 22+) e falhava no CI. O Storage e trocado por um falso em setup().
+// The real Supabase client starts Realtime, which requires native WebSocket
+// (Node 22+) and failed in CI. Storage is swapped for a fake in setup().
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({})),
 }));
@@ -51,7 +51,7 @@ function setup(rows: unknown[], second: unknown[] = [], cursorFound = true) {
     },
   };
 
-  // O Storage assina tudo menos os caminhos com "missing" no nome.
+  // Storage signs everything except paths with "missing" in the name.
   const createSignedUrls = jest.fn((paths: string[]) =>
     Promise.resolve({
       data: paths.map<SignedItem>((path) =>
@@ -94,7 +94,7 @@ describe('NotebookService signed URLs', () => {
       'https://cdn/u/1.png?token=t',
       'https://cdn/u/2.png?token=t',
     ]);
-    // Um ficheiro que o Storage nao assinou fica sem URL, o resto continua.
+    // A file that Storage did not sign gets no URL, the rest carries on.
     expect(result[1].photos.map((p) => p.url)).toEqual([
       'https://cdn/u/3.png?token=t',
       null,
@@ -107,7 +107,7 @@ describe('NotebookService signed URLs', () => {
 
     const [signed] = await service.findAllForArea('user-1', 'area-1');
 
-    // O mesmo que createSignedUrl(path, ttl, { download: nome }) devolve.
+    // Same as what createSignedUrl(path, ttl, { download: nome }) returns.
     const query = new URLSearchParams({ download: 'relatório 0.pdf' });
     expect(signed.attachments[0].url).toBe(
       `https://cdn/u/doc.pdf?token=t${encodeURI(`&${query.toString()}`)}`,
@@ -157,7 +157,7 @@ describe('NotebookService.listSummariesForArea', () => {
     const args = (findMany.mock.calls[0] as [{ select: object }])[0];
     expect(Object.keys(args.select)).not.toContain('drawingStrokes');
     expect(Object.keys(args.select)).not.toContain('tables');
-    // Sem fotos assinadas: a lista nao as mostra.
+    // No signed photos: the list does not show them.
     expect(createSignedUrls).not.toHaveBeenCalled();
     expect(result[0].preview).toHaveLength(400);
     expect(result[0]).toMatchObject({ photoCount: 2, attachmentCount: 1 });
@@ -206,7 +206,7 @@ describe('NotebookService.search', () => {
         { area: { name: { contains: 'redes', mode: 'insensitive' } } },
       ]),
     );
-    // Sem desenhos, fotos nem URLs assinados.
+    // No drawings, photos or signed URLs.
     expect(createSignedUrls).not.toHaveBeenCalled();
     expect(result[0]).toMatchObject({
       id: 'n1',

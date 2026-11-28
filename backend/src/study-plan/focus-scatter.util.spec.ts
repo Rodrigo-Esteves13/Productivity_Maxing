@@ -11,7 +11,7 @@ const task = (over: Partial<ScatterTask> = {}): ScatterTask => ({
 });
 
 describe('buildFocusScatter', () => {
-  it('calcula foco ponderado pelos minutos e nota em % por task', () => {
+  it('computes minute-weighted focus and grade in % per task', () => {
     const [point] = buildFocusScatter([
       task({
         sessions: [
@@ -26,7 +26,7 @@ describe('buildFocusScatter', () => {
     expect(point.date).toBe('2026-10-20');
   });
 
-  it('ignora sessoes sem foco e deixa de fora tasks sem nenhuma classificada', () => {
+  it('ignores sessions without focus and leaves out tasks with none rated', () => {
     const points = buildFocusScatter([
       task({ sessions: [{ minutes: 90, focus: null }] }),
       task({
@@ -41,7 +41,7 @@ describe('buildFocusScatter', () => {
     expect(points[0].ratedMinutes).toBe(30);
   });
 
-  it('ordena das mais recentes para as mais antigas', () => {
+  it('sorts from the most recent to the oldest', () => {
     const points = buildFocusScatter([
       task({
         id: 'old',

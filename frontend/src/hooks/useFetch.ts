@@ -4,13 +4,13 @@ import { isRequestCanceled } from '../lib/abortable';
 export type Fetcher<T> = (signal: AbortSignal) => Promise<T>;
 
 export interface UseFetchOptions {
-  // Quando muda, pede outra vez (ex: o id da sessao de estudo ativa).
+  // When it changes, requests again (e.g. the id of the active study session).
   refreshKey?: string | number | null;
-  // Limpa o erro anterior assim que um pedido novo arranca.
+  // Clears the previous error as soon as a new request starts.
   clearErrorOnStart?: boolean;
-  // Um pedido falhado apaga os dados em vez de manter os anteriores.
+  // A failed request erases the data instead of keeping the previous one.
   clearDataOnError?: boolean;
-  // Com fetcher null esquece o que tinha, em vez de o guardar.
+  // With a null fetcher forgets what it had, instead of keeping it.
   resetWhenDisabled?: boolean;
 }
 
@@ -22,20 +22,20 @@ interface FetchState<T> {
 
 const INITIAL_STATE = { data: null, isLoading: true, hasError: false };
 
-// Fetch comum (F-19, F-28):
-// - pede ao montar e quando `fetcher`, `refreshKey` ou `reload()` mudam. Nao
-//   e "uma vez so" nem partilha o resultado entre instancias.
-// - `fetcher` tem de ser estavel (funcao de modulo ou useCallback); null
-//   significa "nao ha nada a pedir".
-// - so o primeiro pedido mostra isLoading; os seguintes sao silenciosos.
-// - um pedido novo, ou desmontar, cancela o anterior (AbortSignal) e a
-//   resposta dele e ignorada, mesmo que o fetcher nao use o sinal.
-// - `reload()` e estavel e resolve quando o pedido acaba.
+// Common fetch (F-19, F-28):
+// - requests on mount and when `fetcher`, `refreshKey` or `reload()` change.
+//   It is not "only once" nor does it share the result between instances.
+// - `fetcher` must be stable (module function or useCallback); null means
+//   "there is nothing to request".
+// - only the first request shows isLoading; the following ones are silent.
+// - a new request, or unmounting, cancels the previous one (AbortSignal) and
+//   its response is ignored, even if the fetcher does not use the signal.
+// - `reload()` is stable and resolves when the request finishes.
 export function useFetch<T>(fetcher: Fetcher<T> | null, options: UseFetchOptions = {}) {
   const { refreshKey, clearErrorOnStart = false, clearDataOnError = false, resetWhenDisabled = false } = options;
   const [state, setState] = useState<FetchState<T>>(INITIAL_STATE);
   const controllerRef = useRef<AbortController | null>(null);
-  // Fica null depois de desmontar, para um reload() tardio nao pedir nada.
+  // Stays null after unmounting, so a late reload() does not request anything.
   const runRef = useRef<(() => Promise<void>) | null>(null);
 
   const run = useCallback(async () => {

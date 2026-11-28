@@ -9,7 +9,7 @@ import type {
 import { PrismaService } from '../prisma/prisma.service';
 import { SocialService } from './social.service';
 
-/** Pessoa vista pelo admin: ao contrario do Social, inclui email e estado da conta. */
+/** Person as seen by the admin: unlike Social, includes email and account status. */
 export interface AdminPerson {
   userId: string;
   name: string | null;
@@ -43,17 +43,17 @@ export interface AdminCodeRequest {
 
 export interface AdminSocialProfile {
   user: AdminPerson & { role: Role; createdAt: string };
-  /** null = ainda nao abriu o Social (o codigo nasce na primeira visita). */
+  /** null = has not opened Social yet (the code is created on the first visit). */
   friendCode: string | null;
   friends: AdminDatedPerson[];
   incoming: AdminDatedPerson[];
   outgoing: AdminDatedPerson[];
   blocked: AdminDatedPerson[];
   blockedBy: AdminDatedPerson[];
-  /** Pedidos/permissoes de leitura das notas (NotebookViewGrant), nos dois sentidos. */
+  /** Requests/permissions to read notes (NotebookViewGrant), in both directions. */
   readers: AdminNotesReader[];
   reading: AdminNotesReader[];
-  /** Notas partilhadas item a item com acesso aprovado, agrupadas por pessoa. */
+  /** Notes shared item by item with approved access, grouped by person. */
   sharedWith: AdminSharedPerson[];
   sharedBy: AdminSharedPerson[];
   codeRequests: AdminCodeRequest[];
@@ -86,13 +86,13 @@ const adminPerson = (u: PersonRow): AdminPerson => ({
 const byName = (a: AdminPerson, b: AdminPerson) =>
   (a.name ?? a.email).localeCompare(b.name ?? b.email);
 
-// Limites so para nenhuma conta estranha rebentar a resposta: MAX_FRIENDS e 200.
+// Limits only so that no odd account blows up the response: MAX_FRIENDS is 200.
 const MAX_ROWS = 500;
 const MAX_SHARED_ROWS = 2000;
 const CODE_REQUEST_HISTORY = 10;
 
-// Admin: ver as ligacoes de uma pessoa (amizades, pedidos, bloqueios, notas
-// partilhadas) e trocar o codigo de amigo quando quiser, sem pedido.
+// Admin: view a person's links (friendships, requests, blocks, shared
+// notes) and change the friend code at any time, without a request.
 @Injectable()
 export class AdminSocialService {
   constructor(
@@ -228,7 +228,7 @@ export class AdminSocialService {
     for (const a of sharedAccess) {
       const owner = a.notebookShare.createdBy;
       const ownedByUser = owner.id === userId;
-      // A propria pessoa nao conta como ligacao a si mesma.
+      // The person themselves does not count as a link to themselves.
       const other = ownedByUser ? a.requestingUser : owner;
       if (other.id === userId) continue;
       const target = ownedByUser ? sharedWith : sharedBy;
@@ -267,9 +267,9 @@ export class AdminSocialService {
   }
 
   /**
-   * Codigo novo a qualquer momento, sem pedido. O antigo deixa de funcionar;
-   * as amizades ficam. Um pedido pendente da pessoa fica resolvido (aprovado)
-   * por esta troca, para nao ficar na fila a pedir o que ja foi feito.
+   * New code at any time, without a request. The old one stops working;
+   * friendships remain. A pending request from the person is resolved (approved)
+   * by this change, so it does not stay in the queue asking for what is already done.
    */
   async regenerateFriendCode(
     adminId: string,

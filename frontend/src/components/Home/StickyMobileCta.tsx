@@ -21,8 +21,8 @@ export default function StickyMobileCta() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [cookieNoticeDismissed, setCookieNoticeDismissed] = useState(true);
-  // So aparece depois dos botoes do hero sairem do ecra: com eles visiveis
-  // eram dois "Get started" iguais um em cima do outro.
+  // Only appears after the hero buttons leave the screen: with them visible
+  // there were two identical "Get started" buttons one on top of the other.
   const [heroCtaVisible, setHeroCtaVisible] = useState(true);
 
   useEffect(() => {

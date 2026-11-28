@@ -12,8 +12,8 @@ import { useI18n } from '../../i18n/useI18n';
 interface ImportScheduleModalProps {
   isOpen: boolean;
   onClose: () => void;
-  // Chamado assim que pelo menos uma ocorrência é importada, para o
-  // pai (Schedule.tsx) recarregar a semana atual - mesma ideia de
+  // Called as soon as at least one occurrence is imported, for the
+  // parent (Schedule.tsx) to reload the current week. Same idea as
   // TaskImportModal.onImported.
   onImported: () => void;
 }
@@ -49,7 +49,7 @@ export default function ImportScheduleModal({
     await runImport(file);
   };
 
-  // setState do pai fora do render: so depois de a importacao acabar.
+  // Parent setState outside render: only after the import finishes.
   const importedCount = stage === 'done' ? (outcome?.backendResult?.imported ?? 0) : 0;
   useEffect(() => {
     if (importedCount > 0 && !hasNotifiedRef.current) {
@@ -60,8 +60,8 @@ export default function ImportScheduleModal({
 
   const isBusy = stage === 'reading' || stage === 'importing';
 
-  // Importaste o horario errado? Apaga tudo e importa de novo. Turnos,
-  // locais e apontamentos do caderno nao sao tocados.
+  // Imported the wrong schedule? Delete everything and import again. Shifts,
+  // places and notebook notes are not touched.
   const handleDeleteAll = async () => {
     const ok = await confirm({
       title: t('ui.deleteImportedClasses'),
@@ -75,7 +75,7 @@ export default function ImportScheduleModal({
     try {
       const { deleted } = await deleteImportedClasses();
       notify(t(deleted === 1 ? 'ui.importedClassesDeletedOne' : 'ui.importedClassesDeletedMany', { count: deleted }), 'success');
-      // Refaz a grelha/plano e propoe limpar o Google Calendar (se ligado).
+      // Refreshes the grid/plan and offers to clean up Google Calendar (if connected).
       onImported();
       handleClose();
     } catch {
@@ -95,7 +95,7 @@ export default function ImportScheduleModal({
           <p>
             {t('ui.theExportOnlyCoversA')}
           </p>
-          {/* Sem .ics: um colega da classGroup pode partilhar o horario. */}
+          {/* No .ics: a classmate of the classGroup can share the schedule. */}
           <p>
             {t('schedule.import.noFile')}{' '}
             <Link to="/classes" onClick={handleClose} className="text-violet-400 hover:text-violet-300 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">

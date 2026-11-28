@@ -6,9 +6,9 @@ interface StudyBlockTitleProps {
   className?: string;
 }
 
-// Titulo de um bloco de estudo com o nome da Area (cadeira) a frente. Os
-// blocos de revisao ja se chamam "Review: <cadeira>", por isso nao repetem.
-// Partilhado pelo "Study blocks for today" (Focus) e pela lista do plano.
+// Title of a study block with the Area (course) name in front. Review
+// blocks are already called "Review: <cadeira>", so they do not repeat.
+// Shared by "Study blocks for today" (Focus) and the plan list.
 export default function StudyBlockTitle({ block, className = '' }: StudyBlockTitleProps) {
   const showArea = block.kind !== 'review' && Boolean(block.areaName);
   return (
@@ -16,9 +16,9 @@ export default function StudyBlockTitle({ block, className = '' }: StudyBlockTit
       {showArea && (
         <>
           {block.areaColorHex && <ColorDot size="xs" color={block.areaColorHex} />}
-          {/* Encolhe mais depressa que o titulo da task (shrink-[3]) mas so
-              quando falta espaco: antes um max-w de 45% cortava o nome mesmo
-              com a linha meio vazia. */}
+          {/* Shrinks faster than the task title (shrink-[3]) but only
+              when space is missing: before, a 45% max-w cut the name even
+              with the line half empty. */}
           <span title={block.areaName ?? undefined} className="min-w-0 shrink-[3] truncate text-neutral-400">
             {block.areaName}
           </span>

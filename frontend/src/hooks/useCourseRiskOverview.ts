@@ -3,9 +3,9 @@ import { getCourseRiskOverview } from '../api/courseRiskService';
 import { GRADE_DOMAINS } from '../lib/domainEvents';
 import { useActivePeriodResource } from './useActivePeriodResource';
 
-// Carrega o resumo de risco do periodo ativo (ver useActivePeriodResource).
-// Concluir uma task, lancar uma nota ou mudar um peso noutro cartao refaz o
-// risco em silencio (o cartao mantem o que tinha enquanto pede).
+// Loads the risk summary of the active period (see useActivePeriodResource).
+// Completing a task, entering a grade or changing a weight on another card
+// redoes the risk silently (the card keeps what it had while requesting).
 export function useCourseRiskOverview(absenceLimitPct?: number) {
   const fetcher = useCallback(
     (periodId: string | undefined, signal: AbortSignal) =>

@@ -9,10 +9,10 @@ import Button from '../UI/Button';
 import FormError from '../UI/FormError';
 
 interface Props {
-  // So tasks que ainda nao estao no pacote.
+  // Only tasks not yet in the pack.
   tasks: Task[];
   areas: Area[];
-  // Quantas ainda cabem no pacote.
+  // How many still fit in the pack.
   room: number;
   isBusy: boolean;
   onAdd: (taskIds: string[]) => Promise<string | null>;

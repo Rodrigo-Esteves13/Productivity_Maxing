@@ -1,14 +1,14 @@
 interface CountBadgeProps {
   count: number;
-  /** Texto para leitores de ecra ("3 a espera de resposta"). */
+  /** Screen reader text ("3 a espera de resposta"). */
   label: string;
   className?: string;
 }
 
 const MAX_SHOWN = 9;
 
-// Numero pequeno ao lado de um link (pedidos/convites pendentes). Zero nao
-// mostra nada.
+// Small number next to a link (pending requests/invites). Zero shows
+// nothing.
 export default function CountBadge({ count, label, className = '' }: CountBadgeProps) {
   if (count <= 0) return null;
   return (

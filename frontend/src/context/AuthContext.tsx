@@ -22,9 +22,10 @@ function isTransientError(err: unknown): boolean {
   return status === undefined ? (err as { code?: string })?.code !== undefined : status >= TRANSIENT_STATUS_MIN || status === HTTP_TOO_MANY_REQUESTS;
 }
 
-// Falha passageira (rede ainda a acordar depois de a tab/PC ter estado
-// suspenso, 429, 5xx): a sessao pode estar valida, por isso tenta de novo.
-// Um 401/erro definitivo, ou uma verificacao que ja nao e a atual, propaga.
+// Transient failure (network still waking up after the tab/PC was
+// suspended, 429, 5xx): the session may be valid, so it tries again.
+// A 401/definitive error, or a check that is no longer the current one,
+// propagates.
 async function withTransientRetry<T>(fn: () => Promise<T>, isCurrent: () => boolean): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -37,25 +38,26 @@ async function withTransientRetry<T>(fn: () => Promise<T>, isCurrent: () => bool
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Já não há nada para ler de forma síncrona (o cookie de sessão é
-  // HttpOnly, logo invisível ao JS) - o estado inicial começa "a carregar"
-  // e só se resolve depois da chamada a /auth/csrf no useEffect abaixo.
+  // There is nothing left to read synchronously (the session cookie is
+  // HttpOnly, thus invisible to JS), so the initial state starts as
+  // "loading" and only resolves after the call to /auth/csrf in the
+  // useEffect below.
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
 
-  // Dados reais do utilizador (nome, avatar, role, etc.), partilhados por
-  // toda a app (Navbar, Profile, ...) para não andarmos a repetir fetches.
+  // Real user data (name, avatar, role, etc.), shared across the whole app
+  // (Navbar, Profile, ...) so that we do not keep repeating fetches.
   const [user, setUser] = useState<User | null>(null);
   const [isLoadingUser, setIsLoadingUser] = useState<boolean>(false);
-  // Lido no logout sem o pôr nas deps (o logout tem de ficar estável).
+  // Read on logout without putting it in the deps (logout must stay stable).
   const userIdRef = useRef<string | null>(null);
   useEffect(() => {
     userIdRef.current = user?.id ?? null;
-    // O cliente HTTP usa-o para nao repetir pedidos noutra conta (F-05).
+    // The HTTP client uses it to not retry requests on another account (F-05).
     setSessionUserId(user?.id ?? null);
-    // Outro utilizador (ou nenhum): a cache de GETs do anterior vai fora.
+    // Another user (or none): the GET cache of the previous one is thrown away.
     setQueryCacheOwner(user?.id ?? null);
-    // Outra conta neste browser: nao herda recentes nem rascunhos (F-52).
+    // Another account in this browser: does not inherit recents or drafts (F-52).
     if (user?.id) claimUserStorage(user.id);
   }, [user]);
 
@@ -63,22 +65,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     isAuthenticatedRef.current = isAuthenticated;
   }, [isAuthenticated]);
-  // Cada verificacao de sessao (e cada login/logout) recebe uma geracao nova;
-  // o resultado de uma verificacao mais antiga e ignorado.
+  // Each session check (and each login/logout) gets a new generation; the
+  // result of an older check is ignored.
   const generationRef = useRef(0);
-  // Verificacao a decorrer: um recheck enquanto ela repete reaproveita-a.
+  // Check in progress: a recheck while it is retrying reuses it.
   const inFlightCheckRef = useRef<Promise<void> | null>(null);
 
-  // Perfil com as mesmas repeticoes passageiras que a sessao. Um 5xx que
-  // persiste nao apaga o user ja conhecido; um erro definitivo (401...) sim
-  // (o interceptor global trata do logout).
+  // Profile with the same transient retries as the session. A persisting
+  // 5xx does not erase the already known user; a definitive error (401...)
+  // does (the global interceptor handles the logout).
   const loadProfile = useCallback(async (isCurrent: () => boolean) => {
     setIsLoadingUser(true);
     try {
       const data = await withTransientRetry(getUserProfile, isCurrent);
       if (!isCurrent()) return;
-      // Antes de o user chegar aos filhos: os efeitos deles correm antes do
-      // efeito do provider, e ja nao podem apanhar dados de outra conta.
+      // Before the user reaches the children: their effects run before the
+      // provider effect, and they must no longer pick up data from another
+      // account.
       setQueryCacheOwner(data.id);
       claimUserStorage(data.id);
       setUser(data);
@@ -91,15 +94,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Ignorado se entretanto houver login/logout ou nova verificacao.
+  // Ignored if there is a login/logout or a new check in the meantime.
   const refreshUser = useCallback(() => {
     const generation = generationRef.current;
     return loadProfile(() => generation === generationRef.current);
   }, [loadProfile]);
 
-  // No arranque da app (e em qualquer refresh de página), tenta obter um
-  // csrf token novo. Só funciona se o cookie access_token ainda for válido,
-  // por isso serve também para descobrir se a sessão continua ativa.
+  // On app startup (and on any page refresh), tries to get a new csrf
+  // token. It only works if the access_token cookie is still valid, so it
+  // also serves to find out whether the session is still active.
   const checkSession = useCallback((): Promise<void> => {
     if (inFlightCheckRef.current) return inFlightCheckRef.current;
     const generation = ++generationRef.current;
@@ -112,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticatedRef.current = true;
         setIsAuthenticated(true);
       } catch {
-        // Login entretanto: esta falha ja nao diz nada sobre a sessao atual.
+        // Login in the meantime: this failure no longer says anything about the current session.
         if (!isCurrent() || isAuthenticatedRef.current) return;
         setCsrfToken(null);
         setIsAuthenticated(false);
@@ -139,8 +142,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkSession().finally(() => setIsAuthLoading(false));
   }, [checkSession]);
 
-  // Tab que volta de suspensa (ou rede que volta) sem sessao conhecida:
-  // volta a perguntar ao backend, o cookie pode continuar valido.
+  // Tab coming back from suspension (or network coming back) without a
+  // known session: asks the backend again, the cookie may still be valid.
   useEffect(() => {
     const recheck = () => {
       if (document.visibilityState === 'visible' && !isAuthenticatedRef.current) void checkSession();
@@ -153,28 +156,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [checkSession]);
 
-  // Chamado pelo Login/Register/AuthCallback assim que o backend confirma a
-  // sessão e devolve um csrfToken.
+  // Called by Login/Register/AuthCallback as soon as the backend confirms
+  // the session and returns a csrfToken.
   //
-  // useCallback aqui (e em logout/updateUser abaixo) não é só estilo -
-  // sem isto, o `value` do Provider (ver useMemo mais abaixo) nunca fica
-  // realmente estável: mesmo memoizado, um useMemo com uma função nova em
-  // cada render nas suas deps invalida-se em todo o render à mesma. Era
-  // exatamente isto que estava a acontecer: cada render do AuthProvider
-  // (o que acontece várias vezes durante o próprio fluxo de login -
-  // fetchCsrfToken -> setIsAuthenticated -> refreshUser ->
-  // setIsLoadingUser) recriava um objeto `value` novo, e um Context.
-  // Provider novo valor = TODOS os consumidores de useAuth() em baixo
-  // (PageLayout, Navbar, todas as páginas dentro de PrivateRoute,
-  // CommandPalette, ...) re-renderizam, mesmo os que não têm nada a ver
-  // com auth. É isto que dava a sensação de "a app inteira faz rebuild"
-  // sempre que alguém entra na conta.
+  // useCallback here (and in logout/updateUser below) is not just style:
+  // without it, the Provider `value` (see useMemo further below) is never
+  // really stable: even memoized, a useMemo with a new function on every
+  // render in its deps is invalidated on every render anyway. This was
+  // exactly what was happening: each AuthProvider render (which happens
+  // several times during the login flow itself - fetchCsrfToken ->
+  // setIsAuthenticated -> refreshUser -> setIsLoadingUser) recreated a new
+  // `value` object, and a new Context.Provider value = ALL useAuth()
+  // consumers below (PageLayout, Navbar, all pages inside PrivateRoute,
+  // CommandPalette, ...) re-render, even those that have nothing to do with
+  // auth. This is what gave the feeling that "the whole app rebuilds"
+  // whenever someone signs into the account.
   const login = useCallback((csrfToken: string) => {
-    // Caches de modulo sao de um utilizador: nova sessao, cache limpa (F-07).
+    // Module caches belong to one user: new session, clean cache (F-07).
     resetCalendarStatus();
     clearQueryCache();
     runSessionResets();
-    // Uma verificacao antiga (ainda a repetir) ja nao pode desfazer este login.
+    // An old check (still retrying) can no longer undo this login.
     invalidateChecks();
     setCsrfToken(csrfToken);
     isAuthenticatedRef.current = true;
@@ -184,8 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [invalidateChecks, refreshUser]);
 
   const logout = useCallback(async () => {
-    // Antes do logout (precisa da sessão): o dispositivo deixa de receber os
-    // avisos desta conta. Melhor esforço, nunca impede o logout.
+    // Before logout (needs the session): the device stops receiving this
+    // account's notifications. Best effort, never blocks the logout.
     try {
       const hadPush = await unsubscribeThisDevice();
       if (hadPush && userIdRef.current) clearPushPromptAnswered(userIdRef.current);
@@ -211,8 +213,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [invalidateChecks]);
 
-  // Permite atualizar o user em memória imediatamente após um PATCH ao perfil,
-  // sem precisar de um novo pedido GET.
+  // Allows updating the user in memory immediately after a PATCH to the
+  // profile, without needing a new GET request.
   const updateUser = useCallback((updated: User) => {
     setUser(updated);
   }, []);

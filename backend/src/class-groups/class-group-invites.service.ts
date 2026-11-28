@@ -10,15 +10,18 @@ import { areFriends } from '../social/friendship.util';
 import { ClassGroupAccessService } from './class-group-access.service';
 import { ClassGroupsService } from './class-groups.service';
 import { InviteToClassGroupDto } from './dto/class-group.dto';
-import { MAX_PENDING_INVITES_PER_USER, CLASS_GROUPS_PATH } from './class-groups.constants';
+import {
+  MAX_PENDING_INVITES_PER_USER,
+  CLASS_GROUPS_PATH,
+} from './class-groups.constants';
 
 export interface ClassGroupInviter {
   id: string;
   role: string;
 }
 
-// Convites diretos: um membro convida um amigo; um admin convida qualquer
-// conta (por email). Ficam pendentes ate a pessoa aceitar ou recusar.
+// Direct invites: a member invites a friend; an admin invites any
+// account (by email). They stay pending until the person accepts or declines.
 @Injectable()
 export class ClassGroupInvitesService {
   constructor(
@@ -28,8 +31,15 @@ export class ClassGroupInvitesService {
     private readonly push: PushService,
   ) {}
 
-  async invite(inviter: ClassGroupInviter, classGroupId: string, dto: InviteToClassGroupDto) {
-    const { classGroup } = await this.access.requireMember(inviter.id, classGroupId);
+  async invite(
+    inviter: ClassGroupInviter,
+    classGroupId: string,
+    dto: InviteToClassGroupDto,
+  ) {
+    const { classGroup } = await this.access.requireMember(
+      inviter.id,
+      classGroupId,
+    );
     const targetId = await this.resolveTarget(inviter, dto);
     if (targetId === inviter.id) {
       throw new BadRequestException('You are already in this class.');
@@ -49,7 +59,7 @@ export class ClassGroupInvitesService {
       throw new BadRequestException('This person has too many invites.');
     }
 
-    // Convidar outra vez nao duplica nem volta a avisar.
+    // Inviting again does not duplicate or notify again.
     const existing = await this.prisma.classGroupInvite.findUnique({
       where: { classGroupId_userId: { classGroupId, userId: targetId } },
       select: { id: true },
@@ -68,7 +78,7 @@ export class ClassGroupInvitesService {
     return { id: invite.id };
   }
 
-  /** Convites pendentes do proprio, para a pagina das classGroups. */
+  /** Own pending invites, for the class groups page. */
   async listMine(userId: string) {
     const rows = await this.prisma.classGroupInvite.findMany({
       where: { userId },
@@ -93,7 +103,10 @@ export class ClassGroupInvitesService {
 
   async accept(userId: string, inviteId: string) {
     const invite = await this.findOwned(userId, inviteId);
-    const result = await this.classGroups.addMember(invite.classGroupId, userId);
+    const result = await this.classGroups.addMember(
+      invite.classGroupId,
+      userId,
+    );
     await this.prisma.classGroupInvite.deleteMany({
       where: { id: inviteId, userId },
     });
@@ -116,8 +129,8 @@ export class ClassGroupInvitesService {
     return invite;
   }
 
-  // Membro normal: so amigos, por id. Admin: qualquer conta, por id ou
-  // email. Sempre 404 generico (nao revela se a conta existe).
+  // Regular member: friends only, by id. Admin: any account, by id or
+  // email. Always a generic 404 (does not reveal whether the account exists).
   private async resolveTarget(
     inviter: ClassGroupInviter,
     dto: InviteToClassGroupDto,

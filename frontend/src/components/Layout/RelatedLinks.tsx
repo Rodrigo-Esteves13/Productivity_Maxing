@@ -5,10 +5,10 @@ import type { SiteLink } from '../../lib/siteMap';
 
 export type RelatedLink = SiteLink;
 
-// Faixa "Funciona com": diz o que da para fazer na outra pagina em vez de so
-// o nome dela, para as ligacoes serem descobertas. As listas vivem no mapa
-// (lib/siteMap.ts) e o PageTrail desenha-a em todas as paginas principais.
-// No telemovel desliza na horizontal em vez de ocupar varias linhas.
+// "Works with" strip: says what you can do on the other page instead of just
+// its name, so the connections get discovered. The lists live in the map
+// (lib/siteMap.ts) and PageTrail draws it on all main pages.
+// On phones it scrolls horizontally instead of taking several lines.
 export default function RelatedLinks({ links, className = 'mb-6' }: { links: RelatedLink[]; className?: string }) {
   const { t } = useI18n();
   return (

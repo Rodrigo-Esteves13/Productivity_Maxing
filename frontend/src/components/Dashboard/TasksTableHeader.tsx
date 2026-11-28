@@ -62,7 +62,7 @@ export default function TasksTableHeader({
       <tr>
         {onToggleAll && (
           <th className="px-4 py-3 font-medium print-hide">
-            {/* Mesmo alvo e tamanho das caixas das linhas. */}
+            {/* Same target and size as the row checkboxes. */}
             <label className="-m-3 flex w-fit cursor-pointer p-3 pointer-coarse:-m-3.5 pointer-coarse:p-3.5">
               <input
                 type="checkbox"

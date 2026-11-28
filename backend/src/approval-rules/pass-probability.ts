@@ -1,51 +1,51 @@
 import type { ApprovalRules } from './approval-rules.types';
 import { evaluateCustomRules } from './custom-rules';
 
-// Probabilidade de passar com peso ainda por avaliar (N47, pessimista).
-// Pura: sem Nest nem Prisma, e deterministica (PRNG com semente fixa, os
-// mesmos numeros aleatorios em cada chamada, por isso a mesma entrada da
-// sempre o mesmo resultado e pequenas mudancas de notas movem-na de forma
-// previsivel).
+// Probability of passing with weight still to be assessed (N47, pessimistic).
+// Pure: no Nest or Prisma, and deterministic (PRNG with a fixed seed, the
+// same random numbers on every call, so the same input always gives the same
+// result and small grade changes move it in a predictable way).
 //
-// Modelo:
-// - Cada componente que falta tira uma nota normal. A media vem da
-//   media das notas ja tiradas (ponderada pelo peso) puxada para um prior
-//   pessimista (poucas notas valem pouco; com 1 nota o prior pesa mais do que
-//   ela); o desvio e o do prior, para a chance subir sempre que uma nota sobe.
-// - Cada componente que falta tem ainda uma probabilidade de ser falhado por
-//   motivos externos (doenca, bloqueio, falta), proporcional ao seu peso
-//   (EXTERNAL_FAILURE_PROBABILITY vale para ASSUMED_COMPONENT_SHARE): conta como nota minima da
-//   escala, o que parte o minimo por componente e gasta a quota do limiar
-//   secundario.
-// - Simula-se a continua inteira com as regras em dados (minimo por
-//   componente, maximo abaixo do limiar secundario, media final arredondada).
-// - Se a continua falha, a prova unica (exame, recurso) so salva com a
-//   probabilidade de uma nota crua chegar a passagem, descontada pela
-//   dificuldade de uma prova a 100% e por tentativas.
-// - O resultado e ainda limitado por um teto que desce com o peso por avaliar.
+// Model:
+// - Each missing component draws a normal grade. The mean comes from the
+//   mean of the grades already obtained (weighted by weight) pulled towards a
+//   pessimistic prior (few grades are worth little; with 1 grade the prior weighs
+//   more than it); the deviation is the prior's, so that the chance always goes up
+//   when a grade goes up.
+// - Each missing component also has a probability of being failed for
+//   external reasons (illness, blocker, absence), proportional to its weight
+//   (EXTERNAL_FAILURE_PROBABILITY applies to ASSUMED_COMPONENT_SHARE): it counts as
+//   the minimum grade of the scale, which breaks the per-component minimum and
+//   spends the quota of the secondary threshold.
+// - The whole continuous assessment is simulated with the rules as data (minimum
+//   per component, maximum below the secondary threshold, rounded final average).
+// - If continuous assessment fails, the single test (exam, resit) only saves it
+//   with the probability of a raw grade reaching the pass mark, discounted by the
+//   difficulty of a 100% test and per attempt.
+// - The result is also limited by a ceiling that drops with the weight still to assess.
 
-/** Amostras da simulacao (erro tipico abaixo de 1 ponto percentual). */
+/** Simulation samples (typical error below 1 percentage point). */
 const SIMULATION_SAMPLES = 4000;
-/** Semente fixa do PRNG: resultados reproduziveis. */
+/** Fixed PRNG seed: reproducible results. */
 const SIMULATION_SEED = 0x2f6e2b1;
 
-/** Prior da nota de um componente futuro, como fracao da escala. */
+/** Prior for the grade of a future component, as a fraction of the scale. */
 const PRIOR_MEAN_SCALE_RATIO = 0.6;
 const PRIOR_SD_SCALE_RATIO = 0.15;
-/** Quantas "notas" o prior vale (peso do prior face as notas reais). */
+/** How many "grades" the prior is worth (prior weight against the real grades). */
 const PRIOR_STRENGTH = 2;
 
-/** Chance de um componente futuro de peso ASSUMED_COMPONENT_SHARE ser falhado por motivos externos. */
+/** Chance of a future component of weight ASSUMED_COMPONENT_SHARE being failed for external reasons. */
 export const EXTERNAL_FAILURE_PROBABILITY = 0.05;
-/** Dificuldade de uma prova unica a 100% face a um componente normal. */
+/** Difficulty of a single 100% test compared with a normal component. */
 export const SITTING_PASS_FACTOR = 0.65;
 
-/** Peso por avaliar nao alocado a componentes: cada um assume-se deste tamanho (fracao 0-1). */
+/** Unassessed weight not allocated to components: each one is assumed this size (0-1 fraction). */
 export const ASSUMED_COMPONENT_SHARE = 0.25;
 
 /**
- * Teto da chance de passar (%) com peso por avaliar:
- * 100 - (BASE + PER_PCT * peso por avaliar em %).
+ * Ceiling of the chance of passing (%) with weight still to assess:
+ * 100 - (BASE + PER_PCT * weight still to assess in %).
  */
 export const CEILING_BASE_RISK_PCT = 2;
 export const CEILING_RISK_PER_REMAINING_PCT = 0.25;
@@ -62,24 +62,24 @@ const UINT32 = 4294967296;
 
 export interface GradedShare {
   grade: number;
-  /** Fracao (0-1) do peso total da cadeira. */
+  /** Fraction (0-1) of the total weight of the course. */
   share: number;
-  /** Nome do componente; so as regras custom com labelContains o usam. */
+  /** Component name; only custom rules with labelContains use it. */
   label?: string;
 }
 
 export interface PassModelInput {
   rules: ApprovalRules;
-  /** Nota crua mais baixa que passa depois de arredondar. */
+  /** Lowest raw grade that passes after rounding. */
   passRaw: number;
   graded: readonly GradedShare[];
-  /** Fracao (0-1) de cada componente que falta. Vazio = nota final fechada. */
+  /** Fraction (0-1) of each missing component. Empty = final grade settled. */
   remainingShares: readonly number[];
-  /** false = a continua ja esta decidida (so conta a prova unica). */
+  /** false = continuous assessment is already decided (only the single test counts). */
   continuousOpen: boolean;
   /** Provas unicas disponiveis (exame, recurso). */
   sittings: number;
-  /** Arredonda uma nota final (ver applyRounding no motor). */
+  /** Rounds a final grade (see applyRounding in the engine). */
   round: (value: number) => number;
 }
 
@@ -106,10 +106,11 @@ function normalCdf(z: number): number {
 }
 
 /**
- * Nota normal de um componente futuro. A media e a das notas tiradas
- * (ponderada pelo peso), encolhida para o prior pessimista. O desvio e o do
- * prior e nao vem da dispersao das notas: com poucas notas essa dispersao e
- * pouco fiavel e faria uma nota mais alta poder baixar a chance de passar.
+ * Normal grade of a future component. The mean is that of the obtained grades
+ * (weighted by weight), shrunk towards the pessimistic prior. The deviation is
+ * the prior's and does not come from the spread of the grades: with few grades
+ * that spread is unreliable and could make a higher grade lower the chance of
+ * passing.
  */
 export function futureGradeModel(
   graded: readonly GradedShare[],
@@ -150,21 +151,21 @@ function violatesHardRules(
   );
 }
 
-/** Chance de um componente futuro ser falhado: cresce com o seu peso. */
+/** Chance of a future component being failed: grows with its weight. */
 export function missProbability(share: number): number {
   return (
     1 - (1 - EXTERNAL_FAILURE_PROBABILITY) ** (share / ASSUMED_COMPONENT_SHARE)
   );
 }
 
-/** Probabilidade (0-1) de a continua passar, com os componentes futuros incertos. */
+/** Probability (0-1) of continuous assessment passing, with uncertain future components. */
 function continuousPassProbability(input: PassModelInput): number {
   const { rules, graded, remainingShares } = input;
   const gradedGrades = graded.map((g) => g.grade);
-  // Regras duras ja violadas pelas notas tiradas: a continua nao passa.
+  // Hard rules already violated by the obtained grades: continuous assessment fails.
   if (violatesHardRules(gradedGrades, rules)) return 0;
-  // Regras custom: so sobre as notas ja tiradas (nao se simulam nos
-  // componentes futuros, ver custom-rules.ts). Sem label conta como ''.
+  // Custom rules: only over the grades already obtained (they are not simulated in
+  // future components, see custom-rules.ts). Without a label it counts as ''.
   const customViolations = evaluateCustomRules(
     graded.map((g) => ({
       label: g.label ?? '',
@@ -214,7 +215,7 @@ function continuousPassProbability(input: PassModelInput): number {
   return passes / SIMULATION_SAMPLES;
 }
 
-/** Probabilidade (0-1) de passar so pelas provas unicas (exame, recurso). */
+/** Probability (0-1) of passing through the single tests only (exam, resit). */
 function sittingsPassProbability(input: PassModelInput): number {
   const { mean, sd } = futureGradeModel(input.graded, input.rules);
   const rawChance = 1 - normalCdf((input.passRaw - mean) / sd);
@@ -223,7 +224,7 @@ function sittingsPassProbability(input: PassModelInput): number {
   return 1 - (1 - perSitting) ** input.sittings;
 }
 
-/** Teto (%) da chance de passar para um peso por avaliar (%). 100 sem peso por avaliar. */
+/** Ceiling (%) of the chance of passing for a weight still to assess (%). 100 with none left. */
 export function passCeilingPct(remainingWeightPct: number): number {
   if (!(remainingWeightPct > 0)) return PERCENT;
   return (
@@ -234,8 +235,9 @@ export function passCeilingPct(remainingWeightPct: number): number {
 }
 
 /**
- * Chance de passar em % (continua + prova unica), SEM o teto. Sem componentes
- * futuros a continua e determinista (a regra dura ou a media ja decidiram).
+ * Chance of passing in % (continuous + single test), WITHOUT the ceiling.
+ * Without future components continuous assessment is deterministic (the hard
+ * rule or the average already decided).
  */
 export function modelPassPct(input: PassModelInput): number {
   if (!(input.rules.scaleMax > input.rules.scaleMin)) return 0;

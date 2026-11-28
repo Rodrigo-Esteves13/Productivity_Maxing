@@ -1,5 +1,5 @@
-// F-19, F-27, F-28, F-33: comportamento dos hooks de fetch. Escritos antes de
-// passarem a partilhar useFetch / useActivePeriodResource.
+// F-19, F-27, F-28, F-33: behavior of the fetch hooks. Written before
+// they started sharing useFetch / useActivePeriodResource.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '../test/hookHarness';
 
@@ -55,7 +55,7 @@ import { useClassGroupAnnouncements, useClassGroupDetail } from './useClassGroup
 import { useWeightBudget } from './useWeightBudget';
 import { useWeightBudgets } from './useWeightBudgets';
 
-// Deixa as promessas resolvidas correr.
+// Lets resolved promises run.
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function deferred<T>() {

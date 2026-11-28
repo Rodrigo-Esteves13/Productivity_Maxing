@@ -2,9 +2,9 @@ import { useAcademic } from '../context/useAcademic';
 
 const PICK_PERIOD_KEY = 'f7Tasks.pickPeriod';
 
-// Para paginas que mostram um so periodo (boletim, revisao): o escolhido no
-// seletor global. Com "ver todos os periodos" ou "sem programa" nao ha um,
-// e `emptyKey` pede para escolher; sem periodos nenhuns fica `noPeriodKey`.
+// For pages that show a single period (report card, review): the one chosen in
+// the global selector. With "view all periods" or "no program" there is none,
+// and `emptyKey` asks to choose; with no periods at all it is `noPeriodKey`.
 export function useSelectedPeriod(noPeriodKey: string) {
   const { periods, activePeriod, isViewingAllPeriods, isViewingAllPrograms, isLoading } = useAcademic();
   const isAggregated = isViewingAllPeriods || isViewingAllPrograms;

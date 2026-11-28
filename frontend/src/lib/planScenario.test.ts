@@ -34,7 +34,7 @@ describe('planScenario', () => {
     expect(median([])).toBeNull();
   });
 
-  it('task por fazer fica com o alvo, sem alvo com a mediana da cadeira; nunca mexe em notas reais', () => {
+  it('a pending task gets the target, without a target the course median; never touches real grades', () => {
     const tasks = [
       task({ realGrade: 10 }),
       task({ realGrade: 18 }),
@@ -51,7 +51,7 @@ describe('planScenario', () => {
     expect(planned.slice(0, 3).map((t) => t.realGrade)).toEqual([10, 18, 12]);
   });
 
-  it('componente: entradas em falta levam a mediana e a nota e recalculada', () => {
+  it('component: missing entries get the median and the grade is recalculated', () => {
     const tasks = [task({ realGrade: 14 })];
     const comps = [component({ expectedEntries: 4, entries: [{ id: 'e1', grade: 10 } as never, { id: 'e2', grade: 18 } as never] })];
     const [filled] = applyPlanToComponents(comps, buildPlanFill(tasks, comps));
@@ -59,7 +59,7 @@ describe('planScenario', () => {
     expect(filled.grade).toBe(14);
   });
 
-  it('sem nota nenhuma, nada e inventado', () => {
+  it('with no grade at all, nothing is made up', () => {
     const comps = [component({})];
     expect(applyPlanToComponents(comps, buildPlanFill([], comps))[0]).toBe(comps[0]);
   });

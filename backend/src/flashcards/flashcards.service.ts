@@ -116,7 +116,7 @@ export class FlashcardsService {
     });
   }
 
-  /** Importacao em bloco: tudo ou nada, respeitando o limite por utilizador. */
+  /** Bulk import: all or nothing, respecting the per-user limit. */
   async createMany(userId: string, dto: BulkFlashcardsDto) {
     const areaIds = [
       ...new Set(
@@ -163,7 +163,7 @@ export class FlashcardsService {
     if (count === 0) throw new NotFoundException('Flashcard not found.');
   }
 
-  /** Repoe a agenda de um cartao (desfazer a ultima classificacao). */
+  /** Restores the schedule of a card (undo the last rating). */
   async restore(userId: string, id: string, dto: RestoreFlashcardDto) {
     const { count } = await this.prisma.flashcard.updateMany({
       where: { id, userId },

@@ -1,6 +1,6 @@
-// Conversões de maiúsculas/minúsculas usadas na ferramenta do Notebook.
-// Todas trabalham linha a linha, para que converter várias linhas de
-// uma vez (ex.: uma lista) mantenha a estrutura.
+// Upper/lower case conversions used in the Notebook tool.
+// All work line by line, so that converting several lines at
+// once (e.g. a list) keeps the structure.
 
 export type TextCaseId =
   | 'lower'
@@ -19,7 +19,7 @@ function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
 }
 
-// Parte "myVarName" / "my_var-name" / "My var name" em palavras.
+// Splits "myVarName" / "my_var-name" / "My var name" into words.
 function splitWords(line: string): string[] {
   const spaced = line.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2');
   return spaced.match(WORD_PATTERN) ?? [];
@@ -33,7 +33,7 @@ const CONVERTERS: Record<TextCaseId, (text: string) => string> = {
   lower: (text) => text.toLowerCase(),
   upper: (text) => text.toUpperCase(),
   sentence: (text) =>
-    // Maiúscula no início de cada linha e depois de ". ", "! " ou "? ".
+    // Capital letter at the start of each line and after ". ", "! " or "? ".
     text
       .toLowerCase()
       .replace(/(^|\n|[.!?]\s+)(\p{L})/gu, (_, sep: string, letter: string) => sep + letter.toUpperCase()),
@@ -63,7 +63,7 @@ export function convertTextCase(text: string, id: TextCaseId): string {
   return CONVERTERS[id](text);
 }
 
-// Ordem das opções na UI; labelKey vem de i18n.
+// Order of the options in the UI; labelKey comes from i18n.
 export const TEXT_CASE_OPTIONS: { id: TextCaseId; labelKey: string }[] = [
   { id: 'lower', labelKey: 'notebook.case.lower' },
   { id: 'upper', labelKey: 'notebook.case.upper' },

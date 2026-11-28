@@ -84,7 +84,7 @@ describe('guardApiKeyFailures', () => {
     expect((err as HttpException).getStatus()).toBe(
       HttpStatus.TOO_MANY_REQUESTS,
     );
-    // O scrypt vive dentro da strategy: nao correu no pedido bloqueado.
+    // The scrypt lives inside the strategy: it did not run on the blocked request.
     expect(activate).toHaveBeenCalledTimes(API_KEY_MAX_FAILURES_PER_WINDOW);
   });
 

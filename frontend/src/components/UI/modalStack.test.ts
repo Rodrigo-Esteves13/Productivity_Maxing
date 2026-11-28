@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isTopLayer, pushLayer, removeLayer } from './modalStack';
 
 describe('modalStack', () => {
-  it('so a camada do topo e "top"', () => {
+  it('only the topmost layer is "top"', () => {
     const modal = Symbol('modal');
     const confirm = Symbol('confirm');
     pushLayer(modal);
@@ -16,7 +16,7 @@ describe('modalStack', () => {
     expect(isTopLayer(modal)).toBe(false);
   });
 
-  it('remover uma camada do meio nao muda o topo', () => {
+  it('removing a middle layer does not change the top', () => {
     const a = Symbol('a');
     const b = Symbol('b');
     const c = Symbol('c');

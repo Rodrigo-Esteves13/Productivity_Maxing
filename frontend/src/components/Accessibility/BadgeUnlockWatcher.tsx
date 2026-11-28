@@ -10,15 +10,15 @@ import { TASK_COMPLETED_EVENT } from '../../lib/completionFeedback';
 import { readStreakRestMode } from '../../hooks/useStreakRestPref';
 import { computeProfileStats, extractProjectTypeKeys } from '../../utils/profileStats';
 
-// Espera pelo fim da gravacao da conclusao antes de reler as tasks.
+// Waits for the completion save to finish before rereading the tasks.
 const REFRESH_DELAY_MS = 1500;
 
-// Sem UI: quando uma task e concluida, volta a calcular as conquistas e avisa
-// das novas. A base de comparacao fica em localStorage (semeada na pagina
-// Profile ou na primeira conclusao, sem avisar de conquistas antigas).
-// As tasks vem do "ultimo conhecido" da cache, ja corrigido pela propria
-// conclusao (F-18); so se nao houver (ou outra escrita o tornou incerto) e
-// que se descarregam outra vez.
+// No UI: when a task is completed, recomputes the achievements and notifies
+// the new ones. The comparison base is kept in localStorage (seeded on the
+// Profile page or on the first completion, without notifying old achievements).
+// The tasks come from the cache "last known", already corrected by the
+// completion itself (F-18); only if there is none (or another write made it uncertain)
+// are they downloaded again.
 export default function BadgeUnlockWatcher() {
   const { user } = useAuth();
   const { notify } = useFeedback();
@@ -47,7 +47,7 @@ export default function BadgeUnlockWatcher() {
           notify(t('badges.unlocked', { name: t(badgeLabelKey(badge), { target: badge.target }) }), 'success');
         }
       } catch {
-        // Aviso opcional: se falhar, a proxima conclusao tenta outra vez.
+        // Optional notice: if it fails, the next completion tries again.
       }
     };
 

@@ -30,7 +30,7 @@ type DeletedRow = Prisma.FinanceEntryGetPayload<{
 
 const dayOrNull = (date: Date | null) => (date ? toDateKey(date) : null);
 
-/** Linha apagada no formato que POST /finance/entries/restore aceita. */
+/** Deleted row in the format that POST /finance/entries/restore accepts. */
 export function toRestoreEntry(row: DeletedRow): RestoreFinanceEntryDto {
   return {
     clientRequestId: row.id,
@@ -62,8 +62,8 @@ export function toRestoreEntry(row: DeletedRow): RestoreFinanceEntryDto {
   };
 }
 
-// Apagar varios movimentos e anular o apagar (movimentos e contas). Tudo
-// filtrado por userId: ids de outra pessoa sao ignorados.
+// Delete several transactions and undo the deletion (transactions and accounts).
+// All filtered by userId: another person's ids are ignored.
 @Injectable()
 export class FinanceRestoreService {
   constructor(private readonly prisma: PrismaService) {}
@@ -71,7 +71,7 @@ export class FinanceRestoreService {
   async deleteEntries(userId: string, ids: string[]) {
     return this.prisma.$transaction(async (tx) => {
       const where = { id: { in: ids }, userId };
-      // Lidas antes de apagar: o onDelete SetNull perde as ligacoes.
+      // Read before deleting: onDelete SetNull loses the links.
       const rows = await tx.financeEntry.findMany({
         where,
         include: DELETED_INCLUDE,
@@ -100,7 +100,7 @@ export class FinanceRestoreService {
             `You can have at most ${MAX_FINANCE_ENTRIES_PER_USER} entries.`,
           );
         }
-        // Uma conta apagada entretanto (ou de outra pessoa) fica sem ligacao.
+        // An account deleted in the meantime (or another person's) is left unlinked.
         const owned = await tx.financeAccount.findMany({
           where: { userId },
           select: { id: true },
@@ -143,8 +143,8 @@ export class FinanceRestoreService {
     entry: RestoreFinanceEntryDto,
     accounts: Set<string>,
   ): Prisma.FinanceEntryUncheckedCreateInput {
-    // Uma divida ja recebida pode ter prazo anterior a `date` (dia em que
-    // pagaram): como ja estava gravada, as datas nao se voltam a comparar.
+    // An already received debt may have a due date before `date` (the day they
+    // paid): since it was already stored, the dates are not compared again.
     const receivedAt = entry.receivedAt
       ? parseDay(entry.receivedAt, 'receivedAt')
       : null;
@@ -176,7 +176,7 @@ export class FinanceRestoreService {
     };
   }
 
-  // Idempotente pela chave (id antigo): repetir com mais ids so religa mais.
+  // Idempotent by key (old id): repeating with more ids only relinks more.
   async restoreAccount(userId: string, dto: RestoreFinanceAccountDto) {
     const { clientRequestId, entryIds, holdingIds, ...fields } = dto;
     if (!clientRequestId) {

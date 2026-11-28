@@ -17,8 +17,8 @@ interface ClassGroupNotesTabProps {
   canEdit: boolean;
 }
 
-// Notas da classGroup: qualquer membro le; criar/editar depende da definicao do
-// representative (canEdit).
+// ClassGroup notes: any member reads; creating/editing depends on the representative's
+// setting (canEdit).
 export default function ClassGroupNotesTab({ classGroupId, canEdit }: ClassGroupNotesTabProps) {
   const { t } = useI18n();
   const navigate = useNavigate();

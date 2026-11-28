@@ -8,22 +8,22 @@ interface NotebookSubjectPickerProps {
   areas: Area[];
   selectedAreaId: string | null;
   onSelect: (area: Area) => void;
-  // true só quando o backend anotou usedInPeriod (periodo concreto
-  // selecionado, não "todos os períodos") - nesse caso separamos as
-  // cadeiras do período das restantes; senão mostramos tudo junto.
+  // true only when the backend annotated usedInPeriod (concrete period
+  // selected, not "all periods"). In that case we separate the
+  // courses of the period from the rest; otherwise we show everything together.
   groupByPeriod: boolean;
 }
 
-// Sem periodo concreto (todas as cadeiras juntas), so as primeiras ficam
-// em chip; o resto vai para o menu "outras", com pesquisa.
+// With no concrete period (all courses together), only the first ones become
+// chips; the rest goes to the "others" menu, with search.
 const MAX_CHIPS_UNGROUPED = 8;
 
 function areaColor(area: Area): string {
   return area.colorHex && /^#[0-9a-f]{6}$/i.test(area.colorHex) ? area.colorHex : DEFAULT_AREA_COLOR_HEX;
 }
 
-// Chip de cadeira: ponto na cor da cadeira + nome. O ativo fica com o fundo
-// e a borda na cor da propria cadeira.
+// Course chip: dot in the course color + name. The active one has the background
+// and border in the course's own color.
 function SubjectChip({
   area,
   isSelected,
@@ -54,9 +54,9 @@ function SubjectChip({
   );
 }
 
-// As cadeiras do periodo em chips que passam para a linha seguinte (no
-// telemovel deslizam na horizontal, sem barra visivel). As outras ficam num
-// menu com pesquisa, para nao encherem o ecra num curso com 40 cadeiras.
+// The courses of the period as chips that wrap to the next line (on
+// phones they scroll horizontally, with no visible bar). The others go in a
+// menu with search, so they do not fill the screen in a degree with 40 courses.
 export default function NotebookSubjectPicker({
   areas,
   selectedAreaId,
@@ -74,12 +74,12 @@ export default function NotebookSubjectPicker({
     let chips: Area[];
     if (groupByPeriod) {
       chips = areas.filter((a) => a.usedInPeriod);
-      // Periodo sem cadeiras usadas: mostra algumas em vez de nenhuma.
+      // Period with no used courses: shows some instead of none.
       if (chips.length === 0) chips = areas.slice(0, MAX_CHIPS_UNGROUPED);
     } else {
       chips = areas.length <= MAX_CHIPS_UNGROUPED + 2 ? areas : areas.slice(0, MAX_CHIPS_UNGROUPED);
     }
-    // A cadeira aberta tem sempre o seu chip, mesmo vinda do menu.
+    // The open course always has its chip, even when coming from the menu.
     const selected = areas.find((a) => a.id === selectedAreaId);
     if (selected && !chips.includes(selected)) chips = [...chips, selected];
     const chipIds = new Set(chips.map((a) => a.id));
@@ -118,9 +118,9 @@ export default function NotebookSubjectPicker({
     };
   }, [isMenuOpen]);
 
-  // No telemovel os chips deslizam numa so linha: traz a cadeira aberta
-  // para a vista (no desktop passam para a linha seguinte e nada acontece).
-  // So mexe na faixa, nunca no scroll da pagina.
+  // On phones the chips scroll in a single line: brings the open course
+  // into view (on desktop they wrap to the next line and nothing happens).
+  // Only moves the strip, never the page scroll.
   useEffect(() => {
     const strip = stripRef.current;
     if (!strip || !selectedAreaId || strip.scrollWidth <= strip.clientWidth) return;
@@ -164,7 +164,7 @@ export default function NotebookSubjectPicker({
             aria-label={otherLabel}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-neutral-700 px-3 py-1.5 text-sm text-neutral-400 pointer-coarse:min-h-11 pointer-coarse:min-w-11 transition-colors hover:border-neutral-500 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
           >
-            {/* No telemovel so "+32": o texto inteiro tirava metade da linha aos chips. */}
+            {/* On phones only "+32": the full text took half the row from the chips. */}
             <span className="sm:hidden" aria-hidden="true">
               +{menuAreas.length}
             </span>

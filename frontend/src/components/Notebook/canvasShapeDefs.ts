@@ -10,15 +10,15 @@ export interface CanvasShapeDef {
   stroke: string;
   defaultWidth: number;
   defaultHeight: number;
-  /** Contorno visível: 'circle' (router/AP, à Cisco) ou 'rect' (os restantes). */
+  /** Visible outline: 'circle' (router/AP, Cisco style) or 'rect' (the others). */
   boundary: 'circle' | 'rect';
 }
 
-// Cores por tipo (não todas a violeta) só para ser fácil distinguir um
-// router de uma cloud a olho, num diagrama com vários - mesmo critério
-// do StatusBadge/DifficultyBadge no resto da app (cor = categoria).
-// Router e AP usam boundary 'circle' e por isso largura=altura (é o que
-// dá um círculo, não uma elipse) - ver NotebookShapeNode.tsx.
+// Colors per type (not all violet) just to make it easy to tell a
+// router from a cloud by eye, in a diagram with several. Same criterion
+// as StatusBadge/DifficultyBadge in the rest of the app (color = category).
+// Router and AP use boundary 'circle' and therefore width=height (which is what
+// gives a circle, not an ellipse). See NotebookShapeNode.tsx.
 export const CANVAS_SHAPE_DEFS: CanvasShapeDef[] = [
   { type: 'router', paletteLabel: 'Router', defaultLabel: 'R1', fill: '#DBEAFE', stroke: '#1D4ED8', defaultWidth: 70, defaultHeight: 70, boundary: 'circle' },
   { type: 'switch', paletteLabel: 'Switch', defaultLabel: 'SW1', fill: '#DCFCE7', stroke: '#15803D', defaultWidth: 90, defaultHeight: 60, boundary: 'rect' },

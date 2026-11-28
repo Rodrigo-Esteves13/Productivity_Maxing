@@ -10,7 +10,7 @@ import {
   API_KEY_MAX_FAILURES_PER_WINDOW,
 } from './dto/auth-limits';
 
-// Header lido pela ApiKeyStrategy (o Express poe os nomes em minusculas).
+// Header read by ApiKeyStrategy (Express lowercases the names).
 export const API_KEY_HEADER = 'x-api-key';
 
 const TOO_MANY_FAILURES_MESSAGE =
@@ -22,10 +22,10 @@ interface FailureWindow {
 }
 
 /**
- * Falhas de API key por IP, em memoria (so esta instancia, ver S-34). Uma
- * key invalida gastava um scrypt por pedido, sem limite proprio: era um DoS
- * barato. Passado o teto, o guard responde 429 antes de chegar ao Passport,
- * por isso o scrypt nem corre.
+ * API key failures per IP, in memory (this instance only, see S-34). An invalid
+ * key cost one scrypt per request, with no limit of its own: it was a cheap DoS.
+ * Past the ceiling, the guard answers 429 before reaching Passport, so the
+ * scrypt does not even run.
  */
 export class ApiKeyFailureTracker {
   private readonly failures = new Map<string, FailureWindow>();
@@ -58,8 +58,8 @@ export class ApiKeyFailureTracker {
     return this.failures.size;
   }
 
-  // Tira as janelas acabadas; se ainda passar do teto, esquece as mais
-  // antigas (o Map guarda a ordem de insercao).
+  // Removes finished windows; if still over the ceiling, forgets the oldest ones
+  // (the Map keeps insertion order).
   private prune(now: number): void {
     if (this.failures.size <= API_KEY_FAILURE_MAX_TRACKED_IPS) return;
     for (const [ip, entry] of this.failures) {
@@ -74,9 +74,9 @@ export class ApiKeyFailureTracker {
   }
 }
 
-// Instancia unica do processo: os guards de API key sao instanciados por
-// modulo (tasks, areas, feedback...) e nao podem depender de um provider do
-// AuthModule sem o importar em todo o lado.
+// Single instance of the process: API key guards are instantiated per module
+// (tasks, areas, feedback...) and cannot depend on an AuthModule provider
+// without importing it everywhere.
 export const apiKeyFailureTracker = new ApiKeyFailureTracker();
 
 interface ApiKeyRequest {
@@ -85,9 +85,9 @@ interface ApiKeyRequest {
 }
 
 /**
- * Envolve o canActivate de um guard que aceita API key. So conta falhas
- * quando o pedido trouxe x-api-key: no JwtOrApiKeyAuthGuard, um cookie JWT
- * valido passa antes da strategy de API key e nunca chega aqui como falha.
+ * Wraps the canActivate of a guard that accepts an API key. It only counts
+ * failures when the request carried x-api-key: in JwtOrApiKeyAuthGuard, a valid
+ * JWT cookie passes before the API key strategy and never gets here as a failure.
  */
 export async function guardApiKeyFailures(
   context: ExecutionContext,

@@ -7,19 +7,18 @@ export interface OAuthProfileData {
   name?: string;
   accessToken?: string;
   refreshToken?: string;
-  // Se o provider confirma que o email pertence mesmo à pessoa (Google e
-  // GitHub expõem isto; Discord não tem este campo, por isso a strategy do
-  // Discord nunca deve passar `true` aqui). Só emails verified podem
-  // fazer auto-merge com uma conta local existente.
+  // Whether the provider confirms that the email really belongs to the person (Google
+  // and GitHub expose this; Discord does not have this field, so the Discord strategy
+  // must never pass `true` here). Only verified emails can auto-merge with an existing
+  // local account.
   emailVerified: boolean;
-  // Scope space-separated devolvido pela Google no token exchange. Undefined
-  // nos providers que não expõem isto (GitHub/Discord nunca passam isto) -
-  // usado pelo CalendarService para saber se esta Identity já tem acesso
-  // ao Google Calendar, sem precisar de chamar a Google.
+  // Space-separated scope returned by Google in the token exchange. Undefined for
+  // providers that do not expose it (GitHub/Discord never pass it) - used by
+  // CalendarService to know whether this Identity already has Google Calendar access,
+  // without having to call Google.
   scope?: string;
-  // URL da foto de perfil devolvida pelo provider (Google/GitHub/Discord).
-  // Só usada para preencher o avatarUrl automaticamente - nunca sobrescreve
-  // um avatar que o próprio utilizador já tenha carregado manualmente
-  // (ver resolveIdentity()).
+  // URL of the profile photo returned by the provider (Google/GitHub/Discord). Only
+  // used to fill avatarUrl automatically - never overwrites an avatar that the user
+  // has already uploaded manually (see resolveIdentity()).
   photo?: string;
 }

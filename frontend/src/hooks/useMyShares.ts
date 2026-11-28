@@ -4,9 +4,9 @@ import { useLivePolled } from './useLivePolled';
 
 const NO_SHARES: MyShare[] = [];
 
-/** As tuas notas partilhadas, com quem as ve e o que espera pela tua decisao. */
+/** Your shared notes, who sees them and what awaits your decision. */
 export function useMyShares({ enabled = true }: { enabled?: boolean } = {}) {
-  // Pedidos novos pelo link aparecem sem F5 (push + polling de seguranca).
+  // New requests via the link appear without F5 (push + safety polling).
   const { data: items, isLoading, hasError } = useLivePolled({
     fetcher: getMyShares,
     initial: NO_SHARES,

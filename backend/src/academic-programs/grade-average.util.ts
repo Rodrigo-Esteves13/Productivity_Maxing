@@ -63,8 +63,8 @@ function collapseRecurringSeries<
   return result;
 }
 
-// Uma nota intercalar solta (para quem nao trabalha com GradedTaskLike, ex.
-// o motor de risco): mesma regra de withInterimRounding.
+// A single interim grade (for those not working with GradedTaskLike, e.g.
+// the risk engine): same rule as withInterimRounding.
 export function roundInterimGrade(
   grade: number | null,
   roundInterimGrades: boolean,
@@ -72,8 +72,8 @@ export function roundInterimGrade(
   return grade === null || !roundInterimGrades ? grade : Math.round(grade);
 }
 
-// Notas intercalares (cada teste/componente) arredondadas ao inteiro antes
-// de entrarem nas medias: 15.5 conta como 16. Sem a opcao, devolve igual.
+// Interim grades (each test/component) rounded to an integer before
+// entering the averages: 15.5 counts as 16. Without the option, returned as is.
 export function withInterimRounding<T extends GradedTaskLike>(
   items: T[],
   roundInterimGrades: boolean,

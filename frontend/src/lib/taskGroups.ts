@@ -6,9 +6,9 @@ export interface TaskAreaGroup {
 }
 
 /**
- * Tasks agrupadas pelo nome da cadeira (para <optgroup>), por ordem
- * alfabetica, com as tasks sem cadeira no fim. Dentro de cada grupo fica a
- * ordem recebida.
+ * Tasks grouped by course name (for <optgroup>), in alphabetical
+ * order, with tasks without a course at the end. Within each group the
+ * received order is kept.
  */
 export function groupTasksByArea(tasks: Task[], noAreaLabel: string): TaskAreaGroup[] {
   const byLabel = new Map<string, Task[]>();

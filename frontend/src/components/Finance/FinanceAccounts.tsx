@@ -28,16 +28,16 @@ import { useI18n } from '../../i18n/useI18n';
 interface AccountFormProps {
   initial?: FinanceAccount;
   currency: string;
-  /** `key` e a Idempotency-Key da tentativa (ignorada ao editar). */
+  /** `key` is the Idempotency-Key of the attempt (ignored when editing). */
   onSubmit: (input: FinanceAccountInput, key: string) => Promise<SubmitOutcome>;
-  /** Regista a diferenca do saldo como entrada (so ao editar). */
+  /** Records the balance difference as an entry (only when editing). */
   onLogDifference?: (input: FinanceEntryInput, key: string) => Promise<SubmitOutcome>;
   onCancel?: () => void;
 }
 
-// Formulario unico para criar e editar uma conta. Ao editar o saldo, a
-// diferenca pode ficar registada como despesa/receita "Other" (so analitica:
-// o saldo continua a ser o que a pessoa escreveu).
+// Single form to create and edit an account. When editing the balance, the
+// difference can be recorded as an "Other" expense/income (analytics only:
+// the balance is still what the person typed).
 function AccountForm({ initial, currency, onSubmit, onLogDifference, onCancel }: AccountFormProps) {
   const { t } = useI18n();
   const [logDiff, setLogDiff] = useState(true);
@@ -48,7 +48,7 @@ function AccountForm({ initial, currency, onSubmit, onLogDifference, onCancel }:
   const [balance, setBalance] = useState(initial ? centsToInput(initial.balanceCents) : '');
   const [formError, setFormError] = useState('');
 
-  // Diferenca face ao saldo guardado; so oferece registar na moeda das definicoes.
+  // Difference against the saved balance; only offers to record in the settings currency.
   const diffCents = (next: number) => (initial && !initial.currency ? next - initial.balanceCents : 0);
   const typed = parseMoneyInput(balance || '0');
   const previewDiff = typed === null ? 0 : diffCents(typed);
@@ -135,8 +135,8 @@ interface FinanceAccountsProps {
   onRemove: (account: FinanceAccount) => void;
 }
 
-// Contas escritas a mao (banco, dia a dia, corretora, cripto, dinheiro vivo).
-// O saldo de uma conta so muda quando a pessoa o edita aqui.
+// Hand-entered accounts (bank, daily, broker, crypto, cash).
+// The balance of an account only changes when the person edits it here.
 export default function FinanceAccounts({ accounts, currency, onAdd, onUpdate, onLogDifference, onRemove }: FinanceAccountsProps) {
   const { t } = useI18n();
   const [editingId, setEditingId] = useState<string | null>(null);

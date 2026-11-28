@@ -2,9 +2,9 @@ import { IsEmail, MaxLength } from 'class-validator';
 import { NormalizeEmail } from '../email.util';
 import { EMAIL_MAX_LENGTH } from './auth-limits';
 
-// Usado por POST /auth/forgot-password. De propósito só pede o email, a
-// resposta é sempre genérica (ver AuthService.forgotPassword), para nunca
-// confirmar/negar se aquele email tem conta.
+// Used by POST /auth/forgot-password. It deliberately only asks for the email, the
+// response is always generic (see AuthService.forgotPassword), so as never to
+// confirm/deny whether that email has an account.
 export class ForgotPasswordDto {
   @NormalizeEmail()
   @IsEmail()

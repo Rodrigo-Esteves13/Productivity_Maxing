@@ -5,9 +5,9 @@ import { useDomainKey } from './useDomainVersion';
 
 const STUDY_DOMAINS: readonly DataDomain[] = ['studySessions'];
 
-// Chave de refetch das estatisticas de estudo: o id da ultima sessao que
-// TERMINOU (null ate acabar uma). Ao contrario do id da sessao ativa, nao
-// muda ao iniciar uma sessao (nada mudou nas estatisticas), so ao parar.
+// Refetch key of the study statistics: the id of the last session that ENDED
+// (null until one ends). Unlike the active session id, it does not change when
+// a session starts (nothing changed in the statistics), only when it stops.
 export function useSessionEndKey(): string | null {
   const { activeSession } = useActiveStudySession();
   const currentId = activeSession?.id ?? null;
@@ -20,11 +20,11 @@ export function useSessionEndKey(): string | null {
   return endedId;
 }
 
-// Chave de refetch de tudo o que depende das sessoes de estudo: muda quando
-// uma sessao termina (useSessionEndKey) e quando outra parte da app cria,
-// corrige ou apaga uma sessao, ou usa um dia de descanso (lib/domainEvents).
-// `domains`: outros dominios de que os dados tambem dependem (ex: tasks e
-// notas para as previsoes). Passar uma constante, nao um array novo.
+// Refetch key of everything that depends on study sessions: changes when a
+// session ends (useSessionEndKey) and when another part of the app creates,
+// fixes or deletes a session, or uses a rest day (lib/domainEvents).
+// `domains`: other domains the data also depends on (e.g. tasks and grades for
+// the forecasts). Pass a constant, not a new array.
 export function useStudyDataKey(domains: readonly DataDomain[] = STUDY_DOMAINS): string {
   return useDomainKey(domains, useSessionEndKey());
 }

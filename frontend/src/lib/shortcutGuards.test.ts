@@ -14,7 +14,7 @@ interface FakeDialog {
   querySelector: (selector: string) => unknown;
 }
 
-// Raiz falsa: `dialogs` sao os modais abertos; `scoped` os que contem o marcador.
+// Fake root: `dialogs` are the open modals; `scoped` those that contain the marker.
 function root(opts: { dialogs?: number; scoped?: number; off?: boolean } = {}) {
   const { dialogs = 0, scoped = 0, off = false } = opts;
   const list: FakeDialog[] = Array.from({ length: dialogs }, (_, i) => ({

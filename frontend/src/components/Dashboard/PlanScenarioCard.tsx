@@ -25,9 +25,9 @@ function CourseRow({ course, passThreshold }: { course: PlanScenarioCourse; pass
           <ColorDot size="xs" color={course.areaColorHex} />
           <span className="truncate" title={course.areaName}>{course.areaName}</span>
         </span>
-        {/* A cor sozinha nao chega: no Sunset com daltonismo o acento (ambar)
-            e o vermelho (laranja) ficam parecidos. Abaixo da nota de passagem
-            leva tambem uma marca em texto. */}
+        {/* Color alone is not enough: in Sunset with color blindness the accent (amber)
+            and red (orange) look alike. Below the passing grade it
+            also gets a text mark. */}
         <span className={`shrink-0 font-semibold tabular-nums ${plan === null ? 'text-neutral-500' : passes ? 'text-violet-300' : 'text-red-300'}`}>
           {plan === null ? t('common.na') : gradeText(plan)}
           {plan !== null && !passes && (
@@ -66,10 +66,10 @@ function CourseRow({ course, passThreshold }: { course: PlanScenarioCourse; pass
   );
 }
 
-// "If all goes according to plan": nota final de cada cadeira se tirares o
-// alvo em tudo o que falta e cumprires o plano, ao lado da projecao atual.
-// As regras vivem no backend (plan-scenario.util.ts). Escondido enquanto
-// carrega e sem cadeiras avaliadas, como os outros cartoes de previsao.
+// "If all goes according to plan": final grade of each course if you get the
+// target on everything left and follow the plan, next to the current projection.
+// The rules live in the backend (plan-scenario.util.ts). Hidden while
+// loading and with no assessed courses, like the other forecast cards.
 export default function PlanScenarioCard() {
   const { t } = useI18n();
   const { scenario, isLoading, error, reload } = usePlanScenario();

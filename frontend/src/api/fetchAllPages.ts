@@ -1,9 +1,9 @@
 import axios from 'axios';
 import api from './client';
 
-// Tamanho de pagina pedido ao backend (maximo aceite pelo DTO) e teto de
-// seguranca de paginas: 100 x 200 = 20000 itens, contra um nextCursor que
-// nunca chegue a null.
+// Page size requested from the backend (maximum accepted by the DTO) and safety
+// cap of pages: 100 x 200 = 20000 items, against a nextCursor that
+// never reaches null.
 export const PAGE_LIMIT = 200;
 export const MAX_PAGES = 100;
 
@@ -15,14 +15,14 @@ interface PageEnvelope<T> {
 const HTTP_BAD_REQUEST = 400;
 
 /**
- * Le uma lista inteira seguindo as paginas de cursor do backend
- * (?paginated=true&limit=200&cursor=) e devolve o mesmo array que o endpoint
- * em modo array devolvia, sem o corte silencioso do teto de 1000.
- * Um cursor invalido (400, ex.: linha apagada entre paginas) reinicia a
- * leitura desde a 1a pagina uma unica vez; qualquer outro erro propaga.
- * Uma linha que mudou de posicao entre paginas (ex: reordenada noutra tab)
- * pode vir em duas paginas: fica so a primeira (ids repetidos partiam as
- * keys do React).
+ * Reads a whole list following the backend cursor pages
+ * (?paginated=true&limit=200&cursor=) and returns the same array the endpoint
+ * in array mode returned, without the silent cut of the 1000 cap.
+ * An invalid cursor (400, e.g. row deleted between pages) restarts the
+ * read from the 1st page only once; any other error propagates.
+ * A row that changed position between pages (e.g. reordered in another tab)
+ * may come in two pages: only the first is kept (repeated ids broke React
+ * keys).
  */
 export async function fetchAllPages<T extends { id: string }>(
   path: string,

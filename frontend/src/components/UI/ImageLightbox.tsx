@@ -16,8 +16,8 @@ interface ImageLightboxProps {
   onIndexChange: (index: number | null) => void;
 }
 
-// So mostra URLs http(s): o que vem do servidor ja e assim, mas um data:/
-// javascript: nunca chega a um <img> por engano.
+// Only shows http(s) URLs: what comes from the server already is, but a
+// data:/javascript: URL never reaches an <img> by mistake.
 function isSafeImageUrl(url: string): boolean {
   try {
     const { protocol } = new URL(url, window.location.origin);
@@ -27,8 +27,8 @@ function isSafeImageUrl(url: string): boolean {
   }
 }
 
-// Ecra inteiro para ampliar fotos: Esc fecha, setas navegam, clicar fora
-// fecha. Bloqueia o scroll da pagina enquanto esta aberto.
+// Full screen to enlarge photos: Esc closes, arrows navigate, clicking
+// outside closes. Locks page scroll while open.
 export default function ImageLightbox({ images, index, onIndexChange }: ImageLightboxProps) {
   const { t } = useI18n();
   const closeRef = useRef<HTMLButtonElement>(null);

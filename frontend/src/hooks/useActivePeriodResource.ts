@@ -5,18 +5,18 @@ import type { DataDomain } from '../lib/domainEvents';
 import { useDomainKey } from './useDomainVersion';
 
 interface ActivePeriodOptions {
-  // Dominios que, ao mudar noutro sitio da app, refazem o pedido em silencio.
-  // Constante de modulo.
+  // Domains that, when changed elsewhere in the app, redo the request silently.
+  // Module constant.
   domains: readonly DataDomain[];
-  // Parametros do fetcher alem do periodo: se mudarem, mostra "a carregar".
+  // Fetcher parameters besides the period: if they change, shows "loading".
   variant?: string;
 }
 
-// Recurso do periodo ativo (todos na vista agregada, periodId undefined) que
-// recarrega quando ele muda (F-27). Um erro devolve hasError e retry. Sem
-// programa ou periodo (carregamento academico ja terminou) nao ha o que
-// pedir: devolve needsPeriod, um estado vazio proprio (data null sem erro).
-// `fetcher` tem de ser estavel.
+// Resource of the active period (all of them in the aggregated view,
+// periodId undefined) that reloads when it changes (F-27). An error
+// returns hasError and retry. Without program or period (academic loading
+// already finished) there is nothing to request: returns needsPeriod, its
+// own empty state (data null without error). `fetcher` must be stable.
 export function useActivePeriodResource<T>(
   fetcher: (periodId: string | undefined, signal: AbortSignal) => Promise<T>,
   { domains, variant = '' }: ActivePeriodOptions,
@@ -30,7 +30,7 @@ export function useActivePeriodResource<T>(
   const [hasError, setHasError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const dataKey = useDomainKey(domains);
-  // Pedido cujos dados estao no ecra: so mostra "a carregar" se mudar.
+  // Request whose data is on screen: only shows "loading" if it changes.
   const loadedForRef = useRef<string | null>(null);
 
   useEffect(() => {

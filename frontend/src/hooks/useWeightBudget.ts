@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 import { getWeightBudget } from '../api/gradeComponentsService';
 import { useFetch } from './useFetch';
 
-// Quanto da nota final da cadeira (neste periodo) ja esta atribuido.
-// Sem cadeira ou periodo -> null (nao ha nada a mostrar).
+// How much of the final course grade (in this period) is already assigned.
+// No course or period -> null (nothing to show).
 export function useWeightBudget(areaId: string, periodId: string | null | undefined, excludeTaskId?: string, refreshKey = 0) {
   const fetcher = useCallback(
     () => getWeightBudget({ areaId, periodId: periodId ?? '', excludeTaskId }),

@@ -37,14 +37,14 @@ export default function TaskPackList({
   const [editing, setEditing] = useState<TaskPackSummary | null>(null);
   const [renameError, setRenameError] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
-  // Links por pacote: para os selecionar quando o clipboard nao deixa copiar.
+  // Links per pack: to select them when the clipboard does not allow copying.
   const linkRefs = useRef<Record<string, HTMLParagraphElement | null>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
-  // Resultado do ultimo "Publish updates" por pacote (texto ja traduzido).
+  // Result of the last "Publish updates" per pack (text already translated).
   const [publishNote, setPublishNote] = useState<Record<string, string>>({});
-  // Falhas de apagar e de copiar o link: ficam visiveis no proprio cartao.
+  // Delete and copy link failures: visible on the card itself.
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const setRowMessage = (id: string, message: string | null) =>
     setRowError((prev) => {
@@ -80,7 +80,7 @@ export default function TaskPackList({
       setCopiedId(pack.id);
       window.setTimeout(() => setCopiedId((c) => (c === pack.id ? null : c)), 2000);
     } catch {
-      // sem permissao de clipboard: seleciona o texto do link para copiar a mao
+      // no clipboard permission: selects the link text to copy by hand
       const link = linkRefs.current[pack.id];
       const selection = window.getSelection();
       if (link && selection) {

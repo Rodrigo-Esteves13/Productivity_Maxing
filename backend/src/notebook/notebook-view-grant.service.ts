@@ -30,7 +30,7 @@ export interface IncomingGrant {
 }
 
 export interface IncomingGrantsView {
-  /** Cadeiras com notas MINHAS que posso dar a ler (para o seletor). */
+  /** Courses with MY notes that I can grant read access to (for the selector). */
   areas: OwnerAreaOption[];
   grants: IncomingGrant[];
 }
@@ -39,7 +39,7 @@ export interface OutgoingGrant {
   grantId: string;
   ownerId: string;
   ownerName: string | null;
-  /** DENIED aparece como PENDING: quem pede nao fica a saber que foi recusado. */
+  /** DENIED shows as PENDING: the requester does not find out they were declined. */
   status: 'PENDING' | 'APPROVED';
   areaCount: number;
 }
@@ -63,11 +63,11 @@ export interface FriendNoteArea {
 export interface FriendNotesList {
   ownerName: string | null;
   entries: FriendNoteListItem[];
-  /** So no modo paginado: cursor da pagina seguinte (null na ultima). */
+  /** Only in paginated mode: cursor of the next page (null on the last one). */
   nextCursor?: string | null;
-  /** So no modo paginado: total de notas legiveis, em todas as paginas. */
+  /** Only in paginated mode: total readable notes, across all pages. */
   total?: number;
-  /** So no modo paginado: cadeiras com notas legiveis, em todas as paginas. */
+  /** Only in paginated mode: courses with readable notes, across all pages. */
   areas?: FriendNoteArea[];
 }
 
@@ -82,7 +82,7 @@ export class NotebookViewGrantService {
     private readonly push: PushService,
   ) {}
 
-  /** Pedir para ler as notas de um amigo. So entre amigos; idempotente. */
+  /** Request to read the notes of a friend. Only between friends; idempotent. */
   async request(
     viewerId: string,
     ownerId: string,
@@ -97,7 +97,7 @@ export class NotebookViewGrantService {
       where: { ownerId_viewerId: { ownerId, viewerId } },
     });
     if (existing) {
-      // DENIED nao muda nem volta a notificar (sem spam, sem revelar a recusa).
+      // DENIED does not change nor notify again (no spam, without revealing the refusal).
       return {
         status: existing.status === 'APPROVED' ? 'APPROVED' : 'PENDING',
       };
@@ -107,7 +107,7 @@ export class NotebookViewGrantService {
       where: { id: viewerId },
       select: { name: true, email: true },
     });
-    // Cancelar e voltar a pedir nao volta a apitar no mesmo dia.
+    // Cancelling and requesting again does not ping again on the same day.
     void this.push.notifyUserOnce(
       ownerId,
       'notesRequested',
@@ -163,7 +163,7 @@ export class NotebookViewGrantService {
     };
   }
 
-  /** Cadeiras escolhidas tem de ser MINHAS (com notas) - nunca confiar nos ids do cliente. */
+  /** Chosen courses must be MINE (with notes): never trust the client ids. */
   private async validateAreas(
     ownerId: string,
     areaIds: string[],
@@ -211,7 +211,7 @@ export class NotebookViewGrantService {
     }
   }
 
-  /** O dono muda as cadeiras de quem ja tem acesso. */
+  /** The owner changes the courses of someone who already has access. */
   async updateAreas(
     ownerId: string,
     grantId: string,
@@ -226,9 +226,9 @@ export class NotebookViewGrantService {
   }
 
   /**
-   * Dono revoga/apaga, ou quem pediu cancela/desiste. Quem pediu NAO pode
-   * apagar uma recusa: senao apagava-a e voltava a pedir (e a notificar o
-   * dono) em ciclo, contornando o "recusado nao volta a apitar".
+   * Owner revokes/deletes, or the requester cancels/withdraws. The requester can NOT
+   * delete a refusal: otherwise they could delete it and request again (and notify the
+   * owner) in a loop, bypassing the "declined does not ping again" rule.
    */
   async remove(userId: string, grantId: string): Promise<void> {
     const res = await this.prisma.notebookViewGrant.deleteMany({
@@ -260,9 +260,9 @@ export class NotebookViewGrantService {
   }
 
   /**
-   * Verificacao central, refeita em CADA leitura: concessao aprovada E ainda
-   * amigos (remover/bloquear corta o acesso de imediato). Devolve as cadeiras
-   * permitidas; qualquer falha = 404 igual, para nao revelar nada.
+   * Central check, redone on EVERY read: grant approved AND still
+   * friends (removing/blocking cuts access immediately). Returns the allowed
+   * courses; any failure = the same 404, so nothing is revealed.
    */
   private async allowedAreas(
     viewerId: string,
@@ -283,10 +283,10 @@ export class NotebookViewGrantService {
   }
 
   /**
-   * Sem cursor nem paginated=true devolve a resposta de sempre (as MAX_LIST
-   * mais recentes, ou `limit`). Paginado junta nextCursor, total e cadeiras.
-   * A concessao e verificada em todas as paginas, e o cursor so vale dentro
-   * do mesmo where (so posiciona, nunca alarga o acesso).
+   * Without cursor or paginated=true returns the usual response (the MAX_LIST
+   * most recent, or `limit`). Paginated adds nextCursor, total and courses.
+   * The grant is checked on every page, and the cursor is only valid within
+   * the same where (it only positions, never widens access).
    */
   async listFor(
     viewerId: string,
@@ -306,7 +306,7 @@ export class NotebookViewGrantService {
     }) =>
       this.prisma.notebookEntry.findMany({
         where,
-        // id no fim: desempate estavel exigido pelo cursor.
+        // id at the end: stable tiebreaker required by the cursor.
         orderBy: [{ date: 'desc' }, { id: 'asc' }],
         ...args,
         select: {
@@ -378,7 +378,7 @@ export class NotebookViewGrantService {
   ): Promise<SharedEntryResult> {
     const areaIds = await this.allowedAreas(viewerId, ownerId);
     const entry = await this.prisma.notebookEntry.findFirst({
-      // Entrada privada = 404, igual a uma que nao existe (sem enumeracao).
+      // Private entry = 404, same as one that does not exist (no enumeration).
       where: {
         id: entryId,
         userId: ownerId,
@@ -392,7 +392,7 @@ export class NotebookViewGrantService {
       },
     });
     if (!entry) throw new NotFoundException();
-    // So chega aqui quem e amigo (allowedAreas): pode ver quem e o dono.
+    // Only friends get here (allowedAreas): they may see who the owner is.
     const owner = await this.prisma.user.findUnique({
       where: { id: ownerId },
       select: { id: true, name: true, avatarUrl: true },
