@@ -4,7 +4,7 @@ import LinesSkeleton from '../UI/LinesSkeleton';
 import IconButton from '../UI/IconButton';
 import { FileIcon, PencilIcon, TrashIcon, UploadIcon } from '../UI/Icons';
 import InlineRenameForm from '../UI/InlineRenameForm';
-import ConfirmActionDialog from '../Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../ClassGroup/ConfirmActionDialog';
 import AttachmentActions from '../Notebook/entry/AttachmentActions';
 import AttachmentPreviewModal from '../Notebook/entry/AttachmentPreviewModal';
 import type { PreviewableFile } from '../Notebook/entry/attachmentPreview';

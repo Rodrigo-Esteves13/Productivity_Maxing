@@ -70,9 +70,14 @@ describe('recentPath', () => {
     expect(recentPath({ kind: 'notebook', id: 'n1' })).toBe('/notebook?entry=n1');
   });
 
-  it('rebuilds a turma note path only when the turma is known', () => {
-    expect(recentPath({ kind: 'turmaNote', id: 'n1', parentId: 'c1' })).toMatch(/c1.*\/notes\/n1$/);
-    expect(recentPath({ kind: 'turmaNote', id: 'n1' })).toBeNull();
+  it('upgrades the note kind saved by older versions', () => {
+    const raw = JSON.stringify([{ kind: 'turmaNote', id: 'n1', parentId: 'c1' }]);
+    expect(parseRecents(raw)).toEqual([{ kind: 'classGroupNote', id: 'n1', parentId: 'c1' }]);
+  });
+
+  it('rebuilds a class note path only when the class is known', () => {
+    expect(recentPath({ kind: 'classGroupNote', id: 'n1', parentId: 'c1' })).toMatch(/c1.*\/notes\/n1$/);
+    expect(recentPath({ kind: 'classGroupNote', id: 'n1' })).toBeNull();
   });
 
   it('leaves nav to the command list', () => {

@@ -28,7 +28,7 @@ const DOT_LABEL_KEY: Record<NoLeisureDayStatus, string> = {
   future: 'financeNoSpend.dotFuture',
 };
 const STEP_BUTTON_CLASS =
-  'h-11 w-11 sm:h-8 sm:w-8 rounded-lg bg-neutral-800 text-sm text-neutral-200 hover:bg-neutral-700 disabled:opacity-40 disabled:hover:bg-neutral-800';
+  'h-11 w-11 pointer-fine:sm:h-8 pointer-fine:sm:w-8 rounded-lg bg-neutral-800 text-sm text-neutral-200 hover:bg-neutral-700 disabled:opacity-40 disabled:hover:bg-neutral-800';
 // Marca o lugar do numero numa frase traduzida, para so o numero ficar em PrivateText.
 const NUMBER_SLOT = '';
 

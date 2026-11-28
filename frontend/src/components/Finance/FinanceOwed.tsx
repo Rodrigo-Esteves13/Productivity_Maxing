@@ -254,7 +254,7 @@ export default function FinanceOwed({ owed, held, payments, currency, onReceived
       </Card>
       <Card className="mb-6">
         <details>
-          <summary className="cursor-pointer text-sm font-semibold text-neutral-200">{t('finance.owed.history.title')}</summary>
+          <summary className="cursor-pointer pointer-coarse:py-3 text-sm font-semibold text-neutral-200">{t('finance.owed.history.title')}</summary>
           {payments.length === 0 ? (
             <p className="mt-3 text-sm text-neutral-500">{t('finance.owed.history.empty')}</p>
           ) : (

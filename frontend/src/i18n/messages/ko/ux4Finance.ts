@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "반복 항목을 삭제했습니다. 실행 취소하면 모든 발생분이 복원됩니다.",
-  'ux4fin.undo.account': "계좌를 삭제했습니다. 실행 취소해도 거래 연결은 복원되지 않습니다.",
   'ux4fin.undo.goal': "목표를 삭제했습니다.",
-  'ux4fin.undo.holding': "투자를 삭제했습니다. 실행 취소해도 평균 단가는 복원되지 않습니다.",
   'ux4fin.deleteRuleConfirm': "{amount} 반복 항목을 삭제할까요? 이번 달뿐 아니라 과거와 미래의 모든 발생분이 사라집니다. 삭제 직후에는 실행 취소할 수 있습니다.",
   'ux4fin.owedDeleteConfirm': "{name}의 채권을 삭제할까요? 삭제 직후에는 실행 취소할 수 있습니다.",
   'ux4fin.deleteGoalConfirm': "\"{name}\"을(를) 삭제할까요? 삭제 직후에는 실행 취소할 수 있습니다.",

@@ -35,6 +35,9 @@ import PackUpdatesBanner from '../components/TaskPacks/PackUpdatesBanner';
 import SearchField from '../components/UI/SearchField';
 import Select from '../components/UI/Select';
 import { useListSearch } from '../hooks/useListSearch';
+import { useTaskSelection } from '../hooks/useTaskSelection';
+import BulkActionsBar from '../components/Dashboard/BulkActionsBar';
+import TaskExportButtons from '../components/Dashboard/TaskExportButtons';
 import {
   ALL_AREAS,
   TASK_STATE_FILTERS,
@@ -65,6 +68,7 @@ export default function Tasks() {
   useDocumentTitle(t('nav.tasks'));
   const {
     tasks,
+    setTasks,
     replanTasks,
     areas,
     taskTypes,
@@ -174,6 +178,9 @@ export default function Tasks() {
   // Periodo, filtros e ordem: quando mudam, as listas voltam ao primeiro bloco.
   const listResetKey = [dataPeriod, areaFilter, stateFilter, search.query, sortMode, direction, showArchived].join('|');
 
+  // Selecao multipla (so na grelha): mudar de vista, periodo, filtros ou ordem limpa-a.
+  const selection = useTaskSelection(sortedTasks, setTasks, `${view}|${listResetKey}`);
+
   // 'n' anywhere on the page (unless a detail view is already open, to
   // avoid stacking a second modal on top of it); 'c'/'e'/Delete only while
   // viewing a task's details and not already editing it - see
@@ -277,6 +284,9 @@ export default function Tasks() {
               {t('search.count', { shown: filteredTasks.length, total: visibleTasks.length })}
             </p>
           )}
+          <div className="print-hide ml-auto">
+            <TaskExportButtons tasks={sortedTasks} areas={areas} academicTaskTypes={academicTaskTypes} />
+          </div>
         </div>
       )}
 
@@ -317,6 +327,9 @@ export default function Tasks() {
             <TaskTimeline tasks={sortedTasks} resetKey={listResetKey} onSelect={handleSelectTask} />
           ) : (
             <TaskGrid
+              selectedIds={selection.selectedIds}
+              onToggleSelect={selection.toggleSelect}
+              onToggleSelectMany={selection.toggleSelectMany}
               tasks={sortedTasks}
               resetKey={listResetKey}
               onSelect={handleSelectTask}
@@ -329,6 +342,16 @@ export default function Tasks() {
               onReorder={sortMode === 'manual' ? reorderTasksInState : undefined}
             />
           )}
+          {/* Depois da lista: preso ao fundo do ecra enquanto ha selecao. */}
+          <BulkActionsBar
+            selectedCount={selection.selectedIds.size}
+            onMarkDone={selection.markSelectedDone}
+            onReschedule={selection.rescheduleSelected}
+            onSetEffort={selection.setEffortSelected}
+            onDelete={selection.deleteSelected}
+            syncedCount={selection.selectedSyncedCount}
+            onClear={selection.clearSelection}
+          />
         </div>
       )}
       </StaleRegion>

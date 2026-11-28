@@ -1,4 +1,4 @@
-// S-01/B-29 (bulk e check-in), S-02 (prazos de turma), B-25 (reorder SQL),
+// S-01/B-29 (bulk e check-in), S-02 (prazos de classGroup), B-25 (reorder SQL),
 // S-28 (assertTaskOwned). Prisma mockado: sem base de dados.
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TasksService } from './tasks.service';

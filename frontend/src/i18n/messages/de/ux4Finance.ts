@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "Wiederkehrender Eintrag gelöscht. Rückgängig stellt alle Vorkommen wieder her.",
-  'ux4fin.undo.account': "Konto gelöscht. Rückgängig verknüpft die Einträge nicht neu.",
   'ux4fin.undo.goal': "Ziel gelöscht.",
-  'ux4fin.undo.holding': "Investition gelöscht. Rückgängig stellt den Durchschnittskurs nicht wieder her.",
   'ux4fin.deleteRuleConfirm': "Diesen wiederkehrenden Eintrag über {amount} löschen? Alle vergangenen und künftigen Vorkommen verschwinden, nicht nur die dieses Monats. Du kannst es direkt danach rückgängig machen.",
   'ux4fin.owedDeleteConfirm': "Die Schuld von {name} löschen? Du kannst es direkt danach rückgängig machen.",
   'ux4fin.deleteGoalConfirm': "\"{name}\" löschen? Du kannst es direkt danach rückgängig machen.",

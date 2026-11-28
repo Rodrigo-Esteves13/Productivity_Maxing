@@ -1,7 +1,6 @@
 export const periodReview: Record<string, string> = {
   'periodReview.title': "Período en revisión",
   'periodReview.description': "Tu semestre en unos pocos números grandes, a partir de tus tareas, sesiones de estudio y notas.",
-  'periodReview.period': "Período",
   'periodReview.noPeriod': "Crea un período académico para ver su revisión.",
   'periodReview.loadError': "No se pudo cargar la revisión del período.",
   'periodReview.empty': "Todavía no hay nada que revisar. Completa tareas y registra sesiones de estudio para llenarlo.",

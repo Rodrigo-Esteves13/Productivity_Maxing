@@ -132,7 +132,7 @@ export default function ShareNoteWithFriend({ friendId, friendName, alreadyShare
           value={role}
           onChange={(e) => setRole(e.target.value as ShareAccessRole)}
           aria-label={t('share.role.label')}
-          className="rounded-md border border-neutral-700 bg-neutral-950 px-2 py-2 text-sm text-neutral-200 focus:border-violet-500 focus:outline-none"
+          className="rounded-md border border-neutral-700 bg-neutral-950 px-2 py-2 pointer-coarse:min-h-11 text-sm text-neutral-200 focus:border-violet-500 focus:outline-none"
         >
           {ROLES.map((r) => (
             <option key={r} value={r}>

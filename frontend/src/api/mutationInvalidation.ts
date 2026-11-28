@@ -1,6 +1,6 @@
 import type { AxiosAdapter } from 'axios';
 import { forgetInFlightGets } from './dedupeGets';
-import { invalidateQueries } from './queryCache';
+import { invalidateQueries, trackWrite } from './queryCache';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -79,8 +79,8 @@ export function isCacheNeutralMutation(path: string): boolean {
  * Envolve o adapter: cada escrita (POST, PATCH, PUT, DELETE) que nao e
  * neutra invalida a cache de GETs no inicio (ninguem le dados de antes da
  * escrita enquanto ela corre) e outra vez no fim, com sucesso ou erro (um
- * pedido iniciado durante a escrita nunca fica guardado). O aviso aos
- * outros separadores sai so no fim, quando a escrita ja esta gravada.
+ * pedido iniciado durante a escrita nunca fica guardado, ver trackWrite). O
+ * aviso aos outros separadores sai so no fim, quando a escrita ja esta gravada.
  * Qualquer escrita, neutra ou nao, solta tambem no inicio e no fim os GETs em
  * voo (dedupeGets.ts): mesmo uma rota neutra muda os seus proprios GETs.
  */
@@ -92,13 +92,16 @@ export function invalidateOnWrite(network: AxiosAdapter): AxiosAdapter {
     if (isCacheNeutralMutation(mutationPath(config.url))) return network(config).finally(forgetInFlightGets);
     const keepLastKnown = config.cacheEffect === 'patched';
     invalidateQueries(undefined, { keepLastKnown, broadcast: false });
+    const endWrite = trackWrite();
     return network(config).then(
       (response) => {
+        endWrite();
         forgetInFlightGets();
         invalidateQueries(undefined, { keepLastKnown });
         return response;
       },
       (error: unknown) => {
+        endWrite();
         forgetInFlightGets();
         // Sem resposta fiavel, a correcao do servico nao corre: esquece tudo.
         invalidateQueries(undefined, { keepLastKnown: false });

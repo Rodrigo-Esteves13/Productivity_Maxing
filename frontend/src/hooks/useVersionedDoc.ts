@@ -4,7 +4,7 @@ import { HTTP_CONFLICT, getHttpStatus } from '../lib/httpError';
 const HTTP_FORBIDDEN = 403;
 import { useLiveRefresh } from './useLiveRefresh';
 
-// Texto editado por varias pessoas (Pad, nota da turma) com concorrencia
+// Texto editado por varias pessoas (Pad, nota da classGroup) com concorrencia
 // otimista: grava sobre a versao carregada; se alguem gravou antes, o
 // backend responde 409 com a versao atual e o utilizador escolhe.
 export type VersionedDocStatus = 'loading' | 'saved' | 'dirty' | 'saving' | 'conflict' | 'error';
@@ -23,7 +23,7 @@ interface UseVersionedDocOptions<D> {
   parseConflict: (body: unknown) => VersionedSnapshot<D> | null;
   enabled?: boolean;
   // 403 ao gravar: perdeu a permissao (pad trancado por outra conta, nota
-  // da turma fechada pelo delegado). Quem chama recarrega as permissoes para
+  // da classGroup fechada pelo representative). Quem chama recarrega as permissoes para
   // o editor passar a so leitura em vez de "continua a escrever".
   onForbidden?: () => void;
 }

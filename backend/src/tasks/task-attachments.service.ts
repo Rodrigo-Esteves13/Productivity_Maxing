@@ -14,7 +14,7 @@ import {
   withDownloadName,
 } from '../notebook/attachment-validation.util';
 
-// Mesmo bucket privado dos anexos do Notebook e da Turma, numa pasta propria.
+// Mesmo bucket privado dos anexos do Notebook e da ClassGroup, numa pasta propria.
 const FILES_BUCKET = getNotebookAttachmentsBucket();
 const STORAGE_PREFIX = 'tasks';
 const SIGNED_URL_TTL_SECONDS = 60 * 60;

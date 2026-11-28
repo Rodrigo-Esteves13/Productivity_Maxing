@@ -60,7 +60,7 @@ export function formatTaskDate(value: string, locale: string = detectLanguage())
   return date.toLocaleDateString(locale, isUtcMidnight(date) ? { timeZone: 'UTC' } : undefined);
 }
 
-/** Data e hora curtas, na lingua da app (ex: avisos e notas da turma). */
+/** Data e hora curtas, na lingua da app (ex: avisos e notas da classGroup). */
 export function formatDateTime(value: string, locale: string = detectLanguage()): string {
   return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }

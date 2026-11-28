@@ -12,7 +12,7 @@ import { DownloadIcon } from '../components/UI/Icons';
 import PersonalNoteForm from '../components/PersonalNotes/PersonalNoteForm';
 import PersonalNoteItem from '../components/PersonalNotes/PersonalNoteItem';
 import MedicationPushWarning from '../components/Wellbeing/MedicationPushWarning';
-import ConfirmActionDialog from '../components/Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 import { useConfirmAction } from '../hooks/useConfirmAction';
 import type { PersonalNote } from '../types/models';
 import useDocumentTitle from '../hooks/useDocumentTitle';

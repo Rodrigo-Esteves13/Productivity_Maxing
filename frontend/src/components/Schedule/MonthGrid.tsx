@@ -130,7 +130,7 @@ export default function MonthGrid({ refreshKey, initialDate, viewToggle, onOpenW
                   type="button"
                   onClick={() => setPicked({ monthKey, dayKey: day.key })}
                   aria-pressed={isSelected}
-                  className={`flex min-w-0 flex-col items-center gap-1 rounded-md py-1.5 ${
+                  className={`flex min-w-0 flex-col items-center gap-1 rounded-md py-1.5 pointer-coarse:min-h-11 ${
                     isSelected ? 'bg-neutral-800 ring-1 ring-violet-500' : 'hover:bg-neutral-800/60'
                   } ${day.inMonth ? '' : 'opacity-40'}`}
                 >

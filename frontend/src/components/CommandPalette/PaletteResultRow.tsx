@@ -15,7 +15,7 @@ interface PaletteResultRowProps {
   onTaskAction: (task: Task, id: PaletteTaskActionId) => void;
 }
 
-// Uma linha de resultado (nav, recente, task, caderno ou nota de turma).
+// Uma linha de resultado (nav, recente, task, caderno ou nota de classGroup).
 export default function PaletteResultRow({ item, rowClass, taskActions, onSelect, onHover, onTaskAction }: PaletteResultRowProps) {
   const { t } = useI18n();
 

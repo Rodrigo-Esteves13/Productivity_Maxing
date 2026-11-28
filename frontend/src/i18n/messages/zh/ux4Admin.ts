@@ -17,7 +17,6 @@ export const ux4Admin: Record<string, string> = {
   'ux4admin.banned.search': "搜索已封禁的 IP",
   'ux4admin.logs.refresh': "刷新",
   'ux4admin.logs.export': "导出 CSV",
-  'ux4admin.logs.exportHint': "导出本页的日志",
   'ux4admin.logs.exported': "已导出 {count} 条日志",
   'ux4admin.logs.sortBy': "按{column}排序",
   'ux4admin.logs.col.date': "时间 (UTC)",

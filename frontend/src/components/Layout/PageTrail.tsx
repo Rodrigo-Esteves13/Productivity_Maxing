@@ -7,7 +7,7 @@ import { pageChain, sitePage } from '../../lib/siteMap';
 
 // Topo de cada pagina principal: o trilho (secao com as irmas / pai /
 // pagina) e, ao lado, com que paginas trabalha. Tudo vem do mapa, por isso
-// nenhuma pagina tem de se lembrar de o por. As sub-paginas (uma turma, o
+// nenhuma pagina tem de se lembrar de o por. As sub-paginas (uma classGroup, o
 // perfil de um amigo) tem o seu proprio Breadcrumbs.
 export default function PageTrail() {
   const { t } = useI18n();

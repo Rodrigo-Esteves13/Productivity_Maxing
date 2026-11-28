@@ -101,7 +101,7 @@ export default function Quizzes() {
               <Select aria-label={t('ux4study.sortLabel')} value={sort} onChange={(e) => setSort(e.target.value as QuizSort)}>
                 {QUIZ_SORTS.map((s) => (
                   <option key={s} value={s}>
-                    {t(`ux4study.quizSort.${s}`)}
+                    {s === 'used' ? t('f7Study.quiz.sortUsed') : t(`ux4study.quizSort.${s}`)}
                   </option>
                 ))}
               </Select>
@@ -125,7 +125,9 @@ export default function Quizzes() {
                       {q.lastScorePct !== null && ` · ${t('quizzes.card.lastScore', { percent: q.lastScorePct })}`}
                     </p>
                     <p className="mt-2 text-xs text-neutral-400">
-                      {t('ux4study.createdOn', { date: new Date(q.createdAt).toLocaleDateString(lang, CREATED_DATE_FORMAT) })} · {q.sharedBy ? t('quizzes.shared.by', { name: q.sharedBy.name || t('quizzes.share.unnamed') }) : t('quizzes.aiLabel')}
+                      {q.lastUsedAt
+                        ? t('f7Study.quiz.lastUsed', { date: new Date(q.lastUsedAt).toLocaleDateString(lang, CREATED_DATE_FORMAT) })
+                        : t('ux4study.createdOn', { date: new Date(q.createdAt).toLocaleDateString(lang, CREATED_DATE_FORMAT) })} · {q.sharedBy ? t('quizzes.shared.by', { name: q.sharedBy.name || t('quizzes.share.unnamed') }) : t('quizzes.aiLabel')}
                       {q.isShared && <span className="ml-2 rounded-md border border-violet-500/50 px-1.5 py-0.5 text-violet-300">{t('quizzes.share.badge')}</span>}
                     </p>
                   </Link>

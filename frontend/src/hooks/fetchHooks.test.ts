@@ -16,11 +16,11 @@ const api = vi.hoisted(() => ({
   getWeightBudgets: vi.fn(),
   getCourseRiskOverview: vi.fn(),
   getRatingStats: vi.fn(),
-  getTurma: vi.fn(),
+  getClassGroup: vi.fn(),
   getAnnouncements: vi.fn(),
-  getTurmaNotes: vi.fn(),
-  getTurmaFiles: vi.fn(),
-  getTurmaPacks: vi.fn(),
+  getClassGroupNotes: vi.fn(),
+  getClassGroupFiles: vi.fn(),
+  getClassGroupPacks: vi.fn(),
   getLinkedAreas: vi.fn(),
 }));
 const academic = vi.hoisted(() => ({
@@ -39,7 +39,7 @@ vi.mock('../api/scheduleService', () => api);
 vi.mock('../api/gradeComponentsService', () => api);
 vi.mock('../api/courseRiskService', () => api);
 vi.mock('../api/areaRatingsService', () => api);
-vi.mock('../api/turmasService', () => api);
+vi.mock('../api/classGroupsService', () => api);
 vi.mock('../context/useAcademic', () => ({ useAcademic: () => academic.value }));
 vi.mock('../i18n/translate', () => ({ translateNow: (key: string) => key }));
 vi.mock('./useVersionedDoc', () => ({ useVersionedDoc: vi.fn() }));
@@ -51,7 +51,7 @@ import { useLoadOnce } from './useLoadOnce';
 import { useRatingStats } from './useRatingStats';
 import { useSessionHistory } from './useSessionHistory';
 import { useStudyVsClass } from './useStudyVsClass';
-import { useTurmaAnnouncements, useTurmaDetail } from './useTurmas';
+import { useClassGroupAnnouncements, useClassGroupDetail } from './useClassGroups';
 import { useWeightBudget } from './useWeightBudget';
 import { useWeightBudgets } from './useWeightBudgets';
 
@@ -308,20 +308,20 @@ describe.each([
   });
 });
 
-describe('turma hooks', () => {
+describe('class hooks', () => {
   it('fetches by id and again only when the id changes', async () => {
-    api.getTurma.mockResolvedValue('t');
+    api.getClassGroup.mockResolvedValue('t');
     api.getAnnouncements.mockResolvedValue(['n']);
     let id = '1';
-    const hook = renderHook(() => ({ detail: useTurmaDetail(id), news: useTurmaAnnouncements(id) }));
+    const hook = renderHook(() => ({ detail: useClassGroupDetail(id), news: useClassGroupAnnouncements(id) }));
     await settle();
     hook.rerender();
-    expect(api.getTurma).toHaveBeenCalledTimes(1);
-    expect(api.getTurma).toHaveBeenCalledWith('1');
+    expect(api.getClassGroup).toHaveBeenCalledTimes(1);
+    expect(api.getClassGroup).toHaveBeenCalledWith('1');
     expect(hook.current.detail.data).toBe('t');
     expect(hook.current.news.data).toEqual(['n']);
     id = '2';
     hook.rerender();
-    expect(api.getTurma).toHaveBeenLastCalledWith('2');
+    expect(api.getClassGroup).toHaveBeenLastCalledWith('2');
   });
 });

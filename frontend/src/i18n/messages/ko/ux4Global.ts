@@ -1,7 +1,6 @@
 export const ux4Global: Record<string, string> = {
   'ux4global.attempt.delete': "{date} 시도 삭제",
   'ux4global.attempt.confirmTitle': "이 시도를 삭제할까요?",
-  'ux4global.attempt.confirmMessage': "기록과 점수 그래프에서 사라집니다. 문항별 통계는 그대로 유지됩니다. 되돌릴 수 없어요.",
   'ux4global.change.edit': "이 변경 수정",
   'ux4global.change.editing': "수정 중: {target}",
   'ux4global.key.rename': "{name} 키 이름 바꾸기",

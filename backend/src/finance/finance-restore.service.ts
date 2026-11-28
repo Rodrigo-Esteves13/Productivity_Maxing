@@ -13,6 +13,7 @@ import type {
 import { resolveFrequency } from './finance-schedule.util';
 import { parseDay, resolveOwed, resolveRule } from './finance.service';
 import {
+  FINANCE_RESTORE_TX_TIMEOUT_MS,
   MAX_FINANCE_ACCOUNTS_PER_USER,
   MAX_FINANCE_ENTRIES_PER_USER,
   MAX_RESTORE_PAYMENT_LINKS,
@@ -82,56 +83,59 @@ export class FinanceRestoreService {
   }
 
   async restoreEntries(userId: string, entries: RestoreFinanceEntryDto[]) {
-    return this.prisma.$transaction(async (tx) => {
-      const keys = entries.flatMap((e) => e.clientRequestId ?? []);
-      const existing = await tx.financeEntry.findMany({
-        where: { userId, clientRequestId: { in: keys } },
-        select: { clientRequestId: true },
-      });
-      const done = new Set(existing.map((e) => e.clientRequestId));
-      const missing = entries.filter(
-        (e) => !e.clientRequestId || !done.has(e.clientRequestId),
-      );
-      const count = await tx.financeEntry.count({ where: { userId } });
-      if (count + missing.length > MAX_FINANCE_ENTRIES_PER_USER) {
-        throw new BadRequestException(
-          `You can have at most ${MAX_FINANCE_ENTRIES_PER_USER} entries.`,
+    return this.prisma.$transaction(
+      async (tx) => {
+        const keys = entries.flatMap((e) => e.clientRequestId ?? []);
+        const existing = await tx.financeEntry.findMany({
+          where: { userId, clientRequestId: { in: keys } },
+          select: { clientRequestId: true },
+        });
+        const done = new Set(existing.map((e) => e.clientRequestId));
+        const missing = entries.filter(
+          (e) => !e.clientRequestId || !done.has(e.clientRequestId),
         );
-      }
-      // Uma conta apagada entretanto (ou de outra pessoa) fica sem ligacao.
-      const owned = await tx.financeAccount.findMany({
-        where: { userId },
-        select: { id: true },
-      });
-      const accounts = new Set(owned.map((a) => a.id));
-      for (const entry of missing) {
-        const created = await tx.financeEntry.create({
-          data: this.entryData(userId, entry, accounts),
+        const count = await tx.financeEntry.count({ where: { userId } });
+        if (count + missing.length > MAX_FINANCE_ENTRIES_PER_USER) {
+          throw new BadRequestException(
+            `You can have at most ${MAX_FINANCE_ENTRIES_PER_USER} entries.`,
+          );
+        }
+        // Uma conta apagada entretanto (ou de outra pessoa) fica sem ligacao.
+        const owned = await tx.financeAccount.findMany({
+          where: { userId },
           select: { id: true },
         });
-        if (entry.debtPaymentIds?.length) {
-          await tx.financeOwedPayment.updateMany({
-            where: {
-              id: { in: entry.debtPaymentIds },
-              userId,
-              entryId: null,
-            },
-            data: { entryId: created.id },
+        const accounts = new Set(owned.map((a) => a.id));
+        for (const entry of missing) {
+          const created = await tx.financeEntry.create({
+            data: this.entryData(userId, entry, accounts),
+            select: { id: true },
           });
+          if (entry.debtPaymentIds?.length) {
+            await tx.financeOwedPayment.updateMany({
+              where: {
+                id: { in: entry.debtPaymentIds },
+                userId,
+                entryId: null,
+              },
+              data: { entryId: created.id },
+            });
+          }
+          if (entry.incomePaymentId) {
+            await tx.financeOwedPayment.updateMany({
+              where: {
+                id: entry.incomePaymentId,
+                userId,
+                incomeEntryId: null,
+              },
+              data: { incomeEntryId: created.id },
+            });
+          }
         }
-        if (entry.incomePaymentId) {
-          await tx.financeOwedPayment.updateMany({
-            where: {
-              id: entry.incomePaymentId,
-              userId,
-              incomeEntryId: null,
-            },
-            data: { incomeEntryId: created.id },
-          });
-        }
-      }
-      return { restored: missing.length };
-    });
+        return { restored: missing.length };
+      },
+      { timeout: FINANCE_RESTORE_TX_TIMEOUT_MS },
+    );
   }
 
   private entryData(

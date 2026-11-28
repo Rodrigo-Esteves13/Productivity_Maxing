@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "Movimiento recurrente eliminado. Deshacer recupera todas las ocurrencias.",
-  'ux4fin.undo.account': "Cuenta eliminada. Deshacer no vuelve a vincular sus movimientos.",
   'ux4fin.undo.goal': "Meta eliminada.",
-  'ux4fin.undo.holding': "Inversión eliminada. Deshacer no recupera el coste medio.",
   'ux4fin.deleteRuleConfirm': "¿Eliminar este movimiento recurrente de {amount}? Desaparecen todas las ocurrencias pasadas y futuras, no solo las de este mes. Puedes deshacerlo justo después.",
   'ux4fin.owedDeleteConfirm': "¿Eliminar la deuda de {name}? Puedes deshacerlo justo después.",
   'ux4fin.deleteGoalConfirm': "¿Eliminar \"{name}\"? Puedes deshacerlo justo después.",

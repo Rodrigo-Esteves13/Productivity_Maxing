@@ -167,7 +167,7 @@ export default function MoodCheckInCard({ mood }: MoodCheckInCardProps) {
                 type="button"
                 disabled={mood.isSaving}
                 onClick={() => void handleClear()}
-                className="min-h-10 text-sm font-medium text-neutral-400 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-10 pointer-coarse:min-h-11 text-sm font-medium text-neutral-400 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('quickWins.moodClear')}
               </button>

@@ -19,7 +19,7 @@ const STATUS_CLASS: Record<VersionedDocStatus, string> = {
   error: 'text-red-400',
 };
 
-// Estado da gravacao automatica de um texto partilhado (Pad, nota da turma).
+// Estado da gravacao automatica de um texto partilhado (Pad, nota da classGroup).
 export default function SaveStatusText({ status }: { status: VersionedDocStatus }) {
   const { t } = useI18n();
   return (

@@ -29,7 +29,7 @@ export class SendFriendRequestDto {
 export class ClassmateFriendRequestDto {
   @ApiProperty({ description: 'A class you both belong to.' })
   @IsUUID()
-  turmaId: string;
+  classGroupId: string;
 
   @ApiProperty({ description: 'The classmate to add.' })
   @IsUUID()

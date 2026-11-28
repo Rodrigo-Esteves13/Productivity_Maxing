@@ -1,0 +1,16 @@
+export const phase7c: Record<string, string> = {
+  'widget.failingRisk': "낙제 위험",
+  'widget.ectsWorkload': "ECTS 학습 시간",
+  'taskTemplates.label': "템플릿",
+  'taskTemplates.none': "템플릿 없음",
+  'taskTemplates.saveCurrent': "템플릿으로 저장",
+  'taskTemplates.delete': "템플릿 삭제",
+  'taskTemplates.nameLabel': "템플릿 이름",
+  'taskTemplates.saved': "템플릿 \"{name}\"을(를) 저장했습니다.",
+  'taskTemplates.full': "템플릿은 최대 {max}개까지입니다. 먼저 하나를 삭제하세요.",
+  'taskTemplates.deleted': "템플릿 \"{name}\"을(를) 삭제했습니다.",
+  'taskTemplates.help': "템플릿은 영역, 유형, 비중, 체크리스트, 반복을 저장하며 날짜는 저장하지 않습니다. 이 기기에만 저장됩니다.",
+  'taskTemplates.paletteLabel': "템플릿으로 새 과제",
+  'prefs.celebrate': "완료한 과제 축하",
+  'prefs.celebrateHelp': "과제를 끝내면 짧은 진동(휴대폰)과 작은 애니메이션이 나옵니다. 동작 줄이기를 켜면 애니메이션은 나오지 않습니다.",
+};

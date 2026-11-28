@@ -6,6 +6,7 @@ import {
   getNotebookEntry,
   getNotebookEntryMediaIds,
   getNotebookEntrySummaries,
+  moveNotebookEntry,
   updateNotebookEntry,
 } from '../api/notebookService';
 import type { NotebookEntry, NotebookEntrySummary } from '../types/models';
@@ -64,6 +65,8 @@ export interface UseNotebookEntriesResult {
   createEntry: (payload: CreateNotebookEntryPayload) => Promise<NotebookEntry>;
   updateEntry: (id: string, payload: UpdateNotebookEntryPayload) => Promise<void>;
   removeEntry: (id: string) => Promise<void>;
+  // Muda de cadeira: sai desta lista; quem chama abre a cadeira de destino.
+  moveEntry: (id: string, areaId: string) => Promise<NotebookEntry>;
 }
 
 // A lista de uma cadeira carrega sempre que areaId muda (so o resumo de cada
@@ -319,6 +322,17 @@ export function useNotebookEntries(areaId: string | null): UseNotebookEntriesRes
     }
   }, []);
 
+  const moveEntry = useCallback(
+    async (id: string, areaId: string) => {
+      const moved = await moveNotebookEntry(id, areaId);
+      // Versao nova em memoria: a proxima gravacao parte dela (sem conflito).
+      remember(moved);
+      setEntries((prev) => prev.filter((e) => e.id !== id));
+      return moved;
+    },
+    [remember],
+  );
+
   // So a entrada da selecao atual (nunca a anterior enquanto a nova carrega).
   const selectedEntry = loadedEntry && loadedEntry.id === selectedId ? loadedEntry : null;
 
@@ -340,5 +354,6 @@ export function useNotebookEntries(areaId: string | null): UseNotebookEntriesRes
     createEntry,
     updateEntry,
     removeEntry,
+    moveEntry,
   };
 }

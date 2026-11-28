@@ -95,7 +95,7 @@ export default function ImportScheduleModal({
           <p>
             {t('ui.theExportOnlyCoversA')}
           </p>
-          {/* Sem .ics: um colega da turma pode partilhar o horario. */}
+          {/* Sem .ics: um colega da classGroup pode partilhar o horario. */}
           <p>
             {t('schedule.import.noFile')}{' '}
             <Link to="/classes" onClick={handleClose} className="text-violet-400 hover:text-violet-300 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
@@ -112,7 +112,7 @@ export default function ImportScheduleModal({
           accept={ACCEPTED_EXTENSIONS}
           onChange={handleFileChange}
           disabled={isBusy}
-          className="block w-full text-sm text-neutral-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-violet-600 file:text-white file:text-sm file:font-medium hover:file:bg-violet-500 disabled:opacity-50"
+          className="block w-full text-sm text-neutral-400 pointer-coarse:min-h-11 pointer-coarse:file:py-3 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-violet-600 file:text-white file:text-sm file:font-medium hover:file:bg-violet-500 disabled:opacity-50"
         />
 
         {isBusy && (

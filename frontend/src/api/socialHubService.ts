@@ -38,8 +38,8 @@ export interface FriendHub {
   // grantId: so existe quando o servidor o envia (cancelar pedido / deixar de ver).
   theirNotebook: { status: HubGrantStatus; areaCount: number; grantId?: string | null };
   myNotebook: { status: HubGrantStatus; areaCount: number; grantId: string | null };
-  /** Turmas onde estao os dois. */
-  commonTurmas: { id: string; name: string }[];
+  /** ClassGroups onde estao os dois. */
+  commonClassGroups: { id: string; name: string }[];
 }
 
 export interface MyShare {

@@ -40,6 +40,7 @@ import {
   CreateNotebookEntryDto,
   UpdateNotebookEntryDto,
 } from './dto/upsert-notebook-entry.dto';
+import { MoveNotebookEntryDto } from './dto/move-notebook-entry.dto';
 import { UpsertScheduleLinkDto } from './dto/upsert-schedule-link.dto';
 import { UpdateShareVisibilityDto } from './dto/update-share-visibility.dto';
 import { DecideAccessRequestDto } from './dto/decide-access-request.dto';
@@ -51,6 +52,7 @@ import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.in
 import { perMinute } from '../common/throttle.util';
 import {
   NOTEBOOK_ACCESS_DECISIONS_PER_MINUTE,
+  NOTEBOOK_MOVES_PER_MINUTE,
   NOTEBOOK_SEARCHES_PER_MINUTE,
 } from './notebook.constants';
 
@@ -147,6 +149,19 @@ export class NotebookController {
     @Body() dto: UpdateNotebookEntryDto,
   ) {
     return this.notebookService.update(user.id, id, dto);
+  }
+
+  @Patch('entries/:id/area')
+  @Throttle(perMinute(NOTEBOOK_MOVES_PER_MINUTE))
+  @ApiOperation({
+    summary: 'Moves one of your entries to another course (files go with it).',
+  })
+  move(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MoveNotebookEntryDto,
+  ) {
+    return this.notebookService.move(user.id, id, dto.areaId);
   }
 
   @Delete('entries/:id')

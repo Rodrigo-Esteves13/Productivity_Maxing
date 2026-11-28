@@ -547,6 +547,27 @@ export class NotebookService {
     return this.attachSignedUrls(entry);
   }
 
+  /**
+   * Muda a entrada para outra cadeira (oficial ou propria). Fotos, anexos e
+   * partilhas pertencem a entrada e vao com ela. A aula do horario ligada era
+   * da cadeira antiga, por isso sai. Quem ve as notas da cadeira de destino
+   * (NotebookViewGrant) passa a ver esta, salvo se for privada.
+   */
+  async move(userId: string, id: string, areaId: string) {
+    const entry = await this.findOwnedEntryOrThrow(userId, id);
+    if (entry.areaId === areaId) return this.attachSignedUrls(entry);
+    await this.assertAreaExists(userId, areaId);
+    const moved = await this.prisma.notebookEntry.update({
+      where: { id, userId },
+      data: { areaId, classOccurrenceId: null },
+      include: {
+        photos: { orderBy: { position: 'asc' } },
+        attachments: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    return this.attachSignedUrls(moved);
+  }
+
   // supabase-js storage nao rejeita quando o Storage falha: resolve
   // { data: null, error }. Por isso o erro tem de ser lido do resultado,
   // senao a falha nunca chega ao log e os ficheiros ficam orfaos sem rasto.

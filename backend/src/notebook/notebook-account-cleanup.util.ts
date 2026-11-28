@@ -31,7 +31,7 @@ async function removeInBatches(
 // utilizador: o cascade apaga as linhas das entradas, fotos e anexos do
 // caderno, mas nunca os ficheiros nos buckets. Lanca se o Storage falhar,
 // para o apagar da conta abortar antes de qualquer passo irreversivel.
-// Funcao solta pela mesma razao de releaseTurmasOfDeletedUser (o AuthModule
+// Funcao solta pela mesma razao de releaseClassGroupsOfDeletedUser (o AuthModule
 // nao importa o NotebookModule).
 export async function removeNotebookFilesOfDeletedUser(
   prisma: CleanupPrisma,

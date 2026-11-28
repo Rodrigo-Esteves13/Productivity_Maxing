@@ -3,7 +3,7 @@ import type { IncomingGrant, IncomingGrantsView } from '../../api/socialNotesSer
 import { useI18n } from '../../i18n/useI18n';
 import { friendPath } from '../../lib/appLinks';
 import PersonRow from './PersonRow';
-import ConfirmActionDialog from '../Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../ClassGroup/ConfirmActionDialog';
 import { useConfirmAction } from '../../hooks/useConfirmAction';
 import { selectableGrantAreaIds } from '../../lib/notesAccess';
 

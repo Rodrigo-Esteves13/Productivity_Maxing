@@ -137,7 +137,7 @@ describe('catalog cache through the API client', () => {
     setHandler((config) => ok(config, config.url === '/tasks/meta' ? { taskTypes: [] } : []));
     await service.getUserAreas();
     await service.getTaskMetadata();
-    await api.post('/turmas/x/deadlines', {});
+    await api.post('/class-groups/x/deadlines', {});
     await service.getUserAreas();
     await service.getTaskMetadata();
     expect(gets('/areas')).toBe(2);

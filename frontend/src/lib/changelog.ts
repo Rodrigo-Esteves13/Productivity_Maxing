@@ -8,6 +8,19 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-28',
+    title: 'Bulk actions, better undo and fuller lists',
+    items: [
+      'Tasks: select several cards, act on them together and export the filtered list. Undo after deleting works for up to 200 tasks and keeps checklists, completion dates and repeats.',
+      'Report card and period review use the program and period selector at the top.',
+      'Money: sort, select, export and delete entries in bulk. Undo restores account links, investment cost and debt payments. Medication intakes go back a year and deleting one can be undone.',
+      'Task packs: add, edit and remove tasks without changing the link. Quizzes sort by last use and deleting an attempt also updates question stats. Notes can be moved to another subject.',
+      'Friend notes load in pages, and grade targets, subject order and quiz progress are now kept per account in this browser.',
+      'Admin: security log sorting and CSV export cover every filtered result, with more purge ages. Feedback and pads have server search and pagination, and task types show how many tasks use them.',
+      'Phones: bigger touch targets in Schedule, Money, Wellbeing, Focus and Social.',
+    ],
+  },
+  {
+    date: '2026-11-28',
     title: 'Saved items per account and safer exports',
     items: [
       'Task templates, saved filter views, schedule import options and your best streak are now kept per account in this browser. What you already had moves to the account that was last signed in here.',
@@ -192,7 +205,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Money: you get one push when your monthly spending reaches 80 percent and another at 100 percent of your budget, and the same for your leisure budget. Messages never show amounts.',
       'Medication: each reminded medication now shows the reminder status of today (sent at, missed, next reminder) so you can see whether notifications are working.',
       'Money: a single daily push now warns about subscriptions renewing tomorrow and money owed to you that is due tomorrow (overdue debts once a week). It never shows names or amounts.',
-      'Fixed: Turma deadline push notifications were in the wrong language for Chinese, Japanese, Korean, French and German.',
+      'Fixed: Class deadline push notifications were in the wrong language for Chinese, Japanese, Korean, French and German.',
       'Fixed: medication reminders could be skipped for a whole day when the outside timer did not call in time. The app now checks every minute by itself.',
       'Money: new Export CSV button (and a command palette entry) downloads all your entries, accounts and partial payments in one file that opens in Excel.',
       'A push notification now warns you in the evening when a streak of 3 or more days is about to end because you have not studied or finished a task today.',

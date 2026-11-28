@@ -29,7 +29,7 @@ import {
   type AccessSessionStatus,
 } from './services/session-token.service';
 import { SupabaseClientsService } from './services/supabase-clients.service';
-import { releaseTurmasOfDeletedUser } from '../turmas/turma-account-cleanup.util';
+import { releaseClassGroupsOfDeletedUser } from '../class-groups/class-group-account-cleanup.util';
 import { removeTaskAttachmentFiles } from '../tasks/task-attachments.service';
 import { removeNotebookFilesOfDeletedUser } from '../notebook/notebook-account-cleanup.util';
 
@@ -151,7 +151,7 @@ export class AuthService {
     });
 
     // Antes de tudo o resto: se falhar (storage), nada irreversivel aconteceu.
-    await releaseTurmasOfDeletedUser(this.prisma, this.clients.admin, userId);
+    await releaseClassGroupsOfDeletedUser(this.prisma, this.clients.admin, userId);
     await removeTaskAttachmentFiles(this.prisma, this.clients.admin, userId);
     await removeNotebookFilesOfDeletedUser(
       this.prisma,

@@ -1,7 +1,6 @@
 export const periodReview: Record<string, string> = {
   'periodReview.title': "期間のふりかえり",
   'periodReview.description': "タスク、学習セッション、成績から、今学期を大きな数字で振り返ります。",
-  'periodReview.period': "期間",
   'periodReview.noPeriod': "学術期間を作成すると、そのふりかえりが表示されます。",
   'periodReview.loadError': "期間のふりかえりを読み込めませんでした。",
   'periodReview.empty': "まだふりかえる内容がありません。タスクを完了し、学習セッションを記録すると表示されます。",

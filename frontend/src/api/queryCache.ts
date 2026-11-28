@@ -16,6 +16,9 @@ import { forgetInFlightGets } from './dedupeGets';
 // - invalidateQueries (escritas, ver mutationInvalidation.ts) apaga as
 //   entradas e solta os pedidos em voo: um pedido iniciado antes da
 //   invalidacao entrega a resposta a quem ja esperava, mas nunca a guarda.
+// - Enquanto houver uma escrita a decorrer (trackWrite) nenhuma resposta e
+//   guardada nem entregue aos subscritores: pode ainda ser o estado anterior,
+//   mesmo que o pedido comece e acabe a meio de uma escrita demorada.
 // - clearQueryCache (logout, 401, troca de utilizador) apaga tudo, incluindo
 //   o "ultimo conhecido", e solta tudo o que esta em voo.
 // - O signal de cada chamador so cancela a espera dele. O pedido de rede so
@@ -73,6 +76,7 @@ const inFlight = new Map<string, Flight>();
 const lastKnown = new Map<string, LastKnown>();
 const revalidationListeners = new Map<string, Set<(value: unknown) => void>>();
 let owner: string | null = null;
+let pendingWrites = 0;
 let channel: BroadcastChannel | null | undefined;
 
 function now(): number {
@@ -137,6 +141,7 @@ function startFlight<T>(
       // Solto por uma invalidacao, um clear ou um force: nao guarda nada.
       if (inFlight.get(key) !== flight) return value;
       inFlight.delete(key);
+      if (pendingWrites > 0) return value;
       const at = now();
       entries.set(key, { value, fetchedAt: at, expiresAt: at + options.staleMs });
       if (options.keepLastKnown) lastKnown.set(key, { value, fetchedAt: at });
@@ -274,6 +279,20 @@ export function invalidateQueries(match: (key: string) => boolean = () => true, 
   if (options.broadcast ?? true) broadcast('invalidate');
 }
 
+/**
+ * Marca o inicio de uma escrita que invalida a cache. Chamar a funcao
+ * devolvida quando ela acaba (com sucesso ou erro), antes de invalidar.
+ */
+export function trackWrite(): () => void {
+  pendingWrites += 1;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    pendingWrites = Math.max(0, pendingWrites - 1);
+  };
+}
+
 function dropEverything(): void {
   entries.clear();
   lastKnown.clear();
@@ -344,6 +363,7 @@ export function resetQueryCacheForTests(): void {
   dropEverything();
   revalidationListeners.clear();
   owner = null;
+  pendingWrites = 0;
   channel?.close();
   channel = undefined;
 }

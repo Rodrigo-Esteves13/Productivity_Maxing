@@ -3,7 +3,7 @@ import { validate } from 'class-validator';
 import { EMAIL_MAX_LENGTH } from './auth-limits';
 import { ForgotPasswordDto } from './forgot-password.dto';
 import { ResendVerificationDto } from './verify-email.dto';
-import { InviteToTurmaDto } from '../../turmas/dto/turma.dto';
+import { InviteToClassGroupDto } from '../../class-groups/dto/class-group.dto';
 
 // Email sintaticamente valido (partes dentro dos limites do RFC) mas com mais
 // de EMAIL_MAX_LENGTH caracteres no total.
@@ -31,7 +31,7 @@ describe('email DTOs share EMAIL_MAX_LENGTH (S-23)', () => {
   it.each([
     ['ForgotPasswordDto', ForgotPasswordDto],
     ['ResendVerificationDto', ResendVerificationDto],
-    ['InviteToTurmaDto', InviteToTurmaDto],
+    ['InviteToClassGroupDto', InviteToClassGroupDto],
   ])('%s rejects an email over the limit', async (_name, dto: DtoClass) => {
     expect(await constraintsOf(dto, LONG_EMAIL)).toContain('maxLength');
   });
@@ -39,7 +39,7 @@ describe('email DTOs share EMAIL_MAX_LENGTH (S-23)', () => {
   it.each([
     ['ForgotPasswordDto', ForgotPasswordDto],
     ['ResendVerificationDto', ResendVerificationDto],
-    ['InviteToTurmaDto', InviteToTurmaDto],
+    ['InviteToClassGroupDto', InviteToClassGroupDto],
   ])('%s accepts a normal email', async (_name, dto: DtoClass) => {
     expect(await constraintsOf(dto, 'Someone@Example.com')).toEqual([]);
   });

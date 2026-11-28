@@ -17,7 +17,6 @@ export const ux4Admin: Record<string, string> = {
   'ux4admin.banned.search': "ブロック済みIPを検索",
   'ux4admin.logs.refresh': "更新",
   'ux4admin.logs.export': "CSVを書き出す",
-  'ux4admin.logs.exportHint': "このページのログを書き出します",
   'ux4admin.logs.exported': "{count} 件のログを書き出しました",
   'ux4admin.logs.sortBy': "{column}で並べ替え",
   'ux4admin.logs.col.date': "日時 (UTC)",

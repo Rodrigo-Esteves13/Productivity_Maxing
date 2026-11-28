@@ -18,7 +18,7 @@ import SearchField from '../components/UI/SearchField';
 import { DEFAULT_PRIORITY_COLOR, DEFAULT_TASK_TYPE_COLOR } from '../lib/taskTypeColors';
 import { useI18n } from '../i18n/useI18n';
 import { useConfirmAction } from '../hooks/useConfirmAction';
-import ConfirmActionDialog from '../components/Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 
 // Abaixo disto a pesquisa so atrapalha.
 const TYPE_SEARCH_MIN = 8;

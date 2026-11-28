@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getUserAreas } from '../../api/areasService';
 import { getUserTasks } from '../../api/tasksService';
 import { searchNotebook } from '../../api/notebookService';
-import { searchTurmaNotes } from '../../api/turmasService';
+import { searchClassGroupNotes } from '../../api/classGroupsService';
 import { loadRecents, removeRecent, type RecentEntry } from '../../lib/paletteRecents';
-import type { Area, Task, NotebookSearchResult, TurmaNoteSearchResult } from '../../types/models';
+import type { Area, Task, NotebookSearchResult, ClassGroupNoteSearchResult } from '../../types/models';
 import { indexTasks } from './buildPaletteItems';
 
 // Ao contrário das tasks (pré-carregadas de uma vez e filtradas
@@ -21,7 +21,7 @@ interface PaletteDataOptions {
 }
 
 // Dados do Ctrl+K: recentes, tasks e Areas (a pedido, no primeiro open) e a
-// pesquisa ao caderno e as notas das turmas.
+// pesquisa ao caderno e as notas das classGroups.
 export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: PaletteDataOptions) {
   const [recents, setRecents] = useState<RecentEntry[]>([]);
   const [tasks, setTasks] = useState<Task[] | null>(null);
@@ -29,7 +29,7 @@ export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: Pale
   // uma task recente deixou de existir).
   const [tasksLoaded, setTasksLoaded] = useState(false);
   const [notebookResults, setNotebookResults] = useState<NotebookSearchResult[]>([]);
-  const [turmaNoteResults, setTurmaNoteResults] = useState<TurmaNoteSearchResult[]>([]);
+  const [classGroupNoteResults, setClassGroupNoteResults] = useState<ClassGroupNoteSearchResult[]>([]);
   // null = not fetched yet (lazy, same as tasks); [] = fetched, none exist.
   const [areas, setAreas] = useState<Area[] | null>(null);
   // Listas pedidas no primeiro open. Uma falha (ex: arranque a frio do
@@ -96,7 +96,7 @@ export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: Pale
     const q = query.trim();
     if (q === '') {
       setNotebookResults([]);
-      setTurmaNoteResults([]);
+      setClassGroupNoteResults([]);
       return;
     }
 
@@ -109,13 +109,13 @@ export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: Pale
         .catch(() => {
           if (!cancelled) setNotebookResults([]);
         });
-      // Notas das turmas: mesma pesquisa, mesmo debounce.
-      searchTurmaNotes(q)
+      // Notas das classGroups: mesma pesquisa, mesmo debounce.
+      searchClassGroupNotes(q)
         .then((results) => {
-          if (!cancelled) setTurmaNoteResults(results);
+          if (!cancelled) setClassGroupNoteResults(results);
         })
         .catch(() => {
-          if (!cancelled) setTurmaNoteResults([]);
+          if (!cancelled) setClassGroupNoteResults([]);
         });
     }, NOTEBOOK_SEARCH_DEBOUNCE_MS);
 
@@ -144,7 +144,7 @@ export function usePaletteData({ isOpen, query, userId, shortcutsEnabled }: Pale
     tasksLoaded,
     taskIndex,
     notebookResults,
-    turmaNoteResults,
+    classGroupNoteResults,
     areas,
   };
 }

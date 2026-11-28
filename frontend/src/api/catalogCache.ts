@@ -11,7 +11,7 @@ import type { Area, Task, TaskMeta } from '../types/models';
 // Politica de cache das listas pedidas em todo o lado (F-16): tasks por
 // periodo, areas e o catalogo de metadados. Qualquer escrita nao neutra
 // limpa tudo (mutationInvalidation.ts), logo o TTL so cobre mudancas feitas
-// fora desta tab e fora de outra tab do mesmo browser (agente, turma, admin).
+// fora desta tab e fora de outra tab do mesmo browser (agente, classGroup, admin).
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;

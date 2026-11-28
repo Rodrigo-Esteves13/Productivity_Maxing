@@ -8,7 +8,7 @@ import type { UpdateTaskDto } from '../tasks/dto/update-task.dto';
 import { PACK_UPDATES_PAGE_SIZE } from './task-packs.constants';
 
 /**
- * Campos de um item que sao iguais para toda a turma e por isso podem ser
+ * Campos de um item que sao iguais para toda a classGroup e por isso podem ser
  * atualizados pelo dono. Valores ja em forma de JSON (datas em ISO) porque
  * vao assim para TaskPackUpdate.changes e para o frontend.
  */

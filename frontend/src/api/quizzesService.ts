@@ -19,6 +19,8 @@ export interface QuizSummary {
   questionCount: number;
   lastScorePct: number | null;
   createdAt: string;
+  // Data da tentativa mais recente (so a lista a traz); null = nunca feito.
+  lastUsedAt?: string | null;
   // Copia de um quiz partilhado: quem o fez (so o autor volta a partilhar).
   sharedBy?: { name: string } | null;
   // O autor tem um link de partilha ativo.

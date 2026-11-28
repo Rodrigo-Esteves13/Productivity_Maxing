@@ -3,7 +3,7 @@ import PageHeader from '../components/Layout/PageHeader';
 import Breadcrumbs from '../components/UI/Breadcrumbs';
 import ErrorState from '../components/UI/ErrorState';
 import QuizErrorBoundary from '../components/Quizzes/QuizErrorBoundary';
-import ConfirmActionDialog from '../components/Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 import QuizFocusPrompt from '../components/Quizzes/QuizFocusPrompt';
 import QuizShareModal from '../components/Quizzes/QuizShareModal';
 import QuizDetailActions from '../components/Quizzes/detail/QuizDetailActions';

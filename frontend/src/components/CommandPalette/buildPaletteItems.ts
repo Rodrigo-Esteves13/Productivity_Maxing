@@ -9,13 +9,13 @@ import {
 import { recentPath, type RecentEntry } from '../../lib/paletteRecents';
 import { foldText, snippetAround, type TextSnippet } from '../../lib/textSearch';
 import { ACADEMIC_TASK_TYPE_KEY } from '../../lib/constants';
-import type { Area, Task, NotebookSearchResult, TurmaNoteSearchResult } from '../../types/models';
+import type { Area, Task, NotebookSearchResult, ClassGroupNoteSearchResult } from '../../types/models';
 import { NAV_COMMANDS } from './navCommands';
 
 export const MAX_TASK_RESULTS = 6;
 const RECENT_ID_PREFIX = 'recent';
 export const MAX_NOTEBOOK_RESULTS = 6;
-export const MAX_TURMA_NOTE_RESULTS = 4;
+export const MAX_CLASS_GROUP_NOTE_RESULTS = 4;
 
 // Quick-add defaults. Type matches the Dashboard's own default task type
 // (DASHBOARD_TASK_TYPE_KEY) - this is a student app first - and MEDIUM is
@@ -36,7 +36,7 @@ export type PaletteItem =
   // detail: onde apareceu o texto quando nao foi no titulo (notas ou passo).
   | { kind: 'task'; id: string; label: string; task: Task; detail?: { prefix: string; snippet: TextSnippet } }
   | { kind: 'notebook'; id: string; label: string; entry: NotebookSearchResult }
-  | { kind: 'turmaNote'; id: string; label: string; note: TurmaNoteSearchResult }
+  | { kind: 'classGroupNote'; id: string; label: string; note: ClassGroupNoteSearchResult }
   | {
       kind: 'quick-add';
       id: 'quick-add';
@@ -74,7 +74,7 @@ export interface BuildPaletteItemsInput {
   // Lista de tasks carregada com sucesso.
   tasksLoaded: boolean;
   notebookResults: NotebookSearchResult[];
-  turmaNoteResults: TurmaNoteSearchResult[];
+  classGroupNoteResults: ClassGroupNoteSearchResult[];
   // null = ainda nao carregadas.
   areas: Area[] | null;
   // Area usada no ultimo quick-add.
@@ -90,7 +90,7 @@ export function buildPaletteItems({
   taskIndex,
   tasksLoaded,
   notebookResults,
-  turmaNoteResults,
+  classGroupNoteResults,
   areas,
   lastUsedAreaId,
   isAdmin,
@@ -203,14 +203,14 @@ export function buildPaletteItems({
           .slice(0, MAX_NOTEBOOK_RESULTS)
           .map((entry) => ({ kind: 'notebook', id: entry.id, label: entry.title, entry }));
 
-  const turmaNoteMatches: PaletteItem[] =
+  const classGroupNoteMatches: PaletteItem[] =
     q === ''
       ? []
-      : turmaNoteResults
-          .slice(0, MAX_TURMA_NOTE_RESULTS)
-          .map((note) => ({ kind: 'turmaNote', id: note.id, label: `${note.title} (${note.turmaName})`, note }));
+      : classGroupNoteResults
+          .slice(0, MAX_CLASS_GROUP_NOTE_RESULTS)
+          .map((note) => ({ kind: 'classGroupNote', id: note.id, label: `${note.title} (${note.classGroupName})`, note }));
 
   // Quick-add goes LAST, never first: Enter on a normal search must keep
   // opening the top match, not creating a task named after the query.
-  return [...recentMatches, ...restNavMatches, ...taskMatches, ...notebookMatches, ...turmaNoteMatches, ...quickAddItems];
+  return [...recentMatches, ...restNavMatches, ...taskMatches, ...notebookMatches, ...classGroupNoteMatches, ...quickAddItems];
 }

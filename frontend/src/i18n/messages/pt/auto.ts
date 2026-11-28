@@ -279,8 +279,6 @@ export const auto: Record<string, string> = {
   "ui.last7Days": "Últimos 7 dias",
   "ui.clearFilters": "Limpar filtros",
   "ui.housekeepingPermanentlyDeleteStoredLogs": "Manutenção: apagar definitivamente os registos guardados.",
-  "ui.clearLogsOlderThan30": "Apagar registos com mais de 30 dias",
-  "ui.clearAllLogs": "Apagar todos os registos",
   "ui.noBlockedRequestsFoundFor": "Nenhum pedido bloqueado para este filtro.",
   "ui.when": "Quando",
   "ui.method": "Método",

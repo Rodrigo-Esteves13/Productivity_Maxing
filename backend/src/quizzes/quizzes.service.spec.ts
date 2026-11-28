@@ -853,6 +853,56 @@ describe('QuizzesService clear and dismiss endpoints', () => {
     expect(firstArg(prisma.quiz.update).data).toEqual({ lastScorePct: null });
   });
 
+  it('submitAttempt logs the answers and removeAttempt subtracts them', async () => {
+    const quiz = { questions: [QUESTION], generators: [], stats: {} };
+    const { service, prisma } = setup({ quiz });
+    prisma.quizAttempt.create.mockResolvedValue({ id: 'a9' });
+    await service.submitAttempt('u1', 'quiz', {
+      mode: 'PRACTICE',
+      durationMs: 10,
+      results: [{ questionId: 'q1', correct: false, timeMs: 5 }],
+    });
+    const saved = (firstArg(prisma.quiz.update).data as { stats: object })
+      .stats;
+    expect(saved).toMatchObject({
+      '@attempts': [{ id: 'a9', a: [['q1', 0, 5]] }],
+    });
+
+    const again = setup({ quiz: { stats: saved } });
+    again.prisma.quizAttempt.deleteMany.mockResolvedValue({ count: 1 });
+    await again.service.removeAttempt('u1', 'quiz', 'a9');
+    expect(firstArg(again.prisma.quiz.update).data).toEqual({
+      lastScorePct: null,
+      stats: {},
+    });
+  });
+
+  it('dismissWrong keeps the attempt log and clearAttempts drops it', async () => {
+    const log = [{ id: 'a1', at: 1, a: [['q1', 0, -1]] }];
+    const quiz = { stats: { ...stats, '@attempts': log } };
+    const dismissed = setup({ quiz });
+    await dismissed.service.dismissWrong('u1', 'quiz');
+    expect(savedStats(dismissed.prisma)).toMatchObject({ '@attempts': log });
+    const cleared = setup({ quiz });
+    await cleared.service.clearAttempts('u1', 'quiz');
+    expect(savedStats(cleared.prisma)).not.toHaveProperty('@attempts');
+  });
+
+  it('list returns the date of the latest attempt as lastUsedAt', async () => {
+    const used = new Date('2026-11-01T00:00:00.000Z');
+    const findMany = jest.fn().mockResolvedValue([
+      { id: 'a', attempts: [{ finishedAt: used }] },
+      { id: 'b', attempts: [] },
+    ]);
+    const service = new QuizzesService({
+      quiz: { findMany },
+    } as unknown as PrismaService);
+    const rows = await service.list('u1');
+    expect(rows.map((r) => r.lastUsedAt)).toEqual([used, null]);
+    expect(rows[0]).not.toHaveProperty('attempts');
+    expect(firstArg(findMany).where).toEqual({ userId: 'u1' });
+  });
+
   it('clearStats writes an empty stats object', async () => {
     const { service, prisma } = setup({ quiz: { stats } });
     await service.clearStats('u1', 'quiz');

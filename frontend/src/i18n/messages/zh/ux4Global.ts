@@ -1,7 +1,6 @@
 export const ux4Global: Record<string, string> = {
   'ux4global.attempt.delete': "删除 {date} 的作答",
   'ux4global.attempt.confirmTitle': "删除这次作答？",
-  'ux4global.attempt.confirmMessage': "它会从历史记录和得分图表中移除。每道题的统计保持不变。此操作无法撤销。",
   'ux4global.change.edit': "编辑此变更",
   'ux4global.change.editing': "正在编辑：{target}",
   'ux4global.key.rename': "重命名密钥 {name}",

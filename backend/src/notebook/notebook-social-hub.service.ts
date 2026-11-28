@@ -51,8 +51,8 @@ export interface FriendHub {
     areaCount: number;
     grantId: string | null;
   };
-  /** Turmas onde estao os dois (liga o perfil do amigo as Turmas). */
-  commonTurmas: { id: string; name: string }[];
+  /** ClassGroups onde estao os dois (liga o perfil do amigo as ClassGroups). */
+  commonClassGroups: { id: string; name: string }[];
 }
 
 /** Uma nota tua com link de partilha, com quem a ve e o que espera por ti. */
@@ -108,7 +108,7 @@ export class NotebookSocialHubService {
     // Nao amigo (ou bloqueado, que apaga a amizade): 404 igual a "nao existe".
     if (!friendship) throw new NotFoundException();
 
-    const [friend, withMe, byMe, theirGrant, myGrant, commonTurmas] =
+    const [friend, withMe, byMe, theirGrant, myGrant, commonClassGroups] =
       await Promise.all([
         this.prisma.user.findUnique({
           where: { id: friendId },
@@ -166,7 +166,7 @@ export class NotebookSocialHubService {
           where: { ownerId_viewerId: { ownerId: userId, viewerId: friendId } },
           select: { id: true, status: true, areaIds: true },
         }),
-        this.prisma.turma.findMany({
+        this.prisma.classGroup.findMany({
           where: {
             AND: [
               { members: { some: { userId } } },
@@ -232,7 +232,7 @@ export class NotebookSocialHubService {
               grantId: myGrant.id,
             }
           : { status: 'NONE', areaCount: 0, grantId: null },
-      commonTurmas,
+      commonClassGroups,
     };
   }
 

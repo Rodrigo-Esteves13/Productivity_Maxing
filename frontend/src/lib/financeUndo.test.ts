@@ -53,7 +53,7 @@ describe('undoResultKey', () => {
 describe('restore payloads', () => {
   it('rebuilds an account input', () => {
     const account = { id: 'a', name: 'Bank', type: 'BANK', balanceCents: 1200, currency: null } as FinanceAccount;
-    expect(accountToInput(account)).toEqual({ name: 'Bank', type: 'BANK', balanceCents: 1200 });
+    expect(accountToInput(account)).toEqual({ name: 'Bank', type: 'BANK', balanceCents: 1200, currency: null });
   });
 
   it('rebuilds a goal input with a date only deadline', () => {
@@ -62,8 +62,11 @@ describe('restore payloads', () => {
     expect(goalToInput({ ...goal, deadline: null }).deadline).toBeNull();
   });
 
-  it('rebuilds a holding input with quantity only', () => {
+  it('rebuilds a holding input with its quantity and cost basis', () => {
     const holding = { id: 'h', accountId: 'a', symbol: 'VWCE.DE', name: 'World', quantity: '1.500000', costBasisCents: 999 } as FinanceHolding;
-    expect(holdingToInput(holding)).toEqual({ symbol: 'VWCE.DE', name: 'World', accountId: 'a', quantity: '1.500000' });
+    expect(holdingToInput(holding)).toEqual({ symbol: 'VWCE.DE', name: 'World', accountId: 'a', quantity: '1.500000', costBasisCents: 999 });
+    // Preco escrito a mao (sem moeda) tambem volta.
+    expect(holdingToInput({ ...holding, priceCurrency: null, lastPriceCents: 250 }).priceCents).toBe(250);
+    expect(holdingToInput({ ...holding, priceCurrency: 'EUR', lastPriceCents: 250 }).priceCents).toBeUndefined();
   });
 });

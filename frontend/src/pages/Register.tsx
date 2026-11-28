@@ -34,7 +34,7 @@ export default function Register() {
   const navigate = useNavigate();
   const { login } = useAuth();
   // Vem do Login quando havia ?redirect= (ex: link de convite para uma
-  // turma): o registo tambem tem de levar a pessoa de volta para la.
+  // classGroup): o registo tambem tem de levar a pessoa de volta para la.
   const [searchParams] = useSearchParams();
   const redirectParam = searchParams.get('redirect');
   const safeRedirect = redirectParam && isSafeRedirectPath(redirectParam) ? redirectParam : null;

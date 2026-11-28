@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "繰り返しの項目を削除しました。元に戻すとすべての発生分が復元されます。",
-  'ux4fin.undo.account': "口座を削除しました。元に戻しても取引の紐付けは復元されません。",
   'ux4fin.undo.goal': "目標を削除しました。",
-  'ux4fin.undo.holding': "投資を削除しました。元に戻しても平均取得単価は復元されません。",
   'ux4fin.deleteRuleConfirm': "{amount} の繰り返し項目を削除しますか？今月だけでなく、過去と今後のすべての発生分が消えます。削除直後なら元に戻せます。",
   'ux4fin.owedDeleteConfirm': "{name} からの債権を削除しますか？削除直後なら元に戻せます。",
   'ux4fin.deleteGoalConfirm': "「{name}」を削除しますか？削除直後なら元に戻せます。",

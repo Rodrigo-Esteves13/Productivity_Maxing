@@ -42,9 +42,13 @@ export interface FriendNoteListItem {
   areaColor: string | null;
 }
 
-export interface FriendNotesList {
+export interface FriendNotesPage {
   ownerName: string | null;
   entries: FriendNoteListItem[];
+  nextCursor: string | null;
+  // Todas as paginas: total de notas legiveis e cadeiras que as tem.
+  total: number;
+  areas: { areaId: string; areaName: string }[];
 }
 
 export const requestNotesAccess = async (ownerId: string): Promise<'PENDING' | 'APPROVED'> =>
@@ -68,8 +72,18 @@ export const removeGrant = async (grantId: string): Promise<void> => {
   await api.delete(`/social/notes/grants/${grantId}`);
 };
 
-export const getFriendNotes = async (ownerId: string): Promise<FriendNotesList> =>
-  (await api.get<FriendNotesList>(`/social/notes/from/${ownerId}`)).data;
+export const getFriendNotesPage = async (
+  ownerId: string,
+  limit: number,
+  cursor?: string,
+  signal?: AbortSignal,
+): Promise<FriendNotesPage> =>
+  (
+    await api.get<FriendNotesPage>(`/social/notes/from/${ownerId}`, {
+      params: { paginated: true, limit, ...(cursor ? { cursor } : {}) },
+      signal,
+    })
+  ).data;
 
 export const getFriendNoteEntry = async (ownerId: string, entryId: string): Promise<SharedEntryResult> =>
   (await api.get<SharedEntryResult>(`/social/notes/from/${ownerId}/entries/${entryId}`)).data;

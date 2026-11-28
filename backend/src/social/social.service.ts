@@ -223,19 +223,19 @@ export class SocialService {
   }
 
   /**
-   * Pedido sem codigo a um colega de turma: so se os dois estiverem na
-   * mesma turma (ja se veem os nomes um ao outro la dentro).
+   * Pedido sem codigo a um colega de classGroup: so se os dois estiverem na
+   * mesma classGroup (ja se veem os nomes um ao outro la dentro).
    */
   async sendRequestToClassmate(
     userId: string,
-    turmaId: string,
+    classGroupId: string,
     targetId: string,
   ): Promise<SendRequestResult> {
     if (targetId === userId)
       throw new BadRequestException('You cannot add yourself.');
     const [both, target] = await Promise.all([
-      this.prisma.turmaMember.count({
-        where: { turmaId, userId: { in: [userId, targetId] } },
+      this.prisma.classGroupMember.count({
+        where: { classGroupId, userId: { in: [userId, targetId] } },
       }),
       this.prisma.user.findUnique({
         where: { id: targetId },

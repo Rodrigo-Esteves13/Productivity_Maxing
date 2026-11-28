@@ -114,6 +114,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   userCache('pmaxing:last-activity'),
   userCache('pmaxing:onboarding-dismissed'),
   userCache('pmaxing.earnedBadges'),
+  userCache('class-announcements-seen'),
+  // Name used before the rename (see lib/classGroupSeen).
   userCache('turma-announcements-seen'),
   userCache('pm-daily-digest-', { prefix: true }),
   // Chave antiga do check-in, anterior a ser por conta.

@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "Movimento recorrente apagado. Anular repõe todas as ocorrências.",
-  'ux4fin.undo.account': "Conta apagada. Anular não volta a ligar os movimentos.",
   'ux4fin.undo.goal': "Meta apagada.",
-  'ux4fin.undo.holding': "Investimento apagado. Anular não repõe o custo médio.",
   'ux4fin.deleteRuleConfirm': "Apagar este movimento recorrente de {amount}? Todas as ocorrências passadas e futuras desaparecem, não só as deste mês. Podes anular logo a seguir.",
   'ux4fin.owedDeleteConfirm': "Apagar a dívida de {name}? Podes anular logo a seguir.",
   'ux4fin.deleteGoalConfirm': "Apagar \"{name}\"? Podes anular logo a seguir.",

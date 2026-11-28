@@ -56,6 +56,7 @@ export function useTasksPage() {
 
   return {
     tasks,
+    setTasks,
     replanTasks,
     areas: catalog.areas,
     taskTypes: catalog.taskTypes,

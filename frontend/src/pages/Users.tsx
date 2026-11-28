@@ -160,7 +160,7 @@ export default function Users() {
         />
         {!isLoading && !error && matching.length > 0 && (
           <span className="text-xs text-neutral-500" aria-live="polite">
-            {t('fase5users.loaded', { count: matching.length })}
+            {t('phase5users.loaded', { count: matching.length })}
           </span>
         )}
       </div>
@@ -198,7 +198,7 @@ export default function Users() {
           {hasMore && (
             <div className="mt-3 flex justify-center">
               <Button variant="secondary" onClick={() => void loadMore()} disabled={isLoadingMore}>
-                {isLoadingMore ? t('fase5users.loading') : t('fase5users.loadMore')}
+                {isLoadingMore ? t('phase5users.loading') : t('phase5users.loadMore')}
               </Button>
             </div>
           )}

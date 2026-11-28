@@ -10,6 +10,11 @@ describe('sortQuizzes', () => {
     quiz('Gamma', '2026-01-01T00:00:00.000Z', 90),
   ];
 
+  it('orders by last use, falling back to the creation date', () => {
+    const used = [{ ...list[2], lastUsedAt: '2026-02-01T00:00:00.000Z' }, list[0], { ...list[1], lastUsedAt: null }];
+    expect(sortQuizzes(used, 'used').map((q) => q.title)).toEqual(['Gamma', 'Alpha', 'Beta']);
+  });
+
   it('puts the newest first', () => {
     expect(sortQuizzes(list, 'recent').map((q) => q.title)).toEqual(['Alpha', 'Beta', 'Gamma']);
   });

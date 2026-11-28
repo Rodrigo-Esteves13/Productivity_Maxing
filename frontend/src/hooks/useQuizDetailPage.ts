@@ -236,7 +236,7 @@ export function useQuizDetailPage() {
   const requestDeleteAttempt = (attemptId: string) =>
     resetConfirm.request({
       title: t('ux4global.attempt.confirmTitle'),
-      message: t('ux4global.attempt.confirmMessage'),
+      message: t('f7Study.quiz.attemptConfirm'),
       confirmLabel: t('common.delete'),
       tone: 'danger',
       run: async () => {

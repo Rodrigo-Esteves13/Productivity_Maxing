@@ -178,10 +178,10 @@ describe('SocialService.pendingCounts', () => {
 });
 
 describe('SocialService.sendRequestToClassmate', () => {
-  const withTurma = (members: number) => {
+  const withClassGroup = (members: number) => {
     const built = build();
-    const db = built.db as PrismaMock & { turmaMember: { count: Mock } };
-    db.turmaMember = { count: jest.fn().mockResolvedValue(members) };
+    const db = built.db as PrismaMock & { classGroupMember: { count: Mock } };
+    db.classGroupMember = { count: jest.fn().mockResolvedValue(members) };
     db.user.findUnique.mockResolvedValue({ status: 'ACTIVE' });
     db.userBlock.findFirst.mockResolvedValue(null);
     db.friendship.findFirst.mockResolvedValue(null);
@@ -189,7 +189,7 @@ describe('SocialService.sendRequestToClassmate', () => {
   };
 
   it('sends the request when both are in the class', async () => {
-    const { svc, db } = withTurma(2);
+    const { svc, db } = withClassGroup(2);
     await expect(
       svc.sendRequestToClassmate('me', 't1', 'mate'),
     ).resolves.toEqual({ status: 'PENDING' });
@@ -199,7 +199,7 @@ describe('SocialService.sendRequestToClassmate', () => {
   });
 
   it('is a 404 when they do not share the class', async () => {
-    const { svc, db } = withTurma(1);
+    const { svc, db } = withClassGroup(1);
     await expect(
       svc.sendRequestToClassmate('me', 't1', 'stranger'),
     ).rejects.toBeInstanceOf(NotFoundException);

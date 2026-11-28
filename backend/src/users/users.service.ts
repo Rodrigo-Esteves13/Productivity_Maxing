@@ -425,14 +425,14 @@ export class UsersService {
       financeSettings,
       financeEntries,
       financeGoals,
-      turmaInvites,
+      classGroupInvites,
       pads,
-      turmaMemberships,
-      turmaNotes,
-      turmaFiles,
-      turmaAnnouncements,
-      turmaSharedSubjects,
-      turmaSharedPacks,
+      classGroupMemberships,
+      classGroupNotes,
+      classGroupFiles,
+      classGroupAnnouncements,
+      classGroupSharedSubjects,
+      classGroupSharedPacks,
     ] = await Promise.all([
       // subtasks e anexos (so metadados, sem o caminho no bucket) vão
       // dentro de cada task no export.
@@ -499,68 +499,68 @@ export class UsersService {
       this.prisma.financeSettings.findUnique({ where: { userId: id } }),
       this.prisma.financeEntry.findMany({ where: { userId: id } }),
       this.prisma.financeGoal.findMany({ where: { userId: id } }),
-      // Convites diretos pendentes que recebeu (turma e quem convidou).
-      this.prisma.turmaInvite.findMany({
+      // Convites diretos pendentes que recebeu (classGroup e quem convidou).
+      this.prisma.classGroupInvite.findMany({
         where: { userId: id },
         select: {
           createdAt: true,
-          turma: { select: { id: true, name: true } },
+          classGroup: { select: { id: true, name: true } },
           invitedBy: { select: { name: true } },
         },
       }),
-      // Pads e turmas: o que esta pessoa escreveu ou enviou. Pads so os que
+      // Pads e classGroups: o que esta pessoa escreveu ou enviou. Pads so os que
       // gravou por ultimo (um pad nao tem dono; o texto e de quem o escreve).
       this.prisma.pad.findMany({
         where: { updatedById: id },
         select: { slug: true, content: true, updatedAt: true },
       }),
-      this.prisma.turmaMember.findMany({
+      this.prisma.classGroupMember.findMany({
         where: { userId: id },
         select: {
           role: true,
           joinedAt: true,
-          turma: { select: { id: true, name: true } },
+          classGroup: { select: { id: true, name: true } },
         },
       }),
-      this.prisma.turmaNote.findMany({
+      this.prisma.classGroupNote.findMany({
         where: { createdById: id },
         select: {
           id: true,
-          turmaId: true,
+          classGroupId: true,
           title: true,
           content: true,
           createdAt: true,
           updatedAt: true,
         },
       }),
-      this.prisma.turmaFile.findMany({
+      this.prisma.classGroupFile.findMany({
         where: { uploadedById: id },
         select: {
           id: true,
-          turmaId: true,
+          classGroupId: true,
           originalFileName: true,
           extension: true,
           sizeBytes: true,
           createdAt: true,
         },
       }),
-      this.prisma.turmaAnnouncement.findMany({
+      this.prisma.classGroupAnnouncement.findMany({
         where: { authorId: id },
         select: {
           id: true,
-          turmaId: true,
+          classGroupId: true,
           title: true,
           body: true,
           createdAt: true,
         },
       }),
-      this.prisma.turmaLinkedArea.findMany({
+      this.prisma.classGroupLinkedArea.findMany({
         where: { userId: id },
-        select: { turmaId: true, areaId: true, createdAt: true },
+        select: { classGroupId: true, areaId: true, createdAt: true },
       }),
-      this.prisma.turmaPack.findMany({
+      this.prisma.classGroupPack.findMany({
         where: { sharedById: id },
-        select: { turmaId: true, packId: true, createdAt: true },
+        select: { classGroupId: true, packId: true, createdAt: true },
       }),
     ]);
 
@@ -658,15 +658,15 @@ export class UsersService {
         entries: financeEntries,
         goals: financeGoals,
       },
-      turmaInvites,
+      classGroupInvites,
       pads,
-      turmas: {
-        memberships: turmaMemberships,
-        notes: turmaNotes,
-        files: turmaFiles,
-        announcements: turmaAnnouncements,
-        sharedSubjects: turmaSharedSubjects,
-        sharedPacks: turmaSharedPacks,
+      classGroups: {
+        memberships: classGroupMemberships,
+        notes: classGroupNotes,
+        files: classGroupFiles,
+        announcements: classGroupAnnouncements,
+        sharedSubjects: classGroupSharedSubjects,
+        sharedPacks: classGroupSharedPacks,
       },
       workShifts,
       commitments,

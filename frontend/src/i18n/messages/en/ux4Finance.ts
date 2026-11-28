@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "Repeating entry deleted. Undo brings back every occurrence.",
-  'ux4fin.undo.account': "Account deleted. Undo does not relink its entries.",
   'ux4fin.undo.goal': "Goal deleted.",
-  'ux4fin.undo.holding': "Investment deleted. Undo does not bring back the average cost.",
   'ux4fin.deleteRuleConfirm': "Delete this repeating entry of {amount}? Every past and future occurrence disappears, not only this month. You can undo it right after.",
   'ux4fin.owedDeleteConfirm': "Delete the debt from {name}? You can undo it right after.",
   'ux4fin.deleteGoalConfirm': "Delete \"{name}\"? You can undo it right after.",

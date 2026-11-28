@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Area, NotebookSearchResult, Task, TurmaNoteSearchResult } from '../../types/models';
+import type { Area, NotebookSearchResult, Task, ClassGroupNoteSearchResult } from '../../types/models';
 import type { RecentEntry } from '../../lib/paletteRecents';
 import {
   buildPaletteItems,
   indexTasks,
   MAX_NOTEBOOK_RESULTS,
   MAX_TASK_RESULTS,
-  MAX_TURMA_NOTE_RESULTS,
+  MAX_CLASS_GROUP_NOTE_RESULTS,
   type BuildPaletteItemsInput,
   type PaletteItem,
 } from './buildPaletteItems';
@@ -15,8 +15,8 @@ import { NAV_COMMANDS, SHORTCUTS_COMMAND_ID } from './navCommands';
 const task = (id: string, title: string, extra: Partial<Task> = {}) => ({ id, title, ...extra }) as Task;
 const area = (id: string, name: string) => ({ id, name }) as Area;
 const note = (id: string, title: string) => ({ id, title }) as NotebookSearchResult;
-const turmaNote = (id: string, title: string) =>
-  ({ id, title, turmaName: 'T1', turmaId: 'turma' }) as TurmaNoteSearchResult;
+const classGroupNote = (id: string, title: string) =>
+  ({ id, title, classGroupName: 'T1', classGroupId: 'classGroup' }) as ClassGroupNoteSearchResult;
 
 const build = (over: Partial<BuildPaletteItemsInput> & { tasks?: Task[] } = {}) => {
   const { tasks = [], ...rest } = over;
@@ -25,7 +25,7 @@ const build = (over: Partial<BuildPaletteItemsInput> & { tasks?: Task[] } = {}) 
     taskIndex: indexTasks(tasks),
     tasksLoaded: true,
     notebookResults: [],
-    turmaNoteResults: [],
+    classGroupNoteResults: [],
     areas: null,
     lastUsedAreaId: null,
     isAdmin: false,
@@ -71,26 +71,26 @@ describe('buildPaletteItems: navigation', () => {
 });
 
 describe('buildPaletteItems: order and limits', () => {
-  it('orders nav, tasks, notebook, turma notes and quick add last', () => {
+  it('orders nav, tasks, notebook, class notes and quick add last', () => {
     const items = build({
       query: 'study',
       tasks: [task('t1', 'study plan')],
       notebookResults: [note('n1', 'Note')],
-      turmaNoteResults: [turmaNote('tn1', 'Shared')],
+      classGroupNoteResults: [classGroupNote('tn1', 'Shared')],
     });
     const kinds = items.map((i) => i.kind).filter((k, i, all) => all[i - 1] !== k);
-    expect(kinds).toEqual(['nav', 'task', 'notebook', 'turmaNote', 'quick-add']);
-    expect(ofKind(items, 'turmaNote')[0].label).toBe('Shared (T1)');
+    expect(kinds).toEqual(['nav', 'task', 'notebook', 'classGroupNote', 'quick-add']);
+    expect(ofKind(items, 'classGroupNote')[0].label).toBe('Shared (T1)');
   });
 
-  it('caps notebook and turma note results', () => {
+  it('caps notebook and class note results', () => {
     const items = build({
       query: 'zzz',
       notebookResults: Array.from({ length: MAX_NOTEBOOK_RESULTS + 2 }, (_, i) => note(`n${i}`, 'N')),
-      turmaNoteResults: Array.from({ length: MAX_TURMA_NOTE_RESULTS + 2 }, (_, i) => turmaNote(`x${i}`, 'N')),
+      classGroupNoteResults: Array.from({ length: MAX_CLASS_GROUP_NOTE_RESULTS + 2 }, (_, i) => classGroupNote(`x${i}`, 'N')),
     });
     expect(ofKind(items, 'notebook')).toHaveLength(MAX_NOTEBOOK_RESULTS);
-    expect(ofKind(items, 'turmaNote')).toHaveLength(MAX_TURMA_NOTE_RESULTS);
+    expect(ofKind(items, 'classGroupNote')).toHaveLength(MAX_CLASS_GROUP_NOTE_RESULTS);
   });
 });
 
@@ -155,7 +155,7 @@ describe('buildPaletteItems: recents', () => {
     { kind: 'task', id: 'gone', label: 'Gone' },
     { kind: 'nav', id: 'nav-users' },
     { kind: 'notebook', id: 'n1', label: 'Note' },
-    { kind: 'turmaNote', id: 'x', label: 'No parent' },
+    { kind: 'classGroupNote', id: 'x', label: 'No parent' },
   ];
   const tasks = [task('t1', 'New title')];
 

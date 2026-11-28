@@ -1,5 +1,5 @@
 import type { FriendEntry } from '../api/socialService';
-import type { FriendNoteListItem } from '../api/socialNotesService';
+import type { FriendNoteListItem, FriendNotesPage } from '../api/socialNotesService';
 
 // Ordenacao e filtro (logica pura) das listas do Social.
 
@@ -34,9 +34,12 @@ export function filterNotesByArea(entries: readonly FriendNoteListItem[], areaId
   return areaId === ALL_AREAS ? entries.slice() : entries.filter((e) => e.areaId === areaId);
 }
 
-/** Cadeiras distintas que aparecem nas notas, por ordem alfabetica. */
-export function noteAreas(entries: readonly FriendNoteListItem[]): { areaId: string; areaName: string }[] {
-  const seen = new Map<string, string>();
-  for (const e of entries) if (!seen.has(e.areaId)) seen.set(e.areaId, e.areaName);
-  return [...seen].map(([areaId, areaName]) => ({ areaId, areaName })).sort((a, b) => compareText(a.areaName, b.areaName));
+/**
+ * Junta a pagina seguinte ao que ja se tem. Uma nota que mudou de posicao
+ * entre paginas pode vir repetida: fica so a primeira. Totais, cadeiras e
+ * cursor passam a ser os da pagina mais recente.
+ */
+export function appendNotesPage(previous: FriendNotesPage, next: FriendNotesPage): FriendNotesPage {
+  const seen = new Set(previous.entries.map((e) => e.id));
+  return { ...next, entries: [...previous.entries, ...next.entries.filter((e) => !seen.has(e.id))] };
 }

@@ -1,7 +1,6 @@
 export const ux4Global: Record<string, string> = {
   'ux4global.attempt.delete': "Apagar a tentativa de {date}",
   'ux4global.attempt.confirmTitle': "Apagar esta tentativa?",
-  'ux4global.attempt.confirmMessage': "Sai do histórico e do gráfico de notas. As estatísticas por pergunta ficam como estão. Não é possível desfazer.",
   'ux4global.change.edit': "Editar esta alteração",
   'ux4global.change.editing': "A editar: {target}",
   'ux4global.key.rename': "Mudar o nome da chave {name}",

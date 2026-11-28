@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "Mouvement récurrent supprimé. Annuler restaure toutes les occurrences.",
-  'ux4fin.undo.account': "Compte supprimé. Annuler ne relie pas de nouveau ses mouvements.",
   'ux4fin.undo.goal': "Objectif supprimé.",
-  'ux4fin.undo.holding': "Investissement supprimé. Annuler ne restaure pas le coût moyen.",
   'ux4fin.deleteRuleConfirm': "Supprimer ce mouvement récurrent de {amount} ? Toutes les occurrences passées et futures disparaissent, pas seulement celles de ce mois. Vous pouvez annuler juste après.",
   'ux4fin.owedDeleteConfirm': "Supprimer la dette de {name} ? Vous pouvez annuler juste après.",
   'ux4fin.deleteGoalConfirm': "Supprimer \"{name}\" ? Vous pouvez annuler juste après.",

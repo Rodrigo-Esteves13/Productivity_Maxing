@@ -30,6 +30,9 @@ interface TaskCardProps {
   areas?: Area[];
   onMoveArea?: (task: Task, areaId: string) => void;
   onTogglePin?: (task: Task) => void;
+  // Selecao multipla: sem onToggleSelect nao ha caixa.
+  isSelected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }
 
 function TaskCard({ 
@@ -41,6 +44,8 @@ function TaskCard({
   areas,
   onMoveArea,
   onTogglePin,
+  isSelected = false,
+  onToggleSelect,
 }: TaskCardProps) {
   const { t, lang } = useI18n();
   const areaName = task.area?.name || t('ui.noArea2');
@@ -68,8 +73,10 @@ function TaskCard({
       // border-violet-500/40 quando pinned - uma pista visual sutil mesmo
       // sem reparar no ícone (útil quando a grelha tem muitos cards e o
       // pin fica fora do primeiro relance).
-      className={`relative flex flex-col h-full p-4 bg-neutral-900/50 border rounded-xl transition-[border-color] duration-[var(--duration-quick)] ease-smooth-out ${
-        task.isPinned ? 'border-violet-500/40' : 'border-neutral-800 hover:border-neutral-700'
+      className={`relative flex flex-col h-full p-4 border rounded-xl transition-[border-color] duration-[var(--duration-quick)] ease-smooth-out ${
+        isSelected ? 'bg-violet-500/10' : 'bg-neutral-900/50'
+      } ${
+        task.isPinned || isSelected ? 'border-violet-500/40' : 'border-neutral-800 hover:border-neutral-700'
       } ${isInteractive ? 'cursor-pointer' : ''}`}
     >
       {/* Cabeçalho: pin + status. A dificuldade voltou para o rodapé.
@@ -77,7 +84,22 @@ function TaskCard({
           quebravam de forma inconsistente entre cards. Com só 1 badge,
           o título tem sempre a largura que precisa. */}
       <div className="flex justify-between items-start mb-3 gap-3">
-        <h2 className="text-lg font-medium text-white line-clamp-2 pointer-coarse:line-clamp-none min-w-0">
+        {onToggleSelect && (
+          // Alvo de 44px em ecras tacteis; o clique nao abre a task.
+          <label
+            onClick={(e) => e.stopPropagation()}
+            className="print-hide -m-3 flex shrink-0 cursor-pointer p-3 pointer-coarse:-m-3.5 pointer-coarse:p-3.5"
+          >
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onToggleSelect(task.id)}
+              className="mt-1.5 h-4 w-4 cursor-pointer accent-violet-500"
+              aria-label={t('ui.selectTaskNamed', { title: task.title })}
+            />
+          </label>
+        )}
+        <h2 className="mr-auto text-lg font-medium text-white line-clamp-2 pointer-coarse:line-clamp-none min-w-0">
           {isInteractive ? (
             <button
               type="button"
@@ -85,7 +107,7 @@ function TaskCard({
                 e.stopPropagation();
                 onSelect?.(task);
               }}
-              className="inline text-left hover:text-violet-200 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+              className="inline text-left hover:text-violet-200 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center"
             >
               <span className="pointer-coarse:line-clamp-2">{task.title}</span>
             </button>

@@ -10,6 +10,8 @@ import {
   receiveBroadcastForTests,
   resetQueryCacheForTests,
   setQueryCacheOwner,
+  subscribeToRevalidated,
+  trackWrite,
   type QueryOptions,
 } from './queryCache';
 
@@ -361,5 +363,65 @@ describe('queryCache', () => {
       peekLastKnown<string[]>('k', KNOWN_MAX_AGE_MS, copyList)?.push('x');
       expect(peekLastKnown('k', KNOWN_MAX_AGE_MS, copyList)).toEqual(['a']);
     });
+  });
+});
+
+describe('queryCache during a long write', () => {
+  // Mais do que freshMs, para haver tempo de revalidar a meio da escrita.
+  const LONG_WRITE_STEP_MS = FRESH_MS + 1;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T10:00:00Z'));
+    resetQueryCacheForTests();
+  });
+
+  afterEach(() => {
+    resetQueryCacheForTests();
+    vi.useRealTimers();
+  });
+
+  it('never caches or announces reads made while the write runs', async () => {
+    const { fetcher, calls } = fakeFetcher();
+    const listener = vi.fn();
+    const onRevalidated = vi.fn();
+    const query = options({ onRevalidated, keepLastKnown: true });
+    subscribeToRevalidated('k', listener);
+
+    const endWrite = trackWrite();
+    invalidateQueries();
+    const during = cachedQuery('k', fetcher, query);
+    calls[0].resolve(['half']);
+    await expect(during).resolves.toEqual(['half']);
+
+    vi.advanceTimersByTime(LONG_WRITE_STEP_MS);
+    const again = cachedQuery('k', fetcher, query);
+    // Nada guardado: vai a rede em vez de revalidar em segundo plano.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    calls[1].resolve(['older']);
+    await expect(again).resolves.toEqual(['older']);
+    await settle();
+    expect(listener).not.toHaveBeenCalled();
+    expect(onRevalidated).not.toHaveBeenCalled();
+    expect(peekLastKnown('k', KNOWN_MAX_AGE_MS, copyList)).toBeUndefined();
+    endWrite();
+  });
+
+  it('caches again once every pending write has ended', async () => {
+    const { fetcher, calls } = fakeFetcher();
+    const first = trackWrite();
+    const second = trackWrite();
+    first();
+    // Repetir o fim da mesma escrita nao conta pela outra.
+    first();
+    const during = cachedQuery('k', fetcher, options());
+    calls[0].resolve(['a']);
+    await during;
+    second();
+    const after = cachedQuery('k', fetcher, options());
+    calls[1].resolve(['b']);
+    await expect(after).resolves.toEqual(['b']);
+    await expect(cachedQuery('k', fetcher, options())).resolves.toEqual(['b']);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });

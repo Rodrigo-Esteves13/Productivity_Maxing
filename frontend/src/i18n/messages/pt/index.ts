@@ -17,8 +17,8 @@ import { share } from './share';
 import { tasks } from './tasks';
 import { auto } from './auto';
 import { extra } from './extra';
-import { fase7 } from './fase7';
-import { fase7b } from './fase7b';
+import { phase7 } from './phase7';
+import { phase7b } from './phase7b';
 import { fileIndicator } from './fileIndicator';
 import { procrastination } from './procrastination';
 import { taskTags } from './taskTags';
@@ -26,7 +26,7 @@ import { flashcards } from './flashcards';
 import { streakFreeze } from './streakFreeze';
 import { dailyDigest } from './dailyDigest';
 import { paletteActions } from './paletteActions';
-import { fase7c } from './fase7c';
+import { phase7c } from './phase7c';
 import { meds } from './meds';
 import { readiness } from './readiness';
 import { finance } from './finance';
@@ -99,10 +99,10 @@ import { ux4Wellbeing } from './ux4Wellbeing';
 import { ux4Schedule } from './ux4Schedule';
 import { ux4Admin } from './ux4Admin';
 import { ux4Admin2 } from './ux4Admin2';
-import { fase5Users } from './fase5Users';
+import { phase5Users } from './phase5Users';
 import { ux4Social } from './ux4Social';
 import { ux4Global } from './ux4Global';
-import { fase5Notebook } from './fase5Notebook';
+import { phase5Notebook } from './phase5Notebook';
 import { f7Admin } from './f7Admin';
 import { f7Tasks } from './f7Tasks';
 import { f7Money } from './f7Money';
@@ -129,8 +129,8 @@ export const pt: Record<string, string> = {
   ...tasks,
   ...auto,
   ...extra,
-  ...fase7,
-  ...fase7b,
+  ...phase7,
+  ...phase7b,
   ...fileIndicator,
   ...procrastination,
   ...taskTags,
@@ -138,7 +138,7 @@ export const pt: Record<string, string> = {
   ...streakFreeze,
   ...dailyDigest,
   ...paletteActions,
-  ...fase7c,
+  ...phase7c,
   ...meds,
   ...readiness,
   ...finance,
@@ -211,10 +211,10 @@ export const pt: Record<string, string> = {
   ...ux4Schedule,
   ...ux4Admin,
   ...ux4Admin2,
-  ...fase5Users,
+  ...phase5Users,
   ...ux4Social,
   ...ux4Global,
-  ...fase5Notebook,
+  ...phase5Notebook,
   ...f7Social,
   ...f7Study,
   ...f7Money,

@@ -12,7 +12,7 @@ import { useI18n } from '../i18n/useI18n';
 import SelectionToolbar from '../components/UI/SelectionToolbar';
 import TaskReadinessBadges from '../components/UI/TaskReadinessBadges';
 import { formatHandIn, formatTaskDue } from '../lib/taskReadiness';
-import ConfirmActionDialog from '../components/Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 import { useConfirmAction } from '../hooks/useConfirmAction';
 
 export default function ImportTaskPack() {

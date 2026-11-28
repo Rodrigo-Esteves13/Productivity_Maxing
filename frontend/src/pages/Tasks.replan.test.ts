@@ -35,6 +35,9 @@ vi.mock('../hooks/useShowArchivedTasks', () => ({
 vi.mock('../hooks/useTaskSortMode', () => ({
   useTaskSortMode: () => ({ sortMode: 'manual', setSortMode: vi.fn(), direction: 'asc', toggleDirection: vi.fn() }),
 }));
+vi.mock('../hooks/useTaskSelection', () => ({
+  useTaskSelection: () => ({ selectedIds: new Set<string>() }),
+}));
 vi.mock('../hooks/useListSearch', () => ({
   useListSearch: (items: unknown[]) => ({
     filtered: items,

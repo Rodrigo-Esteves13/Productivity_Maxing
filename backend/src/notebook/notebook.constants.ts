@@ -15,3 +15,6 @@ export const NOTEBOOK_SEARCHES_PER_MINUTE = 60;
 
 // Numero de aula maximo (sanidade; um ano letivo tem bem menos).
 export const NOTEBOOK_CLASS_NUMBER_MAX = 9999;
+
+// Mudar uma entrada de cadeira.
+export const NOTEBOOK_MOVES_PER_MINUTE = 20;

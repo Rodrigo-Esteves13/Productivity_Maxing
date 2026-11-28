@@ -53,10 +53,10 @@ export const Ratings = lazyWithPreload(() => import('../pages/Ratings'));
 export const CourseRisk = lazyWithPreload(() => import('../pages/CourseRisk'));
 export const Pad = lazyWithPreload(() => import('../pages/Pad'));
 export const PadsAdmin = lazyWithPreload(() => import('../pages/PadsAdmin'));
-export const Turmas = lazyWithPreload(() => import('../pages/Turmas'));
-export const TurmaPage = lazyWithPreload(() => import('../pages/TurmaPage'));
-export const TurmaNote = lazyWithPreload(() => import('../pages/TurmaNote'));
-export const TurmaSubjectEntry = lazyWithPreload(() => import('../pages/TurmaSubjectEntry'));
+export const ClassGroups = lazyWithPreload(() => import('../pages/ClassGroups'));
+export const ClassGroupPage = lazyWithPreload(() => import('../pages/ClassGroupPage'));
+export const ClassGroupNote = lazyWithPreload(() => import('../pages/ClassGroupNote'));
+export const ClassGroupSubjectEntry = lazyWithPreload(() => import('../pages/ClassGroupSubjectEntry'));
 export const Status = lazyWithPreload(() => import('../pages/Status'));
 export const Changelog = lazyWithPreload(() => import('../pages/Changelog'));
 export const NotFound = lazyWithPreload(() => import('../pages/NotFound'));
@@ -82,7 +82,7 @@ const BY_SECTION: Record<string, { preload: () => Promise<unknown> }> = {
   ratings: Ratings,
   risk: CourseRisk,
   pad: Pad,
-  turmas: Turmas,
+  classGroups: ClassGroups,
   changelog: Changelog,
   status: Status,
   agent: Agent,

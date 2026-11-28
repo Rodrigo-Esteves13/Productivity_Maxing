@@ -44,7 +44,7 @@ export function useUsersPage(currentUserId: string | undefined, criteria: UsersL
   const [reactivatingId, setReactivatingId] = useState<string | null>(null);
 
   const { search, role, status, sortKey, direction } = criteria;
-  // Chave em texto: ordenar por nome nao muda o pedido, por isso nao o repete.
+  // Chave em texto: o pedido so se repete quando os parametros mudam.
   const queryKey = JSON.stringify(usersPageQuery({ search, role, status, sortKey, direction }));
   const query = useMemo(() => JSON.parse(queryKey) as UsersPageQuery, [queryKey]);
 

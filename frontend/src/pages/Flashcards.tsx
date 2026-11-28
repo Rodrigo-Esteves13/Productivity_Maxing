@@ -19,7 +19,7 @@ import ReviewSession from '../components/Flashcards/ReviewSession';
 import PracticeTest from '../components/Flashcards/PracticeTest';
 import { TEST_MIN_CARDS } from '../lib/flashcardTest';
 import { isDue } from '../components/Flashcards/decks';
-import ConfirmActionDialog from '../components/Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 import { useConfirmAction } from '../hooks/useConfirmAction';
 import { LEECH_LAPSES, isLeech } from '../lib/flashcardLeech';
 import { useListSearch } from '../hooks/useListSearch';

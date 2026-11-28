@@ -21,6 +21,9 @@ export const MAX_RESTORE_PAYMENT_LINKS = 200;
 // Ids religados por pedido ao anular o apagar de uma conta; o frontend parte
 // listas maiores e repete o pedido com a mesma chave.
 export const MAX_FINANCE_RELINK_IDS = 1000;
+// Anular um lote faz varias escritas por movimento: mais do que os 5 s por
+// omissao das transacoes interativas do Prisma.
+export const FINANCE_RESTORE_TX_TIMEOUT_MS = 30_000;
 export const FINANCE_EXPORT_PER_MINUTE = 10;
 // Importacao CSV (POST /finance/import). O body JSON tem o teto de 100kb do
 // Express, por isso o frontend parte o ficheiro em lotes (por linhas e por

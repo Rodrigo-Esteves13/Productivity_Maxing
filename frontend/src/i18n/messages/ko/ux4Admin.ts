@@ -17,7 +17,6 @@ export const ux4Admin: Record<string, string> = {
   'ux4admin.banned.search': "차단된 IP 검색",
   'ux4admin.logs.refresh': "새로고침",
   'ux4admin.logs.export': "CSV 내보내기",
-  'ux4admin.logs.exportHint': "이 페이지의 로그를 내보냅니다",
   'ux4admin.logs.exported': "로그 {count}개를 내보냈습니다",
   'ux4admin.logs.sortBy': "{column} 기준 정렬",
   'ux4admin.logs.col.date': "시각 (UTC)",

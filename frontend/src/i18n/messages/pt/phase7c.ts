@@ -1,0 +1,16 @@
+export const phase7c: Record<string, string> = {
+  'widget.failingRisk': "Risco de chumbar",
+  'widget.ectsWorkload': "Carga ECTS",
+  'taskTemplates.label': "Modelo",
+  'taskTemplates.none': "Sem modelo",
+  'taskTemplates.saveCurrent': "Guardar como modelo",
+  'taskTemplates.delete': "Apagar modelo",
+  'taskTemplates.nameLabel': "Nome do modelo",
+  'taskTemplates.saved': "Modelo \"{name}\" guardado.",
+  'taskTemplates.full': "Podes ter no máximo {max} modelos. Apaga um primeiro.",
+  'taskTemplates.deleted': "Modelo \"{name}\" apagado.",
+  'taskTemplates.help': "Os modelos guardam a área, tipo, peso, checklist e repetição, nunca a data. Ficam só neste dispositivo.",
+  'taskTemplates.paletteLabel': "Nova task a partir de um modelo",
+  'prefs.celebrate': "Celebrar tasks concluídas",
+  'prefs.celebrateHelp': "Uma vibração curta (no telemóvel) e uma pequena animação ao concluir uma task. Com menos movimento a animação não aparece.",
+};

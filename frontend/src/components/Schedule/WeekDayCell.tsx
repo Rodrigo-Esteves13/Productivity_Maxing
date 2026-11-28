@@ -49,7 +49,7 @@ function DeadlineEntry({ chip }: { chip: DeadlineChip }) {
     <Link
       to={`/tasks?open=${encodeURIComponent(chip.taskId)}`}
       title={t('common.openTaskNamed', { title })}
-      className={`flex items-start gap-1 text-xs rounded-md px-2 py-1 transition-colors hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+      className={`flex items-start gap-1 text-xs rounded-md px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:items-center transition-colors hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
         MONTH_CHIP_TONE_CLASSES[chip.tone].chip
       }`}
     >
@@ -74,7 +74,7 @@ function PinnedDeadline({ chip }: { chip: DeadlineChip }) {
     <Link
       to={`/tasks?open=${encodeURIComponent(chip.taskId)}`}
       title={t('common.openTaskNamed', { title })}
-      className={`inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-tight transition-colors hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+      className={`inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-[11px] font-semibold leading-tight transition-colors hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
         isExam ? 'bg-violet-600 text-white' : 'border border-violet-500/60 bg-violet-950/60 text-violet-200'
       }`}
     >
@@ -199,7 +199,7 @@ function AgendaEntry({
       </p>
     </>
   );
-  const boxClass = `block w-full text-left text-xs rounded-md px-2 py-1.5 ${
+  const boxClass = `block w-full text-left text-xs rounded-md px-2 py-1.5 pointer-coarse:min-h-11 ${
     skipped ? 'border border-dashed border-neutral-700 bg-transparent' : tone.card
   }`;
   // So os turnos semanais tem excecoes; um pontual edita-se nos compromissos.

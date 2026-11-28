@@ -9,7 +9,7 @@ import IconButton from '../components/UI/IconButton';
 import CardGridSkeleton from '../components/UI/CardGridSkeleton';
 import { PencilIcon, RefreshIcon, TrashIcon } from '../components/UI/Icons';
 import FeedbackEditForm from '../components/Feedback/FeedbackEditForm';
-import ConfirmActionDialog from '../components/Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 import {
   canEditFeedback,
   feedbackStatusKey,

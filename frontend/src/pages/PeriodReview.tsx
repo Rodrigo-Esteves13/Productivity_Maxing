@@ -1,7 +1,6 @@
-import { useMemo, useState, type ComponentType } from 'react';
+import { useMemo, type ComponentType } from 'react';
 import PageLayout from '../components/Layout/PageLayout';
 import PageHeader from '../components/Layout/PageHeader';
-import Select from '../components/UI/Select';
 import EmptyState from '../components/UI/EmptyState';
 import ErrorState from '../components/UI/ErrorState';
 import CardGridSkeleton from '../components/UI/CardGridSkeleton';
@@ -16,11 +15,11 @@ import {
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { usePeriodReportCard } from '../hooks/usePeriodReportCard';
 import { usePeriodReview } from '../hooks/usePeriodReview';
-import { useAcademic } from '../context/useAcademic';
+import { useSelectedPeriod } from '../hooks/useSelectedPeriod';
 import { formatDayLabel, formatDuration, weekdayLabel } from '../lib/timeFormat';
 import type { PeriodReviewCard } from '../lib/periodReview';
 import { formatNumber } from '../lib/ratings';
-import { periodOptionLabel, sortPeriodsForSelect } from '../lib/periodOptions';
+import { periodOptionLabel } from '../lib/periodOptions';
 import { useI18n } from '../i18n/useI18n';
 
 interface CardView {
@@ -95,38 +94,24 @@ function StatCard({ view }: { view: CardView }) {
 export default function PeriodReview() {
   const { t } = useI18n();
   useDocumentTitle(t('periodReview.title'));
-  const { periods, activePeriod, isLoading: academicLoading } = useAcademic();
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  const periodId = chosenId ?? activePeriod?.id ?? periods[0]?.id ?? null;
+  const { period, periodId, emptyKey, isLoading: academicLoading } = useSelectedPeriod('periodReview.noPeriod');
   const { card, isLoading: cardLoading, error: cardError, reload } = usePeriodReportCard(periodId);
-  const sortedPeriods = useMemo(() => sortPeriodsForSelect(periods), [periods]);
   const { cards, isLoading, error } = usePeriodReview(periodId, card);
   const toView = useCardView();
   const views = useMemo(() => cards.map((c) => ({ key: c.kind, view: toView(c) })), [cards, toView]);
 
-  const action =
-    periods.length > 1 ? (
-      <Select
-        id="period-review-period"
-        aria-label={t('periodReview.period')}
-        value={periodId ?? ''}
-        onChange={(e) => setChosenId(e.target.value)}
-      >
-        {sortedPeriods.map((p) => (
-          <option key={p.id} value={p.id}>
-            {periodOptionLabel(p, t('period.archivedTag'))}
-          </option>
-        ))}
-      </Select>
-    ) : undefined;
-
   const body = (() => {
     if (academicLoading || ((isLoading || cardLoading) && periodId)) return <CardGridSkeleton cards={3} />;
-    if (!periodId) return <EmptyState message={t('periodReview.noPeriod')} />;
+    if (!periodId) return <EmptyState message={t(emptyKey)} />;
     if (error || cardError) return <ErrorState message={t('periodReview.loadError')} onRetry={reload} />;
     if (views.length === 0) return <EmptyState message={t('periodReview.empty')} />;
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
+        {period && (
+          <h2 className="text-center text-xl font-semibold text-white">
+            {periodOptionLabel(period, t('period.archivedTag'))}
+          </h2>
+        )}
         {views.map(({ key, view }) => (
           <StatCard key={key} view={view} />
         ))}
@@ -136,7 +121,7 @@ export default function PeriodReview() {
 
   return (
     <PageLayout>
-      <PageHeader title={t('periodReview.title')} description={t('periodReview.description')} action={action} />
+      <PageHeader title={t('periodReview.title')} description={t('periodReview.description')} />
       {body}
     </PageLayout>
   );

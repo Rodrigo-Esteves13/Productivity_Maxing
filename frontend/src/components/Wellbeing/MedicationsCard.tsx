@@ -435,7 +435,7 @@ export default function MedicationsCard({ meds }: MedicationsCardProps) {
 
       {accepted && (
         <details className="mt-5 text-xs text-neutral-500">
-          <summary className="cursor-pointer select-none hover:text-neutral-300">
+          <summary className="cursor-pointer select-none pointer-coarse:py-3 hover:text-neutral-300">
             {t('wellbeing.meds.disclaimer.reread')}
           </summary>
           <div className="mt-2">

@@ -279,33 +279,33 @@ model User {
   // sempre com suspendedUntil definido; passada essa data, tratado como
   // ACTIVE automaticamente (sem cron - ver UsersService.isBlocked/
   // reactivateIfExpired). BANNED nunca tem suspendedUntil (indefinido).
-  status                UserStatus           @default(ACTIVE)
-  suspendedUntil        DateTime?
-  statusReason          String?
-  statusUpdatedAt       DateTime?
-  statusUpdatedByUserId String?
-  statusUpdatedBy       User?                @relation("UserStatusChangedBy", fields: [statusUpdatedByUserId], references: [id], onDelete: SetNull)
-  statusChangesMade     User[]               @relation("UserStatusChangedBy")
+  status                     UserStatus               @default(ACTIVE)
+  suspendedUntil             DateTime?
+  statusReason               String?
+  statusUpdatedAt            DateTime?
+  statusUpdatedByUserId      String?
+  statusUpdatedBy            User?                    @relation("UserStatusChangedBy", fields: [statusUpdatedByUserId], references: [id], onDelete: SetNull)
+  statusChangesMade          User[]                   @relation("UserStatusChangedBy")
   // Silenciado so no feedback (spam/insultos) sem banir a conta. Com valor,
   // POST /feedback recusa. null = pode enviar.
-  feedbackMutedAt       DateTime?
-  turmaInvitesReceived  TurmaInvite[]        @relation("TurmaInvitesReceived")
-  turmaInvitesSent      TurmaInvite[]        @relation("TurmaInvitesSent")
-  personalNotes         PersonalNote[]
-  bloodDonations        BloodDonation[]
-  sharedTurmaPrograms   TurmaProgram[]
-  turmaDeadlinesCreated TurmaDeadline[]      @relation("TurmaDeadlineCreatedBy")
-  turmaDeadlineTasks    TurmaDeadlineTask[]
-  financeSettings       FinanceSettings?
-  financeEntries        FinanceEntry[]
-  financeOwedPayments   FinanceOwedPayment[]
-  financeGoals          FinanceGoal[]
-  financeAccounts       FinanceAccount[]
-  financeHoldings       FinanceHolding[]
+  feedbackMutedAt            DateTime?
+  classGroupInvitesReceived  ClassGroupInvite[]       @relation("ClassGroupInvitesReceived")
+  classGroupInvitesSent      ClassGroupInvite[]       @relation("ClassGroupInvitesSent")
+  personalNotes              PersonalNote[]
+  bloodDonations             BloodDonation[]
+  sharedClassGroupPrograms   ClassGroupProgram[]
+  classGroupDeadlinesCreated ClassGroupDeadline[]     @relation("ClassGroupDeadlineCreatedBy")
+  classGroupDeadlineTasks    ClassGroupDeadlineTask[]
+  financeSettings            FinanceSettings?
+  financeEntries             FinanceEntry[]
+  financeOwedPayments        FinanceOwedPayment[]
+  financeGoals               FinanceGoal[]
+  financeAccounts            FinanceAccount[]
+  financeHoldings            FinanceHolding[]
   // Marcadores dos avisos periodicos ja enviados (ver SentNotification).
-  sentNotifications     SentNotification[]
+  sentNotifications          SentNotification[]
   // Dias de descanso da streak de estudo pedidos pelo user (ver StreakFreeze).
-  streakFreezes         StreakFreeze[]
+  streakFreezes              StreakFreeze[]
 
   // Pedidos de recurso contra a própria suspensão/ban (AccountBlockedPage
   // no frontend) - ver o modelo UserAppeal. appealsResolved é o lado do
@@ -448,14 +448,14 @@ model User {
   padEdits                       Pad[]                        @relation("PadUpdatedBy")
   padsLocked                     Pad[]                        @relation("PadLockedBy")
   padSourcesBlocked              PadBlockedSource[]           @relation("PadSourceBlockedBy")
-  turmasCreated                  Turma[]                      @relation("TurmaCreatedBy")
-  turmaMemberships               TurmaMember[]
-  turmaNotesCreated              TurmaNote[]                  @relation("TurmaNoteCreatedBy")
-  turmaNotesUpdated              TurmaNote[]                  @relation("TurmaNoteUpdatedBy")
-  turmaFiles                     TurmaFile[]
-  turmaAnnouncements             TurmaAnnouncement[]
-  turmaLinkedAreas               TurmaLinkedArea[]
-  turmaPacks                     TurmaPack[]
+  classGroupsCreated             ClassGroup[]                 @relation("ClassGroupCreatedBy")
+  classGroupMemberships          ClassGroupMember[]
+  classGroupNotesCreated         ClassGroupNote[]             @relation("ClassGroupNoteCreatedBy")
+  classGroupNotesUpdated         ClassGroupNote[]             @relation("ClassGroupNoteUpdatedBy")
+  classGroupFiles                ClassGroupFile[]
+  classGroupAnnouncements        ClassGroupAnnouncement[]
+  classGroupLinkedAreas          ClassGroupLinkedArea[]
+  classGroupPacks                ClassGroupPack[]
   commitments                    Commitment[]
   travelTimes                    TravelTime[]
   calendarSyncedEvents           CalendarSyncedEvent[]
@@ -721,10 +721,10 @@ model Identity {
 /// Abstração que representa um "Balde" ou "Área de Vida".
 model Area {
   // Cadeiras que membros publicaram numa turma (ver TurmaLinkedArea).
-  turmaLinks TurmaLinkedArea[]
-  id         String            @id @default(uuid())
-  name       String
-  colorHex   String            @default("#808080")
+  classGroupLinks ClassGroupLinkedArea[]
+  id              String                 @id @default(uuid())
+  name            String
+  colorHex        String                 @default("#808080")
 
   // Opcional: liga esta Area a um TaskType por omissão (ex: "CDR" -> Académico,
   // "Natação" fica null). Quando definido, o frontend pré-seleciona e tranca o
@@ -959,13 +959,13 @@ model Task {
 
   // Checklist leve da task (ver model Subtask) - sem peso, sem nota, não
   // entra em nenhuma média nem previsão.
-  subtasks          Subtask[]
-  sentReminders     SentReminder[]
-  turmaDeadlineLink TurmaDeadlineTask?
+  subtasks               Subtask[]
+  sentReminders          SentReminder[]
+  classGroupDeadlineLink ClassGroupDeadlineTask?
   // Ficheiros da task (enunciado em PDF, etc.), ver model TaskAttachment.
-  attachments       TaskAttachment[]
+  attachments            TaskAttachment[]
   // Historico de alteracoes (ver model TaskChange).
-  changes           TaskChange[]
+  changes                TaskChange[]
 
   // Nenhuma destas é indexada automaticamente só por ser FK no Postgres:
   // - userId: TasksService.findAll/findOne/update/remove filtram sempre
@@ -2004,9 +2004,9 @@ model TaskPack {
   importCount Int      @default(0)
   createdAt   DateTime @default(now())
 
-  owner  User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  items  TaskPackItem[]
-  turmas TurmaPack[]
+  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items       TaskPackItem[]
+  classGroups ClassGroupPack[]
 
   @@index([ownerId])
 }
@@ -2364,14 +2364,16 @@ model PadBlockedSource {
   blockedBy User? @relation("PadSourceBlockedBy", fields: [blockedById], references: [id], onDelete: SetNull)
 }
 
-enum TurmaRole {
-  DELEGADO
+enum ClassGroupRole {
+  REPRESENTATIVE @map("DELEGADO")
   MEMBER
+
+  @@map("TurmaRole")
 }
 
 // Turma: grupo de colegas com notas, ficheiros e avisos em comum. Entra-se
 // com o inviteCode; o DELEGADO gere a turma (ver TurmasService).
-model Turma {
+model ClassGroup {
   id                  String  @id @default(uuid())
   name                String  @db.VarChar(80)
   description         String? @db.VarChar(500)
@@ -2383,84 +2385,89 @@ model Turma {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  createdBy     User?               @relation("TurmaCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  members       TurmaMember[]
-  notes         TurmaNote[]
-  files         TurmaFile[]
-  announcements TurmaAnnouncement[]
-  linkedAreas   TurmaLinkedArea[]
-  packs         TurmaPack[]
-  programs      TurmaProgram[]
-  deadlines     TurmaDeadline[]
-  invites       TurmaInvite[]
+  createdBy     User?                    @relation("ClassGroupCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  members       ClassGroupMember[]
+  notes         ClassGroupNote[]
+  files         ClassGroupFile[]
+  announcements ClassGroupAnnouncement[]
+  linkedAreas   ClassGroupLinkedArea[]
+  packs         ClassGroupPack[]
+  programs      ClassGroupProgram[]
+  deadlines     ClassGroupDeadline[]
+  invites       ClassGroupInvite[]
+
+  @@map("Turma")
 }
 
 // Convite direto para uma turma (um membro convida um amigo; um admin
 // convida qualquer conta). Fica pendente ate a pessoa aceitar ou recusar,
 // por isso chega mesmo a quem nao tem push.
-model TurmaInvite {
-  id          String  @id @default(uuid())
-  turmaId     String
-  userId      String
-  invitedById String?
+model ClassGroupInvite {
+  id           String  @id @default(uuid())
+  classGroupId String  @map("turmaId")
+  userId       String
+  invitedById  String?
 
   createdAt DateTime @default(now())
 
-  turma     Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  user      User  @relation("TurmaInvitesReceived", fields: [userId], references: [id], onDelete: Cascade)
-  invitedBy User? @relation("TurmaInvitesSent", fields: [invitedById], references: [id], onDelete: SetNull)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  user       User       @relation("ClassGroupInvitesReceived", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy  User?      @relation("ClassGroupInvitesSent", fields: [invitedById], references: [id], onDelete: SetNull)
 
-  @@unique([turmaId, userId])
+  @@unique([classGroupId, userId])
   @@index([userId])
+  @@map("TurmaInvite")
 }
 
-model TurmaMember {
-  id            String    @id @default(uuid())
-  turmaId       String
+model ClassGroupMember {
+  id            String         @id @default(uuid())
+  classGroupId  String         @map("turmaId")
   userId        String
-  role          TurmaRole @default(MEMBER)
+  role          ClassGroupRole @default(MEMBER)
   // Partilha o proprio horario de aulas com a turma. Desligado por
   // defeito: nem toda a gente tem as mesmas cadeiras.
-  shareSchedule Boolean   @default(false)
+  shareSchedule Boolean        @default(false)
 
   joinedAt DateTime @default(now())
 
-  turma Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([turmaId, userId])
+  @@unique([classGroupId, userId])
   @@index([userId])
+  @@map("TurmaMember")
 }
 
 // Nota da turma (nao de uma pessoa). version: concorrencia otimista, igual
 // ao Pad.
-model TurmaNote {
-  id          String  @id @default(uuid())
-  turmaId     String
-  title       String  @db.VarChar(200)
-  content     String  @default("")
-  version     Int     @default(0)
-  createdById String?
-  updatedById String?
+model ClassGroupNote {
+  id           String  @id @default(uuid())
+  classGroupId String  @map("turmaId")
+  title        String  @db.VarChar(200)
+  content      String  @default("")
+  version      Int     @default(0)
+  createdById  String?
+  updatedById  String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  turma     Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  createdBy User? @relation("TurmaNoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy User? @relation("TurmaNoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  createdBy  User?      @relation("ClassGroupNoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy  User?      @relation("ClassGroupNoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
-  @@index([turmaId, updatedAt])
+  @@index([classGroupId, updatedAt])
   // FKs SetNull ao apagar conta; createdById tambem no export RGPD.
   @@index([createdById])
   @@index([updatedById])
+  @@map("TurmaNote")
 }
 
 // Ficheiro da turma. Mesmo bucket privado e mesma validacao dos anexos do
 // Notebook (ver attachment-validation.util), caminho turmas/<turmaId>/...
-model TurmaFile {
+model ClassGroupFile {
   id               String  @id @default(uuid())
-  turmaId          String
+  classGroupId     String  @map("turmaId")
   uploadedById     String?
   storagePath      String
   originalFileName String
@@ -2469,67 +2476,71 @@ model TurmaFile {
 
   createdAt DateTime @default(now())
 
-  turma      Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  uploadedBy User?      @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
 
-  @@index([turmaId, createdAt])
+  @@index([classGroupId, createdAt])
   @@index([uploadedById])
+  @@map("TurmaFile")
 }
 
 // Aviso do delegado (teste, prazo, mudanca de horario).
-model TurmaAnnouncement {
-  id       String  @id @default(uuid())
-  turmaId  String
-  authorId String?
-  title    String  @db.VarChar(200)
-  body     String  @db.VarChar(5000)
+model ClassGroupAnnouncement {
+  id           String  @id @default(uuid())
+  classGroupId String  @map("turmaId")
+  authorId     String?
+  title        String  @db.VarChar(200)
+  body         String  @db.VarChar(5000)
 
   createdAt DateTime @default(now())
 
-  turma  Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  author     User?      @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
-  @@index([turmaId, createdAt])
+  @@index([classGroupId, createdAt])
   @@index([authorId])
+  @@map("TurmaAnnouncement")
 }
 
 // Cadeira do caderno de um membro publicada na turma: os outros membros leem
 // as entradas dessa cadeira (menos as privadas, privateFromFriends).
 // Pacote de tasks que um membro (dono do pacote) partilhou com a turma. Os
 // outros membros veem-no na turma e importam pelo fluxo normal (/packs/:code).
-model TurmaPack {
-  id         String @id @default(uuid())
-  turmaId    String
-  packId     String
-  sharedById String
+model ClassGroupPack {
+  id           String @id @default(uuid())
+  classGroupId String @map("turmaId")
+  packId       String
+  sharedById   String
 
   createdAt DateTime @default(now())
 
-  turma    Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  pack     TaskPack @relation(fields: [packId], references: [id], onDelete: Cascade)
-  sharedBy User     @relation(fields: [sharedById], references: [id], onDelete: Cascade)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  pack       TaskPack   @relation(fields: [packId], references: [id], onDelete: Cascade)
+  sharedBy   User       @relation(fields: [sharedById], references: [id], onDelete: Cascade)
 
-  @@unique([turmaId, packId])
+  @@unique([classGroupId, packId])
   @@index([sharedById])
   @@index([packId])
+  @@map("TurmaPack")
 }
 
-model TurmaLinkedArea {
-  id      String @id @default(uuid())
-  turmaId String
-  userId  String
-  areaId  String
+model ClassGroupLinkedArea {
+  id           String @id @default(uuid())
+  classGroupId String @map("turmaId")
+  userId       String
+  areaId       String
 
   createdAt DateTime @default(now())
 
-  turma Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  area  Area  @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  area       Area       @relation(fields: [areaId], references: [id], onDelete: Cascade)
 
-  @@unique([turmaId, userId, areaId])
+  @@unique([classGroupId, userId, areaId])
   // So havia indice a comecar por turmaId; apagar conta/Area e o export RGPD filtram por estas.
   @@index([userId])
   @@index([areaId])
+  @@map("TurmaLinkedArea")
 }
 
 /// Financas pessoais (separador Finance). Valores em centimos (Int) para
@@ -2763,30 +2774,31 @@ model FinanceGoal {
 /// momento da partilha, sem notas. Semestres com datas, cadeiras com
 /// creditos e componentes de avaliacao com pesos. Cada membro pode importar
 /// a copia para o seu proprio Grades, que fica independente.
-model TurmaProgram {
-  id         String   @id @default(uuid())
-  turmaId    String
-  sharedById String
-  name       String   @db.VarChar(120)
+model ClassGroupProgram {
+  id           String   @id @default(uuid())
+  classGroupId String   @map("turmaId")
+  sharedById   String
+  name         String   @db.VarChar(120)
   // { gradeScale, roundFinalGrade, periods: [{ name, startDate, endDate,
   //   courses: [{ name, colorHex, credits, components: [...] }] }] }
-  snapshot   Json
-  createdAt  DateTime @default(now())
+  snapshot     Json
+  createdAt    DateTime @default(now())
 
-  turma    Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  sharedBy User  @relation(fields: [sharedById], references: [id], onDelete: Cascade)
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  sharedBy   User       @relation(fields: [sharedById], references: [id], onDelete: Cascade)
 
-  @@index([turmaId])
+  @@index([classGroupId])
   @@index([sharedById])
+  @@map("TurmaProgram")
 }
 
 // Prazo da turma (frequencia, trabalho): alguem da turma regista uma vez e
 // cada membro junta-o as suas tasks com um clique. Mudar a data aqui muda
 // a task de toda a gente que a juntou (e o lembrete da vespera volta a
 // sair, porque o SentReminder e por data).
-model TurmaDeadline {
+model ClassGroupDeadline {
   id               String   @id @default(uuid())
-  turmaId          String
+  classGroupId     String   @map("turmaId")
   createdById      String?
   title            String   @db.VarChar(200)
   subject          String   @db.VarChar(120)
@@ -2798,16 +2810,17 @@ model TurmaDeadline {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  turma     Turma               @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  createdBy User?               @relation("TurmaDeadlineCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  tasks     TurmaDeadlineTask[]
+  classGroup ClassGroup               @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  createdBy  User?                    @relation("ClassGroupDeadlineCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  tasks      ClassGroupDeadlineTask[]
 
-  @@index([turmaId, dueAt])
+  @@index([classGroupId, dueAt])
+  @@map("TurmaDeadline")
 }
 
 // Task de um membro criada a partir de um prazo da turma. Apagar a task
 // apaga a ligacao; apagar o prazo deixa a task (e do membro).
-model TurmaDeadlineTask {
+model ClassGroupDeadlineTask {
   id         String @id @default(uuid())
   deadlineId String
   userId     String
@@ -2815,12 +2828,13 @@ model TurmaDeadlineTask {
 
   createdAt DateTime @default(now())
 
-  deadline TurmaDeadline @relation(fields: [deadlineId], references: [id], onDelete: Cascade)
-  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  task     Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  deadline ClassGroupDeadline @relation(fields: [deadlineId], references: [id], onDelete: Cascade)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task     Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@unique([deadlineId, userId])
   @@index([userId])
+  @@map("TurmaDeadlineTask")
 }
 
 enum QuizAttemptMode {

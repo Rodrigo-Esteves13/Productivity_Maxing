@@ -16,7 +16,7 @@ import { respondToInvitation } from '../api/notebookShareService';
 import { removeGrant, requestNotesAccess } from '../api/socialNotesService';
 import { blockUser, removeFriendship } from '../api/socialService';
 import type { FriendHub } from '../api/socialHubService';
-import { friendNotesPath, notebookEntryPath, sharedNotePath, socialTabPath, turmaPath, TURMAS_PATH } from '../lib/appLinks';
+import { friendNotesPath, notebookEntryPath, sharedNotePath, socialTabPath, classGroupPath, CLASS_GROUPS_PATH } from '../lib/appLinks';
 import * as bus from '../lib/bus';
 import { useI18n } from '../i18n/useI18n';
 import { useFeedback } from '../context/useFeedback';
@@ -215,25 +215,25 @@ export default function FriendProfile() {
         </section>
       )}
 
-      {/* Liga o perfil as Turmas: onde estao os dois (prazos, notas, horario). */}
+      {/* Liga o perfil as ClassGroups: onde estao os dois (prazos, notas, horario). */}
       <section aria-label={t('friend.classes.title')} className="mb-6">
         <h2 className="mb-2 text-sm font-semibold text-white">{t('friend.classes.title')}</h2>
-        {hub.commonTurmas.length === 0 ? (
+        {hub.commonClassGroups.length === 0 ? (
           <p className="text-sm text-neutral-400">
             {t('friend.classes.none', { name })}{' '}
-            <Link to={TURMAS_PATH} className="font-medium text-violet-400 hover:text-violet-300 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+            <Link to={CLASS_GROUPS_PATH} className="font-medium text-violet-400 hover:text-violet-300 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               {t('friend.classes.open')}
             </Link>
           </p>
         ) : (
           <ul className="flex flex-wrap gap-2">
-            {hub.commonTurmas.map((turma) => (
-              <li key={turma.id}>
+            {hub.commonClassGroups.map((classGroup) => (
+              <li key={classGroup.id}>
                 <Link
-                  to={turmaPath(turma.id)}
+                  to={classGroupPath(classGroup.id)}
                   className="inline-flex items-center gap-1 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-sm text-neutral-200 transition-colors hover:border-violet-500/60 hover:text-white"
                 >
-                  {turma.name}
+                  {classGroup.name}
                   <ArrowRightIcon className="h-3.5 w-3.5 text-neutral-500" />
                 </Link>
               </li>

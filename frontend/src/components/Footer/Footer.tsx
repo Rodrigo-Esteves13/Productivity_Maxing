@@ -22,7 +22,7 @@ const LIFE_LINKS = fromMap('life');
 
 // Social aparece pelos separadores: cada um e um sitio a que se volta.
 const TOGETHER_LINKS: FooterLinkItem[] = [
-  { label: 'nav.turmas', to: '/classes' },
+  { label: 'nav.classGroups', to: '/classes' },
   { label: 'social.tab.friends', to: socialTabPath('friends') },
   { label: 'social.tab.requests', to: socialTabPath('requests') },
   { label: 'nav.sharedWithMe', to: socialTabPath('shared') },

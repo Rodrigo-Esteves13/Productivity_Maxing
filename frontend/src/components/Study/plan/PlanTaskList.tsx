@@ -63,7 +63,7 @@ export default function PlanTaskList({ tasks, calibrationFactor, onEstimateSaved
                       type="button"
                       onClick={() => setEditingTaskId(task.taskId)}
                       aria-label={t('ui.setTimeNeededFor', { title: task.title })}
-                      className="text-neutral-500 hover:text-white"
+                      className="text-neutral-500 hover:text-white pointer-coarse:inline-flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center"
                     >
                       <PencilIcon />
                     </button>

@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { createTask } from '../../api/tasksService';
 import { getTaskMetadata } from '../../api/metadataService';
 import { getNotebookEntry } from '../../api/notebookService';
-import { getTurmaNote } from '../../api/turmasService';
-import { notebookEntryPath, turmaNotePath } from '../../lib/appLinks';
+import { getClassGroupNote } from '../../api/classGroupsService';
+import { notebookEntryPath, classGroupNotePath } from '../../lib/appLinks';
 import type { QuickAddPriority } from '../../lib/parseQuickAddTask';
 import { setLastUsedAreaId } from '../../lib/lastUsedArea';
 import { isGoneError, recordRecent, removeRecent, type RecentEntry } from '../../lib/paletteRecents';
@@ -136,13 +136,13 @@ export function usePaletteActions({
     notify(t('paletteShortcuts.recentGone'), 'info');
   };
 
-  // Notas (caderno/turma) so se sabe se ainda existem ao pedir ao servidor;
+  // Notas (caderno/classGroup) so se sabe se ainda existem ao pedir ao servidor;
   // 404/403 = apagada ou sem acesso. Outra falha (rede) segue para a pagina,
   // que mostra o seu proprio erro.
   const openRemoteRecent = async (recent: RecentEntry, path: string) => {
     try {
       if (recent.kind === 'notebook') await getNotebookEntry(recent.id);
-      else if (recent.parentId) await getTurmaNote(recent.parentId, recent.id);
+      else if (recent.parentId) await getClassGroupNote(recent.parentId, recent.id);
     } catch (err) {
       if (isGoneError(err)) {
         dropRecent(recent);
@@ -168,7 +168,7 @@ export function usePaletteActions({
         dropRecent(recent);
         return;
       }
-      if (recent.kind === 'notebook' || recent.kind === 'turmaNote') {
+      if (recent.kind === 'notebook' || recent.kind === 'classGroupNote') {
         void openRemoteRecent(recent, path);
         return;
       }
@@ -189,9 +189,9 @@ export function usePaletteActions({
     } else if (item.kind === 'task') {
       remember({ kind: 'task', id: item.task.id, label: item.label });
       navigate(`/tasks?open=${item.task.id}`);
-    } else if (item.kind === 'turmaNote') {
-      remember({ kind: 'turmaNote', id: item.note.id, parentId: item.note.turmaId, label: item.label });
-      navigate(turmaNotePath(item.note.turmaId, item.note.id));
+    } else if (item.kind === 'classGroupNote') {
+      remember({ kind: 'classGroupNote', id: item.note.id, parentId: item.note.classGroupId, label: item.label });
+      navigate(classGroupNotePath(item.note.classGroupId, item.note.id));
     } else {
       // ?entry=<id>: o Notebook reage ao parametro mesmo quando ja esta
       // aberto (antes ia por sessionStorage, lido so no mount: ja em

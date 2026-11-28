@@ -47,6 +47,19 @@ export interface TaskWriteInput {
 
 export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 
+// Um item de POST /tasks/bulk-restore ("Anular" do apagar em massa). Espelha
+// restore-tasks.dto.ts do backend.
+export type RestoreTaskInput = TaskWriteInput & {
+  tags?: string[];
+  completedAt?: string | null;
+  subtasks?: { title: string; isDone: boolean }[];
+};
+
+export interface RestoreTasksResult {
+  restored: { index: number; task: Task }[];
+  failed: number[];
+}
+
 export interface WeeklyReview {
   from: string;
   to: string;
@@ -1554,50 +1567,50 @@ export interface PadView {
   maxLength: number | null;
 }
 
-// Turma (Fase 7): grupo com delegado, notas, ficheiros e avisos.
-export type TurmaRole = 'DELEGADO' | 'MEMBER';
+// ClassGroup (Fase 7): grupo com representative, notas, ficheiros e avisos.
+export type ClassGroupRole = 'REPRESENTATIVE' | 'MEMBER';
 
-export interface TurmaSummary {
+export interface ClassGroupSummary {
   id: string;
   name: string;
   description: string | null;
   memberCount: number;
-  myRole: TurmaRole;
-  // Aviso mais recente (ISO) ou null; ver lib/turmaSeen.ts.
+  myRole: ClassGroupRole;
+  // Aviso mais recente (ISO) ou null; ver lib/classGroupSeen.ts.
   latestAnnouncementAt: string | null;
 }
 
 // Convite direto pendente (GET /classes/invites).
-export interface TurmaInvite {
+export interface ClassGroupInvite {
   id: string;
   createdAt: string;
-  turmaName: string;
+  classGroupName: string;
   memberCount: number;
   invitedByName: string | null;
 }
 
-export interface TurmaMember {
+export interface ClassGroupMember {
   userId: string;
   name: string | null;
   avatarUrl: string | null;
-  role: TurmaRole;
+  role: ClassGroupRole;
   joinedAt: string;
   /** Liga os Membros ao Social: amigo, pedido pendente ou da para adicionar. */
   friendStatus: 'NONE' | 'FRIEND' | 'REQUESTED' | 'INCOMING' | 'BLOCKED';
 }
 
-export interface TurmaDetail {
+export interface ClassGroupDetail {
   id: string;
   name: string;
   description: string | null;
   inviteCode: string;
   membersCanEditNotes: boolean;
-  myRole: TurmaRole;
+  myRole: ClassGroupRole;
   canEditNotes: boolean;
-  members: TurmaMember[];
+  members: ClassGroupMember[];
 }
 
-export interface TurmaAnnouncement {
+export interface ClassGroupAnnouncement {
   id: string;
   title: string;
   body: string;
@@ -1605,14 +1618,14 @@ export interface TurmaAnnouncement {
   authorName: string | null;
 }
 
-export interface TurmaNoteSummary {
+export interface ClassGroupNoteSummary {
   id: string;
   title: string;
   updatedAt: string;
   updatedByName: string | null;
 }
 
-export interface TurmaNote extends TurmaNoteSummary {
+export interface ClassGroupNote extends ClassGroupNoteSummary {
   content: string;
   version: number;
   createdById: string | null;
@@ -1629,7 +1642,7 @@ export interface TaskAttachment {
   url: string | null;
 }
 
-export interface TurmaFile {
+export interface ClassGroupFile {
   id: string;
   originalFileName: string;
   extension: string;
@@ -1640,8 +1653,8 @@ export interface TurmaFile {
   url: string | null;
 }
 
-// GET /classes/:id/packs: pacotes de tasks partilhados com a turma.
-export interface TurmaPack {
+// GET /classes/:id/packs: pacotes de tasks partilhados com a classGroup.
+export interface ClassGroupPack {
   id: string;
   packId: string;
   name: string;
@@ -1652,7 +1665,7 @@ export interface TurmaPack {
   createdAt: string;
 }
 
-export interface TurmaLinkedArea {
+export interface ClassGroupLinkedArea {
   id: string;
   userId: string;
   ownerName: string | null;
@@ -1662,7 +1675,7 @@ export interface TurmaLinkedArea {
   entryCount: number;
 }
 
-export interface TurmaLinkedEntrySummary {
+export interface ClassGroupLinkedEntrySummary {
   id: string;
   title: string;
   entryType: NotebookEntryType;
@@ -1670,7 +1683,7 @@ export interface TurmaLinkedEntrySummary {
   date: string;
 }
 
-export interface TurmaLinkedEntry {
+export interface ClassGroupLinkedEntry {
   ownerName: string | null;
   entry: SharedNotebookEntry;
 }
@@ -1697,11 +1710,11 @@ export interface AdminBlockedPadSource {
   padCount: number;
 }
 
-export interface TurmaNoteSearchResult {
+export interface ClassGroupNoteSearchResult {
   id: string;
   title: string;
-  turmaId: string;
-  turmaName: string;
+  classGroupId: string;
+  classGroupName: string;
 }
 
 // GET /wellbeing/medications/history: tomas marcadas vs tomadas.

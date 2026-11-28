@@ -53,7 +53,7 @@ export default function AttendanceCard({ refreshKey }: AttendanceCardProps) {
           max={MAX_ABSENCE_LIMIT_PCT}
           value={limitPct}
           onChange={(e) => setLimit(Number(e.target.value))}
-          className="w-16 rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-600/50"
+          className="w-16 pointer-coarse:min-h-11 rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-600/50"
         />
         <span>%</span>
         {!isDefault && (

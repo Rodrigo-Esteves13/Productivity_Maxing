@@ -6,24 +6,28 @@ import type { PeriodReportCard, StudySession, Task } from '../types/models';
 import { useLoadOnce } from './useLoadOnce';
 
 interface ReviewSource {
+  periodId: string | null;
   tasks: Task[];
   sessions: StudySession[];
 }
 
-const NO_SOURCE: ReviewSource = { tasks: [], sessions: [] };
+const NO_SOURCE: ReviewSource = { periodId: null, tasks: [], sessions: [] };
 
 // Tasks and study sessions of the chosen period, aggregated into review cards.
 export function usePeriodReview(periodId: string | null, card: PeriodReportCard | null) {
   const startDate = card?.startDate ?? null;
   const fetcher = useCallback(async (): Promise<ReviewSource> => {
-    if (!periodId) return NO_SOURCE;
+    // Sem o boletim ainda nao se sabe desde quando pedir as sessoes.
+    if (!periodId || !startDate) return NO_SOURCE;
     const [tasks, sessions] = await Promise.all([
       getUserTasks(periodId),
       getSessionHistory(historyDaysForPeriod(startDate)),
     ]);
-    return { tasks, sessions };
+    return { periodId, tasks, sessions };
   }, [periodId, startDate]);
   const { data, isLoading, error } = useLoadOnce(fetcher);
+  // Dados de outro periodo (o anterior, enquanto o novo chega) nao contam.
+  const isPending = periodId !== null && data?.periodId !== periodId && !error;
   const cards = useMemo(
     () =>
       buildPeriodReview({
@@ -35,5 +39,5 @@ export function usePeriodReview(periodId: string | null, card: PeriodReportCard 
       }),
     [card, data, startDate],
   );
-  return { cards, isLoading, error };
+  return { cards, isLoading: isLoading || isPending, error };
 }

@@ -75,13 +75,13 @@ export default function PrivacyPolicy() {
           </li>
           <li>
             Teacher name (optional): for each course you can write down the name of its teacher. It is a
-            private note, visible only to you, and never shared with classmates, Turmas or anyone you
+            private note, visible only to you, and never shared with classmates, Classes or anyone you
             share with. It is used only to compare your own grades across courses with the same teacher.
             It is included in your data export and deleted with your account
           </li>
           <li>
             Teacher and course ratings (optional): you can give your teachers and courses a private rating
-            from 1 to 5. It is visible only to you, never shared with classmates, Turmas or anyone you
+            from 1 to 5. It is visible only to you, never shared with classmates, Classes or anyone you
             share with, and used only to show your own statistics. It is included in your data export and
             deleted with your account
           </li>

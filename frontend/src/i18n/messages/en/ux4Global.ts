@@ -1,7 +1,6 @@
 export const ux4Global: Record<string, string> = {
   'ux4global.attempt.delete': "Delete attempt of {date}",
   'ux4global.attempt.confirmTitle': "Delete this attempt?",
-  'ux4global.attempt.confirmMessage': "It leaves the history and the score chart. Per-question stats stay as they are. This can't be undone.",
   'ux4global.change.edit': "Edit this change",
   'ux4global.change.editing': "Editing: {target}",
   'ux4global.key.rename': "Rename key {name}",

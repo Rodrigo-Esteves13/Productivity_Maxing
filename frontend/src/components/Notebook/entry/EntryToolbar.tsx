@@ -1,5 +1,5 @@
 import type { NotebookEntryType } from '../../../types/models';
-import { CheckIcon, DownloadIcon, EyeOffIcon, PencilIcon, RedoIcon, TrashIcon, UndoIcon } from '../../UI/Icons';
+import { ArrowRightIcon, CheckIcon, DownloadIcon, EyeOffIcon, PencilIcon, RedoIcon, TrashIcon, UndoIcon } from '../../UI/Icons';
 import Button from '../../UI/Button';
 import IconButton from '../../UI/IconButton';
 import ToggleChip from '../../UI/ToggleChip';
@@ -35,6 +35,7 @@ interface EntryToolbarProps {
   onRetry: () => void;
   onRequestDelete: () => void;
   onExport?: () => void;
+  onRequestMove: () => void;
 }
 
 function AutosaveIndicator({
@@ -105,6 +106,7 @@ export default function EntryToolbar({
   onRetry,
   onRequestDelete,
   onExport,
+  onRequestMove,
 }: EntryToolbarProps) {
   const { t, lang } = useI18n();
   const typeOptions = useEntryTypeOptions();
@@ -117,7 +119,7 @@ export default function EntryToolbar({
     year: 'numeric',
   });
 
-  // Exportar e apagar existem nos dois modos (antes eram inversos).
+  // Exportar, mover e apagar existem nos dois modos.
   const sharedActions = (
     <>
       {onExport && (
@@ -125,6 +127,9 @@ export default function EntryToolbar({
           <DownloadIcon className="h-4 w-4" />
         </IconButton>
       )}
+      <IconButton label={t('f7Study.notebook.move')} className="hover:bg-neutral-800" onClick={onRequestMove}>
+        <ArrowRightIcon className="h-4 w-4" />
+      </IconButton>
       <IconButton label={t('notebook.delete')} tone="danger" className="hover:bg-neutral-800" onClick={onRequestDelete}>
         <TrashIcon className="h-4 w-4" />
       </IconButton>

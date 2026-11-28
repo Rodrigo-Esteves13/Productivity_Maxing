@@ -18,5 +18,4 @@ export const ux4Admin2: Record<string, string> = {
   'ux4adm2.myFeedback.deleted': "Retour supprime.",
   'ux4adm2.pads.search': "Rechercher par slug",
   'ux4adm2.pads.blockedTitle': "Sources bloquees",
-  'ux4adm2.pads.blockedHint': "Sources bloquees parmi les pads listes ci-dessous. Debloque-en une pour qu'elle puisse a nouveau enregistrer.",
 };

@@ -86,6 +86,9 @@ export const updateNotebookEntry = async (
   return response.data;
 };
 
+export const moveNotebookEntry = async (id: string, areaId: string): Promise<NotebookEntry> =>
+  (await api.patch<NotebookEntry>(`/notebook/entries/${id}/area`, { areaId })).data;
+
 export const deleteNotebookEntry = async (id: string): Promise<void> => {
   await api.delete(`/notebook/entries/${id}`);
 };

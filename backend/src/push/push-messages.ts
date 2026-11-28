@@ -30,15 +30,15 @@ export type PushMessageKey =
   | 'medicationDue'
   | 'medicationsDue'
   | 'medicationFollowUp'
-  | 'turmaAnnouncement'
-  | 'turmaPackShared'
-  | 'turmaDeadlineAdded'
-  | 'turmaDeadlineMoved'
+  | 'classGroupAnnouncement'
+  | 'classGroupPackShared'
+  | 'classGroupDeadlineAdded'
+  | 'classGroupDeadlineMoved'
   | 'friendLinkJoined'
   | 'taskPackUpdated'
   | 'feedbackReplied'
   | 'feedbackRejected'
-  | 'turmaInvited'
+  | 'classGroupInvited'
   | 'selfReminder'
   | 'absenceLimitNear'
   | 'gradeAlmostThere'
@@ -152,19 +152,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Medication reminder',
       body: 'A planned dose is still not marked as taken. Check that you have not already taken it.',
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: 'New announcement: {title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: 'New deadline: {title}. Add it to your tasks.',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: 'The date of {title} changed. Your task was updated.',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: 'New task pack: {title}',
     },
@@ -180,7 +180,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Feedback declined',
       body: 'Your feedback "{title}" was declined.',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: 'Class invite',
       body: '{name} invited you to {title}.',
     },
@@ -306,19 +306,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Lembrete de medicação',
       body: 'Uma toma planeada ainda não está marcada como tomada. Confirma que ainda não a tomaste.',
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: 'Novo anúncio: {title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: 'Novo prazo: {title}. Junta-o às tuas tasks.',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: 'A data de {title} mudou. A tua task foi atualizada.',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: 'Novo pacote de tasks: {title}',
     },
@@ -334,7 +334,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Feedback recusado',
       body: 'O teu feedback "{title}" foi recusado.',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: 'Convite para turma',
       body: '{name} convidou-te para {title}.',
     },
@@ -460,19 +460,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Recordatorio de medicación',
       body: 'Una toma planificada aún no está marcada como tomada. Comprueba que no la has tomado ya.',
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: 'Nuevo anuncio: {title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: 'Nuevo plazo: {title}. Añádelo a tus tareas.',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: 'La fecha de {title} cambió. Tu tarea se actualizó.',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: 'Nuevo paquete de tareas: {title}',
     },
@@ -488,7 +488,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Comentario rechazado',
       body: 'Tu comentario "{title}" fue rechazado.',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: 'Invitación a una clase',
       body: '{name} te invitó a {title}.',
     },
@@ -598,19 +598,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: '用药提醒',
       body: '一次计划的服药仍未标记为已服用。请先确认你还没有服用过。',
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: '新公告：{title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: '新截止日期：{title}。把它加入你的任务。',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: '{title} 的日期已更改。你的任务已更新。',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: '新任务包：{title}',
     },
@@ -626,7 +626,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: '反馈未被采纳',
       body: '你的反馈“{title}”未被采纳。',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: '班级邀请',
       body: '{name} 邀请你加入 {title}。',
     },
@@ -752,19 +752,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: '服薬リマインダー',
       body: '予定していた服薬がまだ服用済みになっていません。すでに服用していないか確認してください。',
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: '新しいお知らせ：{title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: '新しい締め切り：{title}。タスクに追加しましょう。',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: '{title} の日付が変わりました。タスクを更新しました。',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: '新しいタスクパック：{title}',
     },
@@ -780,7 +780,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'フィードバックは見送られました',
       body: 'フィードバック「{title}」は見送られました。',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: 'クラスへの招待',
       body: '{name} さんが {title} に招待しました。',
     },
@@ -906,19 +906,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: '복약 알림',
       body: '계획한 복용이 아직 복용 완료로 표시되지 않았습니다. 이미 복용하지 않았는지 확인하세요.',
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: '새 공지: {title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: '새 마감: {title}. 내 할 일에 추가하세요.',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: '{title}의 날짜가 바뀌었습니다. 내 할 일이 업데이트되었습니다.',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: '새 과제 팩: {title}',
     },
@@ -934,7 +934,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: '피드백 거절됨',
       body: '피드백 "{title}"이(가) 거절되었습니다.',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: '반 초대',
       body: '{name} 님이 {title}에 초대했습니다.',
     },
@@ -1064,19 +1064,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Rappel de médicament',
       body: "Une prise prévue n'est toujours pas marquée comme prise. Vérifie que tu ne l'as pas déjà prise.",
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: 'Nouvelle annonce : {title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: 'Nouvelle échéance : {title}. Ajoute-la à tes tâches.',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: 'La date de {title} a changé. Ta tâche a été mise à jour.',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: 'Nouveau pack de tâches : {title}',
     },
@@ -1092,7 +1092,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Avis refusé',
       body: 'Ton avis "{title}" a été refusé.',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: 'Invitation à une classe',
       body: "{name} t'a invité dans {title}.",
     },
@@ -1218,19 +1218,19 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Medikamenten-Erinnerung',
       body: 'Eine geplante Einnahme ist noch nicht als genommen markiert. Prüfe, ob du sie nicht schon genommen hast.',
     },
-    turmaAnnouncement: {
+    classGroupAnnouncement: {
       title: '{name}',
       body: 'Neue Ankündigung: {title}',
     },
-    turmaDeadlineAdded: {
+    classGroupDeadlineAdded: {
       title: '{name}',
       body: 'Neue Frist: {title}. Füge sie deinen Aufgaben hinzu.',
     },
-    turmaDeadlineMoved: {
+    classGroupDeadlineMoved: {
       title: '{name}',
       body: 'Das Datum von {title} hat sich geändert. Deine Aufgabe wurde aktualisiert.',
     },
-    turmaPackShared: {
+    classGroupPackShared: {
       title: '{name}',
       body: 'Neues Aufgabenpaket: {title}',
     },
@@ -1246,7 +1246,7 @@ const MESSAGES: Record<PushLanguage, Record<PushMessageKey, Template>> = {
       title: 'Feedback abgelehnt',
       body: 'Dein Feedback "{title}" wurde abgelehnt.',
     },
-    turmaInvited: {
+    classGroupInvited: {
       title: 'Einladung in eine Klasse',
       body: '{name} hat dich zu {title} eingeladen.',
     },

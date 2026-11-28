@@ -36,6 +36,8 @@ export default function NotebookEntryPane({ page }: { page: NotebookPageState })
     isCreating,
     handleNewEntry,
     exportEntry,
+    areas,
+    handleMoveEntry,
   } = page;
 
   if (selectedEntry) {
@@ -67,6 +69,8 @@ export default function NotebookEntryPane({ page }: { page: NotebookPageState })
         }
         onDelete={() => removeEntry(selectedEntry.id)}
         onExport={() => exportEntry(selectedEntry)}
+        moveTargets={areas.filter((a) => a.id !== selectedEntry.areaId)}
+        onMove={(areaId) => handleMoveEntry(selectedEntry.id, areaId)}
         // patchEntry parte sempre da versao mais recente em memoria: um
         // upload lento nao repoe o texto antigo nem perde outra foto.
         onUploadPhoto={async (file) => {

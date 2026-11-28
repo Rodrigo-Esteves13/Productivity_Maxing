@@ -186,7 +186,7 @@ export class SocialController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ClassmateFriendRequestDto,
   ): Promise<SendRequestResult> {
-    return this.social.sendRequestToClassmate(user.id, dto.turmaId, dto.userId);
+    return this.social.sendRequestToClassmate(user.id, dto.classGroupId, dto.userId);
   }
 
   @Post('requests/:id/accept')

@@ -67,7 +67,7 @@ export default function GlobalStudyTimer() {
             disabled={isSubmitting || isStopping}
             aria-label={t('ui.stopFocusSession')}
             title={t('ui.stopFocusSession')}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-neutral-300 transition-colors hover:bg-red-600 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-full bg-neutral-800 text-neutral-300 transition-colors hover:bg-red-600 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <XIcon className="h-4 w-4" />
           </button>

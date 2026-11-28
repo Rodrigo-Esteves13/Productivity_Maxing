@@ -483,6 +483,7 @@ describe('QuizzesService share info', () => {
       share: { id: 'share-1' },
       figures: {},
       stats: {},
+      attempts: [],
     };
     const prisma = {
       quiz: {

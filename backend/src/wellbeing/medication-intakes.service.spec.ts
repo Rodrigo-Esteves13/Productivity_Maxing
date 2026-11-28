@@ -184,6 +184,35 @@ describe('MedicationIntakesService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('restores an old intake that a new log would refuse', async () => {
+    const { service, prisma } = setup({
+      schedule: MedicationSchedule.AS_NEEDED,
+    });
+    const dto = {
+      medicationId: 'm1',
+      takenAt: new Date(Date.now() - 90 * 86_400_000).toISOString(),
+    };
+    await expect(service.create('u1', dto)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await service.restore('u1', dto);
+    expect(prisma.medication.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'm1', userId: 'u1' } }),
+    );
+    expect(prisma.medicationIntake.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not restore onto another user's medication", async () => {
+    const { service, prisma } = setup(null);
+    await expect(
+      service.restore('u1', {
+        medicationId: 'm1',
+        takenAt: new Date().toISOString(),
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.medicationIntake.create).not.toHaveBeenCalled();
+  });
+
   it('logs an owned "as needed" intake under the user', async () => {
     const { service, prisma } = setup({
       schedule: MedicationSchedule.AS_NEEDED,

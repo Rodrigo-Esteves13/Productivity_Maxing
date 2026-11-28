@@ -62,10 +62,10 @@ import {
   CourseRisk,
   Pad,
   PadsAdmin,
-  Turmas,
-  TurmaPage,
-  TurmaNote,
-  TurmaSubjectEntry,
+  ClassGroups,
+  ClassGroupPage,
+  ClassGroupNote,
+  ClassGroupSubjectEntry,
   Changelog,
   Status,
   NotFound,
@@ -115,10 +115,10 @@ export default function AppRouter() {
           {/* Publicas, como o dontpad: ler e escrever sem conta. */}
           <Route path="/pad" element={<Pad />} />
           <Route path="/pad/:slug" element={<Pad />} />
-          <Route path="/classes" element={<PrivateRoute><Turmas /></PrivateRoute>} />
-          <Route path="/classes/:turmaId" element={<PrivateRoute><TurmaPage /></PrivateRoute>} />
-          <Route path="/classes/:turmaId/notes/:noteId" element={<PrivateRoute><TurmaNote /></PrivateRoute>} />
-          <Route path="/classes/:turmaId/subjects/:linkId/:entryId" element={<PrivateRoute><TurmaSubjectEntry /></PrivateRoute>} />
+          <Route path="/classes" element={<PrivateRoute><ClassGroups /></PrivateRoute>} />
+          <Route path="/classes/:classGroupId" element={<PrivateRoute><ClassGroupPage /></PrivateRoute>} />
+          <Route path="/classes/:classGroupId/notes/:noteId" element={<PrivateRoute><ClassGroupNote /></PrivateRoute>} />
+          <Route path="/classes/:classGroupId/subjects/:linkId/:entryId" element={<PrivateRoute><ClassGroupSubjectEntry /></PrivateRoute>} />
           {/* Caminhos antigos em portugues (links de convite e avisos ja
               enviados): reencaminham para o mesmo sitio em /classes. */}
           <Route path="/turmas/*" element={<LegacyPrefixRedirect from="/turmas" to="/classes" />} />

@@ -159,8 +159,8 @@ export const NAV_COMMANDS: NavCommand[] = [
     keywords: ['period in review', 'wrapped', 'recap', 'year in review', 'resumo', 'resumo anual', 'balanco', 'balanço', 'semester recap', 'highlights', 'stats', 'streak', 'best day'],
   },
   {
-    id: 'nav-turmas',
-    labelKey: 'nav.turmas',
+    id: 'nav-classGroups',
+    labelKey: 'nav.classGroups',
     path: '/classes',
     keywords: ['turma', 'class', 'classmates', 'colegas', 'delegado', 'group', 'grupo', 'invite code', 'codigo', 'announcements', 'avisos', 'shared files', 'ficheiros'],
   },

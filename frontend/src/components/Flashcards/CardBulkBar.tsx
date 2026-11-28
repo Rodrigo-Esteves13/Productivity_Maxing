@@ -56,7 +56,6 @@ export default function CardBulkBar({
         selectableCount={Math.min(listCount, BULK_ACTION_MAX)}
         onSelectAll={onSelectAll}
         onSelectNone={onSelectNone}
-        className="pointer-coarse:[&>button]:min-h-11"
       />
       {listCount > BULK_ACTION_MAX && (
         <span className="text-xs text-neutral-500">{t('ux4global.cards.limit', { count: BULK_ACTION_MAX })}</span>

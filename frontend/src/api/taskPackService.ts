@@ -116,7 +116,7 @@ export const importTaskPack = async (
 
 export const packShareUrl = (code: string): string => `${window.location.origin}/packs/${code}`;
 
-/** Campos de um item que o dono pode atualizar (iguais para toda a turma). */
+/** Campos de um item que o dono pode atualizar (iguais para toda a classGroup). */
 export interface PackSharedFields {
   title: string;
   date: string;

@@ -13,5 +13,9 @@ export function usePeriodReportCard(periodId: string | null) {
     [periodId],
   );
   const { data, isLoading, error, reload } = useLoadOnce(fetcher);
-  return { card: data, isLoading, error, reload };
+  // Ao mudar de periodo o useLoadOnce mantem o boletim anterior ate o novo
+  // chegar: nunca o mostrar com o nome de outro periodo.
+  const card = data && data.periodId === periodId ? data : null;
+  const isPending = periodId !== null && !card && !error;
+  return { card, isLoading: isLoading || isPending, error, reload };
 }

@@ -51,13 +51,13 @@ export function packItemFromTask(t: PackSourceTask, position: number) {
     areaName: t.area.name,
     taskType: t.taskType.key,
     academicType: t.academicType?.key ?? null,
-    // Iguais para toda a turma: quanto trabalho da, se a data ja esta
+    // Iguais para toda a classGroup: quanto trabalho da, se a data ja esta
     // marcada, quando o enunciado sai e se ainda nao da para comecar.
     effort: t.effort,
     dateCertainty: t.dateCertainty,
     availableFrom: t.availableFrom,
     isBlocked: t.isBlocked,
-    // Duas fases (entregar e depois apresentar): igual para a turma.
+    // Duas fases (entregar e depois apresentar): igual para a classGroup.
     submissionDate: t.submissionDate,
     // Para o dono poder publicar alteracoes mais tarde (ver
     // TaskPackSyncService.publish).

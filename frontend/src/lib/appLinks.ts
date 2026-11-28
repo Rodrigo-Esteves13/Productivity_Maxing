@@ -27,12 +27,12 @@ export const PADS_PATH = '/pad';
 export const PADS_ADMIN_PATH = '/pads-admin';
 export const padPath = (slug: string): string => `${PADS_PATH}/${encodeURIComponent(slug)}`;
 
-export const TURMAS_PATH = '/classes';
-export const turmaPath = (turmaId: string): string => `${TURMAS_PATH}/${encodeURIComponent(turmaId)}`;
-export const turmaNotePath = (turmaId: string, noteId: string): string =>
-  `${turmaPath(turmaId)}/notes/${encodeURIComponent(noteId)}`;
-export const turmaLinkedEntryPath = (turmaId: string, linkId: string, entryId: string): string =>
-  `${turmaPath(turmaId)}/subjects/${encodeURIComponent(linkId)}/${encodeURIComponent(entryId)}`;
+export const CLASS_GROUPS_PATH = '/classes';
+export const classGroupPath = (classGroupId: string): string => `${CLASS_GROUPS_PATH}/${encodeURIComponent(classGroupId)}`;
+export const classGroupNotePath = (classGroupId: string, noteId: string): string =>
+  `${classGroupPath(classGroupId)}/notes/${encodeURIComponent(noteId)}`;
+export const classGroupLinkedEntryPath = (classGroupId: string, linkId: string, entryId: string): string =>
+  `${classGroupPath(classGroupId)}/subjects/${encodeURIComponent(linkId)}/${encodeURIComponent(entryId)}`;
 
 /** Login que volta para `returnTo` depois de entrar (ver Login.tsx). */
 export const loginPathReturningTo = (returnTo: string): string => `/login?redirect=${encodeURIComponent(returnTo)}`;

@@ -8,7 +8,7 @@ import type { Commitment, CreateWorkShiftInput, UpdateWorkShiftInput, WorkShift 
 import IconButton from '../../UI/IconButton';
 import { useI18n } from '../../../i18n/useI18n';
 import { useConfirmAction } from '../../../hooks/useConfirmAction';
-import ConfirmActionDialog from '../../Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../../ClassGroup/ConfirmActionDialog';
 
 interface ShiftRowProps {
   shift: WorkShift;

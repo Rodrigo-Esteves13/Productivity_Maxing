@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { detectClassNow, upsertScheduleLink } from '../api/notebookService';
 import { useAcademic } from '../context/useAcademic';
 import { useI18n } from '../i18n/useI18n';
+import { useFeedback } from '../context/useFeedback';
 import { newEntryDateIso } from '../components/Notebook/entry/notebookEntryConfig';
 import {
   adjacentEntries,
@@ -41,6 +42,7 @@ function writeLastAreaId(id: string): void {
 export function useNotebookPage() {
   const { t, lang } = useI18n();
   useDocumentTitle(t('notebook.title'));
+  const { notify } = useFeedback();
   const { activePeriod, isViewingAllPeriods, isViewingAllPrograms } = useAcademic();
   // Mesma regra que useTasksPage.ts usa para as tasks: 'all' quando o
   // utilizador está deliberadamente a ver tudo, senão o período ativo.
@@ -164,6 +166,14 @@ export function useNotebookPage() {
 
   useNotebookEntryLink((entry) => openElsewhere(entry.areaId, entry));
 
+  // Mover para outra cadeira e seguir a nota ate la.
+  const handleMoveEntry = async (id: string, areaId: string) => {
+    const moved = await notebook.moveEntry(id, areaId);
+    openElsewhere(areaId, moved);
+    const name = areas.find((a) => a.id === areaId)?.name ?? '';
+    notify(t('f7Study.notebook.moved', { name }), 'success');
+  };
+
   const reopenEntry = (id: string) =>
     setReopened((prev) => ({ id, seq: prev?.id === id ? prev.seq + 1 : 1 }));
 
@@ -190,6 +200,7 @@ export function useNotebookPage() {
     sharedInArea,
     editorRef,
     handleNewEntry,
+    handleMoveEntry,
     openFromList,
     handleSelectSearchResult,
   };

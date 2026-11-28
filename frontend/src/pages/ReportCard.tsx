@@ -1,7 +1,5 @@
-import { useMemo, useState } from 'react';
 import PageLayout from '../components/Layout/PageLayout';
 import PageHeader from '../components/Layout/PageHeader';
-import Select from '../components/UI/Select';
 import EmptyState from '../components/UI/EmptyState';
 import ErrorState from '../components/UI/ErrorState';
 import TableSkeleton from '../components/UI/TableSkeleton';
@@ -11,10 +9,10 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { usePeriodReportCard } from '../hooks/usePeriodReportCard';
 import { useTableSort } from '../hooks/useTableSort';
 import { sortReportCardRows, type ReportCardSortKey } from '../lib/reportCardSort';
-import { useAcademic } from '../context/useAcademic';
+import { useSelectedPeriod } from '../hooks/useSelectedPeriod';
 import { formatTaskDate } from '../lib/timeFormat';
 import { formatNumber } from '../lib/ratings';
-import { periodOptionLabel, sortPeriodsForSelect } from '../lib/periodOptions';
+import { periodOptionLabel } from '../lib/periodOptions';
 import { downloadTextFile } from '../utils/downloadTextFile';
 import { reportCardFileName, reportCardToCsv } from '../utils/reportCardCsv';
 import { useI18n } from '../i18n/useI18n';
@@ -34,7 +32,7 @@ const COLUMNS: { key: ReportCardSortKey; label: string; end: boolean }[] = [
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 const SORT_MARK = { asc: '▲', desc: '▼' } as const;
 
-function ReportCardTable({ card }: { card: PeriodReportCard }) {
+function ReportCardTable({ card, isArchived }: { card: PeriodReportCard; isArchived: boolean }) {
   const { t, lang } = useI18n();
   const { sort, toggleKey } = useTableSort<ReportCardSortKey>();
   const rows = sortReportCardRows(card.areas, sort, lang);
@@ -47,7 +45,9 @@ function ReportCardTable({ card }: { card: PeriodReportCard }) {
     <section className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-5 print:border-0 print:p-0">
       <header className="mb-4">
         <p className="text-xs uppercase tracking-wide text-neutral-500">{card.programName}</p>
-        <h2 className="text-xl font-semibold text-white">{card.periodName}</h2>
+        <h2 className="text-xl font-semibold text-white">
+          {periodOptionLabel({ name: card.periodName, isArchived }, t('period.archivedTag'))}
+        </h2>
         <p className="text-sm text-neutral-400">{dates}</p>
       </header>
       {card.areas.length === 0 ? (
@@ -126,11 +126,8 @@ function ReportCardTable({ card }: { card: PeriodReportCard }) {
 export default function ReportCard() {
   const { t } = useI18n();
   useDocumentTitle(t('reportCard.title'));
-  const { periods, activePeriod, isLoading: academicLoading } = useAcademic();
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  const periodId = chosenId ?? activePeriod?.id ?? periods[0]?.id ?? null;
+  const { period, periodId, emptyKey, isLoading: academicLoading } = useSelectedPeriod('reportCard.noPeriod');
   const { card, isLoading, error, reload } = usePeriodReportCard(periodId);
-  const sortedPeriods = useMemo(() => sortPeriodsForSelect(periods), [periods]);
 
   const handleDownloadCsv = () => {
     if (card) downloadTextFile(reportCardToCsv(card, t), reportCardFileName(card), CSV_MIME_TYPE);
@@ -138,25 +135,11 @@ export default function ReportCard() {
 
   const action = (
     <div className="print-hide flex flex-wrap items-end gap-3">
-      {periods.length > 1 && (
-        <Select
-          id="report-card-period"
-          aria-label={t('reportCard.period')}
-          value={periodId ?? ''}
-          onChange={(e) => setChosenId(e.target.value)}
-        >
-          {sortedPeriods.map((p) => (
-            <option key={p.id} value={p.id}>
-              {periodOptionLabel(p, t('period.archivedTag'))}
-            </option>
-          ))}
-        </Select>
-      )}
       <button
         type="button"
         onClick={handleDownloadCsv}
-        disabled={!card}
-        className="flex items-center gap-1.5 py-2.5 pointer-coarse:min-h-11 text-sm text-neutral-400 hover:text-neutral-200 disabled:opacity-50 pointer-coarse:min-h-11"
+        disabled={!card || !periodId}
+        className="flex items-center gap-1.5 py-2.5 pointer-coarse:min-h-11 text-sm text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
       >
         <DownloadIcon />
         {t('ux4areas.downloadCsv')}
@@ -164,7 +147,7 @@ export default function ReportCard() {
       <button
         type="button"
         onClick={() => window.print()}
-        disabled={!card}
+        disabled={!card || !periodId}
         className="flex items-center gap-1.5 py-2.5 pointer-coarse:min-h-11 text-sm text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
       >
         <PrinterIcon />
@@ -175,11 +158,11 @@ export default function ReportCard() {
 
   const body = (() => {
     if (academicLoading || (isLoading && periodId)) return <TableSkeleton />;
-    if (!periodId) return <EmptyState message={t('reportCard.noPeriod')} />;
+    if (!periodId) return <EmptyState message={t(emptyKey)} />;
     if (error || !card) return <ErrorState message={t('reportCard.loadError')} onRetry={reload} />;
     return (
       <>
-        <ReportCardTable card={card} />
+        <ReportCardTable card={card} isArchived={period?.isArchived ?? false} />
         <GradeImprovementCard card={card} />
       </>
     );

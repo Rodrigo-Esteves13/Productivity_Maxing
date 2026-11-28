@@ -10,7 +10,7 @@ import LinesSkeleton from '../UI/LinesSkeleton';
 import IconButton from '../UI/IconButton';
 import { PencilIcon, TrashIcon } from '../UI/Icons';
 import BloodDonationEditModal from './BloodDonationEditModal';
-import ConfirmActionDialog from '../Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../ClassGroup/ConfirmActionDialog';
 import { useConfirmAction } from '../../hooks/useConfirmAction';
 import {
   createBloodDonation,
@@ -20,7 +20,7 @@ import {
 } from '../../api/wellbeingService';
 import { useLoadOnce } from '../../hooks/useLoadOnce';
 import { useLisbonToday } from '../../hooks/useLisbonToday';
-import { useTurmaAction } from '../../hooks/useTurmas';
+import { useClassGroupAction } from '../../hooks/useClassGroups';
 import { useI18n } from '../../i18n/useI18n';
 import { useFeedback } from '../../context/useFeedback';
 import type { BloodDonation, BloodDonationType } from '../../types/models';
@@ -44,8 +44,8 @@ export default function BloodDonationsCard() {
   const today = useLisbonToday();
   const { data: donations, isLoading, error, reload } = useLoadOnce(getBloodDonations);
   const { notify } = useFeedback();
-  const save = useTurmaAction(createBloodDonation, t('wellbeing.blood.saveError'));
-  const edit = useTurmaAction(updateBloodDonation, t('wellbeing.blood.saveError'));
+  const save = useClassGroupAction(createBloodDonation, t('wellbeing.blood.saveError'));
+  const edit = useClassGroupAction(updateBloodDonation, t('wellbeing.blood.saveError'));
   const [editing, setEditing] = useState<BloodDonation | null>(null);
   const [visible, setVisible] = useState(DONATIONS_PAGE_SIZE);
   // YYYY-MM-DD -> data na lingua da app (UTC, sem deslocar o dia).

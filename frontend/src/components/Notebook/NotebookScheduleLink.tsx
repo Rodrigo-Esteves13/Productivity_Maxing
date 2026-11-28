@@ -80,7 +80,7 @@ export default function NotebookScheduleLink({ areaId }: NotebookScheduleLinkPro
         <button
           type="button"
           onClick={() => setIsEditing(true)}
-          className="text-violet-400 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+          className="text-violet-400 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:items-center"
         >
           {t('ui.change')}
         </button>

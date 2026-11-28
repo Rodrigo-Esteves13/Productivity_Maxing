@@ -17,7 +17,6 @@ export const ux4Admin: Record<string, string> = {
   'ux4admin.banned.search': "Pesquisar IPs banidos",
   'ux4admin.logs.refresh': "Atualizar",
   'ux4admin.logs.export': "Exportar CSV",
-  'ux4admin.logs.exportHint': "Exporta os logs desta pagina",
   'ux4admin.logs.exported': "{count} logs exportados",
   'ux4admin.logs.sortBy': "Ordenar por {column}",
   'ux4admin.logs.col.date': "Quando (UTC)",

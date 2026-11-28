@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -34,6 +35,7 @@ import {
   NOTEBOOK_GRANT_READS_PER_MINUTE,
   NOTEBOOK_GRANT_REQUESTS_PER_MINUTE,
 } from './notebook.constants';
+import { CursorPaginationDto } from '../common/dto/cursor-pagination.dto';
 
 @ApiTags('Social notes')
 @ApiBearerAuth()
@@ -106,8 +108,9 @@ export class NotebookViewGrantController {
   list(
     @CurrentUser() user: AuthenticatedUser,
     @Param('ownerId', ParseUUIDPipe) ownerId: string,
+    @Query() query: CursorPaginationDto,
   ): Promise<FriendNotesList> {
-    return this.grants.listFor(user.id, ownerId);
+    return this.grants.listFor(user.id, ownerId, query);
   }
 
   @Get('from/:ownerId/entries/:entryId')

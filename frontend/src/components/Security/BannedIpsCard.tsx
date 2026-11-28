@@ -12,7 +12,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { useFeedback } from '../../context/useFeedback';
 import Card from '../UI/Card';
 import { useConfirmAction } from '../../hooks/useConfirmAction';
-import ConfirmActionDialog from '../Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../ClassGroup/ConfirmActionDialog';
 import type { BannedIp } from '../../types/models';
 
 interface BannedIpsCardProps {

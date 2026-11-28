@@ -33,7 +33,7 @@ export default function CommandPalette({ isOpen, setIsOpen }: CommandPaletteProp
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { recents, setRecents, setTasks, tasksLoaded, taskIndex, notebookResults, turmaNoteResults, areas } =
+  const { recents, setRecents, setTasks, tasksLoaded, taskIndex, notebookResults, classGroupNoteResults, areas } =
     usePaletteData({ isOpen, query, userId: user?.id, shortcutsEnabled });
   const { isCreating, createError, setCreateError, selectItem, runTaskAction, actionContext } = usePaletteActions({
     setIsOpen,
@@ -69,7 +69,7 @@ export default function CommandPalette({ isOpen, setIsOpen }: CommandPaletteProp
         taskIndex,
         tasksLoaded,
         notebookResults,
-        turmaNoteResults,
+        classGroupNoteResults,
         areas,
         lastUsedAreaId: getLastUsedAreaId(),
         isAdmin: user?.role === 'ADMIN',
@@ -77,7 +77,7 @@ export default function CommandPalette({ isOpen, setIsOpen }: CommandPaletteProp
         shortcutsEnabled,
         t,
       }),
-    [query, taskIndex, notebookResults, turmaNoteResults, user, areas, t, recents, shortcutsEnabled, tasksLoaded],
+    [query, taskIndex, notebookResults, classGroupNoteResults, user, areas, t, recents, shortcutsEnabled, tasksLoaded],
   );
 
   // Clamp instead of reset-on-every-keystroke - keeps the highlighted row

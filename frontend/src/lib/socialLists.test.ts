@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FriendEntry } from '../api/socialService';
 import type { FriendNoteListItem } from '../api/socialNotesService';
-import { ALL_AREAS, filterNotesByArea, noteAreas, sortFriendNotes, sortFriends } from './socialLists';
+import { ALL_AREAS, appendNotesPage, filterNotesByArea, sortFriendNotes, sortFriends } from './socialLists';
 
 const friend = (name: string | null, since: string): FriendEntry => ({
   friendshipId: name ?? 'x', userId: name ?? 'x', name, avatarUrl: null, since,
@@ -39,10 +39,16 @@ describe('notas de amigo', () => {
     expect(filterNotesByArea(entries, ALL_AREAS)).toHaveLength(3);
     expect(filterNotesByArea(entries, 'a1').map((e) => e.id)).toEqual(['1', '3']);
   });
-  it('lista cadeiras distintas', () => {
-    expect(noteAreas(entries)).toEqual([
-      { areaId: 'a2', areaName: 'Algebra' },
-      { areaId: 'a1', areaName: 'Fisica' },
-    ]);
+  it('junta a pagina seguinte sem repetir notas', () => {
+    const page = (ids: string[], nextCursor: string | null) => ({
+      ownerName: 'Ana',
+      entries: entries.filter((e) => ids.includes(e.id)),
+      nextCursor,
+      total: entries.length,
+      areas: [],
+    });
+    const merged = appendNotesPage(page(['1', '2'], '2'), page(['2', '3'], null));
+    expect(merged.entries.map((e) => e.id)).toEqual(['1', '2', '3']);
+    expect(merged.nextCursor).toBeNull();
   });
 });

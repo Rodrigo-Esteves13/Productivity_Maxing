@@ -1,8 +1,6 @@
 export const ux4Finance: Record<string, string> = {
   'ux4fin.undo.rule': "已删除重复记录。撤销会恢复所有发生记录。",
-  'ux4fin.undo.account': "已删除账户。撤销不会重新关联其记录。",
   'ux4fin.undo.goal': "已删除目标。",
-  'ux4fin.undo.holding': "已删除投资。撤销不会恢复平均成本。",
   'ux4fin.deleteRuleConfirm': "删除这条 {amount} 的重复记录吗？所有过去和未来的发生记录都会消失，不只是本月。删除后可立即撤销。",
   'ux4fin.owedDeleteConfirm': "删除来自 {name} 的欠款吗？删除后可立即撤销。",
   'ux4fin.deleteGoalConfirm': "删除“{name}”吗？删除后可立即撤销。",

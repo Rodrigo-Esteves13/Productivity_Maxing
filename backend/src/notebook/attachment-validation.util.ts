@@ -3,7 +3,7 @@ import { fileTypeFromBuffer } from 'file-type';
 import { toUtf8TextBuffer } from './attachment-text.util';
 
 // Validacao de um ficheiro enviado como anexo, partilhada pelo Notebook e
-// pelos ficheiros da Turma: mesmo bucket privado, mesmos tipos aceites.
+// pelos ficheiros da ClassGroup: mesmo bucket privado, mesmos tipos aceites.
 
 // Formatos com magic bytes reais - detetados pelo conteúdo do ficheiro,
 // nunca pela extensão que o cliente diz que é (mesmo critério das

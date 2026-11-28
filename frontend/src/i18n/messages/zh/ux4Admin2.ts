@@ -18,5 +18,4 @@ export const ux4Admin2: Record<string, string> = {
   'ux4adm2.myFeedback.deleted': "反馈已删除。",
   'ux4adm2.pads.search': "按 slug 搜索",
   'ux4adm2.pads.blockedTitle': "已屏蔽的来源",
-  'ux4adm2.pads.blockedHint': "下方列出的记事板中已屏蔽的来源。解除屏蔽后即可再次保存。",
 };

@@ -18,5 +18,4 @@ export const ux4Admin2: Record<string, string> = {
   'ux4adm2.myFeedback.deleted': "피드백을 삭제했습니다.",
   'ux4adm2.pads.search': "슬러그로 검색",
   'ux4adm2.pads.blockedTitle': "차단된 출처",
-  'ux4adm2.pads.blockedHint': "아래 목록의 패드 중 차단된 출처입니다. 차단을 해제하면 다시 저장할 수 있습니다.",
 };

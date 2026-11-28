@@ -1,7 +1,6 @@
 export const ux4Global: Record<string, string> = {
   'ux4global.attempt.delete': "{date} の挑戦を削除",
   'ux4global.attempt.confirmTitle': "この挑戦を削除しますか？",
-  'ux4global.attempt.confirmMessage': "履歴とスコアのグラフから消えます。問題ごとの統計はそのまま残ります。元に戻せません。",
   'ux4global.change.edit': "この変更を編集",
   'ux4global.change.editing': "編集中: {target}",
   'ux4global.key.rename': "キー {name} の名前を変更",

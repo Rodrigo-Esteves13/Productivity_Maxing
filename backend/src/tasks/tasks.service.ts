@@ -1078,7 +1078,7 @@ export class TasksService {
   }
 
   /**
-   * Leva a mudanca de um prazo de turma para as tasks ligadas (de varios
+   * Leva a mudanca de um prazo de classGroup para as tasks ligadas (de varios
    * utilizadores), com as mesmas regras do update() (S-02): o peso so e
    * aplicado se couber na cadeira de cada dono (senao a task mantem o peso
    * antigo), adiar conta em postponedCount e fica historico. Cada escrita
@@ -1146,7 +1146,7 @@ export class TasksService {
         await this.recordChanges(existing.id, existing, task);
       } catch (error) {
         this.logger.warn(
-          `Prazo da turma nao aplicado a task ${existing.id}: ${(error as Error).message}`,
+          `Class deadline not applied to task ${existing.id}: ${(error as Error).message}`,
         );
       }
     }

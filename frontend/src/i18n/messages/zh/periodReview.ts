@@ -1,7 +1,6 @@
 export const periodReview: Record<string, string> = {
   'periodReview.title': "阶段回顾",
   'periodReview.description': "根据你的任务、学习记录和成绩,用几个大数字回顾本学期。",
-  'periodReview.period': "阶段",
   'periodReview.noPeriod': "创建学业阶段后即可查看回顾。",
   'periodReview.loadError': "无法加载阶段回顾。",
   'periodReview.empty': "暂时没有可回顾的内容。完成任务并记录学习时段后会显示在这里。",

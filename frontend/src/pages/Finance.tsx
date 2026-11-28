@@ -20,7 +20,7 @@ import FinanceImportButton from '../components/Finance/FinanceImportButton';
 import FinancePrivacyToggle from '../components/Finance/FinancePrivacyToggle';
 import PrivacyModeProvider from '../context/PrivacyModeProvider';
 import { useMoneyText, usePrivacyMode } from '../hooks/usePrivacyMode';
-import ConfirmActionDialog from '../components/Turma/ConfirmActionDialog';
+import ConfirmActionDialog from '../components/ClassGroup/ConfirmActionDialog';
 import { useConfirmAction } from '../hooks/useConfirmAction';
 import { useFinance } from '../hooks/useFinance';
 import useDocumentTitle from '../hooks/useDocumentTitle';

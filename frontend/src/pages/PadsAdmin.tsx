@@ -8,7 +8,7 @@ import SearchField from "../components/UI/SearchField";
 import Pagination from "../components/UI/Pagination";
 import BlockedPadSources from "../components/PadsAdmin/BlockedPadSources";
 import TableSkeleton from "../components/UI/TableSkeleton";
-import ConfirmActionDialog from "../components/Turma/ConfirmActionDialog";
+import ConfirmActionDialog from "../components/ClassGroup/ConfirmActionDialog";
 import {
   blockPadSource,
   deletePadAsAdmin,
@@ -45,7 +45,7 @@ export default function PadsAdmin() {
     pageSize,
     reload,
   } = usePadsAdmin();
-  const confirm = useConfirmAction(t("turma.actionError"));
+  const confirm = useConfirmAction(t("classGroup.actionError"));
 
   const requestUnblock = (ipHash: string) =>
     confirm.request({
@@ -83,123 +83,127 @@ export default function PadsAdmin() {
           <div className="mb-3">
             <SearchField
               value={query}
-              onChange={(value) => setQuery(value.slice(0, PAD_SLUG_MAX_LENGTH))}
+              onChange={(value) =>
+                setQuery(value.slice(0, PAD_SLUG_MAX_LENGTH))
+              }
               label={t("ux4adm2.pads.search")}
             />
           </div>
           {pads.data.items.length === 0 ? (
             <EmptyState message={t("search.noResultsFor", { query: search })} />
           ) : (
-        <ul className="space-y-2">
-          {pads.data.items.map((pad) => (
-            <li
-              key={pad.slug}
-              className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4"
-            >
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <Link
-                  to={padPath(pad.slug)}
-                  className="pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center font-mono text-sm font-semibold text-violet-400 hover:underline"
+            <ul className="space-y-2">
+              {pads.data.items.map((pad) => (
+                <li
+                  key={pad.slug}
+                  className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4"
                 >
-                  /pad/{pad.slug}
-                </Link>
-                <span className="flex gap-2">
-                  {pad.updatedByIpHash && !pad.updatedBy && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        const ipHash = pad.updatedByIpHash as string;
-                        confirm.request({
-                          title: t(
-                            pad.sourceBlocked
-                              ? "pad.admin.unblock"
-                              : "pad.admin.block",
-                          ),
-                          message: t(
-                            pad.sourceBlocked
-                              ? "pad.admin.unblockConfirm"
-                              : "pad.admin.blockConfirm",
-                          ),
-                          confirmLabel: t(
-                            pad.sourceBlocked
-                              ? "pad.admin.unblock"
-                              : "pad.admin.block",
-                          ),
-                          tone: pad.sourceBlocked ? "default" : "danger",
-                          run: async () => {
-                            await (pad.sourceBlocked
-                              ? unblockPadSource(ipHash)
-                              : blockPadSource(ipHash));
-                            reload();
-                          },
-                        });
-                      }}
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                      to={padPath(pad.slug)}
+                      className="pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center font-mono text-sm font-semibold text-violet-400 hover:underline"
                     >
-                      {t(
-                        pad.sourceBlocked
-                          ? "pad.admin.unblock"
-                          : "pad.admin.block",
+                      /pad/{pad.slug}
+                    </Link>
+                    <span className="flex gap-2">
+                      {pad.updatedByIpHash && !pad.updatedBy && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            const ipHash = pad.updatedByIpHash as string;
+                            confirm.request({
+                              title: t(
+                                pad.sourceBlocked
+                                  ? "pad.admin.unblock"
+                                  : "pad.admin.block",
+                              ),
+                              message: t(
+                                pad.sourceBlocked
+                                  ? "pad.admin.unblockConfirm"
+                                  : "pad.admin.blockConfirm",
+                              ),
+                              confirmLabel: t(
+                                pad.sourceBlocked
+                                  ? "pad.admin.unblock"
+                                  : "pad.admin.block",
+                              ),
+                              tone: pad.sourceBlocked ? "default" : "danger",
+                              run: async () => {
+                                await (pad.sourceBlocked
+                                  ? unblockPadSource(ipHash)
+                                  : blockPadSource(ipHash));
+                                reload();
+                              },
+                            });
+                          }}
+                        >
+                          {t(
+                            pad.sourceBlocked
+                              ? "pad.admin.unblock"
+                              : "pad.admin.block",
+                          )}
+                        </Button>
                       )}
-                    </Button>
-                  )}
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() =>
-                      confirm.request({
-                        title: t("pad.admin.delete"),
-                        message: t("pad.admin.deleteConfirm", {
-                          name: pad.slug,
-                        }),
-                        confirmLabel: t("common.delete"),
-                        tone: "danger",
-                        run: async () => {
-                          await deletePadAsAdmin(pad.slug);
-                          reload();
-                        },
-                      })
-                    }
-                  >
-                    {t("pad.admin.delete")}
-                  </Button>
-                </span>
-              </div>
-              <p className="mb-2 line-clamp-3 whitespace-pre-wrap break-words font-mono text-xs text-neutral-400">
-                {pad.preview || t("pad.admin.empty")}
-              </p>
-              <p className="text-xs text-neutral-500">
-                {t("pad.admin.length", { count: pad.length.toLocaleString(lang) })}{" "}
-                · {formatDateTime(pad.updatedAt, lang)} ·{" "}
-                {pad.updatedBy ? (
-                  <Link
-                    to={adminUserPath(pad.updatedBy.id)}
-                    className="hover:underline"
-                  >
-                    {pad.updatedBy.name ?? pad.updatedBy.email}
-                  </Link>
-                ) : pad.updatedByIpHash ? (
-                  <span title={pad.updatedByIpHash}>
-                    {t("pad.admin.anonymous", {
-                      hash: pad.updatedByIpHash.slice(0, ANON_HASH_SHOWN),
-                    })}
-                  </span>
-                ) : (
-                  t("pad.admin.deletedUser")
-                )}
-                {pad.lockedBy && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    {t("pad.admin.lockedBy", {
-                      name: pad.lockedBy.name ?? pad.lockedBy.email,
-                    })}
-                  </>
-                )}
-              </p>
-            </li>
-          ))}
-        </ul>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() =>
+                          confirm.request({
+                            title: t("pad.admin.delete"),
+                            message: t("pad.admin.deleteConfirm", {
+                              name: pad.slug,
+                            }),
+                            confirmLabel: t("common.delete"),
+                            tone: "danger",
+                            run: async () => {
+                              await deletePadAsAdmin(pad.slug);
+                              reload();
+                            },
+                          })
+                        }
+                      >
+                        {t("pad.admin.delete")}
+                      </Button>
+                    </span>
+                  </div>
+                  <p className="mb-2 line-clamp-3 whitespace-pre-wrap break-words font-mono text-xs text-neutral-400">
+                    {pad.preview || t("pad.admin.empty")}
+                  </p>
+                  <p className="text-xs text-neutral-500">
+                    {t("pad.admin.length", {
+                      count: pad.length.toLocaleString(lang),
+                    })}{" "}
+                    · {formatDateTime(pad.updatedAt, lang)} ·{" "}
+                    {pad.updatedBy ? (
+                      <Link
+                        to={adminUserPath(pad.updatedBy.id)}
+                        className="hover:underline"
+                      >
+                        {pad.updatedBy.name ?? pad.updatedBy.email}
+                      </Link>
+                    ) : pad.updatedByIpHash ? (
+                      <span title={pad.updatedByIpHash}>
+                        {t("pad.admin.anonymous", {
+                          hash: pad.updatedByIpHash.slice(0, ANON_HASH_SHOWN),
+                        })}
+                      </span>
+                    ) : (
+                      t("pad.admin.deletedUser")
+                    )}
+                    {pad.lockedBy && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {t("pad.admin.lockedBy", {
+                          name: pad.lockedBy.name ?? pad.lockedBy.email,
+                        })}
+                      </>
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
           <Pagination
             total={pads.data.total}
